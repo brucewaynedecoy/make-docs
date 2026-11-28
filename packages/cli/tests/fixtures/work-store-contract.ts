@@ -309,6 +309,7 @@ export const WORK_CHECKPOINT_SCENARIOS = [
   "direct-run-both-ways",
   "trigger-run-imports-only",
   "trigger-run-nothing-due",
+  "agent-hook-run",
   "branch-change",
   "conflict",
   "claim-ended",
@@ -343,7 +344,8 @@ export interface CheckpointScenarioFixture extends FixtureBase {
     changedFiles: boolean;
     /**
      * W35 R0 P5: the exact plain lines of a trigger run for a git event, which prints the short form
-     * (WORK-RULE-070). Absent for a run that prints the full result.
+     * (WORK-RULE-070). W35 R0 P6: also of a run that the hook of an agent tool started (WORK-RULE-073). Absent
+     * for a run that prints the full result.
      */
     lines?: string[];
   };
@@ -1533,5 +1535,15 @@ export const WORK_STORE_CONTRACT_FIXTURES: readonly WorkStoreContractFixture[] =
     kind: "read-wait-scenario",
     input: { scenario: "backlog-uri-read" },
     expected: { checkpointFirst: false, filesWaiting: 1, markedPhases: [], listComplete: true, uriSentence: true, changed: false },
+  },
+  {
+    id: "WSF-089",
+    group: "checkpoint",
+    title: "A run that the hook of an agent tool started imports a changed file, writes no file, and prints the short form",
+    // W35 R0 P6: the event is `turn-end`, and the run has the variable that the hook entry sets.
+    rules: ["WORK-RULE-073"],
+    kind: "checkpoint-scenario",
+    input: { scenario: "agent-hook-run" },
+    expected: { authority: "store", syncRan: true, syncSkipped: null, nothingDue: false, quiet: false, firstSync: false, imported: 1, written: 0, waiting: 1, conflicts: 0, claims: [], next: ["W1 R0 P1", "W1 R0 P2"], changedFiles: false, lines: ["Checkpoint: 1 file imported, 1 file waits.", "Run make-docs project checkpoint to see and settle what waits."] },
   },
 ];

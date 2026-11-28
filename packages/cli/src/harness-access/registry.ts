@@ -1,9 +1,11 @@
-import type {
-  HarnessAdapter,
-  HarnessConnectionMethod,
-  HarnessMethodSelection,
-  HarnessMethodDefinition,
-  HarnessScope,
+import {
+  HARNESS_HOOK_METHOD,
+  type HarnessAdapter,
+  type HarnessConnectionMethod,
+  type HarnessHookMethodDefinition,
+  type HarnessMethodSelection,
+  type HarnessMethodDefinition,
+  type HarnessScope,
 } from "./contract";
 import { createHarnessAdapter } from "./native";
 
@@ -37,6 +39,39 @@ function method(
   });
 }
 
+/** The time limit of each hook entry, in seconds. The agent tool stops a hook that runs longer. */
+export const HARNESS_HOOK_TIMEOUT_SECONDS = 30;
+
+/**
+ * W35 R0 P6 (PRD 28 R-HARNESS-23): the hook method of one adapter. Each fact comes from the real run of the agent
+ * tool that `provenWith` names. Both proven tools read the same entry shape and the same two native events.
+ */
+function checkpointHookMethod(
+  nativeFormat: HarnessHookMethodDefinition["nativeFormat"],
+  nativeFile: string,
+  options: Pick<HarnessHookMethodDefinition, "supportStatus" | "provenWith" | "afterSetup">,
+): HarnessHookMethodDefinition {
+  return Object.freeze({
+    id: HARNESS_HOOK_METHOD,
+    scopes: Object.freeze(["machine", "project"] as const),
+    nativeFormat,
+    requiresExecutable: true,
+    requiresCommandRules: false,
+    nativeFile: () => nativeFile,
+    ownedEntries: Object.freeze(["hooks.make-docs-checkpoint"]),
+    events: Object.freeze([
+      Object.freeze({ event: "session-start" as const, nativeEvent: "SessionStart", matcher: "startup|resume", when: "when a session starts or resumes" }),
+      Object.freeze({ event: "turn-end" as const, nativeEvent: "Stop", when: "when a turn ends" }),
+    ]),
+    timeoutSeconds: HARNESS_HOOK_TIMEOUT_SECONDS,
+    ...options,
+    implementationState: "implemented",
+    availability: "available",
+    blocker: null,
+    nextAction: "Review this hook method, then apply the grouped setup plan",
+  });
+}
+
 export const CODEX_HARNESS_ADAPTER = createHarnessAdapter({
   id: "make-docs.codex",
   version: 1,
@@ -55,6 +90,13 @@ export const CODEX_HARNESS_ADAPTER = createHarnessAdapter({
       () => ".codex/rules/make-docs.rules",
       { ownedEntry: "make-docs.command-rules", requiresCommandRules: true },
     ),
+  ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod("codex-hooks-json", ".codex/hooks.json", {
+      supportStatus: "stable",
+      provenWith: "codex-cli 0.172.0 on macOS",
+      afterSetup: "Codex runs a new or changed hook only after you review and trust it. Open `/hooks` in Codex and trust the Make Docs hooks.",
+    }),
   ]),
 });
 
@@ -88,9 +130,21 @@ export const CLAUDE_CODE_HARNESS_ADAPTER = createHarnessAdapter({
       },
     ),
   ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod("claude-hooks-json", ".claude/settings.json", {
+      supportStatus: "stable",
+      provenWith: "Claude Code 2.1.332 on macOS",
+      afterSetup: null,
+    }),
+  ]),
 });
 
-/** The app may consume this CLI entry. Its own installed entries remain user-owned. */
+/**
+ * The app may consume this CLI entry. Its own installed entries remain user-owned.
+ *
+ * W35 R0 P6: this adapter has no hook method yet. The owner decided that it gets one. No real run of its hook
+ * contract exists, so nothing is built from documentation alone (PRD 30 R-ADMIT-1).
+ */
 export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
   id: "make-docs.github-copilot",
   version: 1,

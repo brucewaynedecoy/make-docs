@@ -916,6 +916,7 @@ export const STORE_NON_TABLE_RMIN_ROWS: readonly (StoreRMinRowClaim & { location
   // W35 R0 P5 (PRD 38 R-HOOK-STATE-8): the run files of the git hooks, in `git-hook-runs/<digest>/` of the Store folder.
   { row: "Git hook run marks", classCell: "Short-lived mutation guard", location: "Store files `git-hook-runs/<digest>/started.json`, `pending.json`, and `working.json`, not a table." },
   { row: "Git hook run reports", classCell: "Historical evidence", location: "Store files `git-hook-runs/<digest>/last.json` and `foreground.json`, not a table." },
+  { row: "Agent tool hook run marks", classCell: "Store-cached and rebuildable", location: "Store files `agent-hook-runs/<digest>.json`, not a table." },
 ]);
 
 /* ------------------------------------------------------------------------ */

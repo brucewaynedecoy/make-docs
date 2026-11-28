@@ -6,9 +6,11 @@ import type { OperationExecutionContext } from "../context";
 import type { OperationDefinition } from "../registry";
 import { StoreAccessStateError } from "../store-access";
 import { withStoreWaitLimit } from "../../store/database";
+import { isAgentHookRun, noteAgentHookCheckpoint } from "../../store/agent-hook-runs";
 import { gitHookRunMode } from "../../store/git-hook-runs";
 import type { JsonValue } from "../types";
 import {
+  CHECKPOINT_AGENT_HOOK_STORE_WAIT_MS,
   CHECKPOINT_EVENTS,
   CHECKPOINT_GIT_HOOK_BACKGROUND_STORE_WAIT_MS,
   CHECKPOINT_GIT_HOOK_EVENTS,
@@ -101,11 +103,21 @@ export const projectCheckpointOperations: OperationDefinition[] = [{
       const limit = gitHookRunMode() === "background" ? CHECKPOINT_GIT_HOOK_BACKGROUND_STORE_WAIT_MS : CHECKPOINT_GIT_HOOK_STORE_WAIT_MS;
       return await withStoreWaitLimit(limit, () => run(root, event, context));
     }
+    // W35 R0 P6 (PRD 52 R-WORK-CHECKPOINT-16): a trigger run that the hook of an agent tool started, with the
+    // event `session-start` or `turn-end`, runs in the foreground and holds the agent. So it has the same short
+    // bound at each wait for the Store as the foreground run of a git hook, and it prints the short form.
+    if (event !== null && isAgentHookRun(event)) {
+      const result = await withStoreWaitLimit(CHECKPOINT_AGENT_HOOK_STORE_WAIT_MS, () => run(root, event, context, true));
+      // The hook process writes its mark only when this result says that the work store was in charge and the sync
+      // step ran. With no usable Store, an unbound checkout, or read access only, nothing imported the files.
+      noteAgentHookCheckpoint(result as { authority?: unknown; syncRan?: unknown } | null);
+      return result;
+    }
     return await run(root, event, context);
   },
 }];
 
-async function run(root: string, event: CheckpointEvent | null, context: OperationExecutionContext): Promise<JsonValue> {
+async function run(root: string, event: CheckpointEvent | null, context: OperationExecutionContext, shortForm = false): Promise<JsonValue> {
   {
     const env = { storeRoot: context.storeRoot, now: new Date(context.now()) };
 
@@ -113,7 +125,7 @@ async function run(root: string, event: CheckpointEvent | null, context: Operati
     const noRead = await harnessRefusal(STORE_READ_PROJECT_READ_ACCESS, root, context);
     const authority = workAuthority(root, context.storeRoot, noRead ? { reason: firstReasonLine(noRead.reason), nextAction: noRead.nextAction } : null);
     if (authority.mode !== "store") {
-      return workCheckpoint(root, env, { event, access: "read", readReason: null, authority }) as unknown as JsonValue;
+      return workCheckpoint(root, env, { event, access: "read", readReason: null, authority, shortForm }) as unknown as JsonValue;
     }
 
     // Step 2 needs more access than the other steps, so this is where the write access is checked.
@@ -127,7 +139,7 @@ async function run(root: string, event: CheckpointEvent | null, context: Operati
       PROJECT_CHECKPOINT_OPERATION_ID,
       writes ? STORE_WRITE_PROJECT_WRITE_ACCESS : STORE_READ_PROJECT_READ_ACCESS,
       root,
-      () => workCheckpoint(root, env, { event, access: readReason === null ? "write" : "read", readReason, authority }) as unknown as JsonValue,
+      () => workCheckpoint(root, env, { event, access: readReason === null ? "write" : "read", readReason, authority, shortForm }) as unknown as JsonValue,
     );
   }
 }

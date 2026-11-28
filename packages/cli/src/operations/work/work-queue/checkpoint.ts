@@ -137,6 +137,8 @@ export interface WorkCheckpointInput {
   readReason?: CheckpointReadReason | null;
   /** The authority of this checkout, from the rule of `work status`. */
   authority: WorkAuthority;
+  /** W35 R0 P6: true for a run that the hook of an agent tool started. The run then prints the short form, as a git hook does. */
+  shortForm?: boolean;
 }
 
 /**
@@ -161,6 +163,13 @@ export const CHECKPOINT_GIT_HOOK_STORE_WAIT_MS = 1000;
  * limit. It still never waits the 30,000 ms of a live Store owner.
  */
 export const CHECKPOINT_GIT_HOOK_BACKGROUND_STORE_WAIT_MS = 5000;
+
+/**
+ * W35 R0 P6 (PRD 52 R-WORK-CHECKPOINT-16): how long a trigger run that the hook of an agent tool started waits at
+ * each wait for the Store, in milliseconds. The run is in the foreground and the agent waits for it, so the bound
+ * is the one of the foreground run of a git hook. It bounds each wait by itself, and not the work of the run.
+ */
+export const CHECKPOINT_AGENT_HOOK_STORE_WAIT_MS = CHECKPOINT_GIT_HOOK_STORE_WAIT_MS;
 
 /** The second line of the short form: the one command that shows and settles what waits. */
 export const CHECKPOINT_SHORT_COMMAND_LINE = `Run ${CHECKPOINT_COMMAND} to see and settle what waits.`;
@@ -429,7 +438,8 @@ export function workCheckpoint(root: string, env: WorkQueueEnv, input: WorkCheck
   }
 
   // W35 R0 P5: a git hook prints the summary line and the command, and no other line. The fields above keep each detail.
-  if (event !== null && CHECKPOINT_GIT_HOOK_EVENTS.includes(event) && !nothingDue) {
+  // W35 R0 P6: a run that the hook of an agent tool started prints the same short form.
+  if (event !== null && (CHECKPOINT_GIT_HOOK_EVENTS.includes(event) || input.shortForm === true) && !nothingDue) {
     const summaryLine = lines[0]!;
     const attention = result.waiting.length + conflictCount + heldCount + notWrittenCount + unreadableCount > 0;
     lines.length = 0;

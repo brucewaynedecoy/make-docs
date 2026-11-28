@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   closeSync,
   constants,
   existsSync,
@@ -7,6 +8,8 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  readSync,
+  realpathSync,
   unlinkSync,
   writeFileSync,
   type BigIntStats,
@@ -16,10 +19,12 @@ import { randomUUID } from "node:crypto";
 import { createMcpConnection, isRedactedMcpNativeValue, MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../mcp-connection";
 import { assertManagedPathHasNoSymlinks } from "../utils";
 import { platform, type FileMutationGuard } from "../platform";
+import { applyHookEntry, inspectHookEntry, removeHookEntry } from "./hook-json";
 import {
   HARNESS_CALLER_IDENTITY_ARG,
   HARNESS_CALLER_IDENTITY_ENV,
   HARNESS_CALLER_REFERENCE_ARG,
+  HARNESS_HOOK_RUN_ENV,
   canonicalJson,
   encodeHarnessCallerIdentityArgument,
   encodeHarnessCallerReference,
@@ -36,8 +41,11 @@ import {
   type HarnessCallerIdentity,
   type HarnessConnectionMethod,
   type HarnessDetectionResult,
+  type HarnessHookEvent,
+  type HarnessHookMethodDefinition,
   type HarnessId,
   type HarnessMethodDefinition,
+  type HarnessMethodId,
   type HarnessNativeChange,
   type HarnessNativeFormat,
   type HarnessPlanInput,
@@ -60,7 +68,11 @@ export interface HarnessAdapterDefinition {
   projectRouterFiles: readonly string[];
   skillRoots: readonly string[];
   methods: readonly HarnessMethodDefinition[];
+  /** W35 R0 P6: the hook methods of the adapter. The default is none. */
+  hookMethods?: readonly HarnessHookMethodDefinition[];
 }
+
+type AnyMethodDefinition = HarnessMethodDefinition | HarnessHookMethodDefinition;
 
 interface DesiredEntry {
   path: string;
@@ -105,6 +117,7 @@ const CODEX_MCP_END = "# make-docs:end harness-access codex mcp";
 export function createHarnessAdapter(definition: HarnessAdapterDefinition): HarnessAdapter {
   const adapter: HarnessAdapter = {
     ...definition,
+    hookMethods: definition.hookMethods ?? Object.freeze([]),
     detect: input => detectHarness(definition, input.scope, input.root, input.path),
     plan: input => planHarnessAccess(adapter, input),
     apply: input =>
@@ -186,6 +199,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     input.commandRules,
     input.commandRuleAuthority,
     mcpConnection,
+    input.hookNodePath,
   );
   assertNativePath(input.root, desired.path);
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
@@ -238,6 +252,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
       };
       state = "current";
     } else {
+      if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(input.root, nativePath);
       const afterContent = applyEntry(method.nativeFormat, beforeContent, desired.value);
       change = {
         path: desired.path,
@@ -250,6 +265,13 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         beforeEntryFingerprint,
         afterEntryFingerprint: fingerprintEntry(desired.value),
         afterEntryValue: desired.value,
+        // W35 R0 P6: a repair of an owned hook entry carries on the fingerprint of the file from before the first
+        // install. A first install, and a new install after the entry was gone, start with the file of now.
+        ...(isHookFormat(method.nativeFormat) ? {
+          originFileFingerprint: inspected.exists && receiptEntry
+            ? (receiptEntry.originFileFingerprint !== undefined ? receiptEntry.originFileFingerprint : receiptEntry.beforeFileFingerprint)
+            : fingerprintFile(beforeContent),
+        } : {}),
       };
       state = inspected.exists ? "drifted" : "missing";
     }
@@ -315,6 +337,7 @@ function applyHarnessAccessPlan(
       throw new Error(`The reviewed plan has no target native entry for ${change.path}.`);
     }
     const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
+    if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(plan.root, change.path);
       const afterContent = applyEntry(
         method.nativeFormat,
         liveContent,
@@ -329,6 +352,7 @@ function applyHarnessAccessPlan(
       change.path,
       afterContent,
       change.beforeFileFingerprint,
+      { keepMode: isHookFormat(method.nativeFormat) },
     );
     changedPaths.push(change.path);
   }
@@ -388,6 +412,7 @@ function verifyHarnessAccess(
     input.commandRules,
     input.commandRuleAuthority,
     mcpConnection ?? undefined,
+    input.hookNodePath,
   );
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
   const content = method.id === "mcp" ? nativeContent : readNativeContent(input.root, desired.path);
@@ -476,7 +501,10 @@ function planHarnessAccessRemoval(
       );
       state = "drifted";
     } else {
-      const afterContent = removeEntry(method.nativeFormat, beforeContent, inspected.value);
+      if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(input.root, receiptEntry.path);
+      // The removal leads back to the file from before the first install, also after a repair.
+      const origin = receiptEntry.originFileFingerprint !== undefined ? receiptEntry.originFileFingerprint : receiptEntry.beforeFileFingerprint;
+      const afterContent = removeEntry(method.nativeFormat, beforeContent, inspected.value, origin);
       change = {
         path: receiptEntry.path,
         entryId: receiptEntry.entryId,
@@ -544,7 +572,8 @@ function applyHarnessRemovalPlan(
       throw new Error(`The reviewed removal has no exact native entry for ${change.path}.`);
     }
     const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
-    const afterContent = removeEntry(method.nativeFormat, liveContent, change.beforeEntryValue);
+    if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(plan.root, change.path);
+    const afterContent = removeEntry(method.nativeFormat, liveContent, change.beforeEntryValue, change.afterFileFingerprint);
     if (fingerprintFile(afterContent) !== change.afterFileFingerprint) {
       throw new Error(`The live native file cannot reproduce the reviewed removal: ${change.path}.`);
     }
@@ -553,6 +582,7 @@ function applyHarnessRemovalPlan(
       change.path,
       afterContent,
       change.beforeFileFingerprint,
+      { keepMode: isHookFormat(method.nativeFormat) },
     );
     changedPaths.push(change.path);
   }
@@ -599,16 +629,34 @@ function verifyRemovalPlan(
 
 function desiredEntry(
   adapter: HarnessAdapter,
-  method: HarnessMethodDefinition,
+  method: AnyMethodDefinition,
   scope: HarnessScope,
   root: string,
   executable: VerifiedExecutableIdentity,
   commandRules: readonly HarnessCommandRule[] | undefined,
   commandRuleAuthority: HarnessCommandRuleAuthority | undefined,
   mcpConnection?: { id: string; key: string },
+  hookNodePath?: string,
 ): DesiredEntry {
   const nativePath = method.nativeFile(scope);
   switch (method.nativeFormat) {
+    case "claude-hooks-json":
+    case "codex-hooks-json": {
+      const definition = method as HarnessHookMethodDefinition;
+      const nodePath = hookNodePath ?? defaultHookNodePath();
+      const value: Record<string, NativeEntryValue> = {};
+      for (const event of definition.events) {
+        value[event.nativeEvent] = {
+          ...(event.matcher ? { matcher: event.matcher } : {}),
+          hooks: [{
+            type: "command",
+            command: renderHarnessHookCommand(adapter.harnessId, nodePath, executable.path, event.event),
+            timeout: definition.timeoutSeconds,
+          }],
+        };
+      }
+      return { path: nativePath, entryId: definition.ownedEntries[0]!, value };
+    }
     case "codex-mcp-toml": {
       if (!mcpConnection) throw new Error("MCP setup needs a connection key.");
       const command = tomlString(executable.path);
@@ -694,6 +742,131 @@ function desiredEntry(
       return { path: nativePath, entryId: "permissions.allow.make-docs", value: values };
     }
   }
+}
+
+function defaultHookNodePath(): string {
+  try { return realpathSync(process.execPath); } catch { return process.execPath; }
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/g, "'\\''")}'`;
+}
+
+/** The shell that runs the text of a hook entry. It is a fixed path, so the shell of the person is not used for it. */
+export const HARNESS_HOOK_SHELL = "/bin/sh";
+/** The name that the shell text of a hook entry has as its `$0`. */
+const HARNESS_HOOK_ARG0 = "make-docs-hook";
+const QUOTED_WORD = "'((?:[^']|'\\\\'')*)'";
+const HOOK_COMMAND_PATTERN = new RegExp(`^${HARNESS_HOOK_SHELL} -c '[^']*' ${HARNESS_HOOK_ARG0} ${QUOTED_WORD} ${QUOTED_WORD}$`);
+
+/**
+ * W35 R0 P6: the command of one hook entry, in one line. Each proven agent tool gives the command to a shell, and
+ * no run shows which shell. So the command asks that shell for one thing only: to start one program with four
+ * arguments in single quotes. The program is `/bin/sh`. Its first argument is the POSIX shell text, which holds
+ * no quote and no path. The `node` program and the Make Docs command file are the arguments `$1` and `$2`.
+ *
+ * The text runs the recorded `node` program with the recorded command file. It uses no `make-docs` command from
+ * PATH. When one of the two is gone, it does nothing. It sends no error text to the agent tool, and it always
+ * ends with exit code 0, the code that each proven agent tool takes as "go on". So it never fails or blocks the
+ * tool.
+ */
+export function renderHarnessHookCommand(
+  harnessId: HarnessId,
+  nodePath: string,
+  commandFile: string,
+  event: HarnessHookEvent["event"],
+): string {
+  if (/[\r\n\0]/.test(nodePath) || /[\r\n\0]/.test(commandFile)) {
+    throw new Error("A hook entry needs a node path and a command path with no line break.");
+  }
+  const script = [
+    `if [ -x "$1" ] && [ -f "$2" ]; then`,
+    `${HARNESS_HOOK_RUN_ENV}=${harnessId} "$1" "$2" project checkpoint --event ${event} </dev/null 2>/dev/null;`,
+    "fi; exit 0",
+  ].join(" ");
+  return `${HARNESS_HOOK_SHELL} -c '${script}' ${HARNESS_HOOK_ARG0} ${shellQuote(nodePath)} ${shellQuote(commandFile)}`;
+}
+
+/** The `node` program and the Make Docs command file that a hook entry value names, or null. */
+export function readHarnessHookPrograms(value: NativeEntryValue | null): { nodePath: string; commandFile: string } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  for (const group of Object.values(value)) {
+    const handlers = group && typeof group === "object" && !Array.isArray(group) ? group.hooks : null;
+    const command = Array.isArray(handlers) && handlers[0] && typeof handlers[0] === "object" && !Array.isArray(handlers[0]) ? handlers[0].command : null;
+    const match = typeof command === "string" ? HOOK_COMMAND_PATTERN.exec(command) : null;
+    if (match) return { nodePath: match[1]!.replace(/'\\''/g, "'"), commandFile: match[2]!.replace(/'\\''/g, "'") };
+  }
+  return null;
+}
+
+/** The `node` program that a hook entry value names, or null. A resume of a pending hook change checks that same entry. */
+export function readHarnessHookNodePath(value: NativeEntryValue | null): string | null {
+  return readHarnessHookPrograms(value)?.nodePath ?? null;
+}
+
+/** The command of each event of a hook entry value, for the setup review. */
+export function readHarnessHookCommands(value: NativeEntryValue | null): Record<string, string> {
+  const commands: Record<string, string> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return commands;
+  for (const [nativeEvent, group] of Object.entries(value)) {
+    const handlers = group && typeof group === "object" && !Array.isArray(group) ? group.hooks : null;
+    const command = Array.isArray(handlers) && handlers[0] && typeof handlers[0] === "object" && !Array.isArray(handlers[0]) ? handlers[0].command : null;
+    if (typeof command === "string") commands[nativeEvent] = command;
+  }
+  return commands;
+}
+
+/**
+ * W35 R0 P6: where the file stands for a hook change that did not finish.
+ *
+ * - `none`: the change is not in the file. The file is as it was at the review, or the entry is still the entry
+ *   from before the change. The write of this module is one replacement of the file, so no half change exists.
+ * - `applied`: the entry of the reviewed change is in the file.
+ * - `unknown`: the entry is neither of the two, or the file cannot be read.
+ */
+export function classifyPendingNativeHookChange(
+  adapter: HarnessAdapter,
+  plan: HarnessAccessPlan,
+): "none" | "applied" | "unknown" {
+  try {
+    const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
+    if (!isHookFormat(method.nativeFormat) || plan.changes.length !== 1) return "unknown";
+    const change = plan.changes[0]!;
+    if (change.afterEntryValue === null) return "unknown";
+    assertSafeRoot(plan.root);
+    assertNativePath(plan.root, change.path);
+    const content = readNativeContent(plan.root, change.path);
+    if (fingerprintFile(content) === change.beforeFileFingerprint) return "none";
+    const inspected = inspectEntry(method.nativeFormat, content, change.afterEntryValue);
+    const entry = inspected.exists && inspected.value !== null ? fingerprintEntry(inspected.value) : null;
+    if (entry === change.afterEntryFingerprint) return "applied";
+    if (entry === change.beforeEntryFingerprint) return "none";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * W35 R0 P6: take a hook change that did not finish out of the file again. The entry of the reviewed change must
+ * be in the file. After this call the file holds the entry from before the change: no entry, or the older entry
+ * that the change replaced. A file that did not change since the write comes back byte for byte.
+ */
+export function undoPendingNativeHookChange(adapter: HarnessAdapter, plan: HarnessAccessPlan): void {
+  if (classifyPendingNativeHookChange(adapter, plan) !== "applied") {
+    throw new Error("The entry of the unfinished hook change is not in the file.");
+  }
+  const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
+  const change = plan.changes[0]!;
+  const content = readNativeContent(plan.root, change.path);
+  assertHookFileCanChange(plan.root, change.path);
+  const restored = change.beforeEntryValue === null
+    ? removeEntry(method.nativeFormat, content, change.afterEntryValue!, change.beforeFileFingerprint)
+    : applyEntry(method.nativeFormat, content, change.beforeEntryValue);
+  writeNativeContent(plan.root, change.path, restored, fingerprintFile(content), { keepMode: true });
+  const after = inspectEntry(method.nativeFormat, readNativeContent(plan.root, change.path), change.afterEntryValue!);
+  const entry = after.exists && after.value !== null ? fingerprintEntry(after.value) : null;
+  if (entry !== change.beforeEntryFingerprint) throw new Error("The file does not hold the entry from before the hook change.");
 }
 
 /** Read only a Make Docs-owned MCP entry. The key never enters setup output. */
@@ -1023,6 +1196,11 @@ function inspectEntry(
 ): InspectedEntry {
   if (content === null) return { exists: false, value: null };
   switch (format) {
+    case "claude-hooks-json":
+    case "codex-hooks-json": {
+      const value = inspectHookEntry(content);
+      return value === null ? { exists: false, value: null } : { exists: true, value };
+    }
     case "codex-mcp-toml": {
       const block = locateCodexMcpBlock(content);
       if (!block && /\[\s*mcp_servers\.make_docs\s*\]/.test(content)) {
@@ -1069,6 +1247,9 @@ function applyEntry(
   priorOwnedValue?: NativeEntryValue | null,
 ): string {
   switch (format) {
+    case "claude-hooks-json":
+    case "codex-hooks-json":
+      return applyHookEntry(content, value);
     case "codex-mcp-toml": {
       if (typeof value !== "string") throw new Error("The Codex MCP entry is malformed.");
       const source = content ?? "";
@@ -1111,9 +1292,14 @@ function removeEntry(
   format: HarnessNativeFormat,
   content: string | null,
   receiptValue: NativeEntryValue,
+  /** The fingerprint that the result must have when a format can give more than one sound result. */
+  targetFileFingerprint?: string | null,
 ): string | null {
   if (content === null) return null;
   switch (format) {
+    case "claude-hooks-json":
+    case "codex-hooks-json":
+      return removeHookEntry(content, targetFileFingerprint);
     case "codex-mcp-toml": {
       const block = locateCodexMcpBlock(content);
       if (!block) return content;
@@ -1731,6 +1917,7 @@ function receiptEntriesFromPlan(plan: HarnessAccessPlan): HarnessReceiptEntry[] 
       beforeEntryFingerprint: change.beforeEntryFingerprint,
       beforeFileFingerprint: change.beforeFileFingerprint,
       beforeValue: change.beforeEntryValue,
+      ...(change.originFileFingerprint !== undefined ? { originFileFingerprint: change.originFileFingerprint } : {}),
     });
   });
 }
@@ -1767,7 +1954,7 @@ function makeReceiptEntry(
   content: string | null,
   previous?: Pick<
     HarnessReceiptEntry,
-    "beforeEntryFingerprint" | "beforeFileFingerprint" | "beforeValue"
+    "beforeEntryFingerprint" | "beforeFileFingerprint" | "beforeValue" | "originFileFingerprint"
   >,
 ): HarnessReceiptEntry {
   if (content === null) throw new Error(`Cannot record an absent native file: ${nativePath}.`);
@@ -1781,15 +1968,17 @@ function makeReceiptEntry(
     entryFingerprint: fingerprintEntry(value),
     fileFingerprint: sha256(content),
     value,
+    ...(previous?.originFileFingerprint !== undefined ? { originFileFingerprint: previous.originFileFingerprint } : {}),
   };
 }
 
 function requireMethod(
   adapter: HarnessAdapter,
-  methodId: HarnessConnectionMethod,
+  methodId: HarnessMethodId,
   scope: HarnessScope,
-): HarnessMethodDefinition {
-  const method = adapter.methods.find(candidate => candidate.id === methodId);
+): AnyMethodDefinition {
+  const method: AnyMethodDefinition | undefined = adapter.methods.find(candidate => candidate.id === methodId) ??
+    adapter.hookMethods.find(candidate => candidate.id === methodId);
   if (!method || !method.scopes.includes(scope)) {
     throw new Error(`${adapter.displayName} does not implement ${methodId} for ${scope} scope.`);
   }
@@ -1841,11 +2030,59 @@ function readNativeContent(root: string, relativePath: string): string | null {
   }
 }
 
+function isHookFormat(format: HarnessNativeFormat): boolean {
+  return format === "claude-hooks-json" || format === "codex-hooks-json";
+}
+
+/**
+ * W35 R0 P6 (PRD 28 R-HARNESS-23): two files that the hook method refuses to change, because it could not give
+ * them back byte for byte. It throws with the reason and the next step. A file that is absent passes.
+ *
+ * - A file that starts with a byte order mark. The reader of this module drops the mark, so a write would lose it.
+ * - A file that its owner cannot write. A write would have to make it writable, and the person made it read-only.
+ * - A file with more than one name, which is a hard link. A write puts a new file in the place of this name, so
+ *   the other name would keep the old content, and the two would no longer be one file.
+ */
+function assertHookFileCanChange(root: string, relativePath: string): void {
+  assertNativePath(root, relativePath);
+  const absolutePath = path.join(root, relativePath);
+  const noFollow = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLLOW : 0;
+  let fd: number;
+  try {
+    fd = openSync(absolutePath, constants.O_RDONLY | noFollow);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    if ((error as NodeJS.ErrnoException).code === "ELOOP") {
+      throw new Error(`Harness native file is a symbolic link: ${relativePath}.`);
+    }
+    throw error;
+  }
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new Error(`Harness native path is not a regular file: ${relativePath}.`);
+    const head = Buffer.alloc(3);
+    const count = readSync(fd, head, 0, 3, 0);
+    if (count === 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) {
+      throw new Error(`The file ${relativePath} starts with a byte order mark. Make Docs does not change such a file, because it could not give it back byte for byte. Next: save the file as UTF-8 with no byte order mark, then run setup again.`);
+    }
+    if (stat.nlink > 1) {
+      throw new Error(`The file ${relativePath} has ${stat.nlink} names: it is a hard link. Make Docs does not change such a file, because its other name would keep the old content. Next: make the file a file with one name, or add the hook entry by hand, then run setup again.`);
+    }
+    if ((stat.mode & 0o200) === 0) {
+      throw new Error(`The file ${relativePath} is read-only. Make Docs does not make it writable. Next: make the file writable for its owner, then run setup again.`);
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function writeNativeContent(
   root: string,
   relativePath: string,
   content: string | null,
   expectedBeforeFingerprint: string | null,
+  /** `keepMode`: a file that exists keeps its permission bits. Only the hook method sets it. */
+  options: { keepMode?: boolean } = {},
 ): void {
   assertNativePath(root, relativePath);
   const absolutePath = path.join(root, relativePath);
@@ -1885,6 +2122,11 @@ function writeNativeContent(
     );
     writeFileSync(temporary, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
     try {
+      // W35 R0 P6: the hook method keeps the permission bits of a file that exists. Each other method keeps its
+      // rule: the new file has the mode 0600, because it can hold a connection key.
+      if (options.keepMode && liveBefore !== null) {
+        chmodSync(temporary, lstatSync(absolutePath).mode & 0o7777);
+      }
       assertParentGuard(root, relativePath, guard);
       const finalBefore = readNativeContent(root, relativePath);
       if (fingerprintFile(finalBefore) !== expectedBeforeFingerprint) {
@@ -2149,7 +2391,7 @@ function blockedChange(
 
 function verification(
   adapter: HarnessAdapter,
-  connectionMethod: HarnessConnectionMethod,
+  connectionMethod: HarnessMethodId,
   scope: HarnessScope,
   state: HarnessVerificationResult["state"],
   entries: readonly HarnessReceiptEntry[],

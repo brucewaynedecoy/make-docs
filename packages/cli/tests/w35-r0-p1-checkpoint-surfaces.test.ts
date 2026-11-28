@@ -623,11 +623,13 @@ describe("W35 R0 P1 checkpoint rule IDs in both forms (T13, A11, A12)", () => {
   const TEMPLATE = readFileSync(path.join(REPO, "packages/docs/template/.make-docs/system/references/work-store.md"), "utf8");
   const CHECKPOINT_RULES = WORK_STORE_RULES.filter((rule) => rule.area === "checkpoint");
 
-  it("the checkpoint rules are WORK-RULE-055 to WORK-RULE-065, with the three git hook rules of W35 R0 P5, and each names the checkpoint operation", () => {
+  it("the checkpoint rules are WORK-RULE-055 to WORK-RULE-065, with the three git hook rules of W35 R0 P5 and the agent tool hook rule of W35 R0 P6, and each names the checkpoint operation", () => {
     expect(CHECKPOINT_RULES.map((rule) => rule.id)).toEqual([
       ...Array.from({ length: 11 }, (_, index) => `WORK-RULE-${String(55 + index).padStart(3, "0")}`),
       // W35 R0 P5: the short form, the wait limit, and the git hooks.
       "WORK-RULE-070", "WORK-RULE-071", "WORK-RULE-072",
+      // W35 R0 P6: the hook of an agent tool.
+      "WORK-RULE-073",
     ]);
     for (const rule of CHECKPOINT_RULES) {
       expect(rule.cliForm, rule.id).toEqual(["project.checkpoint.run"]);
@@ -697,6 +699,8 @@ describe("W35 R0 P1 checkpoint parity fixtures run through the real checkpoint (
       case "direct-run-both-ways": changeFile(); changeStore(); break;
       case "trigger-run-imports-only": changeFile(); changeStore(); input = { event: "commit" }; break;
       case "trigger-run-nothing-due": input = { event: "turn-end" }; break;
+      // W35 R0 P6: the hook entry of an agent tool sets this variable. The run then prints the short form.
+      case "agent-hook-run": changeFile(); changeStore(); input = { event: "turn-end" }; vi.stubEnv("MAKE_DOCS_AGENT_HOOK_RUN", "codex"); break;
       case "branch-change": changeFile(); input = { event: "branch-change" }; break;
       case "conflict": write(root, P2, P2_TEXT.replace("Ship it.", "Ship it today.")); changeStore(); break;
       case "claim-ended": {
@@ -707,7 +711,11 @@ describe("W35 R0 P1 checkpoint parity fixtures run through the real checkpoint (
       case "read-access-only": changeFile(); context = { writesAllowed: false }; break;
     }
     const before = fileHashes(root);
-    return { root, before, result: await operation(root, input, context) };
+    try {
+      return { root, before, result: await operation(root, input, context) };
+    } finally {
+      if (scenario === "agent-hook-run") vi.stubEnv("MAKE_DOCS_AGENT_HOOK_RUN", "");
+    }
   }
 
   it("has one fixture for each scenario, and each checkpoint rule has a fixture", () => {

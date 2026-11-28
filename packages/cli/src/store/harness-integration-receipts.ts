@@ -4,10 +4,11 @@ import { isRedactedMcpNativeValue, redactMcpNativeValue } from "../mcp-connectio
 import {
   fingerprintEntry,
   getFirstPartyHarnessAdapter,
+  isHarnessHookMethod,
   sha256,
   type HarnessAccessReceipt,
   type HarnessAccessState,
-  type HarnessConnectionMethod,
+  type HarnessMethodId,
   type HarnessId,
   type HarnessReceiptEntry,
   type NativeEntryValue,
@@ -53,7 +54,7 @@ export function recordHarnessIntegrationReceipt(
 }
 
 export function redactHarnessIntegrationReceipt<T extends {
-  connectionMethod: HarnessConnectionMethod;
+  connectionMethod: HarnessMethodId;
   entries: readonly HarnessReceiptEntry[];
 }>(receipt: T): T {
   if (receipt.connectionMethod !== "mcp") return receipt;
@@ -120,7 +121,7 @@ export function readCurrentHarnessIntegrationReceipt(
   storeRoot: string,
   scope: "machine" | "project",
   harnessId: HarnessId,
-  connectionMethod: HarnessConnectionMethod,
+  connectionMethod: HarnessMethodId,
 ): HarnessAccessReceipt | null {
   const currentId = currentReceiptRecordId(scope, harnessId, connectionMethod);
   if (scope === "project") {
@@ -154,7 +155,7 @@ function machineReceiptRecordId(operationId: string): string {
 function currentReceiptRecordId(
   scope: "machine" | "project",
   harnessId: HarnessId,
-  connectionMethod: HarnessConnectionMethod,
+  connectionMethod: HarnessMethodId,
 ): string {
   return `harness-receipt-current:${scope}:${harnessId}:${connectionMethod}`;
 }
@@ -202,7 +203,9 @@ export function isHarnessIntegrationReceipt(value: unknown): value is HarnessAcc
   const adapter = typeof value.harnessId === "string" ? getFirstPartyHarnessAdapter(value.harnessId) : undefined;
   return adapter !== undefined &&
     value.adapterVersion === adapter.version &&
-    adapter.methods.some(method => method.id === value.connectionMethod) &&
+    (adapter.methods.some(method => method.id === value.connectionMethod) ||
+      // W35 R0 P6: a hook method of the adapter has a receipt too. It is no connection method.
+      adapter.hookMethods.some(method => method.id === value.connectionMethod)) &&
     value.result === "verified" &&
     value.verificationResult === "passed" &&
     value.driftState === "current" &&
@@ -220,7 +223,7 @@ export function isStoredHarnessIntegrationReceipt(
     value.adapterId === adapter.id &&
     Number.isSafeInteger(value.adapterVersion) &&
     Number(value.adapterVersion) > 0 &&
-    (value.connectionMethod === "mcp" || value.connectionMethod === "command-rules" || value.connectionMethod === "permission-rules") &&
+    (value.connectionMethod === "mcp" || value.connectionMethod === "command-rules" || value.connectionMethod === "permission-rules" || isHarnessHookMethod(value.connectionMethod)) &&
     (value.scope === "machine" || value.scope === "project") &&
     (value.schemaVersion === 1 ? isExecutable(value.executable) : value.executable === undefined) &&
     isSafeId(value.appliedVersion) &&
@@ -263,6 +266,7 @@ function isReceiptEntry(value: unknown, method: unknown): value is HarnessReceip
     isNullableSha256(value.beforeFileFingerprint) && isNativeValueOrNull(value.beforeValue) &&
     isSha256(value.entryFingerprint) && isSha256(value.fileFingerprint) && isNativeValue(value.value) &&
     matches(value.value, value.entryFingerprint) &&
+    (value.originFileFingerprint === undefined || isNullableSha256(value.originFileFingerprint)) &&
     (value.beforeValue === null
       ? value.beforeEntryFingerprint === null
       : matches(value.beforeValue, value.beforeEntryFingerprint));

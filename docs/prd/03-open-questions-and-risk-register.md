@@ -3138,6 +3138,121 @@ A second case belongs to the same reach since the background mode: a command she
 
 **What W35 R0 does not remove**: The cost itself, which stays in the foreground fallback and as the time until the store has the file. The side measures are from one machine, with made-up work files, and they are not a result of `PERF-007`.
 
+### R-048 The Hook Method of the Third Agent Tool Waits for a Real Run
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The owner decided on 2026-11-27 that each of the three agent tools that setup supports gets a hook method (design OD-13, the answer to owner gate OG-7). The owner states that the hook support of GitHub Copilot CLI is the vendor's hook support for that harness, in preview. W35 R0 P6 stopped the work for this one tool on 2026-11-28, under standing rule 11: the program of the tool is not on the maintainer machine, so no real run of its hook contract exists. The owner has not answered the stop. | The owner runs the listed steps and gives back the output, or names another way to a real run (question RF-36 of the [P6 evidence](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-stop-for-the-third-agent-tool)). Then a later phase builds the method. |
+
+**Issue**: A hook method needs the real hook contract of its agent tool: the events, the configuration file, the entry form, the input, how the tool uses the output and the exit code, and the time limits. [PRD 30](30-plugin-substrate-and-workflow-bundles.md) R-ADMIT-1 asks for a real capability contract, and a page of documentation alone is not one. The builder of W35 R0 P6 looked for the program `copilot` on PATH and as an extension of `gh`, and found none. The rules of the phase forbid an install and a sign-in. So Codex and Claude Code have a hook method, and GitHub Copilot CLI has none yet.
+
+**Why it matters**: A person who uses the third tool gets no hook of the agent tool from this Wave. The router rule, the reminder line, the MCP server instructions, and the git hooks still reach that agent. The setup review says that the hook method is not available for this tool, and it names no hook input for it.
+
+**Recommendation**: Keep the tool in the list of tools that get a hook method. Run the steps of the P6 evidence on a computer that has the program, and build the method from that record. Do not build from the vendor's documentation alone: the documentation shows a different file form and different event names than the two proven tools, and the builder could prove none of it.
+
+**To close**: A real run of the hook contract of this tool is recorded, and its hook method is built and proven with one real session. Or the owner takes the tool out, and PRD 28 says so in one sentence.
+
+**What W35 R0 does**: [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-23 names the tool, the owner's decision, and the reason that it has no hook method yet. The setup review has one line for it. The P6 evidence holds what the builder tried, what the vendor's documentation says, and the exact steps for the owner.
+
+**What W35 R0 does not remove**: The method itself. No test and no session covers a hook of this tool.
+
+### R-049 The Hook Contract of an Agent Tool Is Proven on One Platform and One Version
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | W35 R0 P6 recorded the hook contract of Codex and of Claude Code on 2026-11-28, each with real runs on macOS: codex-cli 0.172.0 and Claude Code 2.1.332. The support status of the hook support of each tool is `stable`, by the feature list of the one tool and the documentation of the other. The limits below are findings of the builder. No owner decision is recorded for them. | The owner accepts the limits, or asks for runs on Linux and Windows and with other versions (question RF-43 of the [P6 evidence](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-list-for-the-owner-of-p6)). |
+
+**Issue**: A hook entry lands in a file that an agent tool reads with its own rules, and those rules belong to the vendor. Six limits follow.
+
+- One platform. Each real run was on macOS. Linux has no run. The entry starts `/bin/sh` with POSIX shell text, so it is expected to work there, and no run shows it.
+- The shell. Real sessions of 2026-11-28 recorded the process that ran a hook command. Claude Code 2.1.332 ran it with `/bin/sh -c`. codex-cli 0.172.0 ran it with `/bin/zsh -c`, which is the login shell of the person on the maintainer machine. So one tool gives the command to the shell of the person. The entry command asks that shell only to start `/bin/sh` with four arguments in single quotes. Tests ran the entry through `sh`, `bash`, `zsh`, `dash`, `ksh`, `csh`, and `tcsh`. No run used `fish` or another shell, because none is on the maintainer machine.
+- Facts from documentation only. No run shows the start source `resume` of the session start matcher. No run shows what each tool does when a hook reaches the time limit of 30 seconds of the entry.
+- Windows. No run shows how an agent tool runs a hook command on Windows. Setup refuses the hook method there and writes nothing.
+- One version of each tool. A vendor can change an event name, the entry form, or the meaning of an exit code. The adapter then writes an entry that the tool ignores or reports. Make Docs learns of that only from a new run.
+- The trust step of Codex. Codex runs a new or changed hook only after the person reviews and trusts it in Codex. Until then the installed hook does nothing, and Codex says at its start that a hook needs review. Setup says so in its review and in its result. Each repair that changes the entry needs the trust step again.
+- The recorded paths. The entry holds the full path of the `node` program and of the Make Docs command file of the run that wrote it. When one of them is gone, for example after a change of the `node` version, the hook does nothing and says nothing. The machine review of each `make-docs setup system` run reports an installed hook whose programs are gone, and the next run with the hook input repairs it. Nothing tells the person between two setup runs.
+- The file form. Make Docs changes the file as text and reads it as strict JSON. A file with a comment, or with one key two times in one object, blocks the method and stays as it is.
+
+**Why it matters**: A person can believe that the hook works when it does nothing: before the trust step, after a `node` change, or after a change of the tool. A hook that does nothing is quiet by design, so no line at the session start says so.
+
+**Recommendation**: Keep the hook method an explicit choice with these limits named in the setup review, as built. Run the two real sessions again when a new major version of a tool arrives. Add runs on Linux before the method is called proven there.
+
+**To close**: The owner accepts the limits as named, or a later Wave adds the runs and a check that says when an installed hook does nothing.
+
+**What W35 R0 does**: The setup review names the tool version and the platform of the real run, says that Linux and Windows have no proof, and names the trust step of Codex. Setup refuses the method on Windows. Tests in `packages/cli/tests/w35-r0-p6-agent-hook-method.test.ts` and `packages/cli/tests/w35-r0-p6-setup-agent-hooks.test.ts` hold the entry form, the drift report, the repair, and the refusal.
+
+**What W35 R0 does not remove**: No run on Linux or Windows. No run with another version of a tool. No run of an interactive session that a person started by hand: each real session was a non-interactive session that the builder started. Only the review of a `make-docs setup system` run tells a person that the programs of an installed hook are gone. No check runs by itself, and no check sees a hook that does nothing for another reason, such as the trust step.
+
+### R-050 A Hook Run of an Agent Tool Reaches the Store Only Where Its Process May Use It, and Its Cost Comes at Each Session and Turn
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The owner decided on 2026-11-28 that the hook of an agent tool runs the checkpoint in the foreground and that its output may be shown to the agent or the person. The wait limit, the short form, the test for changed work files, and the quiet end are proposals of W35 R0 P6. No owner decision is recorded for them. | The owner reviews the proposals RF-38 to RF-42 and RF-45 of the [P6 evidence](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-list-for-the-owner-of-p6). |
+
+**Issue**: A hook run has the rights of the process that the agent tool starts for a hook. In the two real sessions of W35 R0 P6 that process could write the temporary Store, and the checkpoint imported. No run used the real Store, by the rule of this Wave. An access run of W35 R0 P4 showed that the command shell of an agent tool can be stopped from writing the Store folder (register entry R-046). Where the hook process may not use the Store, or while another process holds the Store for more than the bound of 1,000 ms at a wait, the hook run prints nothing and ends with exit code 0.
+
+Three more facts belong here. First, the cost: a session start always runs the checkpoint in the foreground, which took about 0.4 to 0.5 seconds at 470 work files in the P5 measurements, and more in a project with more work files. No rule bounds the work of the run. A turn end runs the checkpoint only when a work file changed, and a turn end with no change took about 0.05 seconds in the maintainer repository, with 1,359 files below the two work folders, as a side measure. Second, the test for changed work files reads the name, the size, and the change time of each file. A change that keeps all three is not seen until the next session start. Third, at a turn end neither proven tool gives the output of a hook to the agent, unless the hook blocks the end of the turn, which this hook never does. So the message of a turn end is for the person.
+
+**Why it matters**: The hook of an agent tool is the one hook that runs in the foreground and can show a line to an agent. A person can expect that it always syncs and always tells the agent. It syncs only with Store access, it tells the agent only at the session start, and it adds its time to each session start.
+
+**Recommendation**: Keep the hook quiet where it cannot work, as for the git hooks: the agent there cannot fix the access, and the file is not lost. Keep the bound of 1,000 ms and the test for changed work files, so a turn with no work file change costs almost nothing. `make-docs work status` and the reminder line still count each waiting file.
+
+**To close**: The owner accepts the proposals, or chooses another bound, another output, or a sign for the case with no Store access.
+
+**What W35 R0 does**: Tests in `packages/cli/tests/w35-r0-p6-agent-hook-run.test.ts` run the exact command of the hook entry and show the quiet end with no project, no Store, no command file, a broken project config, and a held Store, the short form at each event, and that a turn end with no changed work file starts no checkpoint. The P6 evidence holds one real session of each tool.
+
+**What W35 R0 does not remove**: No run with the real Store inside an agent tool. No measurement of the hook cost as a performance result: Performance Testing of this phase is `not-needed-now`, and the times above are side measures. The cost of the session start grows with the work files, as register entry R-047 says for the foreground run of a git hook.
+
+### R-051 A Failed Connection Method Can Lock Machine Setup, and a Later Run Can Install a Method That It Did Not Select
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The independent review of W35 R0 P6 found this fault in the new hook method on 2026-11-28, and the fix pass removed it there. The fix pass then ran the same two cases against the connection methods of `main` at `b50f9d49`, in temporary folders, and found the fault there too. The second independent review confirmed it with a CLI built from `main`: the facts below are exact, and the fault is in the released version 2.1.0. W35 R0 P6 did not change the connection methods. No owner decision is recorded. | The owner decides the phase of the fix, and whether it gives the connection methods the rule that the hook method now has ([PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-25). |
+
+**Issue**: Machine setup saves a pending machine operation before it writes a native file. When the write fails, nothing ends that record. The facts of the runs on `main`, each with a temporary home folder and a temporary Store:
+
+- Case 1, the file changes between the review and the apply. Codex `command-rules`: the apply ends with `recovery` and "Native configuration changed after review". Each later run for that project ends with `recovery` and the same reason, with the method `command-rules` and with the method `none`, with no end. `mcp` of Codex and of Claude Code: the same, with the reason "The pending MCP host entry differs from the reviewed change".
+- Case 2, the folder of the file cannot be written at the apply, and can be written later. Codex `command-rules`: the first run ends with `recovery`. The next run, with the explicit method `none`, ends with `configured`, reports the selection `command-rules`, and writes the rules file. So a run that selected no method installed one. Codex `mcp`: the next run ends with `recovery` one time, closes the record, and installs nothing.
+- Claude Code `permission-rules` is blocked before any pending record today, so it does not reach the fault.
+
+**Why it matters**: A person who gets "run setup again" can run it for ever with no way out except a repair of the Store. In case 2 a person who then chooses `none` gets command rules that give an agent tool Store access. The severity is high and the reach is narrow: the fault needs a write that failed first, and then it gives an agent tool Store access that the person did not select.
+
+**Recommendation**: Give the connection methods the rule of the hook method: a failed apply ends its pending record when the file did not change, and a later run finishes a written change only with the same explicit method, and takes it out otherwise.
+
+**To close**: A later phase changes the connection methods and adds the two cases as tests, or the owner accepts the fault with a named way out.
+
+**What W35 R0 does**: The hook method has the rule, with tests for both cases in `packages/cli/tests/w35-r0-p6-setup-agent-hooks.test.ts`. A run of machine setup in each folder settles a pending hook change first, so it does not block a connection method. One case is left: while another process holds the Store, the run cannot close the record, changes no file, and ends with `recovery`, and the next run settles the change. The [P6 evidence](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-connection-methods-on-main) holds the runs on `main`.
+
+**What W35 R0 does not remove**: The fault of the connection methods. A pending record of a connection method still stops the hook work of that run and each later run.
+
+### R-052 A Hook Entry Lives in a File of the Person, With Limits That Setup Cannot Remove
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The two fix passes of W35 R0 P6 built the rules below on 2026-11-28 as proposals RF-46 to RF-58. No owner decision is recorded for them. | The owner reviews the proposals in the [P6 evidence](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-list-for-the-owner-of-p6). |
+
+**Issue**: The hook entry is in a settings file that the person and the agent tool also write. These limits follow.
+
+- A group with two handlers. Make Docs finds its hook group by the text `MAKE_DOCS_AGENT_HOOK_RUN=` in a command. When the person adds a handler of their own to that group, the group still counts as the Make Docs group. With a receipt, setup reports that the entry changed after its receipt, and it neither repairs nor removes it. With no receipt, setup refuses the install and removes nothing. Setup never takes the handler of the person out.
+- A lost Store. The receipt is in the Store. When the Store is gone, the entry stays in the file and still runs. The input `none` then removes nothing, and the input `checkpoint` is refused. Each of the two results holds the line for the removal by hand: the path of the file, and the instruction to delete, in the lists `hooks.SessionStart` and `hooks.Stop`, each hook group whose command holds `MAKE_DOCS_AGENT_HOOK_RUN=`. After that, the input `checkpoint` installs the hook with a receipt.
+- A removal after a change. When the person changed the file after setup, the removal leaves each list and object in the file, also an empty one that the entry made, and a line break that the install put into a list that was empty. A receipt does not record which list or object setup made. A removal after a repair, with no other change, gives the file back byte for byte, because the receipt of a repair carries on the fingerprint of the file from before the first install.
+- A folder that setup made. A removal of a file that setup made leaves the folder of the file, also when setup made that folder.
+- A hook run with a work file that cannot be read. Such a run prints nothing and writes its mark, by the same rule as a trigger run of a git hook: a file that cannot be read is not "due". So the next turn end starts no checkpoint, and only `make-docs work status` and a direct checkpoint name the file.
+- The marks. Nothing removes a mark file below `agent-hook-runs/` in the Store folder before Store removal, and `setup store check` and `setup store clean` do not read the folder. The open owner choice of W35 R0 P5 about the hook run files in the Store check and clean (proposal RF-23) would cover this folder too.
+- Refused files. A file with a byte order mark, a read-only file, a file with more than one name, which is a hard link, a file with more than 200 lists and objects one inside the other, and a file or a folder of the file that is a symbolic link are refused. A link is common where a person keeps settings files in one folder for all computers. The refusal names the link and the next step, and setup writes nothing.
+- The permission bits. The hook method keeps the bits of a file that exists. The connection methods still give each file that they write the mode 0600, also a file that had another mode. The `permission-rules` method of one tool writes the same settings file as the hook method.
+- Many work files. The test for changed work files at a turn end reads at most 20,000 entries below the work folders. With more, each turn end runs the full checkpoint.
+
+**Why it matters**: A person can expect that `none` always removes the hook, and that a settings file behind a link works as any other file.
+
+**Recommendation**: Keep the refusals: a wrong write into a settings file of the person costs more than a hook that is not installed. Record in a later phase which list and object an install made, so a removal after a change can take them out.
+
+**To close**: The owner accepts the limits as named, or names the ones that a later phase must remove.
+
+**What W35 R0 does**: Tests in `packages/cli/tests/w35-r0-p6-agent-hook-method.test.ts` and `packages/cli/tests/w35-r0-p6-setup-agent-hooks.test.ts` hold each refusal with its reason, the permission bits, the removal after a change, and the line for the removal by hand. A property test gives 300 generated files of each tool back byte for byte with the same mode.
+
+**What W35 R0 does not remove**: Each limit above.
+
 ## Source Anchors
 
 - `docs/designs/2026-09-18-store-architecture-recovery-and-platform-neutral-foundation.md`

@@ -816,6 +816,11 @@ describe("risk register routing contract", () => {
       "R-045 A Hook Does Nothing in a Work Tree That Is Not Bound to the Store",
       "R-046 A Git Hook Does Nothing When Its Shell May Not Use the Store",
       "R-047 The Time That a Git Hook Adds Grows With the Work Files, and No Rule Bounds It",
+      "R-048 The Hook Method of the Third Agent Tool Waits for a Real Run",
+      "R-049 The Hook Contract of an Agent Tool Is Proven on One Platform and One Version",
+      "R-050 A Hook Run of an Agent Tool Reaches the Store Only Where Its Process May Use It, and Its Cost Comes at Each Session and Turn",
+      "R-051 A Failed Connection Method Can Lock Machine Setup, and a Later Run Can Install a Method That It Did Not Select",
+      "R-052 A Hook Entry Lives in a File of the Person, With Limits That Setup Cannot Remove",
     ]);
   });
 

@@ -215,6 +215,9 @@ interface ParsedArgs {
   codexMethod?: Extract<HarnessMethodSelection, "none" | "mcp" | "command-rules">;
   claudeCodeMethod?: Extract<HarnessMethodSelection, "none" | "mcp" | "permission-rules">;
   githubCopilotMethod?: Extract<HarnessMethodSelection, "none" | "mcp">;
+  /** W35 R0 P6: the explicit hook input of an agent tool. Absent means no hook method is planned. */
+  codexHook?: "none" | "checkpoint";
+  claudeCodeHook?: "none" | "checkpoint";
   genericMcpClient?: string;
   genericMcpAction?: GenericMcpAction;
   rotateMcp?: boolean;
@@ -516,6 +519,11 @@ async function runResolvedCli(
       promptForMethods: !parsed.yes && !parsed.dryRun && !parsed.json && Boolean(input.isTTY && output.isTTY),
       ...(parsed.gitHooksPreference !== undefined ? { gitHooksPreference: parsed.gitHooksPreference } : {}),
       ...(!parsed.yes && !parsed.dryRun && !parsed.json && input.isTTY && output.isTTY ? { promptForGitHooksPreference: "always" as const } : {}),
+      // W35 R0 P6 (PRD 07 R-SETUP-CLI-25): only an explicit hook input plans the hook method of an agent tool.
+      ...(parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined ? { hooks: {
+        ...(parsed.codexHook !== undefined ? { codex: parsed.codexHook } : {}),
+        ...(parsed.claudeCodeHook !== undefined ? { "claude-code": parsed.claudeCodeHook } : {}),
+      } } : {}),
       targetRoot: path.resolve(parsed.targetDir ?? process.cwd()),
       methods: {
         ...(parsed.codexMethod !== undefined ? { codex: parsed.codexMethod } : {}),
@@ -2529,6 +2537,8 @@ function getSelectionOverrideFlags(parsed: ParsedArgs): string[] {
     flags.push("--claude-code-method");
   }
   if (parsed.githubCopilotMethod !== undefined) flags.push("--github-copilot-method");
+  if (parsed.codexHook !== undefined) flags.push("--codex-hook");
+  if (parsed.claudeCodeHook !== undefined) flags.push("--claude-code-hook");
   if (parsed.genericMcpClient !== undefined) flags.push("--generic-mcp-client");
   if (parsed.genericMcpAction !== undefined) flags.push("--generic-mcp-action");
   if (parsed.noSkills) {
@@ -2750,6 +2760,18 @@ function parseArgs(argv: string[]): ParsedArgs {
         const value = args.shift();
         if (value !== "none" && value !== "mcp") throw new Error("`--github-copilot-method` must be none or mcp.");
         parsed.githubCopilotMethod = value;
+        break;
+      }
+      case "--codex-hook": {
+        const value = args.shift();
+        if (value !== "none" && value !== "checkpoint") throw new Error("`--codex-hook` must be none or checkpoint.");
+        parsed.codexHook = value;
+        break;
+      }
+      case "--claude-code-hook": {
+        const value = args.shift();
+        if (value !== "none" && value !== "checkpoint") throw new Error("`--claude-code-hook` must be none or checkpoint.");
+        parsed.claudeCodeHook = value;
         break;
       }
       case "--generic-mcp-client": {
@@ -2992,6 +3014,10 @@ function renderSystemSetupResult(result: import("./setup-system").SystemSetupRes
     `Claude Code method: ${result.selections["claude-code"]}.`,
     `GitHub Copilot method: ${result.selections["github-copilot"] ?? "none"}.`,
   ];
+  for (const notice of result.notices ?? []) lines.push(notice);
+  for (const hook of result.hooks ?? []) {
+    lines.push(`${hook.harness} ${hook.method}: ${hook.status}. ${hook.detail}`);
+  }
   for (const blocked of result.blocked) {
     lines.push(`${blocked.harness}: ${blocked.reason}`);
     lines.push(`Next: ${blocked.nextAction}`);
@@ -3208,6 +3234,15 @@ function validateParsedArgs(parsed: ParsedArgs): void {
   }
   if (parsed.gitHooksPreference !== undefined && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
     throw new Error("`--git-hooks-for-new-projects` is valid only with `make-docs setup system`. It sets a preference of this computer, and it installs no hook.");
+  }
+  if ((parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined) && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
+    throw new Error("`--codex-hook` and `--claude-code-hook` are valid only with `make-docs setup system`. Each one installs or removes the hook of one agent tool on this computer.");
+  }
+  if (parsed.codexHook === "checkpoint" && parsed.noCodex) {
+    throw new Error("`--codex-hook checkpoint` cannot be combined with `--no-codex`.");
+  }
+  if (parsed.claudeCodeHook === "checkpoint" && parsed.noClaudeCode) {
+    throw new Error("`--claude-code-hook checkpoint` cannot be combined with `--no-claude-code`.");
   }
   if (parsed.rotateMcp && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
     throw new Error("`--rotate-mcp` is valid only with `make-docs setup system`.");
@@ -3947,11 +3982,20 @@ Options:
                                 Set whether setup of a new project installs the Make Docs
                                 git hooks automatically. The default is no. --yes alone
                                 never changes it. It installs no hook by itself.
+  --codex-hook <none|checkpoint>
+  --claude-code-hook <none|checkpoint>
+                                Install or remove the hook of one agent tool. With
+                                checkpoint, the tool runs "make-docs project checkpoint"
+                                when a session starts and when a turn ends. The default
+                                is no hook: only this explicit input installs one, and
+                                no preference does. With none, setup removes only the
+                                hook entry that Make Docs installed.
   --rotate-mcp                   Replace keys for selected first-party MCP methods.
   --help, -h                     Show help for this command.
 
 Examples:
   make-docs setup system --codex-method mcp --claude-code-method none --dry-run
+  make-docs setup system --codex-method none --codex-hook checkpoint --no-claude-code --dry-run
   make-docs setup system --codex-method command-rules --no-claude-code --yes
   make-docs setup system --github-copilot-method mcp --no-codex --no-claude-code --dry-run
 `);
