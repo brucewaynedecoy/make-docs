@@ -968,7 +968,8 @@ function hookDefinition(adapter: HarnessAdapter): HarnessHookMethodDefinition | 
 /**
  * Why this computer cannot have the hook method, or null. The hook entry is POSIX shell text, and each real run of
  * the hook contract was on macOS. On Windows no run proves that the agent tool runs the entry with a POSIX shell,
- * so setup refuses the method there and writes nothing (PRD 30 R-ADMIT-1 and R-ADMIT-4).
+ * so setup refuses installation and repair there (PRD 30 R-ADMIT-1 and R-ADMIT-4).
+ * Explicit removal still needs an exact ownership receipt and never starts the hook.
  */
 function hookPlatformBlocker(adapter: HarnessAdapter, hostPlatform: NodeJS.Platform): string | null {
   return hostPlatform === "win32"
@@ -1042,7 +1043,7 @@ function takeHookNotices(result: SystemSetupResult, prepared: PreparedSystemSetu
  *    setup changes no file, and the line names the file and how to remove the entry by hand.
  *
  * A dry run changes nothing and says what a real run does. `blocked` is true only when the Store did not take the
- * end of the record.
+ * end of the record. Windows only closes the record and changes no hook file.
  */
 function settlePendingHookOperation(options: RunSystemSetupOptions, pending: PendingHarnessSystemOperation, machineRoot: string, targetRoot: string, storeRoot: string): { line: string; blocked: boolean } {
   const tool = label(pending.harnessId);
@@ -1056,6 +1057,19 @@ function settlePendingHookOperation(options: RunSystemSetupOptions, pending: Pen
   } catch { /* The state stays unknown. */ }
   const start = `${tool} hook: an earlier run started a hook change and did not finish it.`;
   const where = platform.samePath(pending.targetRoot, targetRoot) ? "" : ` That run was in ${pending.targetRoot}.`;
+  // Windows cannot finish or undo a POSIX hook change. Close its record without writing settings.
+  if ((options.hostPlatform ?? process.platform) === "win32") {
+    const reason = "The hook method has no proof on Windows. Setup neither finishes nor undoes that change here.";
+    const outcome = state === "none" ? "none" : "unknown";
+    const advice = `Next: use the router rule and the reminder line on this computer. ${handRemovalLine(file)}`;
+    if (options.dryRun) return { blocked: false, line: `${start}${where} This dry run changes nothing. A real run closes the record and changes no file. ${reason} ${advice}` };
+    try {
+      failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason, changeOutcome: outcome });
+      return { blocked: false, line: `${start}${where} Setup closed that record and changed no file. ${reason} ${advice}` };
+    } catch (error) {
+      return { blocked: true, line: `${start}${where} Setup could not close its record, and it changed no file: ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
   const why = "No completed run confirmed that entry, and this run has no `checkpoint` hook input for this tool.";
   if (options.dryRun) {
     return { blocked: false, line: `${start}${where} This dry run changes nothing. A run that is not a dry run settles it first: ${
@@ -1141,6 +1155,8 @@ function buildHookPlans(options: RunSystemSetupOptions, root: string, targetRoot
       afterSetup: definition?.afterSetup ?? null,
     };
     const still = (state: SystemHookPlan["state"], detail: string): SystemHookPlan => ({ ...facts, state, changed: false, detail, async apply() {} });
+    const platformBlocker = hookPlatformBlocker(adapter, hostPlatform);
+    if (definition && selection === "checkpoint" && platformBlocker) { plans.push(still("blocked", platformBlocker)); continue; }
     // A dry run does not settle an unfinished hook change, so a plan from the file of now would not be the plan
     // of the real run. The item says what the real run does first, in the words of the notice.
     const unfinished = options.dryRun ? dryRunPendingHooks.get(hookNoticeKey(storeRoot, targetRoot)) : undefined;
@@ -1191,8 +1207,6 @@ function buildHookPlans(options: RunSystemSetupOptions, root: string, targetRoot
         });
         continue;
       }
-      const platformBlocker = hookPlatformBlocker(adapter, hostPlatform);
-      if (platformBlocker) { plans.push(still("blocked", platformBlocker)); continue; }
       if (definition.availability === "blocked") { plans.push(still("blocked", `${definition.blocker ?? "This hook method is blocked."} Next: ${definition.nextAction}`)); continue; }
       if (!executableAttempt.executable) { plans.push(still("blocked", formatExecutableVerificationFailure(executableAttempt.error))); continue; }
       const executable = executableAttempt.executable;
@@ -1330,7 +1344,7 @@ function installedHookLine(adapter: HarnessAdapter, definition: HarnessHookMetho
   return installedHookState(adapter, definition, flag, machineRoot, targetRoot, storeRoot, executableAttempt)?.line ?? null;
 }
 
-/** One line for each included tool whose installed hook cannot run, because a program of its entry is gone. A run with no terminal gets them in `notices`. */
+/** Report installed hooks whose programs are gone or whose platform is unsupported, also without a terminal. */
 function goneHookProgramNotices(options: RunSystemSetupOptions, plans: readonly SystemHookPlan[], machineRoot: string, targetRoot: string, storeRoot: string, executableAttempt: ExecutableVerificationAttempt): string[] {
   const lines: string[] = [];
   for (const adapter of FIRST_PARTY_HARNESS_ADAPTERS) {
@@ -1338,7 +1352,9 @@ function goneHookProgramNotices(options: RunSystemSetupOptions, plans: readonly 
     const definition = hookDefinition(adapter);
     const flag = HARNESS_HOOK_FLAGS[adapter.harnessId];
     const state = definition && flag ? installedHookState(adapter, definition, flag, machineRoot, targetRoot, storeRoot, executableAttempt) : null;
-    if (state?.gone) lines.push(state.line);
+    const blocker = hookPlatformBlocker(adapter, options.hostPlatform ?? process.platform);
+    if (state && blocker) lines.push(`${blocker} This run changes no hook file. \`make-docs setup system ${flag} none\` removes only an exact receipt-proven entry.`);
+    else if (state?.gone) lines.push(state.line);
   }
   return lines;
 }
@@ -1373,6 +1389,11 @@ function renderHookReview(options: RunSystemSetupOptions, plans: readonly System
     if (!options.harnesses[adapter.harnessId] || plans.some(plan => plan.harness === adapter.harnessId)) continue;
     const definition = hookDefinition(adapter);
     const flag = HARNESS_HOOK_FLAGS[adapter.harnessId];
+    const blocker = hookPlatformBlocker(adapter, options.hostPlatform ?? process.platform);
+    if (definition && blocker) {
+      lines.push(`${blocker} Setup changes no hook file without a removal input. \`make-docs setup system ${flag} none\` removes only an entry proved by this computer's receipt in ${path.resolve(machineRoot, definition.nativeFile("machine"))}.`);
+      continue;
+    }
     const installed = definition && flag ? installedHookLine(adapter, definition, flag, machineRoot, targetRoot, storeRoot, executableAttempt) : null;
     lines.push(installed ?? (definition && flag
       ? `${adapter.displayName} ${HARNESS_HOOK_METHOD}: off. \`make-docs setup system ${flag} checkpoint\` installs it in ${path.resolve(machineRoot, definition.nativeFile("machine"))}. Support status: ${supportLine(definition)}`

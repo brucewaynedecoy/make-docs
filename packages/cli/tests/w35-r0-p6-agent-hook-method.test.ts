@@ -445,7 +445,7 @@ describe.skipIf(!BUILT).each(ADAPTERS)(needsBuild("W35 R0 P6 the hook method of 
     expect(repair.changes[0]).toMatchObject({ action: "update", ownership: "make-docs-owned" });
     const repaired = adapter.apply({ plan: repair, approved: true, operationId: "repair", appliedVersion: "test" });
     expect(repaired.verification.state).toBe("current");
-    expect(read(root, file)).not.toContain("/opt/old/bin/node");
+    expect(readHarnessHookNodePath(repaired.receipt.entries[0]!.value)).not.toBe("/opt/old/bin/node");
     const parsed = JSON.parse(read(root, file)!) as { hooks: Record<string, unknown[]> };
     expect(parsed.hooks.SessionStart).toHaveLength(1);
     expect(parsed.hooks.Stop).toHaveLength(1);

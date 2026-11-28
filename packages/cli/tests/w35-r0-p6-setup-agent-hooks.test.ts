@@ -50,6 +50,12 @@ function fixture() {
   return { root, home, project, store, base, codexFile: path.join(home, ".codex/hooks.json"), claudeFile: path.join(home, ".claude/settings.json") };
 }
 
+/** Paths in settings are JSON strings. Compare the decoded commands. */
+function hookCommands(text: string): string {
+  const settings = JSON.parse(text) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
+  return Object.values(settings.hooks).flatMap(groups => groups.flatMap(group => group.hooks.map(hook => hook.command))).join("\n");
+}
+
 const TOOLS = [
   { harness: "codex" as const, label: "Codex", relative: ".codex/hooks.json", flag: "--codex-hook", afterSetup: /review and trust/ },
   { harness: "claude-code" as const, label: "Claude Code", relative: ".claude/settings.json", flag: "--claude-code-hook", afterSetup: null },
@@ -259,6 +265,81 @@ describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 the hook method of $la
   });
 });
 
+describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 Windows hook inputs of $label preserve settings unless a receipt proves removal"), ({ harness, relative }) => {
+  const states = ["absent", "unowned", "owned", "drifted", "pending-absent", "pending-applied", "pending-edited", "pending-repair", "pending-receipted"] as const;
+  for (const selection of [undefined, "checkpoint", "none"] as const) {
+    it.each(states)(`the input ${selection ?? "omitted"} with %s`, async state => {
+      const fixed = fixture();
+      const file = path.join(fixed.home, relative);
+      const currentReceipt = () => existsSync(path.join(fixed.store, "store.db"))
+        ? readCurrentHarnessIntegrationReceipt(fixed.project, fixed.store, "machine", harness, "checkpoint-hook") : null;
+      const hooks = { [harness]: "checkpoint" as const };
+      const pending = state.startsWith("pending-");
+      if (["owned", "drifted", "pending-repair"].includes(state)) {
+        expect((await runSystemSetupCommand({ ...fixed.base, hooks })).hooks![0]!.status).toBe("installed");
+      }
+      if (state === "pending-repair") {
+        const receipt = readCurrentHarnessIntegrationReceipt(fixed.project, fixed.store, "machine", harness, "checkpoint-hook")!;
+        const { CODEX_HARNESS_ADAPTER, CLAUDE_CODE_HARNESS_ADAPTER } = await import("../src/harness-access/index.js");
+        const { prepareHarnessSystemOperation } = await import("../src/store/harness-system-operations.js");
+        const adapter = harness === "codex" ? CODEX_HARNESS_ADAPTER : CLAUDE_CODE_HARNESS_ADAPTER;
+        const moved = path.join(fixed.root, "another-node");
+        writeFileSync(moved, "");
+        const plan = adapter.plan({ method: "checkpoint-hook", scope: "machine", root: fixed.home, executable: fixed.base.executable!, hookNodePath: moved, receipt });
+        const record = prepareHarnessSystemOperation({ targetRoot: fixed.project, storeRoot: fixed.store, adapterId: adapter.id, harnessId: harness, plan, appliedVersion: "test", verifiedAt: new Date().toISOString() });
+        adapter.apply({ plan, approved: true, operationId: record.operationId, appliedVersion: "test" });
+      } else if (pending) {
+        expect((await runSystemSetupCommand({ ...fixed.base, hooks, afterNativeApplyForTests: () => { throw new Error("Stopped after the write."); } })).hooks![0]!.status).toBe("failed");
+        if (state === "pending-absent") rmSync(file);
+        if (state === "pending-receipted") {
+          // A process can stop after saving the receipt, before completing the pending record.
+          const record = readPendingHarnessSystemOperation(fixed.project, fixed.store)!;
+          const { CODEX_HARNESS_ADAPTER, CLAUDE_CODE_HARNESS_ADAPTER } = await import("../src/harness-access/index.js");
+          const { recordHarnessIntegrationReceipt } = await import("../src/store/harness-integration-receipts.js");
+          const adapter = harness === "codex" ? CODEX_HARNESS_ADAPTER : CLAUDE_CODE_HARNESS_ADAPTER;
+          const applied = adapter.apply({ plan: record.plan, approved: true, operationId: record.operationId, appliedVersion: "test" });
+          recordHarnessIntegrationReceipt(fixed.project, fixed.store, applied.receipt);
+        }
+      }
+      if (state === "unowned") {
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: `${HARNESS_HOOK_RUN_ENV}=${harness} x`, type: "command" }] }] } }));
+      }
+      if (state === "drifted" || state === "pending-edited") writeFileSync(file, readFileSync(file, "utf8").replace('"timeout": 30', '"timeout": 99'));
+      const before = existsSync(file) ? readFileSync(file, "utf8") : null;
+      const receiptBefore = currentReceipt();
+      const removesEntry = selection === "none" && (state === "owned" || state === "pending-receipted");
+      const options = { ...fixed.base, hostPlatform: "win32" as const, ...(selection ? { hooks: { [harness]: selection } } : {}) };
+      const dry = await runSystemSetupCommand({ ...options, dryRun: true });
+      expect(existsSync(file) ? readFileSync(file, "utf8") : null).toBe(before);
+      expect(readPendingHarnessSystemOperation(fixed.project, fixed.store) !== null).toBe(pending);
+      if (selection === "checkpoint") expect(dry.hooks![0]).toMatchObject({ status: "blocked" });
+      const result = await runSystemSetupCommand(options);
+      if (selection === "checkpoint") {
+        expect(result.hooks![0]).toMatchObject({ status: "blocked" });
+        expect(result.hooks![0]!.detail).toContain("has no proof on Windows");
+        expect(result.hooks![0]!.detail).toContain("Next: use the router rule and the reminder line");
+      } else if (selection === "none") {
+        expect(result.hooks![0]!.status).toBe(removesEntry ? "removed" : state === "drifted" || state === "pending-repair" ? "blocked" : "unchanged");
+      } else {
+        expect(result.hooks).toBeUndefined();
+        if (receiptBefore) expect(result.notices!.some(line => line.includes("has no proof on Windows"))).toBe(true);
+        const review = await prepareSystemSetupCommand({ ...options, dryRun: true });
+        expect(review.review).toContain("has no proof on Windows");
+        expect(review.review).not.toContain("It runs the ");
+      }
+      expect(existsSync(file) ? readFileSync(file, "utf8") : null).toBe(removesEntry ? null : before);
+      expect(readPendingHarnessSystemOperation(fixed.project, fixed.store)).toBeNull();
+      const receiptAfter = currentReceipt();
+      if (!removesEntry) expect(receiptAfter).toEqual(receiptBefore);
+      if (pending) {
+        expect(result.notices!.some(line => line.includes("Setup closed that record and changed no file."))).toBe(true);
+        expect(result.notices!.some(line => line.includes("Next: use the router rule"))).toBe(true);
+      }
+    });
+  }
+});
+
 describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 a failed hook change of $label never locks machine setup, and no later run installs a hook without its input"), ({ harness, label, relative }) => {
   const pendingOf = (fixed: ReturnType<typeof fixture>) => readPendingHarnessSystemOperation(fixed.project, fixed.store);
   const hookReceipt = (fixed: ReturnType<typeof fixture>) => readCurrentHarnessIntegrationReceipt(fixed.project, fixed.store, "machine", harness, "checkpoint-hook");
@@ -421,7 +502,7 @@ describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 a failed hook change o
     const older = adapter.apply({ plan: olderPlan, approved: true, operationId: "00000000-0000-4000-8000-000000000001", appliedVersion: "test" });
     recordHarnessIntegrationReceipt(fixed.project, fixed.store, older.receipt);
     const olderText = readFileSync(file, "utf8");
-    expect(olderText).toContain(olderNode);
+    expect(hookCommands(olderText)).toContain(olderNode);
 
     // The review of a run with no hook input reports the installed hook. Then the program goes, and the review says so.
     const present = await prepareSystemSetupCommand({ ...fixed.base, dryRun: true });
@@ -434,16 +515,16 @@ describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 a failed hook change o
     // The repair writes the new entry and stops before its record is complete.
     const failed = await runSystemSetupCommand({ ...fixed.base, hooks: { [harness]: "checkpoint" }, afterNativeApplyForTests: () => { throw new Error("The process stopped after the write."); } });
     expect(failed.hooks![0]).toMatchObject({ status: "failed" });
-    expect(readFileSync(file, "utf8")).toContain(NODE);
+    expect(hookCommands(readFileSync(file, "utf8"))).toContain(NODE);
     const next = await runSystemSetupCommand({ ...fixed.base });
     expect(next.notices![0]).toContain(`Setup put the older Make Docs hook entry back in ${file}, in place of the entry of that change.`);
     expect(pendingOf(fixed)).toBeNull();
     // The older entry is back, and the receipt of the first install still names it. So the same hook input repairs it.
-    expect(readFileSync(file, "utf8")).toContain(olderNode);
-    expect(readFileSync(file, "utf8")).not.toContain(NODE);
+    expect(hookCommands(readFileSync(file, "utf8"))).toContain(olderNode);
+    expect(hookCommands(readFileSync(file, "utf8"))).not.toContain(NODE);
     const repaired = await runSystemSetupCommand({ ...fixed.base, hooks: { [harness]: "checkpoint" } });
     expect(repaired.hooks![0]).toMatchObject({ status: "installed" });
-    expect(readFileSync(file, "utf8")).toContain(NODE);
+    expect(hookCommands(readFileSync(file, "utf8"))).toContain(NODE);
     const clean = await prepareSystemSetupCommand({ ...fixed.base, dryRun: true });
     expect(clean.review).toContain(`checkpoint-hook: installed in ${file}. It runs the \`node\` program ${NODE}`);
   });
@@ -629,15 +710,15 @@ describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 a repair of the hook o
     writeFileSync(olderNode, "");
     const older = adapter.apply({ plan: adapter.plan({ method: "checkpoint-hook", scope: "machine", root: fixed.home, executable: fixed.base.executable!, hookNodePath: olderNode }), approved: true, operationId: "00000000-0000-4000-8000-000000000001", appliedVersion: "test" });
     recordHarnessIntegrationReceipt(fixed.project, fixed.store, older.receipt);
-    expect(readFileSync(file, "utf8")).toContain(olderNode);
+    expect(hookCommands(readFileSync(file, "utf8"))).toContain(olderNode);
 
     // The repair: the same hook input under the `node` program of this process.
     const repaired = await runSystemSetupCommand({ ...fixed.base, hooks: { [harness]: "checkpoint" } });
     expect(repaired.hooks![0]).toMatchObject({ status: "installed" });
     expect(repaired.status).toBe("configured");
     const afterRepair = readFileSync(file, "utf8");
-    expect(afterRepair).toContain(NODE);
-    expect(afterRepair).not.toContain(olderNode);
+    expect(hookCommands(afterRepair)).toContain(NODE);
+    expect(hookCommands(afterRepair)).not.toContain(olderNode);
     expect(readPendingHarnessSystemOperation(fixed.project, fixed.store)).toBeNull();
     // The data of the person is as before, and each event holds exactly one Make Docs group.
     const now = JSON.parse(afterRepair) as { hooks: Record<string, unknown[]> };
@@ -670,7 +751,9 @@ describe.skipIf(!BUILT).each(TOOLS)(needsBuild("W35 R0 P6 the result of machine 
     const detail = async (selection: "checkpoint" | "none") => (await runSystemSetupCommand({ ...fixed.base, hooks: { [harness]: selection } })).hooks![0]!;
     // A file that is not strict JSON.
     writeFileSync(file, "{ // a comment\n}");
-    expect((await detail("checkpoint")).detail).toMatch(new RegExp(`^The native JSON file is malformed: .* Next: correct ${file.replace(/[.]/g, "\\.")} so that it is strict JSON, with no comment, with each key one time in an object, with an object as its \`hooks\` value, and with a list for each event\\. Then run setup again\\.$`));
+    const malformed = (await detail("checkpoint")).detail;
+    expect(malformed).toMatch(/^The native JSON file is malformed: /);
+    expect(malformed).toContain(` Next: correct ${file} so that it is strict JSON, with no comment, with each key one time in an object, with an object as its \`hooks\` value, and with a list for each event. Then run setup again.`);
     writeFileSync(file, `{"a":1,"a":2}`);
     expect((await detail("checkpoint")).detail).toMatch(/two times in one object\. Next: correct /);
     // An entry with no receipt.
@@ -835,10 +918,22 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P6 the hook inputs of the command lin
     expect(help.stdout).not.toContain("--github-copilot-hook");
   });
 
-  it.skipIf(process.platform === "win32")("the machine step installs and removes the hook in a temporary home folder, and prints the result as JSON (skipped on Windows, where setup refuses the method)", () => {
+  it("the machine step installs and removes the hook, or refuses it on Windows, in a temporary home folder", () => {
     const fixed = fixture();
     const args = ["setup", "system", "--codex-method", "none", "--no-claude-code", "--json", "--target", fixed.project];
     const dry = run([...args, "--codex-hook", "checkpoint", "--dry-run"], fixed.home, fixed.store, fixed.project);
+    if (process.platform === "win32") {
+      for (const extra of [["--dry-run"], ["--yes"]]) {
+        const refused = run([...args, "--codex-hook", "checkpoint", ...extra], fixed.home, fixed.store, fixed.project);
+        expect(refused.status, refused.stderr).toBe(0);
+        const hook = (JSON.parse(refused.stdout) as SystemSetupResult).hooks![0]!;
+        expect(hook.status).toBe("blocked");
+        expect(hook.detail).toContain("has no proof on Windows");
+        expect(hook.detail).toContain("Next: use the router rule and the reminder line on this computer.");
+      }
+      expect(existsSync(fixed.codexFile)).toBe(false);
+      return;
+    }
     expect(dry.status, dry.stderr).toBe(0);
     expect((JSON.parse(dry.stdout) as SystemSetupResult).hooks![0]).toMatchObject({ harness: "codex", status: "planned", file: fixed.codexFile });
     expect(existsSync(fixed.codexFile)).toBe(false);
@@ -856,8 +951,8 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P6 the hook inputs of the command lin
     const text = readFileSync(fixed.codexFile, "utf8");
     expect(text).toContain(`${HARNESS_HOOK_RUN_ENV}=codex `);
     // The recorded command is this built command file, run by this `node` program.
-    expect(text).toContain(realpathSync(CLI));
-    expect(text).toContain(realpathSync(process.execPath));
+    expect(hookCommands(text)).toContain(realpathSync(CLI));
+    expect(hookCommands(text)).toContain(realpathSync(process.execPath));
     expect(existsSync(fixed.claudeFile)).toBe(false);
 
     const removed = run([...args, "--codex-hook", "none", "--yes"], fixed.home, fixed.store, fixed.project);
