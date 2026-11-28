@@ -61,8 +61,12 @@ import {
  * the run files of the temporary Store. No test leaves a process behind.
  */
 
-/** The most time that a git action may take when its hook only starts a background checkpoint. */
-const START_BOUND_MS = 900;
+/**
+ * The most time that a git action may take when its hook only starts a background checkpoint, with a free Store.
+ * It was 900 ms at first, which a slow runner can pass with no fault. It is 4,000 ms now. The tests with a held
+ * Store prove that git does not wait, with a bound that is relative to the end of the background run.
+ */
+const START_BOUND_MS = 4_000;
 
 let fixture: HookFixture;
 

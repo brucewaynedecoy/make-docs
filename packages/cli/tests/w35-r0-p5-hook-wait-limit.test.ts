@@ -64,8 +64,13 @@ const HELD_STORE_ADDED_BOUND_MS = 3_500;
  */
 const HELD_LOCK_RUN_BOUND_MS = CHECKPOINT_GIT_HOOK_STORE_WAIT_MS + HELD_STORE_ADDED_BOUND_MS;
 
-/** The most time that a git action with the hooks may take when its hook only starts a background checkpoint. It is far below each wait for the Store. */
-const BACKGROUND_COMMIT_BOUND_MS = 900;
+/**
+ * The most time that a git action with the hooks may take when its hook only starts a background checkpoint.
+ * It was 900 ms at first. The Windows job of the platform run of commit 08c1e555 took 2,602 ms for a true merge
+ * on a slow runner, so the bound is 4,000 ms now. It stays below the 5,000 ms that a background run waits for a
+ * held Store, so a git action that waits for the Store still fails this bound.
+ */
+const BACKGROUND_COMMIT_BOUND_MS = 4_000;
 
 /**
  * The upper time bound of a background run that meets one held wait for the Store: the bound of 5,000 ms, the

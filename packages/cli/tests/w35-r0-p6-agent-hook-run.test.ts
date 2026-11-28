@@ -224,11 +224,15 @@ describe.skipIf(!posix || !BUILT)(needsBuild("W35 R0 P6 a hook run is a trigger 
   it("no turn end starts a checkpoint while no work file changed: a held Store does not slow it", async () => {
     const fixed = fixture();
     expect(hook(fixed, "turn-end").stdout).toBe("");
+    // The time of a skip on this machine, with a free Store. A run that waits for the held Store takes at least
+    // 1,000 ms longer, so the bound is relative to this time and holds on a slow runner too.
+    const free = hook(fixed, "turn-end");
+    expect(free).toMatchObject({ status: 0, stdout: "", stderr: "" });
     const holder = await holdStore(fixed);
     try {
       const run = hook(fixed, "turn-end");
       expect(run).toMatchObject({ status: 0, stdout: "", stderr: "" });
-      expect(run.ms).toBeLessThan(900);
+      expect(run.ms).toBeLessThan(free.ms + 900);
     } finally {
       await releaseStore(holder);
     }
