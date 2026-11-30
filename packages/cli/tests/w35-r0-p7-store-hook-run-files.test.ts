@@ -226,7 +226,8 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P7 the hook run files in store check a
 
   it("after the project folder is deleted, check lists the run files, a dry run removes nothing, and clean removes them", () => {
     const { root, runDir, mark } = projectWithRunFiles();
-    rmSync(root, { recursive: true, force: true });
+    // On Windows the background run of the hook can still hold the folder for a short time.
+    rmSync(root, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
     const report = checkStore(fixture.store, env());
     expect(report.hookRunFiles.map((entry) => [entry.kind, entry.path, entry.outcome])).toEqual([["git-hook-runs", runDir, "act"], ["agent-hook-runs", mark, "act"]]);
     expect(report.totals.hookRunFiles).toBe(2);
@@ -259,7 +260,8 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P7 the hook run files in store check a
 
   it("a clean that stops after its plan removed no run file, and the next clean removes the rows first and the run files last", () => {
     const { root, runDir, mark } = projectWithRunFiles();
-    rmSync(root, { recursive: true, force: true });
+    // On Windows the background run of the hook can still hold the folder for a short time.
+    rmSync(root, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
     // One row that a fixed rule proves, so that the clean has a plan with a backup and a write.
     const rowFixture = STORE_MAINTENANCE_FIXTURES.find((candidate) => candidate.id === "SMF-007")!;
     const fixtureEnv: StoreMaintenanceEnvironment = {
@@ -288,7 +290,8 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P7 the hook run files in store check a
 
   it("the command line and the MCP form give the same result, and the command line needs --yes with no terminal", async () => {
     const { root, runDir, mark } = projectWithRunFiles();
-    rmSync(root, { recursive: true, force: true });
+    // On Windows the background run of the hook can still hold the folder for a short time.
+    rmSync(root, { recursive: true, force: true, maxRetries: 40, retryDelay: 250 });
     const cwd = fixture.proof.folder("elsewhere");
     const checked = cli(fixture, cwd, ["setup", "store", "check", "--json"]);
     expect(checked.status, checked.stderr).toBe(0);
