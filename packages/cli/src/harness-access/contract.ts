@@ -37,7 +37,8 @@ export type HarnessNativeFormat =
   | "copilot-mcp-json"
   | "claude-permission-json"
   | "claude-hooks-json"
-  | "codex-hooks-json";
+  | "codex-hooks-json"
+  | "copilot-hooks-file-json";
 
 export interface VerifiedExecutableIdentity {
   kind: "make-docs";
@@ -187,7 +188,7 @@ export interface HarnessHookEvent {
 export interface HarnessHookMethodDefinition {
   id: HarnessHookMethod;
   scopes: readonly HarnessScope[];
-  nativeFormat: Extract<HarnessNativeFormat, "claude-hooks-json" | "codex-hooks-json">;
+  nativeFormat: Extract<HarnessNativeFormat, "claude-hooks-json" | "codex-hooks-json" | "copilot-hooks-file-json">;
   requiresExecutable: true;
   requiresCommandRules: false;
   nativeFile(scope: HarnessScope): string;
@@ -201,6 +202,15 @@ export interface HarnessHookMethodDefinition {
   provenWith: string;
   /** What the person must do in the agent tool after setup, or null. */
   afterSetup: string | null;
+  /**
+   * W35 R0 P7: true when the whole native file is the entry. Make Docs owns the file alone: an install creates it,
+   * and a removal deletes it. False or absent for an entry in a settings file that the person also owns.
+   */
+  ownsFile?: boolean;
+  /** W35 R0 P7: what of this method no real run proved, in plain words for the setup review. Absent when each fact is from a run. */
+  unproven?: string;
+  /** W35 R0 P7: what the agent tool does with the output of the hook, when it differs from "the tool shows it". */
+  outputNote?: string;
   implementationState: "implemented";
   availability: "available" | "blocked";
   blocker: string | null;
@@ -247,6 +257,12 @@ export interface HarnessReceiptEntry {
    * that did not change otherwise back byte for byte.
    */
   originFileFingerprint?: string | null;
+  /**
+   * W35 R0 P7: only a hook method whose file Make Docs owns alone sets it. The folders that the first install
+   * made for the file, from the root, each as a path with forward slashes. A removal takes out each one that is
+   * empty then, the deepest first. A repair carries the list on.
+   */
+  createdFolders?: readonly string[];
 }
 
 export interface HarnessAccessReceipt {
@@ -285,6 +301,8 @@ export interface HarnessNativeChange {
   blockedReason?: string;
   /** W35 R0 P6: only a hook method sets it. See `HarnessReceiptEntry.originFileFingerprint`. */
   originFileFingerprint?: string | null;
+  /** W35 R0 P7: see `HarnessReceiptEntry.createdFolders`. */
+  createdFolders?: readonly string[];
 }
 
 export interface HarnessAccessPlan {

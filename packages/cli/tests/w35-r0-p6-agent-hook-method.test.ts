@@ -505,13 +505,13 @@ describe.skipIf(!BUILT).each(ADAPTERS)(needsBuild("W35 R0 P6 the hook method of 
 });
 
 describe("W35 R0 P6 the hook method: the parts that both adapters share", () => {
-  it("the third adapter has no hook method, and no generic profile has one", () => {
-    expect(GITHUB_COPILOT_HARNESS_ADAPTER.hookMethods).toEqual([]);
+  it("the third adapter has one hook method since W35 R0 P7, in a file of its own, and no generic profile has one", () => {
+    expect(GITHUB_COPILOT_HARNESS_ADAPTER.hookMethods.map((method) => [method.id, method.nativeFormat])).toEqual([["checkpoint-hook", "copilot-hooks-file-json"]]);
     const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "make-docs-w35-p6-method-")));
     roots.push(root);
     if (!existsSync(CLI)) return;
     const executable = verifyMakeDocsExecutable({ executablePath: CLI });
-    expect(() => GITHUB_COPILOT_HARNESS_ADAPTER.plan({ method: HARNESS_HOOK_METHOD, scope: "machine", root, executable })).toThrow(/does not implement checkpoint-hook/);
+    expect(GITHUB_COPILOT_HARNESS_ADAPTER.plan({ method: HARNESS_HOOK_METHOD, scope: "machine", root, executable }).changes[0]!.path).toBe(".copilot/hooks/make-docs-checkpoint.json");
   });
 
   it("the command is one line: one fixed shell program with four arguments in single quotes, and it always exits with code 0", () => {

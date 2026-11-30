@@ -1440,8 +1440,8 @@ export const WORK_STORE_CONTRACT_FIXTURES: readonly WorkStoreContractFixture[] =
     id: "WSF-078",
     group: "checkpoint",
     title: "A trigger run after a branch change imports nothing and says how many files wait",
-    // W35 R0 P5: this is the run that the git hook after a branch change starts (WORK-RULE-072), in the short form (WORK-RULE-070).
-    rules: ["WORK-RULE-058", "WORK-RULE-070", "WORK-RULE-072"],
+    // W35 R0 P7: no hook that Make Docs installs starts this run. The command still accepts the event, in the short form (WORK-RULE-070).
+    rules: ["WORK-RULE-058", "WORK-RULE-070"],
     kind: "checkpoint-scenario",
     input: { scenario: "branch-change" },
     expected: { authority: "store", syncRan: false, syncSkipped: "branch-change", nothingDue: false, quiet: false, firstSync: false, imported: 0, written: 0, waiting: 1, conflicts: 0, claims: [], next: ["W1 R0 P1", "W1 R0 P2"], changedFiles: false, lines: ["Checkpoint: 1 file waits.", "Run make-docs project checkpoint to see and settle what waits."] },

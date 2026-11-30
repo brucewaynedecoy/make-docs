@@ -34,6 +34,12 @@ import { STORE_DATABASE_FILE, resolveStoreRoot } from "./paths";
 export const AGENT_HOOK_RUN_ENV = "MAKE_DOCS_AGENT_HOOK_RUN";
 /** The events that the hook of an agent tool gives. */
 export const AGENT_HOOK_RUN_EVENTS: readonly string[] = ["session-start", "turn-end"];
+/**
+ * W35 R0 P7: the agent tools whose hook prints nothing, by the value of the variable. The real run of the third
+ * agent tool showed that the output of its hook at a session start does not reach the model, and no run shows
+ * what the tool does with the output at the end of a turn. So its hook syncs and stays silent.
+ */
+export const AGENT_HOOK_QUIET_HARNESSES: readonly string[] = ["github-copilot"];
 /** The folder of the marks, in the Store folder. */
 export const AGENT_HOOK_RUNS_DIR = "agent-hook-runs";
 /** The most bytes of a mark file that a run reads. A mark has about 150 bytes. */
@@ -214,7 +220,7 @@ export function beginAgentHookRun(argv: readonly string[], env: NodeJS.ProcessEn
         // in charge and the sync step ran writes it. A trigger run writes no project file, so the mark from
         // before the run is the state after it.
         if (mark !== null && checkpointDidTheWork) writeMark(markFile, mark);
-        return renderAgentHookOutput(event!, output);
+        return renderAgentHookOutput(event!, output, env[AGENT_HOOK_RUN_ENV] ?? "");
       },
     };
   } catch {
@@ -228,9 +234,10 @@ export function beginAgentHookRun(argv: readonly string[], env: NodeJS.ProcessEn
  * `systemMessage`, which each proven agent tool shows to the person and does not take as a reason to go on with
  * the turn. Nothing due gives no text.
  */
-export function renderAgentHookOutput(event: string, output: string): string {
+export function renderAgentHookOutput(event: string, output: string, harness = ""): string {
   const text = output.trim();
   if (text === "") return "";
+  if (AGENT_HOOK_QUIET_HARNESSES.includes(harness)) return "";
   if (event === "turn-end") return `${JSON.stringify({ systemMessage: text })}\n`;
   return `${text}\n`;
 }

@@ -93,8 +93,9 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P6 a hook method needs an explicit in
     expect(prepared.review).toContain("Hooks of agent tools: each one is off until you give its explicit hook input. No preference installs one.");
     expect(prepared.review).toContain(`Codex checkpoint-hook: off. \`make-docs setup system --codex-hook checkpoint\` installs it in ${fixed.codexFile}. Support status: stable in the agent tool. Proven with codex-cli 0.172.0 on macOS. No proof on Linux or Windows.`);
     expect(prepared.review).toContain(`Claude Code checkpoint-hook: off. \`make-docs setup system --claude-code-hook checkpoint\` installs it in ${fixed.claudeFile}. Support status: stable in the agent tool. Proven with Claude Code 2.1.332 on macOS. No proof on Linux or Windows.`);
-    // The third tool has no hook method yet, and the review says so.
-    expect(prepared.review).toContain("GitHub Copilot CLI checkpoint-hook: not available in this version. No real run of its hook contract exists yet.");
+    // W35 R0 P7: the third tool has a hook method now, and the review says what no run proved.
+    expect(prepared.review).toContain("GitHub Copilot CLI checkpoint-hook: off. `make-docs setup system --github-copilot-hook checkpoint` installs it in");
+    expect(prepared.review).toContain("is from the help of the program and from no run.");
     expect(prepared.hookPlans).toEqual([]);
   });
 });
@@ -915,7 +916,8 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P6 the hook inputs of the command lin
     const help = run(["setup", "system", "--help"], fixed.home, fixed.store, fixed.project);
     expect(help.stdout).toContain("--codex-hook <none|checkpoint>");
     expect(help.stdout).toContain("--claude-code-hook <none|checkpoint>");
-    expect(help.stdout).not.toContain("--github-copilot-hook");
+    // W35 R0 P7: the third tool has its hook input since the real run of 2026-11-30.
+    expect(help.stdout).toContain("--github-copilot-hook <none|checkpoint>");
   });
 
   it("the machine step installs and removes the hook, or refuses it on Windows, in a temporary home folder", () => {

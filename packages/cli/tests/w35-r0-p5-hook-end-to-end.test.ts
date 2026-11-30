@@ -54,7 +54,7 @@ function ran(log: string): string[] {
   return existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").filter((line) => line !== "").map((line) => line.split(" ")[0]!) : [];
 }
 
-/** A remote with the project, and a bound clone of it with its first sync and the four hooks. */
+/** A remote with the project, and a bound clone of it with its first sync and the three hooks. */
 function remoteAndMine(): { origin: string; mine: string } {
   const origin = fixture.proof.bare("origin.git");
   const seed = fixture.proof.repo("seed");
@@ -122,7 +122,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 two linked work trees on different 
     expect(firstMain.checkout.checkoutId).not.toBe(firstLinked.checkout.checkoutId);
     // One install serves both work trees: the hook files belong to the clone.
     installHooks(fixture, main);
-    expect(installHooks(fixture, linked).hooks.map((entry) => entry.action)).toEqual(["none", "none", "none", "none"]);
+    expect(installHooks(fixture, linked).hooks.map((entry) => entry.action)).toEqual(["none", "none", "none"]);
 
     // A commit on the topic branch: the hook imports the text of that branch into the one project store.
     editTask(fixture.proof, linked, "Build the topic parser.");
@@ -130,10 +130,10 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 two linked work trees on different 
     expect(commit.hookOutput).toBe("Checkpoint: 1 file imported.\n");
     expect(taskText(fixture, main)).toBe("Build the topic parser.");
 
-    // A branch change alone in the main work tree: one report, no import, and no store record changes.
+    // A branch change alone in the main work tree: no hook runs, nothing is imported, and no store record changes.
     const before = JSON.stringify(readWorkStore(main, (db) => db.prepare("SELECT * FROM work_units ORDER BY store_id").all(), { storeRoot: fixture.store }));
     const branch = fixture.proof.git(main, ["checkout", "-q", "-b", "side"], { env: fixture.onPath });
-    expect((branch as HookGitResult).hookOutput).toBe("Checkpoint: 1 file waits.\nRun make-docs project checkpoint to see and settle what waits.\n");
+    expect(`${branch.status}:${branch.stdout}${branch.stderr}:${(branch as HookGitResult).hookOutput}`).toBe("0::");
     expect(JSON.stringify(readWorkStore(main, (db) => db.prepare("SELECT * FROM work_units ORDER BY store_id").all(), { storeRoot: fixture.store }))).toBe(before);
     expect(readFileSync(path.join(main, P1), "utf8")).toContain("Build the parser.");
 
@@ -142,7 +142,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 two linked work trees on different 
     expect(direct.checkout).toEqual({ root: main, checkoutId: firstMain.checkout.checkoutId });
     expect([direct.imported, direct.written, direct.conflicts.length]).toEqual([[], [P1], 0]);
     expect(fixture.proof.git(main, ["status", "--porcelain"]).stdout.trim()).toBe(`M ${P1}`);
-    recordHookFact(fixture.proof, "two-work-trees", { topicCommit: "imported", mainBranchChange: "1 file waits, no store change", mainDirect: "wrote the file, named in the result" });
+    recordHookFact(fixture.proof, "two-work-trees", { topicCommit: "imported", mainBranchChange: "no hook runs, no store change", mainDirect: "wrote the file, named in the result" });
   });
 
   it("when both work trees changed the file, the difference shows as a conflict for the checkout that runs second, and no text is lost", () => {

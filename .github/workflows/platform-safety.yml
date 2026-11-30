@@ -108,6 +108,10 @@ jobs:
           tests/w35-r0-p6-agent-hook-method.test.ts
           tests/w35-r0-p6-agent-hook-run.test.ts
           tests/w35-r0-p6-setup-agent-hooks.test.ts
+          tests/w35-r0-p7-retired-branch-hook.test.ts
+          tests/w35-r0-p7-connection-method-recovery.test.ts
+          tests/w35-r0-p7-unknown-write-option.test.ts
+          tests/w35-r0-p7-third-tool-hook.test.ts
 
   package-candidate:
     name: Build one installed-package candidate
@@ -251,6 +255,10 @@ jobs:
           tests/w35-r0-p6-agent-hook-method.test.ts
           tests/w35-r0-p6-agent-hook-run.test.ts
           tests/w35-r0-p6-setup-agent-hooks.test.ts
+          tests/w35-r0-p7-retired-branch-hook.test.ts
+          tests/w35-r0-p7-connection-method-recovery.test.ts
+          tests/w35-r0-p7-unknown-write-option.test.ts
+          tests/w35-r0-p7-third-tool-hook.test.ts
 
       - name: Download the exact candidate
         uses: actions/download-artifact@v4

@@ -202,13 +202,13 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 the background start (T39; A62w, A6
     recordHookFact(fixture.proof, "background-start-piped", times);
   }, 120_000);
 
-  it("the hooks after a merge, a rewrite, and a branch change start the background run in the same way, and a branch change imports nothing", () => {
+  it("the hooks after a merge and a rewrite start the background run in the same way, and a branch change starts none", () => {
     const root = project(fixture);
     editTask(fixture.proof, root, "Build the new parser.");
-    // A branch change: the hook prints nothing, and its background run only reports.
+    // A branch change: Make Docs has no hook there, so no background run starts and the store keeps its text.
     const branch = fixture.proof.git(root, ["checkout", "-q", "-b", "topic"], { env: fixture.onPath });
     expect(`${branch.status}:${branch.stdout}${branch.stderr}`).toBe("0:");
-    expect(lastHookRunSince(fixture.store, 0)).toMatchObject({ event: "branch-change", outcome: "ran", exitCode: 0, output: "Checkpoint: 1 file waits.\nRun make-docs project checkpoint to see and settle what waits.\n" });
+    expect(lastHookRunSince(fixture.store, 0)).toBeNull();
     expect(taskText(fixture, root)).toBe("Build the parser.");
     // An amended commit: two hooks, no line, and the store has the edit after the runs.
     commitAll(fixture, root);

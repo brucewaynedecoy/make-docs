@@ -41,7 +41,7 @@ afterEach(() => {
   fixture.cleanup();
 });
 
-const NONE = { "post-commit": null, "post-merge": null, "post-rewrite": null, "post-checkout": null };
+const NONE = { "post-commit": null, "post-merge": null, "post-rewrite": null };
 
 function newRepo(name = "aurora"): string {
   return realPath(fixture.proof.repo(name));
@@ -126,14 +126,14 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 the non-interactive setup path (T8;
     expect(records(off)).toEqual([]);
   });
 
-  it("with the preference on, setup --yes installs the four hooks in a new project, and the plan names each hook path and the exact block", () => {
+  it("with the preference on, setup --yes installs the three hooks in a new project, and the plan names each hook path and the exact block", () => {
     setPreference(fixture, "yes");
     const repo = newRepo();
     // The dry run prints the exact hook plan and writes nothing.
     const plan = setup(fixture, repo, ["--yes", "--dry-run"]);
     expect([plan.status, plan.gitHooks!.status, plan.gitHooks!.selection, plan.gitHooks!.preferenceOn, plan.gitHooks!.newProject]).toEqual(["planned", "planned", "machine-preference", true, true]);
     expect(plan.gitHooks!.hooks.map((entry) => [entry.name, realPath(path.dirname(path.dirname(entry.path))), path.basename(entry.path), entry.action])).toEqual(GIT_HOOK_NAMES.map((name) => [name, realPath(path.dirname(fixture.proof.hooksDir(repo))), name, "create-file"]));
-    for (const entry of plan.gitHooks!.hooks) expect(entry.block).toContain(`md_run project checkpoint --event ${entry.name === "post-checkout" ? "branch-change" : "commit"}`);
+    for (const entry of plan.gitHooks!.hooks) expect(entry.block).toContain("md_run project checkpoint --event commit");
     expect(hookTexts(fixture.proof, repo)).toEqual(NONE);
     expect(existsSync(path.join(repo, ".make-docs"))).toBe(false);
 
@@ -147,7 +147,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 the non-interactive setup path (T8;
     expect(existsSync(path.join(fixture.proof.root, "home", ".codex"))).toBe(false);
     expect(existsSync(path.join(fixture.proof.root, "home", ".copilot"))).toBe(false);
     expect(existsSync(path.join(repo, ".claude", "settings.json"))).toBe(false);
-    recordHookFact(fixture.proof, "preference-on-new-project", { installed: 4 });
+    recordHookFact(fixture.proof, "preference-on-new-project", { installed: 3 });
   });
 
   it("with the preference on, setup --yes installs no hook in an older project and says so in one line, and an explicit hook input installs them there", () => {
@@ -237,7 +237,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 repeat setup, drift, and the record
     setup(fixture, repo, ["--yes", "--git-hooks"]);
     const schema = schemaVersion(repo);
     const current = setup(fixture, repo, ["--yes"]);
-    expect([current.gitHooks!.status, current.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["selected", ["current", "current", "current", "current"]]);
+    expect([current.gitHooks!.status, current.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["selected", ["current", "current", "current"]]);
     expect(current.gitHooks!.message).toContain("Git hooks: this project has the Make Docs git hooks, and each block is current.");
 
     // A changed block is drift. A removed block is missing.
@@ -247,8 +247,8 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 repeat setup, drift, and the record
     rmSync(hookFile(fixture.proof, repo, "post-merge"));
     const report = setup(fixture, repo, ["--yes"]);
     expect(report.gitHooks!.status).toBe("selected");
-    // One changed block keeps each of the four hook files as it is.
-    expect(report.gitHooks!.hooks.map((entry) => `${entry.name}:${entry.state}:${entry.action}`)).toEqual(["post-commit:drifted:keep", "post-merge:missing:keep", "post-rewrite:current:keep", "post-checkout:current:keep"]);
+    // One changed block keeps each of the three hook files as it is.
+    expect(report.gitHooks!.hooks.map((entry) => `${entry.name}:${entry.state}:${entry.action}`)).toEqual(["post-commit:drifted:keep", "post-merge:missing:keep", "post-rewrite:current:keep"]);
     expect(report.gitHooks!.kept).toEqual([expect.objectContaining({ name: "post-commit", state: "drifted" })]);
     expect(report.gitHooks!.message).toContain("was changed after Make Docs wrote it. Make Docs keeps it and changes no hook in this run. To replace it and keep a backup of the old block text, run `make-docs setup --git-hooks`.");
     expect(report.gitHooks!.message).toContain("post-commit: drifted: the block was changed after Make Docs wrote it, and Make Docs keeps it");
@@ -259,9 +259,9 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 repeat setup, drift, and the record
 
     // The reviewed plan of the hook input names the change, and then setup writes only the Make Docs block.
     const plan = setup(fixture, repo, ["--yes", "--dry-run", "--git-hooks"]);
-    expect(plan.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["replace-block", "create-file", "none", "none"]);
+    expect(plan.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["replace-block", "create-file", "none"]);
     // The plan names the changed block as one that gets a backup, before any write.
-    expect(plan.gitHooks!.hooks.map((entry) => entry.backup ?? false)).toEqual([true, false, false, false]);
+    expect(plan.gitHooks!.hooks.map((entry) => entry.backup ?? false)).toEqual([true, false, false]);
     expect(readFileSync(commitFile, "utf8")).toBe(drifted);
     const repaired = setup(fixture, repo, ["--yes", "--git-hooks"]);
     expect(repaired.gitHooks!.status).toBe("installed");
@@ -271,7 +271,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 repeat setup, drift, and the record
     const oldBlock = findGitHookBlock(drifted, "post-commit") as { block: string };
     expect(readFileSync(backupFile, "utf8")).toBe(oldBlock.block);
     expect(oldBlock.block).toContain("--event commit --json --target-root");
-    expect(setup(fixture, repo, ["--yes"]).gitHooks!.hooks.map((entry) => entry.state)).toEqual(["current", "current", "current", "current"]);
+    expect(setup(fixture, repo, ["--yes"]).gitHooks!.hooks.map((entry) => entry.state)).toEqual(["current", "current", "current"]);
     // The record is one row of an existing table, and the schema version of the Store did not change.
     expect(records(repo)).toHaveLength(1);
     expect(schemaVersion(repo)).toBe(schema);
@@ -286,10 +286,12 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     const repo = newRepo();
     const other = "#!/bin/sh\n# Another tool.\necho other >/dev/null\nexit 0\n";
     fixture.proof.hook(repo, "post-commit", other);
-    fixture.proof.hook(repo, "post-checkout", "#!/usr/bin/env bash\ntrue");
+    // A hook after a branch change of another tool. Make Docs installs none there, so no byte of it ever changes.
+    const branchHook = fixture.proof.hook(repo, "post-checkout", "#!/usr/bin/env bash\ntrue");
     const before = hookTexts(fixture.proof, repo);
     setup(fixture, repo, ["--yes", "--git-hooks"]);
     expect(hookTexts(fixture.proof, repo)).not.toEqual(before);
+    expect(readFileSync(branchHook, "utf8")).toBe("#!/usr/bin/env bash\ntrue");
     // Store care names the record while it exists.
     const withRecord = checkStore(fixture.store, defaultStoreMaintenanceEnvironment(CLI_STORE_MAINTENANCE_VERSIONS, new Date()));
     expect(withRecord.leftovers).toEqual([]);
@@ -304,7 +306,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     expect(records(repo)).toEqual([]);
     const after = checkStore(fixture.store, defaultStoreMaintenanceEnvironment(CLI_STORE_MAINTENANCE_VERSIONS, new Date()));
     expect([after.leftovers, after.gitHookRecords]).toEqual([[], []]);
-    recordHookFact(fixture.proof, "remove-byte-identical", { files: 4, record: "removed" });
+    recordHookFact(fixture.proof, "remove-byte-identical", { files: 3, record: "removed" });
   });
 
   it("setup remove keeps a changed block with a report, and removes each block that still matches", () => {
@@ -330,7 +332,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     expect(records(repo)).toEqual([]);
     // The hook input replaces it, and the result names the backup of the old block text.
     const replaced = setup(fixture, repo, ["--yes", "--git-hooks"]);
-    expect(replaced.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["replace-block", "create-file", "create-file", "create-file"]);
+    expect(replaced.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["replace-block", "create-file", "create-file"]);
     expect(readFileSync(replaced.gitHooks!.hooks[0]!.backupFile!, "utf8")).toContain("--event commit --json --target-root");
     expect(readFileSync(file, "utf8")).not.toContain("--json");
   });
@@ -344,7 +346,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     fixture.proof.git(repo, ["worktree", "add", "-q", "-b", "topic", linked], { env: fixture.noStore });
     // The linked work tree binds as a separate checkout, and then selects the hooks. The blocks are there already.
     const second = setupSecondCheckout(fixture, realPath(linked), ["--git-hooks"]);
-    expect([second.gitHooks!.status, second.gitHooks!.newProject, second.gitHooks!.hooks.map((entry) => entry.action)]).toEqual(["installed", false, ["none", "none", "none", "none"]]);
+    expect([second.gitHooks!.status, second.gitHooks!.newProject, second.gitHooks!.hooks.map((entry) => entry.action)]).toEqual(["installed", false, ["none", "none", "none"]]);
     expect(records(repo)).toHaveLength(1);
     expect(records(repo)[0]!.record.checkouts).toHaveLength(2);
     const texts = hookTexts(fixture.proof, repo);
@@ -407,7 +409,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     // then reads the hook state there. It reports no drift: it says that no record of this clone covers the blocks,
     // it names the record of the old folder, and it takes nothing over.
     const report = setupSecondCheckout(fixture, moved);
-    expect([report.gitHooks!.status, report.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["none", ["unrecorded", "unrecorded", "unrecorded", "unrecorded"]]);
+    expect([report.gitHooks!.status, report.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["none", ["unrecorded", "unrecorded", "unrecorded"]]);
     expect(report.gitHooks!.message).toContain("This folder has Make Docs hook blocks that no record of this clone covers");
     expect(report.gitHooks!.message).toContain("The Store holds a record of the same blocks for the git folder");
     expect(report.gitHooks!.message).toContain("first-place");
@@ -420,7 +422,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 removal (T9, T24, T32, T33; A54, A5
     expect(plan.gitHooks!.takeoverFrom).toContain("first-place");
     expect(records(moved).map((entry) => entry.key)).toEqual([oldKey]);
     const taken = setup(fixture, moved, ["--yes", "--git-hooks"]);
-    expect([taken.gitHooks!.status, taken.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["installed", ["current", "current", "current", "current"]]);
+    expect([taken.gitHooks!.status, taken.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["installed", ["current", "current", "current"]]);
     expect(Object.values(hookTexts(fixture.proof, moved))).toEqual(texts);
     expect(records(moved)).toHaveLength(1);
     expect(records(moved)[0]!.key).not.toBe(oldKey);

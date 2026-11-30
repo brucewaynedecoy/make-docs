@@ -14,7 +14,7 @@ import { getStoreDatabasePath } from "./store/paths";
  * W35 R0 P5: the git hooks that setup handles for one project (PRD 07
  * R-SETUP-CLI-15 to R-SETUP-CLI-24, PRD 38 R-HOOK-STATE).
  *
- * Make Docs adds one marked block to each of four hook files of the clone. The
+ * Make Docs adds one marked block to each of three hook files of the clone. The
  * block starts `make-docs project checkpoint` as a trigger run in the
  * background, so git does not wait, and it prints nothing (owner decisions
  * OD-P5-1 to OD-P5-5 of 2026-11-28). Only when the last background run of the
@@ -36,10 +36,27 @@ import { getStoreDatabasePath } from "./store/paths";
  *
  * This module sets no machine-wide git hooks path, and it knows no hook
  * manager by name.
+ *
+ * W35 R0 P7: Make Docs installs no hook after a branch change (the owner's
+ * answer of 2026-11-30 to P5-4). An earlier build of this Wave wrote a block
+ * into `post-checkout`. That file is a retired hook file: Make Docs writes no
+ * block into it, and it takes an old block out by the same rules that guard
+ * each other block.
  */
 
-export const GIT_HOOK_NAMES = ["post-commit", "post-merge", "post-rewrite", "post-checkout"] as const;
-export type GitHookName = (typeof GIT_HOOK_NAMES)[number];
+/** The hook files that Make Docs installs its block into. */
+export const GIT_HOOK_NAMES = ["post-commit", "post-merge", "post-rewrite"] as const;
+/** A hook file that an earlier build wrote a block into. Make Docs installs none there, and only takes an old block out. */
+export const GIT_HOOK_RETIRED_NAMES = ["post-checkout"] as const;
+export const GIT_HOOK_FILE_NAMES = [...GIT_HOOK_NAMES, ...GIT_HOOK_RETIRED_NAMES] as const;
+export type InstalledGitHookName = (typeof GIT_HOOK_NAMES)[number];
+export type RetiredGitHookName = (typeof GIT_HOOK_RETIRED_NAMES)[number];
+/** Each hook file that Make Docs reads: the three that it installs, and the retired one. */
+export type GitHookName = (typeof GIT_HOOK_FILE_NAMES)[number];
+
+export function isRetiredGitHook(name: GitHookName): name is RetiredGitHookName {
+  return (GIT_HOOK_RETIRED_NAMES as readonly string[]).includes(name);
+}
 
 /** The version of the block text. A change of the block text raises it. */
 export const GIT_HOOK_BLOCK_VERSION = 2;
@@ -57,9 +74,9 @@ export const GIT_HOOK_RECORD_OPERATION = "setup.git-hooks.receipt-current";
 export const GIT_HOOK_RECORD_KEY_PREFIX = "git-hooks:";
 
 /**
- * The marks of git in the middle of an action. The hooks after a commit and
- * after a branch change do nothing while one of them is in the git folder of
- * the work tree. The hooks after a merge and after a rewrite do not read them.
+ * The marks of git in the middle of an action. The hook after a commit does
+ * nothing while one of them is in the git folder of the work tree. The hooks
+ * after a merge and after a rewrite do not read them.
  */
 export const GIT_HOOK_STATE_MARKS = ["rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "BISECT_LOG"] as const;
 
@@ -69,18 +86,16 @@ export const GIT_HOOK_NEW_FILE_FIRST_LINE = "#!/bin/sh\n";
 /** A hook file is a shell script when its first line names one of these shells, directly or through `env`. */
 const SHELL_FIRST_LINE = /^#!\s*(?:\/usr\/bin\/env\s+(?:-S\s+)?|(?:\/[^\s/]+)*\/)(?:sh|bash|dash|ksh|zsh)(?:\s|$)/;
 
-export const GIT_HOOK_EVENT: Record<GitHookName, "commit" | "branch-change"> = {
+export const GIT_HOOK_EVENT: Record<InstalledGitHookName, "commit"> = {
   "post-commit": "commit",
   "post-merge": "commit",
   "post-rewrite": "commit",
-  "post-checkout": "branch-change",
 };
 
-const HOOK_WHEN: Record<GitHookName, string> = {
+const HOOK_WHEN: Record<InstalledGitHookName, string> = {
   "post-commit": "after a commit",
   "post-merge": "after a merge",
   "post-rewrite": "after a rewrite of commits",
-  "post-checkout": "after a branch change",
 };
 
 export function gitHookStartMarker(hook: GitHookName): string {
@@ -92,7 +107,7 @@ export function gitHookEndMarker(hook: GitHookName): string {
 }
 
 /** The checkpoint call of a hook, as the review and the block name it. */
-export function gitHookCheckpointCommand(hook: GitHookName): string {
+export function gitHookCheckpointCommand(hook: InstalledGitHookName): string {
   return `make-docs project checkpoint --event ${GIT_HOOK_EVENT[hook]}`;
 }
 
@@ -140,7 +155,7 @@ export function currentGitHookCommand(): GitHookCommand {
  * the hook shell stays in the process group of git. The block still prints what the command prints, which is
  * something only in the foreground fallback.
  */
-export function renderGitHookBlock(hook: GitHookName, input: GitHookCommand & { projectFolders: readonly string[] }): string {
+export function renderGitHookBlock(hook: InstalledGitHookName, input: GitHookCommand & { projectFolders: readonly string[] }): string {
   const event = GIT_HOOK_EVENT[hook];
   const folders = [...new Set(input.projectFolders)].sort();
   const lines = [
@@ -152,12 +167,11 @@ export function renderGitHookBlock(hook: GitHookName, input: GitHookCommand & { 
     "(",
     "  set +e +u",
   ];
-  if (hook === "post-checkout") lines.push("  [ \"${3:-}\" = 1 ] || exit 0");
   lines.push(
     "  md_top=$(git rev-parse --show-toplevel 2>/dev/null)",
     "  [ -n \"$md_top\" ] || exit 0",
   );
-  if (hook === "post-commit" || hook === "post-checkout") {
+  if (hook === "post-commit") {
     lines.push(
       "  md_git=$(git rev-parse --absolute-git-dir 2>/dev/null)",
       `  for md_mark in ${GIT_HOOK_STATE_MARKS.join(" ")}; do`,
@@ -226,7 +240,7 @@ export interface GitHookFile {
 }
 
 export interface GitHookInspection {
-  /** `ready`: the four hook files can take the block. `refused`: one clear reason, and no change. `unavailable`: no git work tree. */
+  /** `ready`: the three hook files can take the block. `refused`: one clear reason, and no change. `unavailable`: no git work tree. */
   status: "ready" | "refused" | "unavailable";
   reason: string | null;
   /** The top folder of the work tree. */
@@ -288,10 +302,15 @@ function refusal(inspection: Omit<GitHookInspection, "status" | "reason">, reaso
 }
 
 /**
- * Read the git facts and the four hook files of the work tree that holds
+ * Read the git facts and the hook files of the work tree that holds
  * `projectRoot`. It changes nothing. It refuses, with one reason, when another
  * tool owns the hooks: a hooks path is set, the hooks folder or a hook file is
  * a symbolic link, or a hook file is not a shell script.
+ *
+ * The retired hook file never refuses a run, because Make Docs installs
+ * nothing there. It is read only for an old block. A retired file that is a
+ * link, is not a shell script, or holds damaged markers counts as a file with
+ * no block, and Make Docs changes no byte of it.
  */
 export function inspectGitHooks(projectRoot: string): GitHookInspection {
   const none = { top: null, gitCommonDir: null, hooksDir: null, projectFolder: null, worktrees: [] as string[], files: [] as GitHookFile[] };
@@ -339,6 +358,22 @@ export function inspectGitHooks(projectRoot: string): GitHookInspection {
   }
 
   const files: GitHookFile[] = [];
+  // The retired hook file, read after the three installed ones in the result.
+  const retired: GitHookFile[] = [];
+  for (const name of GIT_HOOK_RETIRED_NAMES) {
+    const file = path.join(defaultHooksDir, name);
+    const none: GitHookFile = { name, path: file, exists: false, text: null, executable: true, block: null, blockStart: -1 };
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat || stat.isSymbolicLink() || !stat.isFile()) { retired.push({ ...none, exists: Boolean(stat) }); continue; }
+    const bytes = readFileSync(file);
+    const text = bytes.toString("utf8");
+    const plain = !bytes.includes(0) && Buffer.compare(Buffer.from(text, "utf8"), bytes) === 0 && SHELL_FIRST_LINE.test(text.split("\n", 1)[0]!.replace(/\r$/, ""));
+    const found = plain ? findGitHookBlock(text, name) : null;
+    const usable = found !== null && found !== "malformed" && !startsAnotherProgramOnItself(`${text.slice(0, found.start)}${text.slice(found.start + found.block.length)}`);
+    retired.push(usable
+      ? { name, path: file, exists: true, text, executable: platform.kind === "win32" ? true : (stat.mode & 0o111) !== 0, block: found.block, blockStart: found.start }
+      : { ...none, exists: true });
+  }
   for (const name of GIT_HOOK_NAMES) {
     const file = path.join(defaultHooksDir, name);
     const stat = lstatSync(file, { throwIfNoEntry: false });
@@ -380,7 +415,7 @@ export function inspectGitHooks(projectRoot: string): GitHookInspection {
       blockStart: found ? found.start : -1,
     });
   }
-  return { ...base, files, status: "ready", reason: null };
+  return { ...base, files: [...files, ...retired], status: "ready", reason: null };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -564,16 +599,24 @@ export function readGitHookRecord(projectRoot: string, storeRoot: string, inspec
  */
 export type GitHookState = "absent" | "missing" | "current" | "outdated" | "drifted" | "unrecorded";
 
-export type GitHookAction = "create-file" | "add-block" | "replace-block" | "record-block" | "none" | "keep";
+/**
+ * The last three are for the retired hook file only. `retire-block`: the old block goes and the file stays.
+ * `retire-file`: Make Docs created the file and it holds nothing else, so the file goes. `retire-record`: the file
+ * holds no block that Make Docs can read, so only the entry of the Store record goes.
+ */
+export type GitHookAction = "create-file" | "add-block" | "replace-block" | "record-block" | "none" | "keep" | "retire-block" | "retire-file" | "retire-record";
 
 export interface GitHookPlanEntry {
   name: GitHookName;
   path: string;
   state: GitHookState;
   action: GitHookAction;
-  /** The exact block that setup writes, or would write. */
+  /** The exact block that setup writes, or would write. Empty for the retired hook file, where setup writes none. */
   block: string;
+  /** The checkpoint command of the block. Empty for the retired hook file. */
   runs: string;
+  /** True for the retired hook file: Make Docs installs no block there and only takes an old one out. */
+  retired: boolean;
   /** True for an existing hook file with no executable mode. Setup does not change the mode. */
   notExecutable: boolean;
   /** True when the write replaces a block that a person changed or that no record covers. Its old text goes into a backup first. */
@@ -653,6 +696,12 @@ function projectFoldersFor(checkoutId: string | null, projectFolder: string, liv
   return [...folders].sort();
 }
 
+/** True when the retired hook file holds only the first line of a new file and the old block. */
+function retiredFileIsOnlyTheBlock(file: GitHookFile, recorded: GitHookRecordEntry | null): boolean {
+  if (file.block === null || file.text === null) return false;
+  return textWithoutBlock(file, recorded) === GIT_HOOK_NEW_FILE_FIRST_LINE;
+}
+
 /** Build the plan that the hook review shows. It changes nothing. */
 export function planGitHooks(input: PlanGitHooksInput): GitHookPlan {
   const command = input.command ?? currentGitHookCommand();
@@ -668,9 +717,22 @@ export function planGitHooks(input: PlanGitHooksInput): GitHookPlan {
   const folders = projectFoldersFor(checkoutId, inspection.projectFolder!, live);
   const selected = checkoutId !== null && live.some((entry) => entry.checkoutId === checkoutId);
   const kept: GitHookKeptBlock[] = [];
-  let hooks = inspection.files.map((file): GitHookPlanEntry => {
-    const block = renderGitHookBlock(file.name, { ...command, projectFolders: folders });
+  // The retired hook file is in the plan only when it holds an old block, or the record still names one.
+  let hooks = inspection.files.filter((file) => !isRetiredGitHook(file.name) || file.block !== null || Boolean(record?.hooks[file.name])).map((file): GitHookPlanEntry => {
     const recorded = record?.hooks[file.name] ?? null;
+    if (isRetiredGitHook(file.name)) {
+      let state: GitHookState;
+      if (file.block === null) state = "missing";
+      else if (!recorded) state = "unrecorded";
+      else state = file.block === recorded.block ? "outdated" : "drifted";
+      const guarded = state === "drifted" || state === "unrecorded";
+      if (guarded && !explicit) kept.push({ name: file.name, path: file.path, state: state as "drifted" | "unrecorded", differs: true });
+      const action: GitHookAction = file.block === null
+        ? "retire-record"
+        : (recorded?.createdFile ?? false) && retiredFileIsOnlyTheBlock(file, recorded) ? "retire-file" : "retire-block";
+      return { name: file.name, path: file.path, state, action, block: "", runs: "", retired: true, notExecutable: false, backup: guarded };
+    }
+    const block = renderGitHookBlock(file.name, { ...command, projectFolders: folders });
     let state: GitHookState;
     if (file.block === null) state = recorded ? "missing" : "absent";
     else if (!recorded) state = "unrecorded";
@@ -684,9 +746,9 @@ export function planGitHooks(input: PlanGitHooksInput): GitHookPlan {
     // A block that a person changed, and a block that no record of this clone covers, need the explicit hook input.
     const guarded = state === "drifted" || state === "unrecorded";
     if (guarded && !explicit) kept.push({ name: file.name, path: file.path, state: state as "drifted" | "unrecorded", differs: file.block !== block });
-    return { name: file.name, path: file.path, state, action, block, runs: gitHookCheckpointCommand(file.name), notExecutable: file.exists && !file.executable, backup: guarded && action === "replace-block" };
+    return { name: file.name, path: file.path, state, action, block, runs: gitHookCheckpointCommand(file.name), retired: false, notExecutable: file.exists && !file.executable, backup: guarded && action === "replace-block" };
   });
-  // One kept block keeps all four hook files as they are, as one refused hook file refuses all four.
+  // One kept block keeps each hook file as it is, as one refused hook file refuses each one.
   if (kept.length > 0) hooks = hooks.map((entry) => ({ ...entry, action: "keep", backup: false }));
   // A take-over moves the record, so it is a change also when no byte of a hook file changes.
   const changed = kept.length === 0 && (!selected || facts.movedFromKey !== null || hooks.some((entry) => entry.action !== "none"));
@@ -722,6 +784,9 @@ export function gitHookKeptLine(plan: Pick<GitHookPlan, "kept" | "candidate" | "
   return `This folder has Make Docs hook blocks that no record of this clone covers (${names}, in ${plan.hooksDir}). Make Docs keeps them and changes no hook in this run.${from} ${step}`;
 }
 
+/** What the review says about the retired hook file. */
+const RETIRED_WORDS = "Make Docs installs no hook after a branch change.";
+
 function actionWords(entry: GitHookPlanEntry): string {
   switch (entry.action) {
     case "create-file": return "Make Docs creates this file, with the executable mode, and puts the block in it.";
@@ -734,8 +799,15 @@ function actionWords(entry: GitHookPlanEntry): string {
         ? `This file holds a Make Docs block that differs and that no record of this clone covers. Because you gave \`--git-hooks\`, Make Docs replaces the block. It first keeps the old block text in a backup below ${GIT_HOOK_BACKUP_FOLDER} of this project, and the result names that file. It keeps every other byte.`
         : "Make Docs replaces its block with a newer one and keeps every other byte.";
     case "record-block": return "This file holds the same block, and no record of this clone covers it. Because you gave `--git-hooks`, Make Docs records it and changes no byte.";
+    case "retire-block": return entry.backup
+      ? `${RETIRED_WORDS} This file holds an old Make Docs block that ${entry.state === "drifted" ? "was changed after Make Docs wrote it" : "no record of this clone covers"}. Because you gave \`--git-hooks\`, Make Docs takes the block out. It first keeps the old block text in a backup below ${GIT_HOOK_BACKUP_FOLDER} of this project, and the result names that file. It keeps every other byte.`
+      : `${RETIRED_WORDS} Make Docs takes its old block out of this file and keeps every other byte.`;
+    case "retire-file": return `${RETIRED_WORDS} Make Docs created this file and it holds nothing else, so Make Docs removes the file.`;
+    case "retire-record": return `${RETIRED_WORDS} The Store record names a block here, and the file holds none that Make Docs can read. Make Docs takes the entry out of the record and changes no byte of the file.`;
     case "none": return "The block is current. No change.";
-    case "keep": return entry.state === "drifted"
+    case "keep": return entry.retired
+      ? `${RETIRED_WORDS} This file holds an old Make Docs block${entry.state === "drifted" ? " that was changed after Make Docs wrote it" : entry.state === "unrecorded" ? " that no record of this clone covers" : ""}. Make Docs keeps it in this run. No change.`
+      : entry.state === "drifted"
       ? "The Make Docs block here was changed after Make Docs wrote it. Make Docs keeps it. No change."
       : entry.state === "unrecorded"
         ? "This file holds a Make Docs block that no record of this clone covers. Make Docs keeps it. No change."
@@ -756,7 +828,7 @@ export function gitHookReviewLimits(runStateDir?: string): string[] {
   return [
     "A hook prints nothing, also when something is due, because the checkpoint ends after git returned. To see the result, run `make-docs work status`. The next Make Docs command also shows the reminder line when files wait.",
     "The hooks act only in a checkout that is bound to the Store. A new work tree of this clone is not bound until `make-docs project checkout apply` runs there. Until then the hooks do nothing there and say nothing.",
-    "These git actions do not reach the checkpoint through a hook: `git reset --hard`, `git am`, and a cherry-pick with no conflict. The reminder line of the next Make Docs command and the next commit cover them.",
+    "These git actions do not reach the checkpoint through a hook: a branch change, `git reset --hard`, `git am`, and a cherry-pick with no conflict. Make Docs installs no hook after a branch change. The reminder line of the next Make Docs command and the next commit cover them.",
     "While another Make Docs process holds the Store or one of its locks, the background checkpoint waits at most 5 seconds at each wait for the Store. Then it syncs, or it gives up and the next checkpoint imports the file. Git does not wait in either case. The checkpoint reads each file below `docs/work/`, so it takes longer in a project with more work files, and that time is not added to the git action.",
     "At most one background checkpoint of a checkout waits. A hook run that finds a waiting one ends at once, because the waiting one reads the files later. The waiting one waits at most 5 seconds for the working one. Then it works too, so two can work at the same time when one takes longer than 5 seconds.",
     "The foreground fallback: when the last background checkpoint of this checkout did not end and is not running, such as in a shell that stops each process that a command started, the next hook runs the checkpoint in the foreground. Git then waits for it. That run waits at most 1 second at each wait for the Store, and it prints the summary line and the command when something is due. It then starts a background checkpoint again. When that one ends, the next hook uses the background again. A hook cannot know before its run that a shell will stop the background checkpoint, so the first hook run in such a shell syncs nothing.",
@@ -775,7 +847,7 @@ export function gitHookReviewLimits(runStateDir?: string): string[] {
 export function renderGitHookReview(plan: GitHookPlan): string {
   if (plan.status !== "ready") return `Git hooks: ${plan.reason}`;
   const lines = [
-    `Make Docs can add one marked block to each of four git hook files of this clone, in ${plan.hooksDir}.`,
+    `Make Docs can add one marked block to each of three git hook files of this clone, in ${plan.hooksDir}.`,
     "Run mode: background. Each block starts the checkpoint in the background after the git action and returns, so git does not wait. A block never fails or blocks git, and it prints nothing. To see the result, run `make-docs work status`, or read the reminder line of the next Make Docs command.",
     "Fallback: foreground. Only when the last background checkpoint of this checkout did not end does a hook run the checkpoint in the foreground, and then git waits for it.",
     "Each work tree of this clone uses these hook files. Make Docs sets no machine-wide git hooks path.",
@@ -791,17 +863,19 @@ export function renderGitHookReview(plan: GitHookPlan): string {
   }
   const replaced = plan.hooks.filter((entry) => entry.backup);
   if (replaced.length > 0) {
-    lines.push(`This run replaces ${replaced.length === 1 ? "a block" : `${replaced.length} blocks`} that Make Docs did not write in this form, and keeps a backup of each old block text below ${GIT_HOOK_BACKUP_FOLDER}:`, ...replaced.map((entry) => `- ${entry.path}`), "");
+    lines.push(`This run ${replaced.some((entry) => entry.retired) ? "replaces or takes out" : "replaces"} ${replaced.length === 1 ? "a block" : `${replaced.length} blocks`} that Make Docs did not write in this form, and keeps a backup of each old block text below ${GIT_HOOK_BACKUP_FOLDER}:`, ...replaced.map((entry) => `- ${entry.path}`), "");
   }
   for (const entry of plan.hooks) {
     lines.push(`${entry.path}`);
     lines.push(`- ${actionWords(entry)}`);
-    lines.push(`- It runs: ${entry.runs}${entry.name === "post-checkout" ? " (after a branch change only; it imports nothing and only reports)" : " (it imports changed docs/work/ files into the work store and writes no project file)"}`);
+    if (entry.retired) continue;
+    lines.push(`- It runs: ${entry.runs} (it imports changed docs/work/ files into the work store and writes no project file)`);
     if (entry.notExecutable) lines.push("- This file is not executable, so git does not run it on a platform with file modes. Make Docs does not change its mode. To let git run it: chmod +x on this file.");
   }
   lines.push("", "Limits:");
   for (const limit of gitHookReviewLimits(plan.runStateDir)) lines.push(`- ${limit}`);
   for (const entry of plan.hooks) {
+    if (entry.retired) continue;
     lines.push("", `The exact block for ${entry.name}:`, entry.block.replace(/\n$/, ""));
   }
   lines.push("", "`make-docs setup remove` takes these blocks out again, and only while they are unchanged.");
@@ -819,7 +893,9 @@ export function renderGitHookStatus(plan: GitHookPlan): string[] {
     drifted: "drifted: the block was changed after Make Docs wrote it, and Make Docs keeps it",
     unrecorded: "a Make Docs block that no record of this clone covers, and Make Docs keeps it",
   };
-  return plan.hooks.map((entry) => `- ${entry.path}: ${words[entry.state]}${entry.notExecutable ? "; the file is not executable, so git does not run it on a platform with file modes" : ""}`);
+  return plan.hooks.map((entry) => entry.retired
+    ? `- ${entry.path}: ${entry.state === "missing" ? "the Store record names an old block here, and the file holds none" : "an old Make Docs block"}. Make Docs installs no hook after a branch change. \`make-docs setup --git-hooks\` takes ${entry.state === "missing" ? "the record entry" : "it"} out`
+    : `- ${entry.path}: ${words[entry.state]}${entry.notExecutable ? "; the file is not executable, so git does not run it on a platform with file modes" : ""}`);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -912,8 +988,29 @@ export function applyGitHooks(input: ApplyGitHooksInput): GitHookApplyResult {
     const done: GitHookApplyResult["hooks"] = [];
     mkdirSync(inspection.hooksDir!, { recursive: true });
     for (const file of inspection.files) {
-      const block = renderGitHookBlock(file.name, { ...plan.command, projectFolders: folders });
       const recorded = previous?.hooks[file.name] ?? null;
+      if (isRetiredGitHook(file.name)) {
+        // The retired hook file gets no block and no record entry. An old block goes, with a backup when it is not
+        // the block of the record.
+        if (file.block === null) {
+          if (recorded) done.push({ name: file.name, path: file.path, action: "retire-record" });
+          continue;
+        }
+        let backupFile: string | undefined;
+        if (recorded?.block !== file.block) {
+          backupDir ??= resolveBackupDestinationPlan(input.projectRoot, input.now ?? new Date()).destinationDir;
+          backupFile = backupBlock(backupDir, file.name, file.block);
+        }
+        if ((recorded?.createdFile ?? false) && retiredFileIsOnlyTheBlock(file, recorded)) {
+          rmSync(file.path, { force: true });
+          done.push({ name: file.name, path: file.path, action: "retire-file", ...(backupFile ? { backupFile } : {}) });
+        } else {
+          writeHookFile(file.path, textWithoutBlock(file, recorded), lstatSync(file.path).mode & 0o777);
+          done.push({ name: file.name, path: file.path, action: "retire-block", ...(backupFile ? { backupFile } : {}) });
+        }
+        continue;
+      }
+      const block = renderGitHookBlock(file.name, { ...plan.command, projectFolders: folders });
       if (!file.exists) {
         writeHookFile(file.path, `${GIT_HOOK_NEW_FILE_FIRST_LINE}${block}`, 0o755);
         hooks[file.name] = { block, blockSha256: sha256Text(block), createdFile: true, addedLineEnd: false };
@@ -1032,6 +1129,11 @@ function movedWorkTrees(inspection: GitHookInspection, facts: GitHookRecordFacts
   });
 }
 
+/** The hook files that a removal names: the three installed ones, and the retired one only while the record names a block there. */
+function removalFiles(inspection: GitHookInspection, record: GitHookRecord): GitHookFile[] {
+  return inspection.files.filter((file) => !isRetiredGitHook(file.name) || Boolean(record.hooks[file.name]));
+}
+
 function removalPlanFrom(removal: RemovalFacts | null, checkoutId: string | null, unavailable: string | null): GitHookRemovalPlan {
   const empty: GitHookRemovalPlan = { status: "none", reason: null, hooks: [], remaining: [], goneCheckouts: [], heldFor: [], unrecorded: [], lines: [] };
   if (unavailable !== null) return { ...empty, status: "unavailable", reason: unavailable, lines: [`Git hooks: ${unavailable}`] };
@@ -1062,10 +1164,12 @@ function removalPlanFrom(removal: RemovalFacts | null, checkoutId: string | null
   ];
   if (others.length > 0) {
     const folders = [...new Set(others.map((entry) => entry.projectFolder))].sort();
-    const hooks = inspection.files.map((file): GitHookRemovalEntry => {
+    const hooks = removalFiles(inspection, record).map((file): GitHookRemovalEntry => {
       const recorded = record.hooks[file.name];
       if (file.block === null || !recorded) return { name: file.name, path: file.path, action: "gone" };
       if (file.block !== recorded.block) return { name: file.name, path: file.path, action: "keep-changed" };
+      // The old block of the retired hook file stays while another checkout uses the hooks. A later setup takes it out.
+      if (isRetiredGitHook(file.name)) return { name: file.name, path: file.path, action: "keep-shared" };
       const next = renderGitHookBlock(file.name, { nodePath: record.nodePath, commandFile: record.commandFile, projectFolders: folders });
       return { name: file.name, path: file.path, action: next === file.block ? "keep-shared" : "update-block" };
     });
@@ -1089,7 +1193,7 @@ function removalPlanFrom(removal: RemovalFacts | null, checkoutId: string | null
   // sees it as gone. When git still lists a work tree that can be that checkout, the blocks stay.
   const heldFor = movedWorkTrees(inspection, facts, checkoutId);
   if (heldFor.length > 0) {
-    const hooks = inspection.files.map((file): GitHookRemovalEntry => {
+    const hooks = removalFiles(inspection, record).map((file): GitHookRemovalEntry => {
       const recorded = record.hooks[file.name];
       if (file.block === null || !recorded) return { name: file.name, path: file.path, action: "gone" };
       return { name: file.name, path: file.path, action: file.block !== recorded.block ? "keep-changed" : "keep-shared" };
@@ -1108,7 +1212,7 @@ function removalPlanFrom(removal: RemovalFacts | null, checkoutId: string | null
       ],
     };
   }
-  const hooks = inspection.files.map((file): GitHookRemovalEntry => {
+  const hooks = removalFiles(inspection, record).map((file): GitHookRemovalEntry => {
     const recorded = record.hooks[file.name];
     if (file.block === null || !recorded) return { name: file.name, path: file.path, action: "gone" };
     if (file.block !== recorded.block) return { name: file.name, path: file.path, action: "keep-changed" };
@@ -1131,12 +1235,12 @@ function removalPlanFrom(removal: RemovalFacts | null, checkoutId: string | null
   };
 }
 
-function textWithoutBlock(file: GitHookFile, recorded: GitHookRecordEntry): string {
+function textWithoutBlock(file: GitHookFile, recorded: GitHookRecordEntry | null): string {
   const text = file.text!;
   let start = file.blockStart;
   const end = file.blockStart + file.block!.length;
   // Make Docs added a line end after the first line of a file that had none. It goes with the block.
-  if (recorded.addedLineEnd && end === text.length && start > 0 && text[start - 1] === "\n") start -= 1;
+  if (recorded?.addedLineEnd && end === text.length && start > 0 && text[start - 1] === "\n") start -= 1;
   return `${text.slice(0, start)}${text.slice(end)}`;
 }
 
@@ -1197,6 +1301,7 @@ export function applyGitHookRemoval(projectRoot: string, storeRoot: string, chec
       for (const entry of plan.hooks) {
         if (entry.action !== "update-block") continue;
         const file = inspection.files.find((candidate) => candidate.name === entry.name)!;
+        if (isRetiredGitHook(entry.name)) continue;
         const block = renderGitHookBlock(entry.name, { nodePath: record.nodePath, commandFile: record.commandFile, projectFolders: folders });
         writeHookFile(file.path, `${file.text!.slice(0, file.blockStart)}${block}${file.text!.slice(file.blockStart + file.block!.length)}`, lstatSync(file.path).mode & 0o777);
         hooks[entry.name] = { ...record.hooks[entry.name]!, block, blockSha256: sha256Text(block) };

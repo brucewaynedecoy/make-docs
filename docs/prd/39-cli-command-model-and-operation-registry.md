@@ -413,6 +413,7 @@ Code anchors:
 - R-RUNID-1 (MUST): run identifiers keep their sortable internal form, but every `--run-id` acceptor resolves an unambiguous prefix, and a `--last` alias selects the most recent run for the resolved project; an ambiguous prefix fails listing the candidates.
 - R-FLAG-1 (MUST): `--repo-root` resolves the target from explicit input or the nearest valid declarative project identity/config and Store binding. A legacy local manifest is a classification input only. `--store-root` defaults to the platform user Store and rejects project-contained roots or symlink aliases under PRD 38. Neither override permits a local state fallback.
 - R-FLAG-2 (SHOULD): command convenience defaults may come from `.make-docs/config.yaml`, with explicit flags always overriding; config remains presentation and convenience, never resource, operation, lifecycle, or routing authority, consistent with [24-project-configuration-and-convention-overlay.md](24-project-configuration-and-convention-overlay.md).
+- R-FLAG-3 (MUST): a write command of the operation registry refuses an option that its help does not list. The refusal names the command and the option, says that the command changed nothing, and gives one next step: the `--help` of that command. It ends with exit code 1, and it comes before the command reads the Store or the project, so it writes nothing. The rule holds for each write command: a command that the shared option parser of the registry groups serves is checked against the option list of its help, before its options are parsed, and a write command with a parser of its own refuses an unknown option in that parser. So `make-docs work add "x" --dry-run` ends with an error and adds no quick item. Each option that the help of a command lists keeps its meaning. A read command of the shared option parser is not checked by this rule: it changes nothing, and it still drops an option that it does not know. An MCP tool input is checked by the input schema of its operation: each write operation of the registry has a strict input schema, so it refuses an input field that it does not know.
 
 ### Noise (R-NOISE)
 
@@ -961,6 +962,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: The command of the hook entry of an agent tool is shipped text too, and a test fails when the command of an event lacks the current checkpoint command with that event. The machine step of setup also has two new inputs, which are options and not commands: `--codex-hook <none|checkpoint>` and `--claude-code-hook <none|checkpoint>`. The name catalog did not change.
 - Rationale: A hook entry names a `make-docs` command, and it stays in the settings of an agent tool after an update. So a renamed command must fail a test before it ships.
 - Source: [W35 R0 P6](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/06-agent-tool-hooks.md) and its [evidence report](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#p6-agent-tool-hooks).
+
+### 2026-11-30 — W35 R0 P7
+
+- Date: 2026-11-30
+- Coordinate: W35 R0 P7
+- Affected requirement or section: New R-FLAG-3.
+- Previous contract: No requirement said what a command does with an option that it does not know. The shared option parser of the registry groups took each flag of its shared list for every command, and each other option with a value, and a command dropped what it did not read. So `make-docs work add "x" --dry-run` added the quick item and ended with exit code 0.
+- Replacement contract: A write command of the registry refuses an option that its help does not list, names the option and the command, and writes nothing.
+- Rationale: The owner decided on 2026-11-27 to fix register entry R-042 in this Wave. The owner did not choose the phase, and the orchestrator placed it in W35 R0 P7. The words of the refusal, the exit code, the option list of the help as the one source of the known options, and the limit to write commands are choices of the builder under P7 T16, which the owner reviews with this phase.
+- Source: [W35 R0 P7](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command) and its [evidence report](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#p7-acceptance).
 
 ## Source Anchors
 

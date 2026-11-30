@@ -267,6 +267,9 @@ function isReceiptEntry(value: unknown, method: unknown): value is HarnessReceip
     isSha256(value.entryFingerprint) && isSha256(value.fileFingerprint) && isNativeValue(value.value) &&
     matches(value.value, value.entryFingerprint) &&
     (value.originFileFingerprint === undefined || isNullableSha256(value.originFileFingerprint)) &&
+    (value.createdFolders === undefined || (Array.isArray(value.createdFolders) && value.createdFolders.every(entry =>
+      typeof entry === "string" && entry !== "" && !entry.startsWith("/") && !entry.split("/").some(segment => segment === "" || segment === "." || segment === "..") &&
+      String(value.path).split("\\").join("/").startsWith(`${entry}/`)))) &&
     (value.beforeValue === null
       ? value.beforeEntryFingerprint === null
       : matches(value.beforeValue, value.beforeEntryFingerprint));

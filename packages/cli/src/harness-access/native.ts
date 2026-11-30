@@ -9,7 +9,9 @@ import {
   openSync,
   readFileSync,
   readSync,
+  readdirSync,
   realpathSync,
+  rmdirSync,
   unlinkSync,
   writeFileSync,
   type BigIntStats,
@@ -272,6 +274,13 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
             ? (receiptEntry.originFileFingerprint !== undefined ? receiptEntry.originFileFingerprint : receiptEntry.beforeFileFingerprint)
             : fingerprintFile(beforeContent),
         } : {}),
+        // W35 R0 P7: a first install records the folders that it makes. A repair carries the record on.
+        ...(isOwnedHookFile(method.nativeFormat) ? {
+          createdFolders: inspected.exists && receiptEntry
+            ? [...(receiptEntry.createdFolders ?? [])]
+            // A new install after the file was gone keeps the folders of the receipt that are still there.
+            : [...new Set([...(receiptEntry?.createdFolders ?? []).filter(folder => lstatSync(path.join(input.root, folder), { throwIfNoEntry: false })?.isDirectory() === true), ...missingParentFolders(input.root, nativePath)])],
+        } : {}),
       };
       state = inspected.exists ? "drifted" : "missing";
     }
@@ -516,6 +525,7 @@ function planHarnessAccessRemoval(
         beforeEntryFingerprint: receiptEntry.entryFingerprint,
         afterEntryFingerprint: null,
         afterEntryValue: null,
+        ...(receiptEntry.createdFolders !== undefined ? { createdFolders: receiptEntry.createdFolders } : {}),
       };
     }
   } catch (error) {
@@ -585,6 +595,8 @@ function applyHarnessRemovalPlan(
       { keepMode: isHookFormat(method.nativeFormat) },
     );
     changedPaths.push(change.path);
+    // W35 R0 P7: an owned hook file is gone now. The folders that its install made go too, when they are empty.
+    if (afterContent === null) removeCreatedFolders(plan.root, change.createdFolders);
   }
   const removalVerification = verifyRemovalPlan(adapter, plan);
   if (removalVerification.state !== "missing") {
@@ -656,6 +668,22 @@ function desiredEntry(
         };
       }
       return { path: nativePath, entryId: definition.ownedEntries[0]!, value };
+    }
+    case "copilot-hooks-file-json": {
+      // W35 R0 P7: the whole file is the entry, and Make Docs owns it alone. The file form, the two event names,
+      // and the entry fields are from the real run of 2026-11-30. An entry has `bash` and no `powershell`,
+      // because setup refuses the method on Windows.
+      const definition = method as HarnessHookMethodDefinition;
+      const nodePath = hookNodePath ?? defaultHookNodePath();
+      const hooks: Record<string, unknown> = {};
+      for (const event of definition.events) {
+        hooks[event.nativeEvent] = [{
+          type: "command",
+          bash: renderHarnessHookCommand(adapter.harnessId, nodePath, executable.path, event.event),
+          timeoutSec: definition.timeoutSeconds,
+        }];
+      }
+      return { path: nativePath, entryId: definition.ownedEntries[0]!, value: `${JSON.stringify({ version: 1, hooks }, null, 2)}\n` };
     }
     case "codex-mcp-toml": {
       if (!mcpConnection) throw new Error("MCP setup needs a connection key.");
@@ -787,8 +815,29 @@ export function renderHarnessHookCommand(
   return `${HARNESS_HOOK_SHELL} -c '${script}' ${HARNESS_HOOK_ARG0} ${shellQuote(nodePath)} ${shellQuote(commandFile)}`;
 }
 
+/** W35 R0 P7: the command of each event of an owned hook file, from its text. A text that is no such file gives none. */
+function ownedHookFileCommands(text: string): Record<string, string> {
+  const commands: Record<string, string> = {};
+  try {
+    const root = JSON.parse(text) as unknown;
+    const hooks = isRecord(root) && isRecord(root.hooks) ? root.hooks : {};
+    for (const [nativeEvent, list] of Object.entries(hooks)) {
+      const first = Array.isArray(list) ? list[0] : null;
+      if (isRecord(first) && typeof first.bash === "string") commands[nativeEvent] = first.bash;
+    }
+  } catch { /* No command. */ }
+  return commands;
+}
+
 /** The `node` program and the Make Docs command file that a hook entry value names, or null. */
 export function readHarnessHookPrograms(value: NativeEntryValue | null): { nodePath: string; commandFile: string } | null {
+  if (typeof value === "string") {
+    for (const command of Object.values(ownedHookFileCommands(value))) {
+      const match = HOOK_COMMAND_PATTERN.exec(command);
+      if (match) return { nodePath: match[1]!.replace(/'\\''/g, "'"), commandFile: match[2]!.replace(/'\\''/g, "'") };
+    }
+    return null;
+  }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   for (const group of Object.values(value)) {
     const handlers = group && typeof group === "object" && !Array.isArray(group) ? group.hooks : null;
@@ -806,6 +855,7 @@ export function readHarnessHookNodePath(value: NativeEntryValue | null): string 
 
 /** The command of each event of a hook entry value, for the setup review. */
 export function readHarnessHookCommands(value: NativeEntryValue | null): Record<string, string> {
+  if (typeof value === "string") return ownedHookFileCommands(value);
   const commands: Record<string, string> = {};
   if (!value || typeof value !== "object" || Array.isArray(value)) return commands;
   for (const [nativeEvent, group] of Object.entries(value)) {
@@ -864,9 +914,98 @@ export function undoPendingNativeHookChange(adapter: HarnessAdapter, plan: Harne
     ? removeEntry(method.nativeFormat, content, change.afterEntryValue!, change.beforeFileFingerprint)
     : applyEntry(method.nativeFormat, content, change.beforeEntryValue);
   writeNativeContent(plan.root, change.path, restored, fingerprintFile(content), { keepMode: true });
+  if (restored === null) removeCreatedFolders(plan.root, change.createdFolders);
   const after = inspectEntry(method.nativeFormat, readNativeContent(plan.root, change.path), change.afterEntryValue!);
   const entry = after.exists && after.value !== null ? fingerprintEntry(after.value) : null;
   if (entry !== change.beforeEntryFingerprint) throw new Error("The file does not hold the entry from before the hook change.");
+}
+
+/**
+ * W35 R0 P7 (register entry R-051): where the change of a connection method that did not finish stands in the
+ * native file. It reads only.
+ *
+ * - `none`: the file is the file from before the change, or it holds the entry from before the change. No byte of
+ *   the reviewed change is in it.
+ * - `applied`: the file holds the entry of the reviewed change.
+ * - `absent`: the change replaced an older entry, and the file holds no Make Docs entry now, or the file is gone.
+ *   So neither the older entry nor the entry of the change is there.
+ * - `unknown`: the file holds another Make Docs entry, or the file cannot be read.
+ *
+ * The permission rules of one tool are a set of strings in a list that the person also owns, and not one entry.
+ * For that format only an unchanged file is `none`, and each other state is `unknown`.
+ */
+export function classifyPendingNativeConnectionChange(
+  adapter: HarnessAdapter,
+  plan: HarnessAccessPlan,
+): "none" | "applied" | "absent" | "unknown" {
+  try {
+    const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
+    if (isHookFormat(method.nativeFormat) || plan.changes.length !== 1) return "unknown";
+    const change = plan.changes[0]!;
+    if (change.afterEntryValue === null) return "unknown";
+    assertSafeRoot(plan.root);
+    assertNativePath(plan.root, change.path);
+    const content = readNativeContent(plan.root, change.path);
+    if (fingerprintFile(content) === change.beforeFileFingerprint) return "none";
+    if (method.nativeFormat === "claude-permission-json") return "unknown";
+    const inspected = inspectEntry(method.nativeFormat, content, change.afterEntryValue);
+    const entry = inspected.exists && inspected.value !== null ? fingerprintEntry(inspected.value) : null;
+    if (entry === change.afterEntryFingerprint) return "applied";
+    if (entry === change.beforeEntryFingerprint) return "none";
+    // The change replaced an older entry, and the file holds no Make Docs entry now, or the file is gone.
+    if (entry === null) return "absent";
+    return "unknown";
+  } catch {
+    return "unknown";
+  }
+}
+
+/**
+ * W35 R0 P7 (register entry R-051): take the change of a connection method that did not finish out of the native
+ * file again. The entry of the reviewed change must be in the file.
+ *
+ * The new text of the file is made in memory and checked before any write. So a call that throws wrote nothing.
+ *
+ * - `restored`: the file holds the entry from before the change again: no entry, or the older entry that the
+ *   change replaced. A file that setup created, and that did not change since the write, is removed.
+ * - `removed`: the change replaced an older entry, and that older entry cannot be made again exactly. The pending
+ *   record holds the value of an `mcp` entry with no connection key, so the older entry of an `mcp` method is
+ *   such a case. Then the Make Docs entry goes out of the file whole. No placeholder is ever written.
+ *
+ * Each byte of another owner stays.
+ */
+export function undoPendingNativeConnectionChange(adapter: HarnessAdapter, plan: HarnessAccessPlan): "restored" | "removed" {
+  if (classifyPendingNativeConnectionChange(adapter, plan) !== "applied") {
+    throw new Error("The entry of the unfinished change is not in the file.");
+  }
+  const method = requireMethod(adapter, plan.connectionMethod, plan.scope);
+  const change = plan.changes[0]!;
+  const content = readNativeContent(plan.root, change.path);
+  const entryOf = (text: string | null): string | null => {
+    const inspected = inspectEntry(method.nativeFormat, text, change.afterEntryValue!);
+    return inspected.exists && inspected.value !== null ? fingerprintEntry(inspected.value) : null;
+  };
+  const createdAndUnchanged = change.beforeFileFingerprint === null && fingerprintFile(content) === change.afterFileFingerprint;
+  let next: string | null;
+  let outcome: "restored" | "removed" = "restored";
+  if (createdAndUnchanged) next = null;
+  else if (change.beforeEntryValue === null) next = removeEntry(method.nativeFormat, content, change.afterEntryValue!);
+  else {
+    let candidate: string | null = null;
+    try { candidate = applyEntry(method.nativeFormat, content, change.beforeEntryValue); } catch { candidate = null; }
+    if (candidate !== null && entryOf(candidate) === change.beforeEntryFingerprint) next = candidate;
+    else {
+      // The older entry cannot be made again. The Make Docs entry goes out whole.
+      next = removeEntry(method.nativeFormat, content, change.afterEntryValue!);
+      outcome = "removed";
+    }
+  }
+  // The check comes before the write: the new text holds the entry from before the change, or no Make Docs entry.
+  const expected = outcome === "removed" ? null : change.beforeEntryFingerprint;
+  if (entryOf(next) !== expected) throw new Error("Setup cannot make a file text with the entry from before the change, so it wrote nothing.");
+  writeNativeContent(plan.root, change.path, next, fingerprintFile(content));
+  if (entryOf(readNativeContent(plan.root, change.path)) !== expected) throw new Error("The file does not hold the entry from before the change.");
+  return outcome;
 }
 
 /** Read only a Make Docs-owned MCP entry. The key never enters setup output. */
@@ -1208,6 +1347,9 @@ function inspectEntry(
       }
       return block ? { exists: true, value: block.content } : { exists: false, value: null };
     }
+    case "copilot-hooks-file-json":
+      // A file at this path is the entry, also an empty one. So a file of another owner is never written over.
+      return { exists: true, value: content };
     case "codex-command-rules":
       return { exists: content.length > 0, value: content.length > 0 ? content : null };
     case "claude-mcp-json":
@@ -1257,6 +1399,9 @@ function applyEntry(
       if (block) return source.slice(0, block.start) + value + source.slice(block.end);
       return source.trimEnd() ? `${source.trimEnd()}\n\n${value}\n` : `${value}\n`;
     }
+    case "copilot-hooks-file-json":
+      if (typeof value !== "string") throw new Error("The hook file entry is malformed.");
+      return value;
     case "codex-command-rules":
       if (typeof value !== "string") throw new Error("The Codex command-rule entry is malformed.");
       return value;
@@ -1308,6 +1453,7 @@ function removeEntry(
         .trim();
       return remaining ? `${remaining}\n` : null;
     }
+    case "copilot-hooks-file-json":
     case "codex-command-rules":
       return null;
     case "claude-mcp-json":
@@ -1918,6 +2064,7 @@ function receiptEntriesFromPlan(plan: HarnessAccessPlan): HarnessReceiptEntry[] 
       beforeFileFingerprint: change.beforeFileFingerprint,
       beforeValue: change.beforeEntryValue,
       ...(change.originFileFingerprint !== undefined ? { originFileFingerprint: change.originFileFingerprint } : {}),
+      ...(change.createdFolders !== undefined ? { createdFolders: change.createdFolders } : {}),
     });
   });
 }
@@ -1954,7 +2101,7 @@ function makeReceiptEntry(
   content: string | null,
   previous?: Pick<
     HarnessReceiptEntry,
-    "beforeEntryFingerprint" | "beforeFileFingerprint" | "beforeValue" | "originFileFingerprint"
+    "beforeEntryFingerprint" | "beforeFileFingerprint" | "beforeValue" | "originFileFingerprint" | "createdFolders"
   >,
 ): HarnessReceiptEntry {
   if (content === null) throw new Error(`Cannot record an absent native file: ${nativePath}.`);
@@ -1969,6 +2116,7 @@ function makeReceiptEntry(
     fileFingerprint: sha256(content),
     value,
     ...(previous?.originFileFingerprint !== undefined ? { originFileFingerprint: previous.originFileFingerprint } : {}),
+    ...(previous?.createdFolders !== undefined ? { createdFolders: previous.createdFolders } : {}),
   };
 }
 
@@ -2031,7 +2179,40 @@ function readNativeContent(root: string, relativePath: string): string | null {
 }
 
 function isHookFormat(format: HarnessNativeFormat): boolean {
-  return format === "claude-hooks-json" || format === "codex-hooks-json";
+  return format === "claude-hooks-json" || format === "codex-hooks-json" || format === "copilot-hooks-file-json";
+}
+
+/** W35 R0 P7: true for a hook format whose whole file is the entry. */
+function isOwnedHookFile(format: HarnessNativeFormat): boolean {
+  return format === "copilot-hooks-file-json";
+}
+
+/** The folders above a native file that do not exist yet, from the root, each with forward slashes. It reads only. */
+function missingParentFolders(root: string, relativePath: string): string[] {
+  const missing: string[] = [];
+  const segments = path.normalize(path.dirname(relativePath)).split(path.sep).filter(segment => segment && segment !== ".");
+  let current = "";
+  for (const segment of segments) {
+    current = current ? `${current}/${segment}` : segment;
+    if (lstatSync(path.join(root, current), { throwIfNoEntry: false }) === undefined) missing.push(current);
+  }
+  return missing;
+}
+
+/**
+ * W35 R0 P7: take out each folder that the first install made for an owned hook file, the deepest first, and only
+ * a real folder that is empty now. A folder with any entry, a link, and a path outside the root stay.
+ */
+function removeCreatedFolders(root: string, folders: readonly string[] | undefined): void {
+  for (const folder of [...(folders ?? [])].sort((left, right) => right.split("/").length - left.split("/").length)) {
+    try {
+      if (folder.split("/").some(segment => segment === "" || segment === "." || segment === "..")) continue;
+      const absolute = path.join(root, folder);
+      const stat = lstatSync(absolute, { throwIfNoEntry: false });
+      if (!stat || stat.isSymbolicLink() || !stat.isDirectory() || readdirSync(absolute).length > 0) continue;
+      rmdirSync(absolute);
+    } catch { /* The folder stays. */ }
+  }
 }
 
 /**

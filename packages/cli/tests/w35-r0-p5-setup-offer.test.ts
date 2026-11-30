@@ -31,8 +31,8 @@ vi.mock("../src/wizard", () => ({
 }));
 
 const PREFERENCE_QUESTION = "Install the Make Docs git hooks automatically in each new project on this computer?";
-const HOOK_QUESTION = "Install these four Make Docs git hooks for this project?";
-const NONE = { "post-commit": null, "post-merge": null, "post-rewrite": null, "post-checkout": null };
+const HOOK_QUESTION = "Install these three Make Docs git hooks for this project?";
+const NONE = { "post-commit": null, "post-merge": null, "post-rewrite": null };
 
 let fixture: HookFixture;
 /** The answers of the person, by question. A question with no answer here gets "yes" for a confirm and "none" for a method. */
@@ -129,7 +129,7 @@ describe("W35 R0 P5 the interactive offer in project setup (T5; A52, A53, A53d, 
     await run(["setup", "--target", repo, ...PROJECT_ARGS]);
     expect(questionOf(selectMock, PREFERENCE_QUESTION)!.initialValue).toBe("no");
     expect(readPreference(fixture)).toBe(false);
-    // The review shows each of the four hook paths and the exact block, before the question.
+    // The review shows each of the three hook paths and the exact block, before the question.
     const review = noteMock.mock.calls.find((call) => call[1] === "Git hooks")![0] as string;
     for (const name of GIT_HOOK_NAMES) {
       expect(review).toContain(hookFile(fixture.proof, repo, name));
@@ -138,7 +138,9 @@ describe("W35 R0 P5 the interactive offer in project setup (T5; A52, A53, A53d, 
       expect(review).toContain(`# <<< make-docs git hook: ${name} <<<`);
     }
     expect(review).toContain("make-docs project checkpoint --event commit");
-    expect(review).toContain("make-docs project checkpoint --event branch-change");
+    expect(review).not.toContain("branch-change");
+    expect(review).not.toContain("post-checkout");
+    expect(review).toContain("each of three git hook files");
     expect(review).toContain("Limits:");
     expect(events.indexOf("note:Git hooks")).toBeLessThan(events.indexOf(`confirm:${HOOK_QUESTION}`));
     expect(questionOf(confirmMock, HOOK_QUESTION)!.initialValue).toBe(false);

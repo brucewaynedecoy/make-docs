@@ -78,7 +78,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 Make Docs keeps a block that a pers
     mkdirSync(sub);
     const plain = setup(fixture, sub, ["--yes"]);
     expect([plain.gitHooks!.newProject, plain.gitHooks!.preferenceOn, plain.gitHooks!.status]).toEqual([true, true, "none"]);
-    expect(plain.gitHooks!.hooks.map((entry) => `${entry.state}:${entry.action}`)).toEqual(["drifted:keep", "outdated:keep", "outdated:keep", "outdated:keep"]);
+    expect(plain.gitHooks!.hooks.map((entry) => `${entry.state}:${entry.action}`)).toEqual(["drifted:keep", "outdated:keep", "outdated:keep"]);
     const lines = plain.gitHooks!.message!.split("\n");
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("was changed after Make Docs wrote it. Make Docs keeps it and changes no hook in this run. To replace it and keep a backup of the old block text, run `make-docs setup --git-hooks`.");
@@ -89,12 +89,12 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 Make Docs keeps a block that a pers
 
     // The explicit hook input replaces the block. The plan names it first, and the result names the backup.
     const plan = setup(fixture, sub, ["--yes", "--dry-run", "--git-hooks"]);
-    expect(plan.gitHooks!.hooks.map((entry) => `${entry.action}:${entry.backup ?? false}`)).toEqual(["replace-block:true", "replace-block:false", "replace-block:false", "replace-block:false"]);
+    expect(plan.gitHooks!.hooks.map((entry) => `${entry.action}:${entry.backup ?? false}`)).toEqual(["replace-block:true", "replace-block:false", "replace-block:false"]);
     expect(hookTexts(fixture.proof, repo)).toEqual(before);
     const done = setup(fixture, sub, ["--yes", "--git-hooks"]);
     expect(done.gitHooks!.status).toBe("installed");
     const backups = done.gitHooks!.hooks.map((entry) => entry.backupFile ?? null);
-    expect(backups.slice(1)).toEqual([null, null, null]);
+    expect(backups.slice(1)).toEqual([null, null]);
     expect(realPath(backups[0]!).startsWith(realPath(path.join(sub, ".make-docs", "backup")))).toBe(true);
     expect(backupFiles(sub)).toHaveLength(1);
     expect(readFileSync(backups[0]!, "utf8")).toBe((findGitHookBlock(edited, "post-commit") as { block: string }).block);
@@ -129,11 +129,11 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 Make Docs keeps a block that a pers
     // Take the record away, as when the Store was made new. Each block is then a block that no record covers.
     withInstallationDatabase(root, (db) => { db.prepare("DELETE FROM tool_operations WHERE operation='setup.git-hooks.receipt-current'").run(); }, { storeRoot: fixture.store });
     const plan = planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command });
-    expect(plan.kept.map((entry) => `${entry.name}:${entry.state}:${entry.differs}`)).toEqual(["post-commit:unrecorded:false", "post-merge:unrecorded:false", "post-rewrite:unrecorded:false", "post-checkout:unrecorded:false"]);
+    expect(plan.kept.map((entry) => `${entry.name}:${entry.state}:${entry.differs}`)).toEqual(["post-commit:unrecorded:false", "post-merge:unrecorded:false", "post-rewrite:unrecorded:false"]);
     expect(installHooks(fixture, root).status).toBe("refused");
     expect(records(root)).toEqual([]);
     const explicit = installHooks(fixture, root, fixture.command, { explicit: true });
-    expect(explicit.hooks.map((entry) => entry.action)).toEqual(["record-block", "record-block", "record-block", "record-block"]);
+    expect(explicit.hooks.map((entry) => entry.action)).toEqual(["record-block", "record-block", "record-block"]);
     expect(hookTexts(fixture.proof, root)).toEqual(texts);
     expect(records(root)).toHaveLength(1);
   });
@@ -167,13 +167,13 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 a record belongs to the clone at it
     expect(JSON.stringify(records(copy))).toBe(record);
     expect(Object.values(hookTexts(fixture.proof, copy))).toEqual(Object.values(texts));
 
-    // The original comes back. Its record still covers its four blocks, and `setup remove` there takes them out.
+    // The original comes back. Its record still covers its three blocks, and `setup remove` there takes them out.
     renameSync(away, original);
     expect(records(original).map((entry) => entry.key)).toEqual([key]);
     const back = setup(fixture, original, ["--yes"]);
-    expect([back.gitHooks!.status, back.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["selected", ["current", "current", "current", "current"]]);
+    expect([back.gitHooks!.status, back.gitHooks!.hooks.map((entry) => entry.state)]).toEqual(["selected", ["current", "current", "current"]]);
     expect(setupRemove(fixture, original)).toContain("Git hooks: removed for this clone.");
-    expect(Object.values(hookTexts(fixture.proof, original))).toEqual([null, null, null, null]);
+    expect(Object.values(hookTexts(fixture.proof, original))).toEqual([null, null, null]);
     expect(records(original)).toEqual([]);
     recordHookFact(fixture.proof, "copied-clone", { plainSetup: "true state, no take-over", removeInCopy: "record of the original stays" });
   }, 180_000);
@@ -191,12 +191,12 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 a record belongs to the clone at it
     expect(records(copy)).toHaveLength(1);
     const explicit = setup(fixture, copy, ["--yes", "--git-hooks"]);
     expect(explicit.gitHooks!.takeoverFrom).toBeNull();
-    expect(explicit.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["record-block", "record-block", "record-block", "record-block"]);
+    expect(explicit.gitHooks!.hooks.map((entry) => entry.action)).toEqual(["record-block", "record-block", "record-block"]);
     expect(records(copy)).toHaveLength(2);
     setupRemove(fixture, copy);
     expect(Object.values(hookTexts(fixture.proof, copy)).every((text) => text === null || !text.includes("make-docs git hook"))).toBe(true);
     expect(records(original)).toHaveLength(1);
-    expect(setup(fixture, original, ["--yes"]).gitHooks!.hooks.map((entry) => entry.state)).toEqual(["current", "current", "current", "current"]);
+    expect(setup(fixture, original, ["--yes"]).gitHooks!.hooks.map((entry) => entry.state)).toEqual(["current", "current", "current"]);
   }, 180_000);
 
   it("setup remove in the main checkout keeps the blocks for a linked work tree whose folder moved, and the plan names that work tree first", () => {

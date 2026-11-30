@@ -48,8 +48,8 @@ export const HARNESS_HOOK_TIMEOUT_SECONDS = 30;
  */
 function checkpointHookMethod(
   nativeFormat: HarnessHookMethodDefinition["nativeFormat"],
-  nativeFile: string,
-  options: Pick<HarnessHookMethodDefinition, "supportStatus" | "provenWith" | "afterSetup">,
+  nativeFile: string | ((scope: HarnessScope) => string),
+  options: Pick<HarnessHookMethodDefinition, "supportStatus" | "provenWith" | "afterSetup"> & Partial<Pick<HarnessHookMethodDefinition, "events" | "ownsFile" | "unproven" | "outputNote">>,
 ): HarnessHookMethodDefinition {
   return Object.freeze({
     id: HARNESS_HOOK_METHOD,
@@ -57,14 +57,14 @@ function checkpointHookMethod(
     nativeFormat,
     requiresExecutable: true,
     requiresCommandRules: false,
-    nativeFile: () => nativeFile,
+    nativeFile: typeof nativeFile === "string" ? () => nativeFile : nativeFile,
     ownedEntries: Object.freeze(["hooks.make-docs-checkpoint"]),
-    events: Object.freeze([
+    timeoutSeconds: HARNESS_HOOK_TIMEOUT_SECONDS,
+    ...options,
+    events: options.events ?? Object.freeze([
       Object.freeze({ event: "session-start" as const, nativeEvent: "SessionStart", matcher: "startup|resume", when: "when a session starts or resumes" }),
       Object.freeze({ event: "turn-end" as const, nativeEvent: "Stop", when: "when a turn ends" }),
     ]),
-    timeoutSeconds: HARNESS_HOOK_TIMEOUT_SECONDS,
-    ...options,
     implementationState: "implemented",
     availability: "available",
     blocker: null,
@@ -142,9 +142,14 @@ export const CLAUDE_CODE_HARNESS_ADAPTER = createHarnessAdapter({
 /**
  * The app may consume this CLI entry. Its own installed entries remain user-owned.
  *
- * W35 R0 P6: this adapter has no hook method yet. The owner decided that it gets one. No real run of its hook
- * contract exists, so nothing is built from documentation alone (PRD 30 R-ADMIT-1).
+ * W35 R0 P7: the hook method of this adapter. The real run of 2026-11-30 (GitHub Copilot CLI 1.0.117 on macOS)
+ * proved the file form, the two events, and the input of each event, with a hook file of a project. The place of
+ * the machine file, `.copilot/hooks/`, is from the help of the program and from no run. The run also showed that
+ * the output of the hook at a session start does not reach the model.
  */
+/** The file name of the hook file that Make Docs owns alone. */
+export const GITHUB_COPILOT_HOOK_FILE = "make-docs-checkpoint.json";
+
 export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
   id: "make-docs.github-copilot",
   version: 1,
@@ -157,6 +162,24 @@ export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
     method("mcp", "copilot-mcp-json", () => ".copilot/mcp-config.json", {
       ownedEntry: "mcpServers.make-docs",
     }),
+  ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod(
+      "copilot-hooks-file-json",
+      scope => (scope === "machine" ? `.copilot/hooks/${GITHUB_COPILOT_HOOK_FILE}` : `.github/hooks/${GITHUB_COPILOT_HOOK_FILE}`),
+      {
+        supportStatus: "preview",
+        provenWith: "GitHub Copilot CLI 1.0.117 on macOS",
+        afterSetup: null,
+        ownsFile: true,
+        events: Object.freeze([
+          Object.freeze({ event: "session-start" as const, nativeEvent: "sessionStart", when: "when a session starts" }),
+          Object.freeze({ event: "turn-end" as const, nativeEvent: "agentStop", when: "when a turn ends" }),
+        ]),
+        unproven: "The real run proved the hook file of a project, in `.github/hooks/`. The place of this file for the whole computer, `.copilot/hooks/` in the home folder, is from the help of the program and from no run.",
+        outputNote: "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
+      },
+    ),
   ]),
 });
 

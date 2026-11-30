@@ -218,6 +218,7 @@ interface ParsedArgs {
   /** W35 R0 P6: the explicit hook input of an agent tool. Absent means no hook method is planned. */
   codexHook?: "none" | "checkpoint";
   claudeCodeHook?: "none" | "checkpoint";
+  githubCopilotHook?: "none" | "checkpoint";
   genericMcpClient?: string;
   genericMcpAction?: GenericMcpAction;
   rotateMcp?: boolean;
@@ -520,9 +521,10 @@ async function runResolvedCli(
       ...(parsed.gitHooksPreference !== undefined ? { gitHooksPreference: parsed.gitHooksPreference } : {}),
       ...(!parsed.yes && !parsed.dryRun && !parsed.json && input.isTTY && output.isTTY ? { promptForGitHooksPreference: "always" as const } : {}),
       // W35 R0 P6 (PRD 07 R-SETUP-CLI-25): only an explicit hook input plans the hook method of an agent tool.
-      ...(parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined ? { hooks: {
+      ...(parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined || parsed.githubCopilotHook !== undefined ? { hooks: {
         ...(parsed.codexHook !== undefined ? { codex: parsed.codexHook } : {}),
         ...(parsed.claudeCodeHook !== undefined ? { "claude-code": parsed.claudeCodeHook } : {}),
+        ...(parsed.githubCopilotHook !== undefined ? { "github-copilot": parsed.githubCopilotHook } : {}),
       } } : {}),
       targetRoot: path.resolve(parsed.targetDir ?? process.cwd()),
       methods: {
@@ -1651,7 +1653,7 @@ async function runResolvedCli(
   // The hook offer is for this one project. "No" is first, except with the machine preference on in a new project.
   if (gitHooksDecision.mode === "ask" && systemApproved && projectApproved) {
     const answer = await confirm({
-      message: "Install these four Make Docs git hooks for this project?",
+      message: "Install these three Make Docs git hooks for this project?",
       initialValue: gitHooksDecision.askDefault,
       active: "Yes",
       inactive: "No",
@@ -2539,6 +2541,7 @@ function getSelectionOverrideFlags(parsed: ParsedArgs): string[] {
   if (parsed.githubCopilotMethod !== undefined) flags.push("--github-copilot-method");
   if (parsed.codexHook !== undefined) flags.push("--codex-hook");
   if (parsed.claudeCodeHook !== undefined) flags.push("--claude-code-hook");
+  if (parsed.githubCopilotHook !== undefined) flags.push("--github-copilot-hook");
   if (parsed.genericMcpClient !== undefined) flags.push("--generic-mcp-client");
   if (parsed.genericMcpAction !== undefined) flags.push("--generic-mcp-action");
   if (parsed.noSkills) {
@@ -2772,6 +2775,12 @@ function parseArgs(argv: string[]): ParsedArgs {
         const value = args.shift();
         if (value !== "none" && value !== "checkpoint") throw new Error("`--claude-code-hook` must be none or checkpoint.");
         parsed.claudeCodeHook = value;
+        break;
+      }
+      case "--github-copilot-hook": {
+        const value = args.shift();
+        if (value !== "none" && value !== "checkpoint") throw new Error("`--github-copilot-hook` must be none or checkpoint.");
+        parsed.githubCopilotHook = value;
         break;
       }
       case "--generic-mcp-client": {
@@ -3235,8 +3244,11 @@ function validateParsedArgs(parsed: ParsedArgs): void {
   if (parsed.gitHooksPreference !== undefined && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
     throw new Error("`--git-hooks-for-new-projects` is valid only with `make-docs setup system`. It sets a preference of this computer, and it installs no hook.");
   }
-  if ((parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined) && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
-    throw new Error("`--codex-hook` and `--claude-code-hook` are valid only with `make-docs setup system`. Each one installs or removes the hook of one agent tool on this computer.");
+  if ((parsed.codexHook !== undefined || parsed.claudeCodeHook !== undefined || parsed.githubCopilotHook !== undefined) && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
+    throw new Error("`--codex-hook`, `--claude-code-hook`, and `--github-copilot-hook` are valid only with `make-docs setup system`. Each one installs or removes the hook of one agent tool on this computer.");
+  }
+  if (parsed.githubCopilotHook === "checkpoint" && parsed.noGithubCopilot) {
+    throw new Error("`--github-copilot-hook checkpoint` cannot be combined with `--no-github-copilot`.");
   }
   if (parsed.codexHook === "checkpoint" && parsed.noCodex) {
     throw new Error("`--codex-hook checkpoint` cannot be combined with `--no-codex`.");
@@ -3793,7 +3805,7 @@ const SETUP_SHARED_OPTIONS = `General options:
   --dry-run                      Show planned changes without writing files.
   --yes                          Approve a fully specified non-interactive plan.
   --adopt                        Register a checkout with a saved projectId in this Store.
-  --git-hooks                    Install the four Make Docs git hooks for this project.
+  --git-hooks                    Install the three Make Docs git hooks for this project.
   --no-git-hooks                 Install no git hook in this run.
   --conflicts <keep|overwrite>   Resolve changed managed files in this setup plan.
   --recover <resume|restore>     Choose recovery for unfinished project work.
@@ -3830,7 +3842,7 @@ const RECONFIGURE_SHARED_OPTIONS = `General options:
   --target <dir>                 Operate on a different make-docs install directory.
   --dry-run                      Show planned changes without writing files.
   --yes                          Approve a fully specified non-interactive plan.
-  --git-hooks                    Install the four Make Docs git hooks for this project.
+  --git-hooks                    Install the three Make Docs git hooks for this project.
   --no-git-hooks                 Install no git hook in this run.
   --json                         Emit only the canonical setup result JSON.
   --help, -h                     Show help for this command.
@@ -3984,6 +3996,7 @@ Options:
                                 never changes it. It installs no hook by itself.
   --codex-hook <none|checkpoint>
   --claude-code-hook <none|checkpoint>
+  --github-copilot-hook <none|checkpoint>
                                 Install or remove the hook of one agent tool. With
                                 checkpoint, the tool runs "make-docs project checkpoint"
                                 when a session starts and when a turn ends. The default

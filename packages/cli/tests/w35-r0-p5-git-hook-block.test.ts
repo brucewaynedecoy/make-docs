@@ -18,6 +18,7 @@ import {
   type GitHookName,
 } from "../src/git-hooks";
 import { NAME_CATALOG } from "../src/operations/name-catalog";
+import { WORK_REMINDER_LINE } from "../src/operations/work/work-queue/reminder";
 import { getExistingInstallationCheckoutId } from "../src/store/installation-state";
 import { cloneOf, shellPath } from "./git-hook-proof";
 import {
@@ -32,7 +33,9 @@ import {
   envWithPath,
   goneCommand,
   holdStore,
+  cli,
   hookFile,
+  hookRunState,
   hookTexts,
   installHooks,
   project,
@@ -70,7 +73,7 @@ describe("W35 R0 P5 the block text (T2, T15)", () => {
     expect(command).toBe("project checkpoint");
     for (const name of GIT_HOOK_NAMES) {
       const block = renderGitHookBlock(name, { ...fixture.command, projectFolders: ["."] });
-      const event = name === "post-checkout" ? "branch-change" : "commit";
+      const event = "commit";
       expect(block.startsWith(`${gitHookStartMarker(name)}\n`)).toBe(true);
       expect(block.endsWith(`${gitHookEndMarker(name)}\n`)).toBe(true);
       // The command of the block is the current catalog path, with the event of this hook.
@@ -83,9 +86,11 @@ describe("W35 R0 P5 the block text (T2, T15)", () => {
       expect(block).toContain("(version 2)");
       expect(block).toContain("It starts the checkpoint in the background and prints nothing, so git does not wait.");
       expect(block).toContain(") </dev/null || :");
-      // The rule for git in the middle of an action is in the hooks after a commit and after a branch change only.
-      expect(block.includes(GIT_HOOK_STATE_MARKS.join(" "))).toBe(name === "post-commit" || name === "post-checkout");
-      expect(block.includes("[ \"${3:-}\" = 1 ] || exit 0")).toBe(name === "post-checkout");
+      // The rule for git in the middle of an action is in the hook after a commit only.
+      expect(block.includes(GIT_HOOK_STATE_MARKS.join(" "))).toBe(name === "post-commit");
+      // No block reads the arguments of a branch change, and no block names that event.
+      expect(block).not.toContain("${3:-}");
+      expect(block).not.toContain("branch-change");
       // The hook after a rewrite does not skip the amend case: the owner did not choose that improvement.
       expect(block).not.toContain("amend");
     }
@@ -103,13 +108,13 @@ describe("W35 R0 P5 the block writer and the refusals (T1, T21, T22, T28 to T30;
   it("setup creates each hook file with the executable mode, and the file is the first line and the block", () => {
     const root = project(fixture, "aurora", { hooks: false });
     const result = installHooks(fixture, root);
-    expect(result.hooks.map((entry) => entry.action)).toEqual(["create-file", "create-file", "create-file", "create-file"]);
+    expect(result.hooks.map((entry) => entry.action)).toEqual(["create-file", "create-file", "create-file"]);
     for (const name of GIT_HOOK_NAMES) {
       const file = hookFile(fixture.proof, root, name);
       expect(readFileSync(file, "utf8")).toBe(`${GIT_HOOK_NEW_FILE_FIRST_LINE}${renderGitHookBlock(name, { ...fixture.command, projectFolders: ["."] })}`);
       if (process.platform !== "win32") expect(lstatSync(file).mode & 0o111).not.toBe(0);
     }
-    recordHookFact(fixture.proof, "create-hook-files", { created: 4, executable: process.platform !== "win32" });
+    recordHookFact(fixture.proof, "create-hook-files", { created: 3, executable: process.platform !== "win32" });
   });
 
   it("beside a hook of another tool, setup adds the block after the first line and keeps every other byte, and removal gives the file back byte for byte", () => {
@@ -192,7 +197,7 @@ describe("W35 R0 P5 the block writer and the refusals (T1, T21, T22, T28 to T30;
     expect(local.reason).toContain("Make Docs changed no hook file.");
     const applied = installHooks(fixture, root);
     expect([applied.status, applied.hooks]).toEqual(["refused", []]);
-    expect(hookTexts(fixture.proof, root)).toEqual({ "post-commit": null, "post-merge": null, "post-rewrite": null, "post-checkout": null });
+    expect(hookTexts(fixture.proof, root)).toEqual({ "post-commit": null, "post-merge": null, "post-rewrite": null });
     fixture.proof.git(root, ["config", "--unset", "core.hooksPath"]);
     writeFileSync(fixture.proof.globalConfig, `[core]\n\thooksPath = ${shellPath(other)}\n`);
     const machine = planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command });
@@ -252,7 +257,7 @@ describe("W35 R0 P5 the block writer and the refusals (T1, T21, T22, T28 to T30;
     const root = project(fixture, "aurora", { hooks: false });
     const file = fixture.proof.hook(root, "post-commit", OTHER_HOOK);
     installHooks(fixture, root);
-    expect(planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command }).hooks.map((entry) => entry.state)).toEqual(["current", "current", "current", "current"]);
+    expect(planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command }).hooks.map((entry) => entry.state)).toEqual(["current", "current", "current"]);
     writeFileSync(file, OTHER_HOOK);
     const plan = planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command });
     expect(plan.hooks.find((entry) => entry.name === "post-commit")!.state).toBe("missing");
@@ -267,10 +272,10 @@ describe("W35 R0 P5 the block writer and the refusals (T1, T21, T22, T28 to T30;
     const changed = readFileSync(file, "utf8");
     const plan = planGitHooks({ projectRoot: root, storeRoot: fixture.store, command: fixture.command });
     expect(plan.hooks.find((entry) => entry.name === "post-commit")!.state).toBe("drifted");
-    expect(plan.hooks.filter((entry) => entry.state === "current").map((entry) => entry.name)).toEqual(["post-merge", "post-rewrite", "post-checkout"]);
-    // With no hook input the plan keeps the changed block, and with it each of the four hook files.
+    expect(plan.hooks.filter((entry) => entry.state === "current").map((entry) => entry.name)).toEqual(["post-merge", "post-rewrite"]);
+    // With no hook input the plan keeps the changed block, and with it each of the three hook files.
     expect(plan.kept).toEqual([expect.objectContaining({ name: "post-commit", state: "drifted" })]);
-    expect(plan.hooks.map((entry) => entry.action)).toEqual(["keep", "keep", "keep", "keep"]);
+    expect(plan.hooks.map((entry) => entry.action)).toEqual(["keep", "keep", "keep"]);
     expect(plan.changed).toBe(false);
     // A plan changes nothing, and an apply with no hook input changes nothing too.
     expect(readFileSync(file, "utf8")).toBe(changed);
@@ -296,19 +301,32 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
     recordHookFact(fixture.proof, "commit-imports-and-is-quiet", { imported: "Checkpoint: 1 file imported.", nothingDue: "" });
   });
 
-  it("when a file waits, the hook prints the summary line and the command and no other line", () => {
+  it("a branch change and a file checkout run no Make Docs hook, and the reminder line of the next command still says that files wait", () => {
     const root = project(fixture);
+    // Make Docs installs three hooks, and none after a branch change (the owner's answer of 2026-11-30 to P5-4).
+    expect(Object.keys(hookTexts(fixture.proof, root)).sort()).toEqual(["post-commit", "post-merge", "post-rewrite"]);
+    expect(existsSync(path.join(path.dirname(hookFile(fixture.proof, root, "post-commit")), "post-checkout"))).toBe(false);
     editTask(fixture.proof, root, "Build the new parser.");
     fixture.proof.git(root, ["add", "-A"]);
     fixture.proof.git(root, ["commit", "-q", "-m", "Edit, with no Store"], { env: fixture.noStore });
-    // The commit above ran with no Store, so the file still waits. A branch change now only reports.
+    // The commit above ran with no Store, so the file still waits. A branch change starts no checkpoint.
+    const before = JSON.stringify(hookRunState(fixture, root));
     const result = fixture.proof.git(root, ["checkout", "-q", "-b", "topic"], { env: fixture.onPath });
-    expect((result as HookGitResult).hookOutput).toBe("Checkpoint: 1 file waits.\nRun make-docs project checkpoint to see and settle what waits.\n");
+    expect(`${result.status}:${result.stdout}${result.stderr}`).toBe("0:");
+    expect((result as HookGitResult).hookOutput).toBe("");
+    fixture.proof.write(root, "README.md", "# Changed\n");
+    const fileCheckout = fixture.proof.git(root, ["checkout", "--", "README.md"], { env: fixture.onPath });
+    expect(`${fileCheckout.status}:${fileCheckout.stdout}${fileCheckout.stderr}`).toBe("0:");
+    expect(JSON.stringify(hookRunState(fixture, root))).toBe(before);
     expect(taskText(fixture, root)).toBe("Build the parser.");
-    recordHookFact(fixture.proof, "branch-change-reports", { lines: 2 });
+    // The reminder line of the next Make Docs command tells the person that files wait.
+    const next = cli(fixture, root, ["project", "state", "status", "--target-root", root]);
+    expect(next.status).toBe(0);
+    expect(next.stderr).toContain(WORK_REMINDER_LINE);
+    recordHookFact(fixture.proof, "branch-change-runs-no-hook", { hookFile: false, reminderLine: true });
   });
 
-  it("each of the four hooks exits 0 and prints nothing with no command, with no Store, and with no Make Docs install", () => {
+  it("each of the three hooks exits 0 and prints nothing with no command, with no Store, and with no Make Docs install", () => {
     const root = project(fixture, "aurora", { hooks: false });
     installHooks(fixture, root, { nodePath: shellPath(path.join(fixture.proof.root, "gone", "node")), commandFile: shellPath(path.join(fixture.proof.root, "gone", "make-docs.js")) });
     const cases: Array<[string, NodeJS.ProcessEnv, () => void]> = [
@@ -342,18 +360,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
     recordHookFact(fixture.proof, "quiet-exits", seen);
   });
 
-  it("a file checkout makes the hook after a checkout do nothing", () => {
-    const root = project(fixture);
-    editTask(fixture.proof, root, "Build the new parser.");
-    // A file checkout gives the hook the third argument 0. The work file changed, so a branch change would report.
-    fixture.proof.write(root, "README.md", "# Changed\n");
-    const result = fixture.proof.git(root, ["checkout", "--", "README.md"], { env: fixture.onPath });
-    expect(`${result.status}:${result.stdout}${result.stderr}`).toBe("0:");
-    const branch = fixture.proof.git(root, ["checkout", "-q", "-b", "topic"], { env: fixture.onPath });
-    expect((branch as HookGitResult).hookOutput).toContain("Checkpoint: 1 file waits.");
-  });
-
-  it("the hooks after a commit and after a branch change do nothing in the middle of a merge, a cherry-pick, a bisect, and a rebase", () => {
+  it("the hook after a commit does nothing in the middle of a merge, a cherry-pick, a bisect, and a rebase", () => {
     const root = project(fixture);
     const gitDir = fixture.proof.git(root, ["rev-parse", "--absolute-git-dir"]).stdout.trim();
     const seen: Record<string, string> = {};
@@ -364,7 +371,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
       try {
         editTask(fixture.proof, root, `Build the parser in ${mark}.`);
         // The hook is run as git runs it: `sh <hook file> <arguments>`, in the top folder of the work tree.
-        for (const [name, args] of [["post-commit", []], ["post-checkout", ["a", "b", "1"]]] as Array<[GitHookName, string[]]>) {
+        for (const [name, args] of [["post-commit", []]] as Array<[GitHookName, string[]]>) {
           const run = runHook(root, name, args);
           expect(`${run.status}:${run.stdout}${run.stderr}`, `${name} with ${mark}`).toBe("0:");
         }
@@ -374,11 +381,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
         rmSync(target, { recursive: true, force: true });
       }
     }
-    // With no mark, the same two hook runs act.
-    // With no mark, the same two hook runs act: each one starts a background checkpoint, and prints nothing itself.
-    const report = runHook(root, "post-checkout", ["a", "b", "1"]);
-    expect(`${report.status}:${report.stdout}${report.stderr}`).toBe("0:");
-    expect(report.hookOutput).toContain("1 file waits");
+    // With no mark, the same hook run acts: it starts a background checkpoint, and prints nothing itself.
     const imported = runHook(root, "post-commit", []);
     expect(`${imported.status}:${imported.stdout}${imported.stderr}`).toBe("0:");
     expect(imported.hookOutput).toContain("1 file imported");
@@ -443,7 +446,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
       const review = renderGitHookReview(planGitHooks({ projectRoot: other, storeRoot: stale.store, command: stale.command }));
       expect(review).toContain("The paths can go stale when you move, update, or remove them. Then a hook runs `make-docs` from PATH, or does nothing when none is there. Run `make-docs setup --git-hooks` again to record them again.");
       // Setup with the current command writes the block again, and the next commit imports.
-      expect(installHooks(stale, other).hooks.map((entry) => entry.action)).toEqual(["replace-block", "replace-block", "replace-block", "replace-block"]);
+      expect(installHooks(stale, other).hooks.map((entry) => entry.action)).toEqual(["replace-block", "replace-block", "replace-block"]);
       stale.proof.write(other, "note.txt", "note\n");
       expect(commitAll(stale, other, stale.shortPath).hookOutput).toBe("Checkpoint: 1 file imported.\n");
     } finally {
@@ -479,7 +482,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P5 what a hook does and prints (T2, T3
     recordHookFact(fixture.proof, "project-in-subfolder", { imported: true });
   });
 
-  it("in a linked work tree that is not bound, each of the four hooks exits 0 and prints nothing, and the review names the limit and the command", () => {
+  it("in a linked work tree that is not bound, each of the three hooks exits 0 and prints nothing, and the review names the limit and the command", () => {
     const root = project(fixture);
     const linked = path.join(fixture.proof.root, "aurora-topic");
     const add = fixture.proof.git(root, ["worktree", "add", "-q", "-b", "topic", linked], { env: fixture.onPath });

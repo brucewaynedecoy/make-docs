@@ -315,7 +315,7 @@ export function taskText(fixture: HookFixture, root: string): string | null {
   return units(fixture, root).find((unit) => unit.coordinate === TASK)?.body ?? null;
 }
 
-/** Install the four blocks through the product code, with the built CLI as the recorded command. */
+/** Install the three blocks through the product code, with the built CLI as the recorded command. */
 export function installHooks(fixture: HookFixture, root: string, command: GitHookCommand = fixture.command, options: { explicit?: boolean } = {}): GitHookApplyResult {
   expect(process.env.MAKE_DOCS_HOME).toBe(fixture.store);
   return applyGitHooks({ projectRoot: root, storeRoot: fixture.store, appliedVersion: "test", command, ...(options.explicit ? { explicit: true } : {}) });
@@ -329,7 +329,7 @@ export function goneCommand(fixture: HookFixture): GitHookCommand {
   return { nodePath: fixture.command.nodePath, commandFile: shellPath(path.join(fixture.proof.root, "gone", "make-docs.js")) };
 }
 
-/** A project in a new repository, bound, with its first sync done, and with the four hooks when asked. */
+/** A project in a new repository, bound, with its first sync done, and with the three hooks when asked. */
 export function project(fixture: HookFixture, name = "aurora", options: { hooks?: boolean } = {}): string {
   const repo = fixture.proof.repo(name);
   addProjectFiles(fixture.proof, repo);

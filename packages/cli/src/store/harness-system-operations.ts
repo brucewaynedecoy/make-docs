@@ -248,9 +248,11 @@ interface StoredPendingRow {
 }
 
 /**
- * W35 R0 P6: a hook method is an entry of the computer, and no entry of one project. So the pending record of a
- * hook change is valid for a run in each folder. The record still names the folder of the run that wrote it. A
- * pending record of a connection method stays bound to its folder, as before.
+ * W35 R0 P6 and P7 (register entry R-051): the native file of a machine change is a file of the computer and of
+ * no project. So the pending record of a hook method and of a connection method is valid for a run in each
+ * project folder, and such a run can settle it. The record still names the folder of the run that wrote it.
+ * `expectedTargetRoot` is the folder of the run that reads the record. It opens the Store, and it is not compared
+ * with the folder of the record.
  */
 function validatePending(
   value: unknown,
@@ -259,7 +261,6 @@ function validatePending(
 ): PendingHarnessSystemOperation {
   if (!value || typeof value !== "object") throw invalidPending(rowOperationId);
   const pending = value as Partial<PendingHarnessSystemOperation>;
-  const anyFolder = isHarnessHookMethod(pending.connectionMethod);
   if (
     pending.schemaVersion !== 1 ||
     pending.kind !== OPERATION ||
@@ -268,7 +269,6 @@ function validatePending(
     (pending.harnessId !== "codex" && pending.harnessId !== "claude-code" && pending.harnessId !== "github-copilot") ||
     typeof pending.targetRoot !== "string" ||
     !path.isAbsolute(pending.targetRoot) ||
-    (!anyFolder && canonicalInstallationPath(pending.targetRoot) !== expectedTargetRoot) ||
     !pending.plan ||
     typeof pending.plan !== "object" ||
     typeof pending.planFingerprint !== "string" ||
@@ -403,7 +403,8 @@ function assertReviewedChange(root: string, change: HarnessNativeChange, method:
     !entryMatches(change.beforeEntryValue, change.beforeEntryFingerprint, method) ||
     change.afterEntryValue === null ||
     !entryMatches(change.afterEntryValue, change.afterEntryFingerprint, method) ||
-    (change.originFileFingerprint !== undefined && !isFingerprint(change.originFileFingerprint, true))
+    (change.originFileFingerprint !== undefined && !isFingerprint(change.originFileFingerprint, true)) ||
+    (change.createdFolders !== undefined && !isCreatedFolderList(change.createdFolders, change.path))
   ) {
     throw new Error(`Machine setup has an unsafe or incomplete reviewed change: ${change.path}.`);
   }
@@ -535,4 +536,11 @@ function changedPending(operationId: string): Error {
   return new Error(
     `Pending machine setup ${operationId} changed before completion. Preserve it for Store recovery.`,
   );
+}
+
+/** W35 R0 P7: each created folder is a plain relative path with forward slashes that is a folder above the native file. */
+function isCreatedFolderList(value: unknown, nativePath: string): boolean {
+  const file = nativePath.split(path.sep).join("/");
+  return Array.isArray(value) && value.every(entry => typeof entry === "string" && entry !== "" && !entry.startsWith("/") &&
+    !entry.split("/").some(segment => segment === "" || segment === "." || segment === "..") && file.startsWith(`${entry}/`));
 }

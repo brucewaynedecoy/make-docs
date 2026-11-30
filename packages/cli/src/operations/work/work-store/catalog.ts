@@ -625,7 +625,7 @@ export const WORK_STORE_RULES: readonly WorkStoreRule[] = Object.freeze([
     prdRequirements: ["R-WORK-CHECKPOINT-4"],
     cliForm: [WORK_STORE_CHECKPOINT_OPERATION],
     agentForm: agent("checkpoint"),
-    humanMeaning: "After a branch change, the run changes no store record. It does the read steps and says how many files wait.",
+    humanMeaning: "A run with the event of a branch change changes no store record. It does the read steps and says how many files wait. No hook that Make Docs installs gives this event.",
   },
   {
     id: "WORK-RULE-059",
@@ -753,7 +753,7 @@ export const WORK_STORE_RULES: readonly WorkStoreRule[] = Object.freeze([
     prdRequirements: ["R-WORK-CHECKPOINT-15"],
     cliForm: [WORK_STORE_CHECKPOINT_OPERATION],
     agentForm: agent("checkpoint"),
-    humanMeaning: "Four git hooks start a trigger run: after a commit, a merge, and a rewrite they import, and after a branch change they only report. A hook starts the run in the background and prints nothing, so git does not wait. Only when the last background run of the checkout did not end does the next hook run in the foreground and print the short form. Only make-docs setup installs and removes the hooks, after a person selected them. An agent installs no hook by hand. make-docs work status and the reminder line show what waits, and a direct run of the checkpoint settles it.",
+    humanMeaning: "Three git hooks start a trigger run: after a commit, a merge, and a rewrite of commits they import. No hook runs after a branch change, and the reminder line says that files wait. A hook starts the run in the background and prints nothing, so git does not wait. Only when the last background run of the checkout did not end does the next hook run in the foreground and print the short form. Only make-docs setup installs and removes the hooks, after a person selected them. An agent installs no hook by hand. make-docs work status and the reminder line show what waits, and a direct run of the checkpoint settles it.",
   },
   // W35 R0 P6: the checkpoint that the hook of an agent tool starts (PRD 52 R-WORK-CHECKPOINT-16).
   {
@@ -763,7 +763,7 @@ export const WORK_STORE_RULES: readonly WorkStoreRule[] = Object.freeze([
     prdRequirements: ["R-WORK-CHECKPOINT-16"],
     cliForm: [WORK_STORE_CHECKPOINT_OPERATION],
     agentForm: agent("checkpoint"),
-    humanMeaning: "An agent tool can have a hook that starts a trigger run when a session starts and when a turn ends. The run is in the foreground, imports only, writes no project file, and waits at most 1 second at each wait for the Store. It prints the short form, and only when something is due: plain lines at the session start, and one message for the person at the end of a turn. At the end of a turn it starts no checkpoint when no work file changed. It never fails or blocks the agent tool. Only make-docs setup system installs and removes the hook, after a person selected it with the explicit hook input. An agent installs no hook by hand, and it starts a direct run of the checkpoint when a line of the hook says that something waits.",
+    humanMeaning: "An agent tool can have a hook that starts a trigger run when a session starts and when a turn ends. The run is in the foreground, imports only, writes no project file, and waits at most 1 second at each wait for the Store. It prints the short form, and only when something is due: plain lines at the session start, and one message for the person at the end of a turn. The hook of an agent tool that gives no hook output to the agent prints nothing and still imports. At the end of a turn it starts no checkpoint when no work file changed. It never fails or blocks the agent tool. Only make-docs setup system installs and removes the hook, after a person selected it with the explicit hook input. An agent installs no hook by hand, and it starts a direct run of the checkpoint when a line of the hook says that something waits.",
   },
 ]);
 

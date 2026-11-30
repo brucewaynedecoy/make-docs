@@ -592,7 +592,7 @@ Each of the first three limits can only miss a line. None can show a false line 
 - A work file with no read permission: a command of the set prints no reminder line and ends with exit code 0, and the error inside the check is dropped. The fix pass proved it with the built CLI. The next step for a person: `make-docs work status` or `make-docs project checkpoint`. Each one ends with an error that names the file.
 - `make-docs backlog review refresh` checks the folder where the command runs, and not the folder in its envelope. When the two differ, the line can be missing.
 - One CLI run that runs two outer operations keeps only the result of the last one. When the first one found a waiting file and the last one found none, the line is missing.
-- Not from this phase: `make-docs work add "x" --dry-run` takes the flag, ignores it, and writes the Store. The fix pass proved it with the built CLI and a temporary Store: the result said "Added task 1: x.", and `make-docs work next --level quick-item` then listed the item. The help of the command does not list `--dry-run`. Only `work add` was checked. This phase did not fix it. [Register entry R-042](../../prd/03-open-questions-and-risk-register.md) holds it. The owner decided on 2026-11-27 to fix it in this Wave, and the orchestrator placed the fix in [P7 Stage 4](07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command).
+- Not from this phase, and fixed on 2026-11-30 by [P7 Stage 4](#the-fix-for-an-unknown-option-on-a-write-command): `make-docs work add "x" --dry-run` takes the flag, ignores it, and writes the Store. The fix pass proved it with the built CLI and a temporary Store: the result said "Added task 1: x.", and `make-docs work next --level quick-item` then listed the item. The help of the command does not list `--dry-run`. Only `work add` was checked. This phase did not fix it. [Register entry R-042](../../prd/03-open-questions-and-risk-register.md) holds it. The owner decided on 2026-11-27 to fix it in this Wave, and the orchestrator placed the fix in [P7 Stage 4](07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command).
 - From a subfolder of a project, such as `docs/`, a command of the set shows no reminder. See "P2 Not Done".
 
 ### P2 New Behavior That The Documents Did Not State
@@ -656,7 +656,7 @@ The fix pass of 2026-11-27 ran each check again on the final code, and these are
 - From a subfolder of a project, such as `docs/`, a command of the set shows no reminder, because the check looks at the folder that the command names and does not search parent folders. The checkpoint has the same limit, which P1 recorded.
 - The guides do not name the reminder yet. [P7](07-acceptance.md) updates the guides.
 - The fault of register entry R-041 stays. This phase did not change the sync core. The owner decided on 2026-11-27 to fix it in this Wave, before the hooks ship, and the orchestrator placed the fix in [P4 Stage 5](04-git-hook-proofs.md#stage-5---the-fix-for-two-syncs-at-the-same-time).
-- The fault of register entry R-042, `make-docs work add` with `--dry-run`, is not fixed. The owner decided on 2026-11-27 to fix it in this Wave. The owner did not choose the phase. The orchestrator placed it in P7, and [P7 Stage 4](07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command) holds it as tasks T14 to T19.
+- The fault of register entry R-042, `make-docs work add` with `--dry-run`, was not fixed in this phase. P7 Stage 4 fixed it on 2026-11-30, and [The Fix For An Unknown Option On A Write Command](#the-fix-for-an-unknown-option-on-a-write-command) holds the result. The state at the end of P2: The owner decided on 2026-11-27 to fix it in this Wave. The owner did not choose the phase. The orchestrator placed it in P7, and [P7 Stage 4](07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command) holds it as tasks T14 to T19.
 - The limits under "P2 Known Limits" stay.
 
 ## P3 Routers and MCP Instructions
@@ -3527,7 +3527,7 @@ What the vendor's documentation says, read on 2026-11-28. This is documentation 
 
 So a hook method for this tool needs its own file form, its own event names, and its own output form. None of it is proven.
 
-Question RF-36 for the owner. It is not answered.
+Question RF-36 for the owner. The owner answered it on 2026-11-30 with option A, and the orchestrator made the run on that day. [The Hook Method Of The Third Agent Tool](#the-hook-method-of-the-third-agent-tool) holds the result and what P7 built from it. The question as it stood at the end of P6:
 
 - Option A (recommended): the owner, or the orchestrator on a computer that has the program, runs the steps below and gives back the two files. Then a later phase or a correction of this phase builds the method from that record.
 - Option B: the owner takes this tool out of the Wave. PRD 28 then says so in one sentence, and the roadmap holds the tool.
@@ -4109,3 +4109,411 @@ Checks on macOS with Node 26.13.1:
 - The shared repository hooks folder contains only 14 `.sample` files. No test or CLI process from this worktree remains. No real Store, personal tool setting, or model session was used. Setup command processes use temporary homes; direct setup tests give a temporary machine root and Store.
 
 Product code changed in `packages/cli/src/setup-system.ts`; the package bytes change, so the release candidate digest must be recorded again. No release candidate file was edited. No Windows run was performed locally. The next Windows CI run should pass the corrected path assertions, run the CLI refusal branch, and pass the 54-case Windows matrix. Passing that run proves the setup and recovery rules, not execution of a hook by an agent tool on Windows. The current machine-setup CLI reports refusal as structured `status: blocked` and exits 0; this repair leaves that exit-code policy as it is. No project checkpoint or work-close command was run, because the real Store is outside this task.
+
+## P7 Acceptance
+
+Covers A70 to A79r in [P7](07-acceptance.md). Evidence date: 2026-11-30. Branch: `docs/w35-store-authority-and-agent-reminders`, at `2d7f9978`, with the phase changes uncommitted. Node `v26.13.1`. macOS. CLI package version `2.1.1`.
+
+P7 is built and is not complete. These things wait:
+
+- The independent review of the phase, which comes before its commit.
+- The pull request run for the code of this phase. The tests of this phase ran on macOS only.
+- The agent sessions of T5, which the orchestrator starts under standing rule 11.
+- For the third agent tool: a second real run, of a hook file in the machine place, which the orchestrator asks the owner for, and one real session with the built method.
+- The owner. The owner has not reviewed the proposals RF-60 to RF-81 below, and owner gate OG-9 is not brought. The builder did not do owner acceptance.
+- The history records of P1 to P6. [P7 Not Done](#p7-not-done) says why.
+
+Every test and CLI run used a temporary Store at a fixed path, and each run checked first that `MAKE_DOCS_HOME` was not empty. No run read or wrote the real Store. No run changed a settings file of an agent tool in the home folder of the person: each run of `make-docs setup system` used a temporary folder as the home folder. No hook was installed in this repository or in any real repository. No Store table, column, version, or migration changed.
+
+### Owner Answers Of 2026-11-30
+
+The [index](00-index.md#owner-answers-of-2026-11-30) holds each answer with its date and its exact words. This phase built from two of them: the removal of the branch change hook (P5-4), and the fix for register entry R-051 in Phase 7. It recorded the record move in a copy with its condition (P5-5), and "Agreed. Keep them all." for the other proposals of P5, and changed no code for them. For RF-36 the owner chose a real run on a computer that has the program. The orchestrator made that run on the same day, and this phase then built the hook method of the third agent tool from its record. Question P5-3 is not answered. The proposals RF-37 to RF-59 of P6 are not reviewed.
+
+### The Condition Of P5-5
+
+The owner keeps the record move in a copy with `--yes --git-hooks`, with one condition: "as long as we aren't adding a bunch of esoteric steps that a user isn't likely to execute if they aren't aware of them. This should be as self-maintaining as possible (without creating vulnerabilities or risks)."
+
+The builder of P7 checked the present behavior against that condition and changed nothing. These are the facts of the check, from the code and the tests of `packages/cli/tests/w35-r0-p5-hook-ownership.test.ts`. The judgment at the end is the builder's, and it is no owner decision.
+
+- After a clone moves, its hooks keep working with no step of the person. A block needs no Store record to run.
+- A plain `make-docs setup` in the moved clone changes no hook. It says in one line that the Store holds a record of the same blocks for a git folder that is not there now, and it names the one command: `make-docs setup --git-hooks`.
+- `make-docs setup remove` in the moved clone leaves the blocks and names the same one command first.
+- So the person needs one command, and each place that needs it names it. No step exists that the output does not name.
+- Make Docs does not move the record by itself, because a copy of a clone holds the same bytes as a moved clone. That is the part "without creating vulnerabilities or risks".
+
+The builder's judgment: the present behavior does not break the condition. One point is for the owner: the move still needs the explicit input, so it is not fully self-maintaining.
+
+### P7 What Was Built
+
+- Stage 4, register entry R-042: a write command refuses an option that its help does not list. The check is `refuseUnknownWriteOptions` in `packages/cli/src/run/cli.ts`. New test file: `packages/cli/tests/w35-r0-p7-unknown-write-option.test.ts`. PRD 39 has the new R-FLAG-3.
+- Stage 5, the owner's answer to P5-4: Make Docs installs three git hooks. `GIT_HOOK_NAMES` in `packages/cli/src/git-hooks.ts` holds three names, and `post-checkout` is a retired hook file. New test file: `packages/cli/tests/w35-r0-p7-retired-branch-hook.test.ts`. Seven earlier test files of P3 and P5 changed, because they named four hooks. PRD 07, PRD 38, and PRD 52 changed, and so did the work store reference, template first, with its byte-identical installed copy, and the rule catalog entries `WORK-RULE-058` and `WORK-RULE-072`.
+- Stage 6, register entry R-051: the connection methods of machine setup follow the rule of the hook method. The code is in `packages/cli/src/setup-system.ts` (`settlePendingConnectionOperation`, `finishPendingConnectionOperation`, and the `apply` step of a connection plan) and in `packages/cli/src/harness-access/native.ts` (`classifyPendingNativeConnectionChange` and `undoPendingNativeConnectionChange`). New test file: `packages/cli/tests/w35-r0-p7-connection-method-recovery.test.ts`. PRD 07 has the new R-SETUP-CLI-26.
+- The hook method of the third agent tool, after the real run of 2026-11-30: the new native format `copilot-hooks-file-json` in `packages/cli/src/harness-access/`, the setup input `--github-copilot-hook`, and the silent hook run in `packages/cli/src/store/agent-hook-runs.ts`. New test file: `packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts`. PRD 28 R-HARNESS-23, PRD 07 R-SETUP-CLI-25, and PRD 52 R-WORK-CHECKPOINT-16 changed.
+- Each of the four new test files is in both fixed lists of `.github/workflows/platform-safety.yml`.
+- Stage 2: the four guides of T7, and three new scenarios in the walkthrough guide.
+- Stage 3: register entries R-042, R-048, and R-051.
+- The proof script `evidence/p7/installed-package-proof.sh`, and its output `evidence/p7/installed-package-proof.txt`.
+
+No test of this phase has a fixed short time bound. The one wait in a new test uses `waitForHookRuns`, whose bound is 45,000 ms.
+
+### The Removal Of The Branch Change Hook
+
+What the owner decided: remove the branch change hook. Make Docs installs three git hooks (`post-commit`, `post-merge`, and `post-rewrite`), not four. The reminder line still tells a person that files wait.
+
+What changed in the product:
+
+- Setup writes no block into `post-checkout`. The review, the interactive question, the help of `make-docs setup`, and the result name three hooks. The review names a branch change in its list of the git actions that reach no checkpoint through a hook.
+- The block of each of the three hooks did not change by one byte. The block version stays 2. So a project that has the three blocks needs no rewrite.
+- After a branch change no checkpoint runs. The reminder line of the next Make Docs command says that files wait. The installed run below shows it.
+
+The upgrade path. No released version installed a git hook: version 2.1.0 has none, and only builds of this branch wrote a block of version 2 into `post-checkout`. So the path is for a project that used such a build. The test file makes that state by hand, with the exact old block text. The builder compared that text one time with the output of the block writer of commit `2d7f9978`, and the two were equal byte for byte.
+
+| State of `post-checkout` | A setup run with no hook input | `make-docs setup --git-hooks`, or "Yes" in an interactive setup | `make-docs setup remove` |
+| --- | --- | --- | --- |
+| No file, or a file with no Make Docs block | Nothing. The plan does not name the file. | Nothing. | Nothing. |
+| The old block, as the record names it, in a file that Make Docs created | Keeps it and changes no hook. The status line names the file and says that `make-docs setup --git-hooks` takes it out. | Removes the file and takes the entry out of the record. The three other blocks stay byte for byte. | Removes the file with the other blocks and the record. |
+| The old block, as the record names it, in a file with other lines | The same. | Takes only the block out and keeps every other byte. | Takes only the block out. |
+| The old block, changed by a person | Keeps it. One kept block keeps each hook file as it is. | Only the hook input: takes it out, with a backup of its text below `.make-docs/backup/`. An interactive "Yes" is not enough. | Keeps it with a report, as for each changed block. |
+| The old block with no record of this clone | Keeps it. | Only the hook input: takes the block out with a backup. The file stays, because no record says that Make Docs created it. | Leaves it and names it. |
+| The record names the block, and the file holds none that Make Docs can read | Reports it. | Takes the entry out of the record and changes no byte of the file. | Removes the record. |
+| A file of another tool: a link, a script in another language, or a binary file | Nothing. | Nothing. The file never refuses the hooks. | Nothing. |
+
+The old block does no harm while it stays. It still runs `make-docs project checkpoint --event branch-change`, which imports nothing, in the background, with no output and exit code 0. The test "a setup run with no hook input keeps the old block" proves it with a real branch change.
+
+The event `branch-change`. The builder removed it from the hook code where nothing else used it: the event map of the hooks (`GIT_HOOK_EVENT`), the block writer, and the review. The builder kept it in three places, and the checkpoint command still accepts `--event branch-change`:
+
+- The event list of the command (`CHECKPOINT_EVENTS`). The design names six events, and the owner decided the removal of the hook and not of the event.
+- The list of the events that can start in the background (`GIT_HOOK_RUN_EVENTS`), and the list of the events with the wait bound and the short form (`CHECKPOINT_GIT_HOOK_EVENTS`). The one caller that is left is an old block. With these lists unchanged, an old block keeps its exact behavior until setup takes it out.
+
+No hook that Make Docs installs gives the event now.
+
+The tests, each in `packages/cli/tests/w35-r0-p7-retired-branch-hook.test.ts` unless a file is named:
+
+| Case | Test |
+| --- | --- |
+| A79g | "the names: three installed hook files, one retired hook file, and no block for the retired one"; "a fresh install writes three hook files and no file after a branch change, and the review names three"; in `w35-r0-p5-setup-offer.test.ts`, the interactive review and the question name three hooks and no branch change. |
+| A79h | "a hook after a branch change of another tool never refuses the install, and no byte of it changes", for a script in another language, a plain shell script, a binary file, and a symbolic link. The link case is skipped on Windows. |
+| A79i | "a setup run with no hook input keeps the old block and says the next step, and the old block still does no harm". |
+| A79j | "the hook input takes the old block out, removes the file that Make Docs created, and leaves the three blocks byte for byte"; "in a hook file of another tool, the hook input takes out only the old block and keeps every other byte"; "an old block that a person changed stays without the hook input, and the hook input takes it out with a backup"; "an old block that no record covers stays without the hook input, and the hook input takes it out with a backup"; "when the record names the old block and the file is gone, the hook input takes only the record entry out". |
+| A79k | "setup remove takes the old block out with the three blocks, and the Store holds no hook record"; "the checkpoint command still accepts the event of the old block, and imports nothing for it"; in `w35-r0-p5-git-hook-block.test.ts`, "a branch change and a file checkout run no Make Docs hook, and the reminder line of the next command still says that files wait". |
+| A79l | `make-docs check prd` passes. The template reference and its installed copy are equal byte for byte (`cmp`). |
+
+Earlier tests that changed: `w35-r0-p3-routers-and-mcp-instructions.test.ts`, `w35-r0-p5-git-hook-block.test.ts`, `w35-r0-p5-hook-background.test.ts`, `w35-r0-p5-hook-end-to-end.test.ts`, `w35-r0-p5-hook-ownership.test.ts`, `w35-r0-p5-setup-git-hooks.test.ts`, `w35-r0-p5-setup-offer.test.ts`, the helper `git-hook-setup.ts`, and the parity fixture `WSF-078`. Three tests of P5 proved the report of the branch change hook. Each one now proves that a branch change runs no hook. The test "a file checkout makes the hook after a checkout do nothing" is gone, and its check is in the first of them. The proof file `packages/cli/tests/git-hook-proof.ts` and the git fact tests of P4 still name four hook names, because they record what git runs and not what Make Docs installs.
+
+Register entries. R-043 and R-045 hold facts of git, and they stay true. R-047 names the cost of a branch change in its issue text. With no hook after a branch change, that part of the cost is gone. The builder did not rewrite that entry.
+
+### The Fix For The Connection Methods
+
+The cause (A79m). Two places in `packages/cli/src/setup-system.ts` at commit `2d7f9978`:
+
+- The `apply` step of a connection plan, in `buildAdapterPlans`, saved the pending machine operation with `prepareHarnessSystemOperation` and then called `adapter.apply`. When `adapter.apply` threw, nothing ended the record. So the record stayed pending after a write that failed.
+- `resumePendingSystemSetup` then ran at the start of each later run. For `command-rules` it called `adapter.apply` with the plan of the record. That call writes the native file when the file is still the file from before the change. So a later run with the method `none` wrote the rules file: case 2 of register entry R-051. When the file had changed, `adapter.apply` threw at each run, and for `mcp` the function threw "The pending MCP host entry differs from the reviewed change" at each run, and no branch ended the record: case 1.
+
+The fix:
+
+- The `apply` step now ends its own pending record when `adapter.apply` fails and the native file did not change. `classifyPendingNativeConnectionChange` decides that from the file: the file has the fingerprint from before the change, or it holds the entry from before the change.
+- `resumePendingSystemSetup` no longer writes from a pending record. `settlePendingConnectionOperation` settles the record by the rule of [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-26, and the run then goes on with its own inputs.
+- "The same explicit method" means: the run includes the tool, and its method input for that tool equals the method of the record.
+
+What a run does with a pending record of a connection method:
+
+| The native file | The run has the same explicit method | The run has another method, `none`, or no method for the tool |
+| --- | --- | --- |
+| The change is not in the file | Ends the record as failed with no change, and writes nothing from it. Then it reviews a new plan from its own inputs. For `mcp` it ends one time with `recovery`, as before the fix. | The same. With `none` it installs nothing. |
+| The entry of the change is in the file | Finishes the change: checks the entry, saves the receipt, completes the record, saves the selection, and ends with `configured`. | Takes the entry out again inside the Store write that ends the record, and says so in one line in `notices`. A file that setup created and that did not change is removed. |
+| The entry in the file is not the reviewed one | Ends the record as failed with an unknown change, changes no file, and names the file. | The same. |
+| The Store does not take the end of the record | Changes no file and ends with `recovery`. The next run settles the change. | The same. |
+
+The results of the two cases of R-051 after the fix, for each of the three methods, from the tests and from one run of each case by hand in temporary folders:
+
+| Method | Case 1: the file changes between the review and the apply | Case 2: the folder cannot be written at the apply |
+| --- | --- | --- |
+| Codex `command-rules` | The apply ends with `recovery` and "Native configuration changed after review". The record stays for one run, because the whole rules file is the entry and the file of the other owner is not the reviewed entry. The next run ends the record as an unknown change, changes no byte of that file, and names it. With `none` it ends with `skipped-none`. No later run ends with `recovery`. With `command-rules`, the plan is `blocked` with "The matching native entry has no exact Make Docs ownership receipt", until the person reviews the file. | The apply ends with `recovery`, and the record ends in the same run. The next run with `none` ends with `skipped-none` and writes no rules file. The next run with `command-rules` ends with `configured`. |
+| Codex `mcp` | The apply ends with `recovery`, and the record ends in the same run. `none` then ends with `skipped-none`, and the file of the person is the same byte for byte. `mcp` then ends with `configured`. | The same as for `command-rules`, with `mcp`. |
+| Claude Code `mcp` | The same as for Codex `mcp`. | The same. |
+
+Claude Code `permission-rules` is blocked before any pending record, as before, so no test reaches the settle step for it. GitHub Copilot `mcp` uses the same code as the two other `mcp` methods. Its earlier test of an interrupted setup that resumes, in `w27-r0-copilot-adapter.test.ts`, still passes.
+
+The tests (A79n to A79q) are in `packages/cli/tests/w35-r0-p7-connection-method-recovery.test.ts`: 24 tests, of which 2 do not apply and are skipped by their own rule (the "file of the person" case for `command-rules`, where the whole file is the entry, and the "another method" case for Claude Code, which has one method that works). The case 2 tests are skipped on Windows and for a system administrator, where a folder with no write mode does not stop a write.
+
+Behavior that stayed (A79r). The earlier tests of the resume path pass with no change: "a lost MCP key before native write requires a new reviewed plan", "an interrupted native apply keeps prior intent and resumes from the recorded machine operation", and the access ceiling cases in `w19-r6-setup.test.ts`. The Windows refusal of the hook method and its 54 case matrix in `w35-r0-p6-setup-agent-hooks.test.ts` pass with no change.
+
+The twin review (T27). A connection method has no agent form: an agent never applies or recovers a native entry by hand, and the work store reference names no step of machine setup. So no agent text changed. The user guide and the maintainer guide for setup changed, because both said that a repeat run finishes the pending operation.
+
+### The Fix For An Unknown Option On A Write Command
+
+The cause (T14, A79a). `parseOperationOptions` in `packages/cli/src/operations/cli-options.ts` is the shared option parser of the registry groups. It takes each flag of one shared list of flags for every command, and `dry-run` is on that list. It takes each other argument that starts with two dashes as an option with a value. It never asks whether the command knows the option. The adapter of a command in `packages/cli/src/run/cli.ts` then reads only the names that it knows, and nothing reports a name that no code read. So `make-docs work add "x" --dry-run` ran as `make-docs work add "x"`. An unknown flag with no value, such as `--no-such-flag` at the end, ended with "`--no-such-flag` requires a value", which is why the fault looked like a fault of `--dry-run` only. With a value after it, each unknown option passed.
+
+Every write command before the fix (T15, A79b). The registry has 39 write commands. The builder ran each one with the option `--w35-unknown x` on the code before the fix. The 26 commands of the shared parser were checked through their real parser and adapter, with their required arguments. The 13 commands with a parser of their own were run as the built CLI, in a temporary project with a temporary Store.
+
+| Command | Parser | Result before the fix |
+| --- | --- | --- |
+| `work evidence record`, `backlog cache write` | Shared | Took the option and dropped it. |
+| `lifecycle start`, `lifecycle checkpoint`, `lifecycle pause`, `lifecycle resume`, `lifecycle attach-evidence`, `lifecycle complete`, `lifecycle fail`, `lifecycle abandon` | Shared | Took the option and dropped it. |
+| `work sync`, `work claim`, `work release`, `work report`, `work close`, `work export`, `work add` | Shared | Took the option and dropped it. |
+| `factory tools save`, `factory workflow save`, `factory proof save`, `factory assignment start`, `factory assignment save`, `factory restore`, `factory file-backup save`, `factory grant-use record`, `factory workflow clean` | Shared | Took the option and dropped it. |
+| `project checkout apply`, `project move apply`, `project checkpoint`, `project surface ensure` | Its own | Refused: exit code 1, and the message names the option. |
+| `project state recover`, `project layout prepare`, `project layout apply`, `project layout verify`, `project doctor fix`, `setup store clean` | Its own | Refused: exit code 1, and the message names the option. |
+| `project paths repair`, `project markdown repair` | Its own | Refused: exit code 2, and the message names the option. |
+| `resource ensure` | Its own | Refused: exit code 1, and the message names the option. |
+
+So the finding of this stage is 26 commands, and not `work add` alone.
+
+The fix (T16). `refuseUnknownWriteOptions` runs for a write command before the parser and before the adapter. It checks each argument that starts with two dashes against the option list of the help of the command, in `packages/cli/src/operations/leaf-help-table.ts`. The refusal for `work add`:
+
+```text
+`make-docs work add` does not know the option `--dry-run`. The command changed nothing. Run `make-docs work add --help` to see its options.
+```
+
+It ends with exit code 1. It comes before the command opens the Store or reads the project. No option that a help text lists changed.
+
+The tests (T17), in `packages/cli/tests/w35-r0-p7-unknown-write-option.test.ts`, 82 tests:
+
+| Case | Test |
+| --- | --- |
+| A79b | "the registry has 39 write commands: 26 use the shared option parser, and 13 have a parser of their own". |
+| A79c | "make-docs work add "x" --dry-run ends with an error that names the option, and the work store holds no new item". The same test then adds the item with no unknown option, so the check can fail. On the code before the fix the command added the item, as the table above says. |
+| A79d | For each of the 26 commands: "refuses an option that its help does not list, before its adapter runs". For all 39 commands, as the built CLI: "each write command of the registry ends with an error for an unknown option, names it, and changes no Store file and no project file". The test compares a digest of each file of the project and of each file of the Store folder before and after each run. |
+| A79d, the options that the help lists | For each of the 26 commands: "still takes each option that its help lists", and "the adapter of ... reads no option that its help does not list". The second one gives the adapter options that record each name that it reads. So the new check stops no option that worked before. For the 13 other commands: "each write command with a parser of its own still takes each option that its help lists". |
+
+The twin review (T16, A79e). The agent form of the work commands is the work store reference. It gives each command with the options of its help, and it names no option that a command does not list. The builder searched the reference for `--dry-run`: it stands only with `work sync`, whose help lists it. So the agent form needs no change. An MCP tool input is checked by the schema of its tool, and this stage did not change it.
+
+What is left. A read command of the shared parser still drops an option that it does not know. It changes nothing, and T16 names write commands only.
+
+### The Hook Method Of The Third Agent Tool
+
+The record. The orchestrator made the real run for question RF-36 on 2026-11-30, on a second computer of the owner, with GitHub Copilot CLI 1.0.117 on macOS. The file [evidence/p6/third-tool-real-run.md](evidence/p6/third-tool-real-run.md) is a copy of the orchestrator's record, with its redactions and with no change. The builder of P7 did not make the run and started no agent tool.
+
+The hook contract row of the tool, which takes the place of the row "no proof gathered" in [The Hook Contract Table](#the-hook-contract-table-t1-to-t3-a63-a64):
+
+| Fact | Value | Source |
+| --- | --- | --- |
+| Who started the session | The orchestrator, with `copilot -p "<prompt>" --trust-folder --model <model>` | The run |
+| The hook file | `.github/hooks/<name>.json` in a project, read when the folder is trusted | The run |
+| The file form | `{"version": 1, "hooks": {"<event>": [{"type": "command", "bash": "<command>", "timeoutSec": <n>}]}}` | The run |
+| `session-start` | The event `sessionStart` ran one time, with exit code 0. Input: `sessionId`, `timestamp`, `cwd`, `source`, `initialPrompt` | The run |
+| `turn-end` | The event `agentStop` ran one time, with exit code 0. Input: `sessionId`, `timestamp`, `cwd`, `transcriptPath`, `stopReason`, `stop_hook_active` | The run |
+| The folder of the hook command | The project folder | The run |
+| How the hook output is used | At a session start it did not reach the model, as plain text or as JSON `additionalContext`. At the end of a turn: not known | The run, for the session start |
+| A hook file for the whole computer | Any `*.json` file in `~/.copilot/hooks/` | The help of the program, and no run |
+| The time limit, an exit code other than 0, an interactive session, a folder that is not trusted, Windows | Not proven | No run |
+| Whether the shell of the hook may use the Store (T2) | Not proven | No run |
+| Support status | `preview`, as the owner states for this tool | The owner's statement of 2026-11-27 |
+
+What was built, and from what:
+
+| Part | What it is | From the run, or from the help |
+| --- | --- | --- |
+| The file form, the two event names, `type`, `bash`, `timeoutSec` | The text of the hook file | The run |
+| The two checkpoint events, and "a turn end only when a work file changed" | The same run code as the two other tools. The hook command finds the project from its folder, which the run showed is the project folder | The run, for the folder |
+| The hook prints nothing | At both events | The run, for the session start. For the end of a turn it is a safe choice with no proof |
+| The file `.copilot/hooks/make-docs-checkpoint.json` in the home folder | The place for the whole computer | The help of the program, and no run. The setup review says so in these words: "is from the help of the program and from no run." |
+| One file that Make Docs owns alone | The whole file is the entry | A choice of the builder. The orchestrator named it as the sound choice |
+| The refusal on Windows | As for the two other tools | No run on Windows exists |
+
+How the later proof drops in. The adapter holds the text of what is not proven in one field, `unproven`, of the hook method of the tool, in `packages/cli/src/harness-access/registry.ts`. One test holds that exact text: "the method says plainly what no run proved, and what the tool does with the output". When a real run proves the machine place, three things change: that field goes, that test changes, and the row "A hook file for the whole computer" above gets the run as its source. No other code depends on the proof.
+
+The tests, in `packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts`, 22 tests, each with a temporary home folder:
+
+| Task and case | Test |
+| --- | --- |
+| P6 T1, T3 | "the adapter has one hook method, with the facts of the real run and the facts that no run proved"; "the method says plainly what no run proved, and what the tool does with the output". |
+| P6 T6, A67 | "a run with no hook input plans and installs no hook, and the review says that the hook is off and what is not proven", also with the machine preference for git hooks on; "a dry run shows the file, the two events, the exact command, that the hook prints nothing, and what is not proven, and it writes nothing"; the two command line tests. |
+| P6 T5, T7, A66 | "an install writes one file that Make Docs owns alone, in the proven form, with a receipt, and a second run changes nothing"; "the removal gives back the state from before the install, byte for byte", for four states of the home folder; "a folder that setup made stays when the person put a file into it"; "setup never writes over a hook file of another owner", and the same for an empty file; "a file that the person changed after the install is kept"; "after the file was deleted by hand, the hook input installs it again"; the test of a change with no complete record; "on Windows setup refuses the install"; "with a custom home folder of the tool, setup refuses the install". |
+| P6 T7, the hook run | "a session start and a turn end import a changed work file, print nothing, and end with exit code 0"; "a turn end with no changed work file starts no checkpoint, and a run with no Store or no project does nothing". These two run the exact command of the entry with `bash`, with the input fields of the real run. They are skipped on Windows. |
+
+Three earlier tests of P6 changed, because they said that the third tool has no hook method.
+
+What is not done for this tool:
+
+- P6 T2: the access finding. No run shows whether the shell of the hook may use the Store.
+- P6 T8 and A68: no real session ran the built method.
+- The second real run, of the machine place.
+
+### The Platform Runs Of P5 And P6
+
+The pull request is number 69, with the head commit `2d7f9978`. On 2026-11-30 the builder read its checks through the pull request tool: 13 checks, 13 passed, none pending, and none failed. Workflow run `46164151786` holds these jobs, and each one passed: "ubuntu-latest platform contract", "macos-latest platform contract", "windows-latest platform contract", "Build one installed-package candidate", "ubuntu-latest installed package", "macos-latest installed package", "windows-latest installed package", "Compare installed-package evidence", "Detect package changes", and "PR merge gate". The three other checks are the two code analysis jobs and "CodeQL".
+
+What this shows, and its limits:
+
+- The fixed test list of that commit ran on Linux, macOS, and Windows, in the job `platform-contract` and again in the job `installed-package`. The list holds the eight test files of P5 and the three test files of P6. So A60 of P5 has its three-platform result for the code of `2d7f9978`, and the platform run that the P6 closeout notes wait for exists.
+- The step "Match the reviewed candidate digest" is a step of the job "Build one installed-package candidate", and that job passed.
+- The builder did not read the job logs. So this record holds no test count for each platform and no git version of the runners.
+- That run is for the code before this phase. The four new test files of P7, and the changed tests of P5, have no run on Linux or Windows yet.
+- The full test suite does not run on macOS or Windows in the workflow.
+
+### The Package Proof
+
+T1. The builder packed the CLI with `npm run prepack -w packages/cli` and `npm pack --json --ignore-scripts`, and installed the tarball in a temporary folder with `npm install`. The tarball has 175 entries and no Python file. The [digest](#p7-checks) is in the checks below. The script `evidence/p7/installed-package-proof.sh` then ran the installed command with a temporary Store, a temporary home folder, an empty git config, `GIT_CEILING_DIRECTORIES`, and a closed `PATH`. The file `evidence/p7/installed-package-proof.txt` holds its whole output, with `<work>` for the temporary folder.
+
+| Case of P1 | Result with the installed package |
+| --- | --- |
+| The first sync | "Checkpoint: 3 files imported." and the line that says that a first sync only imports. Equal to the P1 record. |
+| Case 1, nothing due | "Checkpoint: nothing is due. The work files and the work store match." A trigger run printed nothing and ended with exit code 0. Equal. |
+| Case 2, a file imported | "Checkpoint: 1 file imported." Equal. |
+| Case 3, a conflict | "Checkpoint: 1 conflict waits for a person.", with one settle command for each choice. The run settled nothing. Equal in form. This run has no claim line, because it made no claim. |
+| Case 4, a claim that ended | Not run with the installed package. A claim lasts at least 20 minutes, so the installed command cannot make a claim that already ended. P1 used a source function for it. The source tests cover the case. |
+| Case 5, no Store | "The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing." Exit code 0. A trigger run printed nothing. No Store folder was made. Equal. |
+| Case 6, not a Make Docs project | "<work>/plain is not a Make Docs project, so the checkpoint did nothing." Exit code 0. |
+
+T2, the triggers of Phase 1, with the same installed package:
+
+- The reminder. After an edit of a work file, `make-docs project state status` ended with the line "Work files wait for sync. Run: make-docs project checkpoint".
+- `work next` with a marked unit: "W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md) [out of date: its file waits for import]", and the first line "1 work file waits for import, so this list can be out of date. Run this first: make-docs project checkpoint (MCP tool: project_checkpoint)".
+- A fresh setup with two agent tools and no connection method wrote the router line into `AGENTS.md`, `CLAUDE.md`, `docs/work/AGENTS.md`, and `docs/work/CLAUDE.md`. The output file holds each line.
+- The MCP server of the `all` profile gave these instructions at `initialize`: "When you start work on this project's backlog, call `project_checkpoint` with no `event`. Add `allowWrite: true` only when your task may change this project's files. When the work store is in charge (`work_status` says which side is), find work with `work_next`, not with file searches, and call `project_checkpoint` with `allowWrite: true` after you change a file under `docs/work/` and after you close a phase. Without a usable Store, the `docs/work/` files are the authority: `project_checkpoint` says so and changes nothing."
+
+T3, the triggers of Phase 2:
+
+- With the machine preference off, `make-docs setup --yes` installed no hook and said: "Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`."
+- `make-docs setup --yes --git-hooks` installed three hook files: `post-commit`, `post-merge`, and `post-rewrite`. No `post-checkout` file exists.
+- A commit with a changed work file printed nothing. The run file of the background checkpoint then held the event `commit`, exit code 0, and the output "Checkpoint: 1 file imported.", and `make-docs work status` said "Sync check: the files and the store match."
+- A branch change with a changed work file printed nothing, and no hook run was recorded. The next `make-docs project state status` ended with the reminder line.
+- `make-docs setup system --git-hooks-for-new-projects yes` set the preference. A setup of a new project then installed the three hooks with the selection `machine-preference`.
+- `make-docs setup remove --yes` in that project named each of the three hook files, removed them, and said "Git hooks: removed for this clone. The Store holds no git hook record for it now."
+- `make-docs setup system --codex-hook checkpoint --claude-code-hook checkpoint`, with a temporary home folder, and `--github-copilot-hook checkpoint`, ended with `configured` and the items `codex:installed`, `claude-code:installed`, and `github-copilot:installed`. The temporary home folder then held `.copilot/hooks/make-docs-checkpoint.json`. The same command with `none` for each gave `codex:removed`, `claude-code:removed`, and `github-copilot:removed`, and no hook file and no `.copilot` folder was left in the temporary home folder. No agent tool was started.
+- `make-docs work add "x" --dry-run` ended with exit code 1 and the refusal, and `make-docs work next --level quick-item` then said "No quick-item is ready."
+
+T4. `npm run smoke:pack:local` passed in 35.8 seconds. `npm run smoke:pack` did not run: it needs the program `bun` for its package runner part, and that program is not on the `PATH` of the builder's shell. The full test suite on the maintainer machine is in [P7 Checks](#p7-checks). The last workflow run of the pull request is in [The Platform Runs Of P5 And P6](#the-platform-runs-of-p5-and-p6): it gives the full suite on Linux only, and the fixed test list on three platforms, for the commit before this phase.
+
+T5. No agent session was started in this phase. The builder may start no agent tool, and standing rule 11 gives the sessions to the orchestrator. So for T5 each of the three tools is a recorded limit with the reason "no proof gathered". The P6 evidence holds one real session with the built hook for Codex and one for Claude Code, each started by the builder of P6 through the command line program of the tool.
+
+T6. `make-docs check prd` passes with no diagnostic. `make-docs check performance-evidence` ends with exit code 1 and 128 diagnostics, 111 warnings and 17 errors. The same check on the files of commit `2d7f9978` gives the same 128 diagnostics, so this phase added none and removed none. The builder checked the PRDs that this phase changed against the code: PRD 07, PRD 38, PRD 39, and PRD 52. The builder did not check each other PRD of the plan again. `PERF-006` and `PERF-007` were not run again. This phase changed no code of the reminder check or of the sync core, and it removed one hook, so the builder took their recorded results as they are. That is a judgment of the builder, and the fingerprint of the evidence was not computed again.
+
+### The Human Experience Review Of P7
+
+The review is the builder's, on the real output of the installed package in `evidence/p7/installed-package-proof.txt`. The builder is an agent. An agent can say what the output holds, and it cannot say how a person feels with it. No person looked at a terminal in this review. Each row is for one promise of the [index trace](00-index.md#human-experience-trace).
+
+| Promise | What was seen | Conclusion | Limits |
+| --- | --- | --- | --- |
+| A person does not need to tell an agent to sync. After a commit or a merge in a project with hooks on, the work store has the file changes, or the person sees one line that says what waits. | With the hooks on, a commit with a changed work file printed nothing, and the store had the file after the background run. After a branch change, the next command ended with "Work files wait for sync. Run: make-docs project checkpoint". | Holds for a commit. After a branch change it holds through the reminder line, as the owner chose. | A merge and a rewrite were not run by hand here. Their tests are in P5. The store can be a moment behind a commit. |
+| One command, the checkpoint, tells the person or agent all that is due. | The first line of each result is the summary: "3 files imported", "nothing is due", "1 file imported", "1 conflict waits for a person". The lines below it name the checkout, each file, each settle command, and the next ready work. | Holds. The first line alone gives the state. | The claim lines were not seen in this run. |
+| When work files changed and the store does not have them yet, the next Make Docs command says so in one line with the exact command. | `make-docs project state status` ended with the reminder line. `work next` marked the unit "[out of date: its file waits for import]". | Holds. | The reminder line is the last line, after six lines of the command. A person who reads only the top can miss it. |
+| A git action never fails because of Make Docs, and the hooks print nothing when no sync change and no conflict waits. | The commit and the branch change ended with exit code 0 and no output. | Holds in these two runs. | A hook prints nothing also when a file was imported. So a person learns the result only from `work status` or the reminder line. The owner decided that with OD-P5-5. |
+| Setup shows each hook that it would install, where it goes, and what it runs, before it writes. `setup remove` takes out only what Make Docs put in. | The result of setup named three hook files with the action `create-file`. `setup remove` named each file and why it removed it: "Make Docs created this file and it holds nothing else". | Holds for the result and for the removal. | The review text before the write was not looked at in this run, because the run had `--yes` and JSON output. The tests of P5 and of this phase hold its words. No person read the review in a terminal. |
+| Without a Store, nothing new happens and nothing fails, and the routers still say that the files are the authority. | With no Store, the checkpoint said that the `docs/work/` files are the authority, gave the setup command, ended with exit code 0, and made no Store folder. The router line says "Otherwise, or without the CLI, the `docs/work/` files are the authority." | Holds. | A hook run with no Store was not run by hand here. Its tests are in P5. |
+
+The overall conclusion of the builder: the six promises hold on the output that was seen. Two points can matter to a person, and the owner may want to look at them: the place of the reminder line at the end of a long result, and that a commit says nothing about what the hook did.
+
+### The Optional Experience Handoff
+
+Three steps for the owner, in a practice project with a temporary Store. Each step ran as written with the installed package, in the run of `evidence/p7/installed-package-proof.sh` (the parts "handoff step 1" to "handoff step 3" of the output file). Use a practice Store: set `MAKE_DOCS_HOME` to a folder below a practice folder, and check that the value is not empty. Do not use your real Store.
+
+1. Edit a work file, and run any Make Docs command. Command: change one word in a file below `docs/work/`, then run `make-docs project state status`. Notice the last line: "Work files wait for sync. Run: make-docs project checkpoint".
+2. Run the checkpoint. Command: `make-docs project checkpoint`. Notice the first line, "Checkpoint: 1 file imported.", and that the lines below it name the file and the next ready work.
+3. Turn the hooks on and make a commit. Commands: `make-docs setup --git-hooks`, then change a work file and run `git commit -am "Change a work file"`, then `make-docs work status`. Notice that setup shows three hook files before it writes, that the commit prints no Make Docs line, and that `work status` then says "Sync check: the files and the store match."
+
+A missing answer of the owner does not block the phase.
+
+### The List For The Owner Of P7
+
+Nothing in this list is an owner decision. The builder built each point as a proposal. The owner can change any of them. The labels continue after RF-59. RF-72 to RF-78 are for the hook method of the third agent tool, and they stand before RF-71 in the table.
+
+| Label | The question | Option A, built and recommended | Option B |
+| --- | --- | --- | --- |
+| RF-60 | What does setup do with an old Make Docs block in `post-checkout`, from a build of this branch before the removal? | The same as with each outdated block: a run with no hook input keeps it and names `make-docs setup --git-hooks`. The hook input, or "Yes" in an interactive setup, takes it out. `setup remove` takes it out. The old block does no harm while it stays. | Each setup run of a project that selected the hooks takes it out with no input. It is more self-maintaining, and it writes a hook file with no hook input. |
+| RF-61 | When does setup remove the `post-checkout` file itself? | Only when the record says that Make Docs created it and it holds nothing but the first line and the old block. If not, setup takes only the block out. | Never remove the file. |
+| RF-62 | Can a `post-checkout` file of another tool still refuse the hooks? | No. Before, a `post-checkout` file that was a link or no shell script refused all four hooks. Now setup installs nothing there, so the file never refuses the three hooks, and setup changes no byte of it. This narrows a refusal that the owner kept with "Keep them all." | Keep the refusal for that file. |
+| RF-63 | Does the checkpoint command keep the event `branch-change`? | Yes. The command still accepts `--event branch-change` and imports nothing for it, and a call with it can still start in the background, so an old block keeps its exact behavior. No installed hook gives the event. | Remove the event. The command then knows five events, the design and PRD 39 R-CHECKPOINT-CMD-2 change, and an old block ends with an error that its shell hides. |
+| RF-64 | How does setup know that a failed write of a connection method did not change the native file? | From the file: it has the fingerprint from before the change, or it holds the entry from before the change. For the permission rules of one tool, only an unchanged file counts. | Only an unchanged file counts, for each method. Then case 1 keeps its record for one more run, for each method. |
+| RF-65 | When does a later run settle an unfinished change of a connection method? | First, before its review, with no question, also in an interactive run and also when the person then answers "No". It takes an entry out when the run does not have the same explicit method for the tool. It only takes back a write of setup that no completed run confirmed. One line in the review and in `notices` says what it did. | Show the step in the review and settle only with the approval of the computer group. Then a run with no approval leaves the record pending. |
+| RF-66 | What does a run do with a record of the method `mcp` whose change is not in the file? | It ends the record and ends one time with `recovery`, with "Run `make-docs setup system` again to review a new MCP key." This is the behavior from before the fix, and one earlier test holds it. | It ends the record and goes on in the same run, as for `command-rules`. |
+| RF-67 | What does setup do when the entry in the file is not the reviewed one? | It ends the record as failed with an unknown change, changes no file, and names the file. A later plan for the same method is then blocked until the person reviews the entry, because no receipt covers it. In case 1 this happens for Codex `command-rules`. | Keep the record pending and end each run with `recovery`, as before. That is the lock of R-051. |
+| RF-68 | What does the undo leave in the file? | A file that setup created, and that did not change since the write, is removed. If not, setup takes only the entry out and keeps each other value. A JSON file is then written again in the standard form of the adapter, with an empty `mcpServers` object when setup made that object. | Leave the file as it is and only end the record. Then an entry with no receipt stays. |
+| RF-69 | What does a run do after the settle step? | It goes on with its own inputs. One exception is from before the fix: a run that finished the change ends there with `configured`, and a hook input of that run did not run and says so. | A run that finished the change also goes on in the same run. |
+| RF-70 | The rule for an unknown option. | Each write command refuses it, with exit code 1 and one message that names the command, the option, and the `--help` of the command. The option list of the help is the one source of the known options. A read command is not checked. | Check each command of the shared parser, also the read commands. Then a script that gives a read command an option that it never used ends with an error. |
+| RF-72 | The name of the setup input for the third agent tool. | `--github-copilot-hook <none\|checkpoint>`, from the harness ID `github-copilot`, in the form of `--github-copilot-method`. | Another name, which the owner gives. |
+| RF-73 | Is the hook method built with the machine place not proven by a run? | Yes. The file is `.copilot/hooks/make-docs-checkpoint.json` in the home folder, from the help of the program. The setup review and PRD 28 say that no run proved it. The support status is `preview`. | Do not offer the method until the second real run proves the place. |
+| RF-74 | Where does the hook entry live? | In one file that Make Docs owns alone. An install creates it, and a removal deletes it. No byte of a file of the person changes. | An entry under the `hooks` key of a settings file of the tool, as for the two other tools. No run proved that either. |
+| RF-75 | What does the hook print? | Nothing, at both events. The run showed that the output of a session start does not reach the model, and no run shows what the tool does with output at the end of a turn. The hook still imports. | Print the short form at the end of a turn, as for the two other tools, with no proof of where it goes. |
+| RF-76 | What does a removal do with the folders? | It deletes the file, and then each folder that the install made, when the folder is empty. The receipt entry holds the list of those folders in a new optional field, `createdFolders`. It is a field of the JSON of an existing record, so no Store table, column, version, or migration changed. | Leave each folder, as the two other tools do (register entry R-052). |
+| RF-77 | Where does setup refuse the method? | On Windows, as for the two other tools: the entry has `bash` and no `powershell`. With a custom home folder of the tool (`COPILOT_HOME`), because the tool would not read the file. | Write a `powershell` entry too, with no proof. Follow `COPILOT_HOME`, with no proof. |
+| RF-78 | The hook contract of this tool is recorded in part. Is that enough to admit the method? | Yes, with each part that no run proved named in PRD 28 R-HARNESS-23 and in register entry R-048: the exit code, the time limit, an interactive session, the trust of a folder, and the Store access of the hook shell. The entry has no matcher, so it runs at each session start that the tool reports. | Hold the method back until each part is proven. |
+| RF-79 | An unfinished change replaced an older `mcp` entry, and the next run does not select `mcp`. What is the end state? | Setup takes the Make Docs entry out of the file whole, keeps each other entry of the file, and says that the tool has no Make Docs `mcp` entry now, with the one command that installs it again. The record holds no connection key, so the older entry cannot be made again, and the new entry has a key that no completed run confirmed. | The written entry stays, and the line reports it as an entry that the person did not select, with the command that removes it. Then a file holds a key that the saved selection does not name. |
+| RF-80 | Which project folder may settle a pending record of a connection method? | Each one. The native file is a file of the computer. The line names the folder of the run that did not finish. | Only the folder of the first run. A run in another folder then stops with a line that names that folder. |
+| RF-81 | When does the settle step run in a run with an input error? | Never. The input checks come first: an included tool with no method, and a key replacement with no `mcp` method. Such a run changes nothing. When a later step of a run stops after the settle step, its error holds the line of the settled change. | Settle first, and add the line of the settled change to the error. |
+| RF-71 | The words for three hooks. | The review says "each of three git hook files". Its limits name "a branch change" first in the list of the git actions that reach no checkpoint, and say "Make Docs installs no hook after a branch change." The work store reference, rule `WORK-RULE-072`, says that the reminder line says when files wait. | Other words, which the owner gives. |
+
+### P7 New Behavior That The Documents Did Not State
+
+Each point is new behavior that no owner decision covers in its detail. The list above holds the question for each one.
+
+1. A setup run reads `post-checkout` only for an old block, and takes that block out by the hook input or an explicit "yes" (RF-60, RF-61).
+2. A `post-checkout` file of another owner no longer refuses the git hooks (RF-62).
+3. The plan and the JSON result of setup can hold a fourth entry, for `post-checkout`, with the new field `retired` and the new actions `retire-block`, `retire-file`, and `retire-record`. A project with no old block never sees it.
+4. A failed apply of a connection method ends its record when the file did not change, and the result says "Setup did not change the file, and no unfinished change is recorded." (RF-64).
+5. A later run settles an unfinished change of a connection method before its review, and can take an entry out of a native file with no question (RF-65, RF-68).
+6. A run can end the record of an entry that it cannot prove, and leave that entry in the file with one line for the person (RF-67).
+7. The result of `make-docs setup system` can hold a line in `notices` for a connection method. Before, that field held lines for hook methods only.
+8. A dry run with a pending record of a connection method still ends with `recovery`, and its reason now says what a run that is not a dry run does first.
+9. Each write command of the shared option parser refuses an option that its help does not list (RF-70). This changes 26 commands, and not `work add` alone.
+10. `make-docs setup system` has a third hook input, `--github-copilot-hook`, and can write and remove one file in `.copilot/hooks/` of the home folder, with the folders that it made (RF-72 to RF-77).
+11. A hook run of the third agent tool prints nothing (RF-75).
+12. A receipt entry can hold the new optional field `createdFolders` (RF-76).
+13. After an install of that hook, the detection line of setup reports the tool as detected, because the folder `.copilot` exists then.
+
+### P7 Known Limits
+
+- Each new test ran on macOS only. Linux and Windows wait for the pull request run of this phase.
+- The old block in `post-checkout` was made by hand in the tests. No project with a real install of an earlier build of this branch was upgraded.
+- The settle step of a connection method was proven for Codex `command-rules`, Codex `mcp`, and Claude Code `mcp`. GitHub Copilot `mcp` has the earlier resume test only. Claude Code `permission-rules` never reaches the step.
+- While another process holds the Store, a run cannot end a pending record. No new test holds the Store during the settle step of a connection method. The same step of the hook method has such a test in P6.
+- A read command still drops an option that it does not know.
+- The hook method of the third agent tool: no run proved its machine place, no real session ran the built method, and no run shows whether the shell of its hook may use the Store. Its hook prints nothing, so a hook that does not run looks the same as a hook with nothing due.
+- The review text of setup was read by tests and not by a person in a terminal.
+- `npm run smoke:pack` did not run, because the program `bun` is not on the `PATH` of the builder's shell.
+
+### P7 Not Done
+
+- Owner acceptance (T13, A79, owner gate OG-9). The builder did not bring the gate and did not mark it done.
+- The agent sessions of T5 (A71): no session was started. Each tool is a recorded limit with the reason "no proof gathered".
+- The independent review of the phase, the phase commit, and the pull request run.
+- P5 T10 is still open in the work store. The documents say that owner gate OG-6 did not open and that the task closes as `superseded`. A checked box in the phase file would close it as done, and the close command needs the real Store, which the builder may not use. The orchestrator runs `make-docs work close "W35 R0 P5 T10" --outcome superseded` with the revision that `make-docs work next --level task --json` gives.
+- The history records (T12, A78). The folder `.make-docs/archive/history/` holds no record of this Wave: its newest record is of 2026-11-24. The builder wrote the record of P7. The builder did not write records for P1 to P6, because a record of a phase belongs to its closeout and its date, and the builder of P7 did not close those phases. A78 passes only when each of the seven phases has its record.
+- Register entry R-051 stays open until the independent review passes. Register entry R-048 stays open until a real run proves the machine place and one real session with the built method is recorded.
+- P6 T2 and T8 for the third agent tool.
+- The final digest check of T11 against the last commit of the Wave, and the check of the step "Match the reviewed candidate digest" in the pull request run of this phase. The builder recorded the digest of the package of this phase, and [P7 Checks](#p7-checks) holds it.
+
+### The Fixes After The Independent Review Of P7
+
+The independent review of 2026-11-30 gave "pass after the listed fixes". Each finding, what was done, and its test:
+
+| Finding | What it was | The fix | The test |
+| --- | --- | --- | --- |
+| M1, must fix | The undo of a connection method wrote the older entry from the pending record. For `mcp` that record holds the placeholder `<redacted-mcp-connection-key>` in the place of the key. So after a key replacement that stopped, a run with `none` wrote the placeholder into the native file, the check after the write failed, and the notice said "changed no file", which was false. A later `mcp` run ended with `configured` and the placeholder key. | `undoPendingNativeConnectionChange` in `packages/cli/src/harness-access/native.ts` now makes the new file text in memory and checks its entry before any write. When the older entry cannot be made exactly, the Make Docs entry goes out whole (proposal RF-79), and the notice says so with the next command. No path writes a placeholder. The line for a failed undo no longer says that no file changed. | In `w35-r0-p7-connection-method-recovery.test.ts`, for Codex, Claude Code, and GitHub Copilot CLI: "a later run with none takes the Make Docs entry out whole, writes no placeholder key, and says the true state with the next command", and "a later run with the same explicit method finishes the change, with the key of the written entry". |
+| S1 | A pending record of a connection method locked setup in each other project folder: the read of the record refused it with "invalid Store evidence". | `validatePending` in `packages/cli/src/store/harness-system-operations.ts` accepts each folder for each method, as it did for a hook method (proposal RF-80). The notice names the folder of the first run. | "a run in another project folder settles the change and names the folder of the first run", for each of the three methods of R-051. |
+| S2 | The input schema of `work evidence record` was not strict. | It is strict now. | "has a strict input schema", for each of the 39 write operations, in `w35-r0-p7-unknown-write-option.test.ts`. |
+| S3 | PRD 28 R-HARNESS-23 stated a rule and broke it for the third tool in the same requirement. | The requirement now states the exception in plain words, as a proposal until the owner decides (RF-73, RF-78), and its list of parts not proven holds "a folder that is not trusted" and "Windows". The P7 closeout notes, the index, and register entry R-048 say that RF-73 and RF-78 block a release with OG-9. No owner decision is recorded. | No test. |
+| S4 | The result line said "installed and verified" for the third tool. | The line now says that setup checked the bytes that it wrote, and that no real run has proved that the tool reads that place. | "an install writes one file that Make Docs owns alone", in `w35-r0-p7-third-tool-hook.test.ts`. |
+| N1 | A run that ended with an input error had already taken the entry out, and its notice was lost. | The input checks now come before the settle step (`assertSystemSetupInputs`, proposal RF-81). When a later step stops, the error holds the line of the settled change. | "a run that ends with an input error settles nothing: the entry and the record stay for the next run". |
+| N2, N3, N4 | Stale words: `installed: 4` in one test, "three new test files" in two documents, and "T4 still waits" in the P6 file. | Corrected. | No test. |
+| N5 | With the custom home variable, the refusal held the name of the tool and the method two times. | One time now. | In "with a custom home folder of the tool, setup refuses the install". |
+| N6 | No test held the Store during the settle step of a connection method. | Added. The wait is the busy time of the Store, and the test has no short time bound. It is skipped on Windows, as the same test of P6 is. | "while another process holds the Store, the settle step changes no file, and the next run settles the change". |
+| N7 | `05-git-hooks-in-setup.md` is at 65,155 characters. | Nothing was added to it. | No test. |
+| N8 | Not from this phase. | No change. | No test. |
+
+The re-check of 2026-11-30 found no fault that must be fixed, and four that should be fixed:
+
+| Item | What it was | The fix | The test |
+| --- | --- | --- | --- |
+| 1 | A run with another home folder, or another adapter, than the pending record said "The entry in the file is not the reviewed one" with no read of the file, and closed the record. A later run with the right home folder then showed no notice, and the entry stayed with no receipt. The hook method had the same pattern. | Such a run keeps the record, reads and changes no file, ends with `recovery`, and says the real reason and the next step (`pendingMismatch` in `packages/cli/src/setup-system.ts`), for a connection method and for a hook method. | Case A79t: one test in `w35-r0-p7-connection-method-recovery.test.ts` and one in `w35-r0-p7-third-tool-hook.test.ts`. |
+| 2 | When the person removed the native file or the entry, the notice told them to review a Make Docs entry that was gone. | `classifyPendingNativeConnectionChange` has the new state `absent`. The line says that no Make Docs entry is in the file now, or that the file is not there, and names the command that installs the method again. | Case A79u: two tests for each of the three agent tools. |
+| 3 | "Setup changed nothing else in the file" is not always true: a file can get other line ends or other spacing, and an empty `mcpServers` object can stay. | The two lines of a connection method say "Each other entry of the file stayed." The tests, PRD 07, and proposal RF-79 use the same words. | The two tests that hold the exact notice. |
+| 4 | A test named case A79s, and the phase file ended at A79r. | The phase file has A79s, A79t, and A79u. | No test. |
+
+Three notes of the re-check were also fixed: a stale comment and one line of dead code in `packages/cli/src/store/harness-system-operations.ts`, the words "for that project" in PRD 07 R-SETUP-CLI-26, and the status of register entries R-042 and R-051, which read "Open, fix built, waits for the acceptance of the phase" now.
+
+The orchestrator checked finding S5 against the owner's words and found the two rows right. No change was made for it.
+
+### P7 Checks
+
+Checks on macOS with Node `v26.13.1`, on the final code of this phase:
+
+- `npm run prepack -w packages/cli` passes. `npm exec -- tsc --noEmit -p packages/cli/tsconfig.json` passes. The repository has no other lint step: the workflow uses this type check.
+- The four new test files pass: `w35-r0-p7-retired-branch-hook.test.ts` (14 tests), `w35-r0-p7-connection-method-recovery.test.ts` (40 pass and 2 are skipped by their own rule, of 42), `w35-r0-p7-unknown-write-option.test.ts` (121 tests), and `w35-r0-p7-third-tool-hook.test.ts` (23 tests). These counts are from after the fixes of the independent review and of its re-check. After the re-check fixes, these four files, the three test files of P6, `w19-r6-harness-system-operations.test.ts`, and `consistency.test.ts` ran together: 484 tests, of which 479 pass, 5 are skipped, and none fails. The full suite did not run again after the re-check fixes.
+- `npm test`, which is the smoke harness tests and the full CLI suite: the smoke harness has 19 tests and 19 pass. The CLI suite has 4,558 tests in 180 files. The one full run after the fixes of the independent review gave 4,542 that pass, 12 that are skipped, and 4 that fail, in 919.88 seconds. One of the four was an older test that held the old rule: `tests/w19-r6-harness-system-operations.test.ts`, "rejects changed target or plan evidence and blocks another Store writer", expected that a read of a pending record from another project folder is refused. The fix for review finding S1 changed that rule on purpose. The builder changed that one expectation, and the file then passed in a run of its own (4 tests). The full suite did not run again after that change of one test. The three other failures are not from this phase. Two of the three are the known Node 26 failures in `tests/mcp-app-contract.test.ts` that the P6 checks name. The third is `tests/p5-migration-safety.test.ts`, "fixture 11: persists every fixed checkpoint failure and all typed receipt shapes". The builder ran that test file on the code of commit `2d7f9978`, with the changes of this phase put aside, in the same shell, and it fails there in the same way. So this phase did not cause it. The P6 checks do not name it, and the builder did not find its cause. No other test fails.
+- `make-docs check prd`, with the fixed temporary Store path, passes with no diagnostic. `make-docs project paths validate` passes with no finding. `git diff --check` passes.
+- `make-docs project markdown validate` reports 245 findings in 45 files. The builder read the findings of each file that this phase changed. Each one is at a line that this phase did not write.
+- The template reference `packages/docs/template/.make-docs/system/references/work-store.md` and its installed copy `.make-docs/system/references/work-store.md` are equal byte for byte.
+- The release candidate digest (standing rule 10). After `npm run prepack -w packages/cli`, `npm pack --json --ignore-scripts` in `packages/cli` gave a tarball with 175 entries and no Python file. Its SHA-256 is `7e6777789897121d6450de490cfa01058962b9988fdd60723218c10e79d5c4d1`, made after the fixes of the independent review and of its re-check. The installed runs were not made again for this last digest: they are from the package before the re-check fixes. A second pack gave the same digest. The file `.github/release-candidates/v2.1.1.sha256` holds that one line. The digest of the commit before this phase was `80739b8a8eb28cedd8a568970eef3087f1d9b590a681efd5945283828c71ccc5`. The installed runs of [The Package Proof](#the-package-proof) were made again with a tarball of this digest, after the build of the hook method of the third agent tool and after the fixes of the independent review. The tarball was removed. No digest file of a released version changed.
+- The hooks folder of this repository holds only sample files. No run of `make-docs setup` used this repository, a real project, or the real home folder.

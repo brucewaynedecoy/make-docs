@@ -2,7 +2,7 @@ import { confirm, isCancel, select } from "@clack/prompts";
 import path from "node:path";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { createMcpConnection, hashMcpConnectionKey } from "./mcp-connection";
-import { classifyPendingNativeHookChange, classifyPendingNativeMcpChange, readHarnessHookCommands, readHarnessHookNodePath, readHarnessHookPrograms, readNativeMcpConnection, renderManualMcpEntry, undoPendingNativeHookChange, verifyManualMcpEntry } from "./harness-access/native";
+import { classifyPendingNativeConnectionChange, classifyPendingNativeHookChange, readHarnessHookCommands, readHarnessHookNodePath, readHarnessHookPrograms, readNativeMcpConnection, renderManualMcpEntry, undoPendingNativeConnectionChange, undoPendingNativeHookChange, verifyManualMcpEntry } from "./harness-access/native";
 import { HARNESS_HOOK_METHOD, HARNESS_HOOK_RUN_ENV, isHarnessHookMethod, type HarnessAdapter, type HarnessHookMethod, type HarnessHookMethodDefinition, type HarnessHookSelection } from "./harness-access/index.js";
 import { ExecutableVerificationError, FIRST_PARTY_HARNESS_ADAPTERS, listBoundedHarnessCommandRules, requireFirstPartyHarnessAdapter, resolveHarnessMethodSupport, verifyMakeDocsExecutable, type HarnessAccessReceipt, type HarnessCommandRule, type HarnessCommandRuleAuthority, type HarnessMethodDefinition, type HarnessMethodSelection, type VerifiedExecutableIdentity } from "./harness-access/index.js";
 import { resolveEffectiveHarnessIntegration, type ProjectHarnessIntegrationRecord } from "./config";
@@ -22,11 +22,11 @@ export const SYSTEM_COMMAND_RULE_AUTHORITY: HarnessCommandRuleAuthority = Object
 });
 
 export type SystemSetupStatus = "configured" | "skipped-none" | "blocked" | "partial" | "failed" | "recovery" | "unchanged";
-export interface SystemSetupResult { schemaVersion: 2; status: SystemSetupStatus; scope: "machine"; selections: HarnessMethodSelections; configured: Harness[]; skipped: Harness[]; blocked: Array<{ harness: Harness; reason: string; nextAction: string }>; attemptedWork: string[]; mutationState: "none" | "planned" | "partial" | "verified"; failedCondition: string | null; nextAction: string | null; recoveryAction: string | null; projectMayProceed?: boolean; manualInstructions?: Array<{ harness: Harness; path: string; entryId: string; text: string }>; /** W35 R0 P5: the machine preference for git hooks. `value` is null when the person gave no answer yet, which means "No". */ gitHooksPreference?: { value: boolean | null; changed: boolean }; /** W35 R0 P6: one item for each hook method that this run had an explicit hook input for. A run with no hook input has no item. */ hooks?: SystemHookResult[]; /** W35 R0 P6: one line for each unfinished hook change of an earlier run that this run settled first. */ notices?: string[]; }
+export interface SystemSetupResult { schemaVersion: 2; status: SystemSetupStatus; scope: "machine"; selections: HarnessMethodSelections; configured: Harness[]; skipped: Harness[]; blocked: Array<{ harness: Harness; reason: string; nextAction: string }>; attemptedWork: string[]; mutationState: "none" | "planned" | "partial" | "verified"; failedCondition: string | null; nextAction: string | null; recoveryAction: string | null; projectMayProceed?: boolean; manualInstructions?: Array<{ harness: Harness; path: string; entryId: string; text: string }>; /** W35 R0 P5: the machine preference for git hooks. `value` is null when the person gave no answer yet, which means "No". */ gitHooksPreference?: { value: boolean | null; changed: boolean }; /** W35 R0 P6: one item for each hook method that this run had an explicit hook input for. A run with no hook input has no item. */ hooks?: SystemHookResult[]; /** W35 R0 P6 and P7: one line for each unfinished machine change of an earlier run that this run settled first, for a hook method and for a connection method. */ notices?: string[]; }
 type HarnessMethodSelections = Record<"claude-code" | "codex", HarnessMethodSelection> & Partial<Record<"github-copilot", HarnessMethodSelection>>;
 export type SystemHarnessState = "current" | "drifted" | "blocked" | "unsupported" | "incomplete" | "pending";
 export interface SystemHarnessOperationEffect { operation: string; store: "none" | "read" | "write"; project: "none" | "read" | "write"; hostConfig: "none" | "read" | "write"; }
-export interface SystemHarnessPlan { harness: Harness; method: string; status: SystemHarnessState; operations: string[]; operationEffects: SystemHarnessOperationEffect[]; allowedStoreOperations: HarnessMethodDefinition["allowedStoreOperations"]; ownedEntries: string[]; machineFiles: string[]; changed: boolean; detail: string; manualMcpEligible?: boolean; manualMcpOffer?: { connection: ReturnType<typeof createMcpConnection>; path: string; entryId: string; text: string }; apply(): Promise<void>; verify(): Promise<boolean>; pendingOperation?(): boolean; }
+export interface SystemHarnessPlan { harness: Harness; method: string; status: SystemHarnessState; operations: string[]; operationEffects: SystemHarnessOperationEffect[]; allowedStoreOperations: HarnessMethodDefinition["allowedStoreOperations"]; ownedEntries: string[]; machineFiles: string[]; changed: boolean; detail: string; manualMcpEligible?: boolean; manualMcpOffer?: { connection: ReturnType<typeof createMcpConnection>; path: string; entryId: string; text: string }; apply(): Promise<void>; verify(): Promise<boolean>; pendingOperation?(): boolean; /** W35 R0 P7: true when a failed apply ended its pending record, because the native file did not change. */ closedWithoutChange?(): boolean; }
 export interface RunSystemSetupOptions { dryRun: boolean; yes: boolean; harnesses: import("./types").HarnessSelections; methods?: Partial<Record<Harness, HarnessMethodSelection>>; rotateMcp?: boolean; promptForMethods?: boolean; projectHarnessIntegrations?: readonly ProjectHarnessIntegrationRecord[]; manualMcpOutput?: boolean; targetRoot?: string; storeRoot?: string; machineRoot?: string; executable?: VerifiedExecutableIdentity; appliedVersion?: string; persistIntent?: boolean; /** W35 R0 P5: the explicit answer to the machine preference for git hooks. `--yes` alone never gives one. */ gitHooksPreference?: boolean; /** Ask the preference question in an interactive run. `always` shows it again with the current value first. `when-absent` asks only when global config holds no answer. */ promptForGitHooksPreference?: "always" | "when-absent"; /** W35 R0 P6: the explicit hook input for each agent tool. With no input for a tool, setup plans no hook method for it, in every mode. */ hooks?: Partial<Record<Harness, HarnessHookSelection>>; /** The platform of this computer. Only a test sets it. */ hostPlatform?: NodeJS.Platform; onReview?: (review: string) => void; afterNativeApplyForTests?: () => void | Promise<void>; }
 
 /** W35 R0 P6: what setup did with one hook method. */
@@ -100,6 +100,8 @@ interface ExecutableVerificationAttempt {
 }
 
 export async function runSystemSetupCommand(options: RunSystemSetupOptions): Promise<SystemSetupResult> {
+  // W35 R0 P7: the input checks come before the settle step. A run that ends with an input error settles nothing.
+  assertSystemSetupInputs(options);
   const resumed = await resumePendingSystemSetupCommand(options);
   if (resumed) {
     // The run worked only on the unfinished machine change. A hook input of this run did not run, and its item says so.
@@ -109,7 +111,18 @@ export async function runSystemSetupCommand(options: RunSystemSetupOptions): Pro
       : "This hook change did not run, because an unfinished machine change of a connection method is recorded, and the Store allows one at a time. Next: settle that change as the result says, then run `make-docs setup system` again with the same hook input.";
     return withHookResults(resumed, notRunHookResults(options, machineRoot, reason));
   }
-  const prepared = await prepareSystemSetupCommand(options);
+  let prepared: PreparedSystemSetup;
+  try {
+    prepared = await prepareSystemSetupCommand(options);
+  } catch (error) {
+    // A run that settled an unfinished machine change and then stops keeps the line of that change in its error.
+    const key = hookNoticeKey(options.storeRoot ?? resolveStoreRoot(), options.targetRoot ?? process.cwd());
+    const settled = settledHookNotices.get(key) ?? [];
+    settledHookNotices.delete(key);
+    dryRunPendingHooks.delete(key);
+    if (settled.length > 0 && error instanceof Error) error.message = `${error.message} Before this error, setup settled an unfinished machine change: ${settled.join(" ")}`;
+    throw error;
+  }
   return takeHookNotices(await runPreparedSystemSetup(options, prepared), prepared);
 }
 
@@ -138,9 +151,29 @@ async function runPreparedSystemSetup(options: RunSystemSetupOptions, prepared: 
   return applyPreparedSystemSetup(prepared);
 }
 
+/**
+ * W35 R0 P7: the input errors of machine setup that need no file and no Store. The settle step of an unfinished
+ * machine change can take an entry out of a native file. So these checks run first: a run that ends with one of
+ * these errors changed nothing, and no notice of a settled change is lost. `selectMethods` and
+ * `prepareSystemSetupCommand` hold the same two rules for the later steps.
+ */
+export function assertSystemSetupInputs(options: RunSystemSetupOptions): void {
+  const prompts = options.promptForMethods === true && !options.yes && !options.dryRun;
+  if (prompts) return;
+  for (const adapter of FIRST_PARTY_HARNESS_ADAPTERS) {
+    if (options.harnesses[adapter.harnessId] && !options.methods?.[adapter.harnessId]) {
+      throw new Error(`${adapter.displayName} is included but has no explicit method. Pass the matching method flag, including \`none\` to disable it.`);
+    }
+  }
+  if (options.rotateMcp && !FIRST_PARTY_HARNESS_ADAPTERS.some(adapter => options.harnesses[adapter.harnessId] && options.methods?.[adapter.harnessId] === "mcp")) {
+    throw new Error("MCP key rotation needs a selected MCP method.");
+  }
+}
+
 export async function resumePendingSystemSetupCommand(
   options: RunSystemSetupOptions,
 ): Promise<SystemSetupResult | null> {
+  assertSystemSetupInputs(options);
   return resumePendingSystemSetup(
     options,
     options.machineRoot ?? platform.userHome(),
@@ -442,7 +475,10 @@ function recoveryActionForPlanFailure(
     }
   }
   if (plan.pendingOperation?.()) {
-    return `Run \`make-docs setup system\` to resume the recorded ${label(plan.harness)} machine change.`;
+    return `Run \`make-docs setup system\` to resume the recorded ${label(plan.harness)} machine change. Setup settles that change first. With the same method for this tool, it finishes a written change. With another method, or with \`none\`, it takes a written change out again. It changes no entry that is not the reviewed one.`;
+  }
+  if (plan.closedWithoutChange?.()) {
+    return `Setup did not change the file, and no unfinished change is recorded. Correct the reported ${label(plan.harness)} prerequisite, then run \`make-docs setup system\` to review a new machine plan.`;
   }
   return `Correct the reported ${label(plan.harness)} prerequisite, then run \`make-docs setup system\` to review a new machine plan.`;
 }
@@ -539,6 +575,7 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
     }
     let receipt: HarnessAccessReceipt | undefined;
     let pending: PendingHarnessSystemOperation | undefined;
+    let closedWithoutChange = false;
     const manualMcpEligible = method === "mcp" && adapterPlan.state === "blocked" &&
       options.projectHarnessIntegrations !== undefined && options.persistIntent !== false;
     const manualMcpOffer = manualMcpEligible && options.manualMcpOutput === true
@@ -550,9 +587,28 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
     plans.push({ harness: adapter.harnessId, method, status: options.rotateMcp && existingMcpConnection && adapterPlan.state === "drifted" ? "pending" : adapterPlan.state === "current" ? "current" : adapterPlan.state === "missing" ? "incomplete" : adapterPlan.state, ...reviewFacts, machineFiles: adapterPlan.changes.map(change => change.path), changed: adapterPlan.changes.some(change => change.action !== "none"), detail: existingMcpConnection && adapterPlan.changes.some(change => change.action !== "none") && adapterPlan.state !== "blocked" ? "Review this key replacement. The old key stops working after the new native entry verifies. Restart the running MCP client to use the new key." : adapterPlan.nextAction,
       ...(manualMcpEligible ? { manualMcpEligible } : {}),
       ...(manualMcpOffer ? { manualMcpOffer } : {}),
-      async apply() { pending = prepareHarnessSystemOperation({ targetRoot, storeRoot, adapterId: adapter.id, harnessId: adapter.harnessId, plan: adapterPlan, appliedVersion: options.appliedVersion ?? executable.packageVersion, verifiedAt: new Date().toISOString() }); receipt = adapter.apply({ plan: adapterPlan, approved: true, operationId: pending.operationId, appliedVersion: pending.appliedVersion, verifiedAt: pending.verifiedAt }).receipt; await options.afterNativeApplyForTests?.(); },
+      async apply() {
+        pending = prepareHarnessSystemOperation({ targetRoot, storeRoot, adapterId: adapter.id, harnessId: adapter.harnessId, plan: adapterPlan, appliedVersion: options.appliedVersion ?? executable.packageVersion, verifiedAt: new Date().toISOString() });
+        try {
+          receipt = adapter.apply({ plan: adapterPlan, approved: true, operationId: pending.operationId, appliedVersion: pending.appliedVersion, verifiedAt: pending.verifiedAt }).receipt;
+          await options.afterNativeApplyForTests?.();
+        } catch (error) {
+          // W35 R0 P7 (register entry R-051): a failed apply ends its pending record when the native file did not
+          // change. So it never locks a later run, and no later run writes a change that this run did not write.
+          // When the Store does not take the end of the record, the record stays, and the next run settles it first.
+          if (classifyPendingNativeConnectionChange(adapter, adapterPlan) === "none") {
+            try {
+              failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: error instanceof Error ? error.message : String(error), changeOutcome: "none" });
+              pending = undefined;
+              closedWithoutChange = true;
+            } catch { /* The record stays pending. */ }
+          }
+          throw error;
+        }
+      },
       async verify() { const exactReceipt = receipt ?? currentReceipt; const verification = adapter.verify({ method, scope: "machine", root, executable, ...(commandRules ? { commandRules, commandRuleAuthority: SYSTEM_COMMAND_RULE_AUTHORITY } : {}), ...(exactReceipt ? { receipt: exactReceipt } : {}) }); if (verification.state !== "current" || !exactReceipt) return false; if (receipt) recordHarnessIntegrationReceipt(targetRoot, storeRoot, receipt); if (pending) completeHarnessSystemOperation(targetRoot, storeRoot, pending, exactReceipt); return true; },
       pendingOperation() { return pending !== undefined; },
+      closedWithoutChange() { return closedWithoutChange; },
     });
   }
   return plans;
@@ -595,7 +651,7 @@ async function resumePendingSystemSetup(
   if (isHarnessHookMethod(pending.connectionMethod)) {
     const settled = settlePendingHookOperation(options, pending, machineRoot, targetRoot, storeRoot);
     if (settled.blocked) {
-      const nextAction = `Correct the reported Store state, then run \`make-docs setup system --target ${JSON.stringify(targetRoot)}\` again.`;
+      const nextAction = `Follow the next step of the reported line, or correct the reported Store state. Then run \`make-docs setup system --target ${JSON.stringify(targetRoot)}\` again.`;
       return makeResult("recovery", selections, [], [{ harness: pending.harnessId, reason: settled.line, nextAction }], nextAction);
     }
     const key = hookNoticeKey(storeRoot, targetRoot);
@@ -604,76 +660,179 @@ async function resumePendingSystemSetup(
     // A dry run changed nothing, so the pending change is still there. No second pending change can exist.
     return options.dryRun ? null : resumePendingSystemSetup(options, machineRoot, targetRoot, storeRoot);
   }
-  selections[pending.harnessId] = pending.connectionMethod;
-  const recoveryAction = `Run \`make-docs setup system --target ${JSON.stringify(targetRoot)}\` again to resume machine setup ${pending.operationId}.`;
+  // W35 R0 P7 (register entry R-051): an unfinished change of a connection method follows the same rule. A later
+  // run finishes a written change only with the same explicit method, and takes it out otherwise.
+  const settled = settlePendingConnectionOperation(options, pending, machineRoot, targetRoot, storeRoot);
+  if (settled.result) return settled.result;
+  const key = hookNoticeKey(storeRoot, targetRoot);
+  settledHookNotices.set(key, [...(settledHookNotices.get(key) ?? []), settled.line]);
+  return resumePendingSystemSetup(options, machineRoot, targetRoot, storeRoot);
+}
+
+/**
+ * W35 R0 P7 (register entry R-051): the rule for a change of a connection method that an earlier run started and
+ * did not finish. It is the rule of `settlePendingHookOperation`, for a connection method.
+ *
+ * 1. The change is not in the file: the pending record ends as failed with no change, and this run writes nothing
+ *    from that record. For the method `mcp` the run then ends with `recovery` one time, because the reviewed key
+ *    is lost and a new key needs a new review. For each other method the run goes on with its own inputs.
+ * 2. The entry is in the file, and this run has the same explicit method for the same agent tool: setup finishes
+ *    the change. It checks the entry, saves the receipt, and completes the record.
+ * 3. The entry is in the file, and this run has another method, the method `none`, or no method for that tool:
+ *    setup takes the entry out again, back to the entry from before the change, and the record ends as failed with
+ *    no change. A recovery never installs a method that the current run did not select.
+ * 4. Setup cannot tell, or cannot take the entry out: the record ends as failed with an unknown change, setup
+ *    changes no file, and the line names the file and the next step.
+ *
+ * `result` ends the run. With no `result`, the run goes on as a run with no pending change, and `line` is its
+ * notice. A dry run changes nothing and ends with `recovery`, as before, and says what a real run does.
+ */
+/**
+ * W35 R0 P7: why a run cannot settle a pending record, or null. A run with another home folder, or a build with
+ * another adapter, cannot read the native file of the record. Such a run keeps the record and changes no file, so
+ * that a later run with the right home folder still settles the change and says so.
+ */
+function pendingMismatch(adapter: HarnessAdapter, pending: PendingHarnessSystemOperation, machineRoot: string): string | null {
+  if (!platform.samePath(pending.plan.root, machineRoot)) {
+    return `That run used the home folder ${pending.plan.root}, and this run uses ${machineRoot}. So this run cannot read the file of that change.`;
+  }
+  if (adapter.id !== pending.adapterId) {
+    return `That run used the adapter ${pending.adapterId}, and this version of Make Docs has the adapter ${adapter.id}. So this run cannot check the file of that change.`;
+  }
+  return null;
+}
+
+function mismatchNext(pending: PendingHarnessSystemOperation, machineRoot: string): string {
+  return platform.samePath(pending.plan.root, machineRoot) ? "with the version of Make Docs that started the change" : `with the home folder ${pending.plan.root}`;
+}
+
+function settlePendingConnectionOperation(options: RunSystemSetupOptions, pending: PendingHarnessSystemOperation, machineRoot: string, targetRoot: string, storeRoot: string): { line: string; result: SystemSetupResult | null } {
+  const selections: Record<Harness, HarnessMethodSelection> = { codex: "none", "claude-code": "none", "github-copilot": "none" };
+  const tool = label(pending.harnessId);
+  const method = pending.connectionMethod;
+  const file = path.resolve(pending.plan.root, pending.plan.changes[0]?.path ?? "");
+  const asked = options.harnesses[pending.harnessId] === true && options.methods?.[pending.harnessId] === method;
+  const rerun = `make-docs setup system --target ${JSON.stringify(targetRoot)}`;
+  let adapter: HarnessAdapter | null = null;
+  let state: "none" | "applied" | "absent" | "unknown" = "unknown";
+  // Why this run cannot read the file of the record, or null. Then the record stays, and no file is read or changed.
+  let mismatch: string | null = null;
+  try {
+    adapter = requireFirstPartyHarnessAdapter(pending.harnessId);
+    mismatch = pendingMismatch(adapter, pending, machineRoot);
+    if (mismatch === null && adapter.methods.some(item => item.id === method)) state = classifyPendingNativeConnectionChange(adapter, pending.plan);
+  } catch { /* The state stays unknown. */ }
+  const start = `${tool} ${method}: an earlier run started this machine change and did not finish it.`;
+  const where = platform.samePath(pending.targetRoot, targetRoot) ? "" : ` That run was in ${pending.targetRoot}.`;
+  const handLine = `Next: review the Make Docs entry in ${file}. No receipt covers it. Take it out by hand, then run \`${rerun}\` with the method that you want.`;
+  const recovery = (reason: string, nextAction: string): { line: string; result: SystemSetupResult } => ({
+    line: reason,
+    result: makeResult("recovery", { ...selections, ...(state === "applied" ? { [pending.harnessId]: method } : {}) }, [], [{ harness: pending.harnessId, reason, nextAction }], nextAction),
+  });
+  if (mismatch !== null) {
+    return recovery(`${start}${where} ${mismatch} Setup kept that record, read no file, and changed no file.`, `Run \`${rerun}\` again ${mismatchNext(pending, machineRoot)}. That run settles the unfinished change.`);
+  }
   if (options.dryRun) {
-    return makeResult("recovery", selections, [], [{ harness: pending.harnessId, reason: `Machine setup ${pending.operationId} is pending.`, nextAction: recoveryAction }], recoveryAction);
+    const real = state === "none" ? "closes the record and writes nothing from it, because the entry of that change is not in the file"
+      : state === "absent" ? `closes the record and changes no file, because ${file} holds no Make Docs entry now`
+      : state === "applied" ? (asked ? `finishes the change in ${file}, because the run has the same method for this tool` : `takes the entry of that change out of ${file} again, because no completed run confirmed it and the run does not select the same method for this tool`)
+        : `closes the record and changes no file, because the entry in ${file} is not the reviewed one`;
+    return recovery(`${start}${where} Machine setup ${pending.operationId} is pending. This dry run changes nothing. A run that is not a dry run settles it first: it ${real}.`, `Run \`${rerun}\` again, with no dry run, to settle machine setup ${pending.operationId}.`);
   }
   try {
-    const adapter = requireFirstPartyHarnessAdapter(pending.harnessId);
-    if (adapter.id !== pending.adapterId) throw new Error("The pending adapter identity does not match this build.");
-    if (!platform.samePath(pending.plan.root, machineRoot)) {
-      throw new Error(`The pending machine root ${pending.plan.root} does not match ${machineRoot}.`);
+    if (state === "none") {
+      if (method === "mcp") {
+        failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: "The reviewed key was lost before the host file changed.", changeOutcome: "none" });
+        return recovery("The prior MCP setup stopped before the host file changed.", "Run `make-docs setup system` again to review a new MCP key.");
+      }
+      failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: "The entry of the change is not in the file.", changeOutcome: "none" });
+      return { result: null, line: `${start}${where} The entry of that change is not in ${file}. Setup closed that record and wrote nothing from it. This run uses only its own inputs.` };
     }
-    const executable = verifyMakeDocsExecutable({
-      executablePath: pending.plan.executable.path,
-      expectedSha256: pending.plan.executable.sha256,
-    });
-    if (JSON.stringify(executable) !== JSON.stringify(pending.plan.executable)) {
-      throw new Error("The pending executable identity does not match this installed Make Docs binary.");
-    }
-    const definition = adapter.methods.find(method => method.id === pending.connectionMethod);
-    if (!definition) throw new Error(`The pending ${pending.connectionMethod} method is not implemented by this adapter.`);
-    const commandRules = definition.requiresCommandRules
-      ? listBoundedHarnessCommandRules(SYSTEM_COMMAND_RULE_AUTHORITY)
-      : undefined;
-    if (pending.connectionMethod === "mcp") {
-      const hostState = classifyPendingNativeMcpChange(adapter, pending.plan);
-      if (hostState === "before") {
+    if (state === "applied" && adapter) {
+      if (asked) {
+        let finished = false;
+        try {
+          finishPendingConnectionOperation(adapter, pending, machineRoot, targetRoot, storeRoot);
+          finished = true;
+        } catch { /* The exact record cannot be made. The entry goes out, and this run plans it new. */ }
+        if (finished) {
+          // The record is complete. The saved selection follows it, as before this rule.
+          try {
+            if (options.persistIntent !== false) persistRecoveredHarnessIntent(storeRoot, pending, machineRoot);
+          } catch (error) {
+            return recovery(error instanceof Error ? error.message : String(error), `Run \`${rerun}\` again to review the current machine state.`);
+          }
+          return { line: "", result: makeResult("configured", { ...selections, [pending.harnessId]: method }, [pending.harnessId], [], null) };
+        }
+      }
+      // The file changes only when the Store takes the end of the record: the undo runs inside the write of the
+      // Store, before its commit. When the Store is held, nothing changes, and the next run settles the change.
+      const exactAdapter = adapter;
+      let undoError: unknown = null;
+      let undone: "restored" | "removed" = "restored";
+      try {
         failHarnessSystemOperation(targetRoot, storeRoot, pending, {
-          reason: "The reviewed key was lost before the host file changed.",
+          reason: asked ? "The entry was written with no complete record. Setup took it out again and plans it new." : "The entry was written, no completed run confirmed it, and the next run did not select the same method. Setup took it out again.",
           changeOutcome: "none",
+        }, () => {
+          try { undone = undoPendingNativeConnectionChange(exactAdapter, pending.plan); } catch (error) { undoError = error ?? new Error("The undo failed."); throw error; }
         });
-        const nextAction = "Run `make-docs setup system` again to review a new MCP key.";
-        return makeResult("recovery", selections, [], [{
-          harness: pending.harnessId,
-          reason: "The prior MCP setup stopped before the host file changed.",
-          nextAction,
-        }], nextAction);
+      } catch (error) {
+        if (undoError === null) throw error;
+        const reason = undoError instanceof Error ? undoError.message : String(undoError);
+        failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: `The entry was written, and setup could not take it out: ${reason}`, changeOutcome: "unknown" });
+        // The undo makes its new file text in memory and checks it before any write. Only a fault after that
+        // check, at the write itself, can leave a changed file, so the line does not say that no file changed.
+        return { result: null, line: `${start}${where} The entry of that change is in ${file}, and setup could not take it out: ${reason} Setup closed that record. The entry of that change can still be in the file. ${handLine}` };
       }
-      if (hostState !== "after") {
-        throw new Error("The pending MCP host entry differs from the reviewed change. Preserve it for manual recovery.");
+      if ((undone as "restored" | "removed") === "removed") {
+        // The change replaced an older entry, and the record cannot make that entry again: an `mcp` record holds
+        // no connection key. So the Make Docs entry is out of the file, and the line says so with the next command.
+        const flag = `--${pending.harnessId}-method`;
+        return { result: null, line: `${start}${where} That change replaced an older Make Docs entry in ${file}, and no completed run confirmed the new entry. Setup could not put the older entry back, because its record holds no connection key. So setup took the Make Docs entry out of ${file}. Each other entry of the file stayed. ${tool} has no Make Docs \`${method}\` entry now. Next: to connect ${tool} again, run \`make-docs setup system ${flag} ${method}\`.` };
       }
+      const what = pending.plan.changes[0]?.beforeEntryValue === null
+        ? `Setup took the Make Docs entry of that change out of ${file} again`
+        : `Setup put the older Make Docs entry back in ${file}, in place of the entry of that change`;
+      return { result: null, line: asked
+        ? `${start}${where} The entry was in ${file} with no complete record. ${what}, and this run plans the method new.`
+        : `${start}${where} No completed run confirmed that entry, and this run does not select the method \`${method}\` for this tool. ${what}. Each other entry of the file stayed.` };
     }
-    const appliedReceipt = pending.connectionMethod === "mcp"
-      ? receiptFromPendingMcpPlan(pending)
-      : adapter.apply({
-          plan: pending.plan,
-          approved: true,
-          operationId: pending.operationId,
-          appliedVersion: pending.appliedVersion,
-          verifiedAt: pending.verifiedAt,
-        }).receipt;
-    const verification = adapter.verify({
-      method: pending.connectionMethod,
-      scope: "machine",
-      root: machineRoot,
-      executable,
-      ...(commandRules ? { commandRules, commandRuleAuthority: SYSTEM_COMMAND_RULE_AUTHORITY } : {}),
-      receipt: appliedReceipt,
-    });
-    if (verification.state !== "current") {
-      throw new Error(`Pending machine setup did not verify: ${verification.reason ?? verification.state}`);
+    if (state === "absent") {
+      // The person took the entry or the file away after the write. Nothing is there to review or to take out.
+      const gone = !existsSync(file);
+      failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: gone ? "The native file is not there now." : "The native file holds no Make Docs entry now.", changeOutcome: "unknown" });
+      return { result: null, line: `${start}${where} ${gone ? `The file ${file} is not there now` : `No Make Docs entry is in ${file} now`}: neither the entry of that change nor the older entry that it replaced. Setup closed that record and changed no file. ${tool} has no Make Docs \`${method}\` entry. Next: to connect ${tool} again, run \`make-docs setup system --${pending.harnessId}-method ${method}\`.` };
     }
-    recordHarnessIntegrationReceipt(targetRoot, storeRoot, appliedReceipt);
-    completeHarnessSystemOperation(targetRoot, storeRoot, pending, appliedReceipt);
-    if (options.persistIntent !== false) {
-      persistRecoveredHarnessIntent(storeRoot, pending, machineRoot);
-    }
-    return makeResult("configured", selections, [pending.harnessId], [], null);
+    failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: "The entry in the file is not the entry of the reviewed change.", changeOutcome: "unknown" });
+    return { result: null, line: `${start}${where} The entry in ${file} is not the reviewed one, so setup closed that record and changed no file. ${handLine}` };
   } catch (error) {
-    return makeResult("recovery", selections, [], [{ harness: pending.harnessId, reason: error instanceof Error ? error.message : String(error), nextAction: recoveryAction }], recoveryAction);
+    const reason = `${start}${where} Setup could not close its record, and it changed no file: ${error instanceof Error ? error.message : String(error)}`;
+    return recovery(reason, `Correct the reported Store state, then run \`${rerun}\` again.`);
   }
+}
+
+/** Finish a change of a connection method whose entry is in the file: check the entry, save its receipt, and complete the record. It throws when it cannot. */
+function finishPendingConnectionOperation(adapter: HarnessAdapter, pending: PendingHarnessSystemOperation, machineRoot: string, targetRoot: string, storeRoot: string): void {
+  const executable = verifyMakeDocsExecutable({ executablePath: pending.plan.executable.path, expectedSha256: pending.plan.executable.sha256 });
+  if (JSON.stringify(executable) !== JSON.stringify(pending.plan.executable)) throw new Error("The pending executable identity does not match this installed Make Docs binary.");
+  const definition = adapter.methods.find(item => item.id === pending.connectionMethod);
+  if (!definition) throw new Error(`The pending ${pending.connectionMethod} method is not implemented by this adapter.`);
+  const commandRules = definition.requiresCommandRules ? listBoundedHarnessCommandRules(SYSTEM_COMMAND_RULE_AUTHORITY) : undefined;
+  const appliedReceipt = pending.connectionMethod === "mcp"
+    ? receiptFromPendingMcpPlan(pending)
+    : adapter.apply({ plan: pending.plan, approved: true, operationId: pending.operationId, appliedVersion: pending.appliedVersion, verifiedAt: pending.verifiedAt }).receipt;
+  const verification = adapter.verify({
+    method: pending.connectionMethod,
+    scope: "machine",
+    root: machineRoot,
+    executable,
+    ...(commandRules ? { commandRules, commandRuleAuthority: SYSTEM_COMMAND_RULE_AUTHORITY } : {}),
+    receipt: appliedReceipt,
+  });
+  if (verification.state !== "current") throw new Error(`Pending machine setup did not verify: ${verification.reason ?? verification.state}`);
+  recordHarnessIntegrationReceipt(targetRoot, storeRoot, appliedReceipt);
+  completeHarnessSystemOperation(targetRoot, storeRoot, pending, appliedReceipt);
 }
 
 function persistRecoveredHarnessIntent(
@@ -959,7 +1118,25 @@ function renderGitHooksPreference(storeRoot: string, preference: GitHooksPrefere
 /* ------------------------------------------------------------------------ */
 
 /** The hook input of setup for each agent tool that has a hook method. */
-export const HARNESS_HOOK_FLAGS: Partial<Record<Harness, string>> = { codex: "--codex-hook", "claude-code": "--claude-code-hook" };
+export const HARNESS_HOOK_FLAGS: Partial<Record<Harness, string>> = { codex: "--codex-hook", "claude-code": "--claude-code-hook", "github-copilot": "--github-copilot-hook" };
+
+/** W35 R0 P7: true when the hook file at this path is a file that Make Docs owns alone, by its name. */
+function isOwnedHookFilePath(file: string): boolean {
+  return FIRST_PARTY_HARNESS_ADAPTERS.some(adapter => adapter.hookMethods.some(method => method.ownsFile === true && path.basename(method.nativeFile("machine")) === path.basename(file)));
+}
+
+/**
+ * W35 R0 P7: why the hook method of one tool cannot be planned in this place, or null. The third agent tool reads
+ * its hook files from its own home folder. With a custom home folder of that tool, the file of setup would be in
+ * a folder that the tool does not read.
+ */
+function hookPlaceBlocker(adapter: HarnessAdapter, machineRoot: string): string | null {
+  if (adapter.harnessId !== "github-copilot") return null;
+  const expectedHome = path.resolve(machineRoot, ".copilot");
+  return process.env.COPILOT_HOME && !platform.samePath(path.resolve(process.env.COPILOT_HOME), expectedHome)
+    ? `${adapter.displayName} ${HARNESS_HOOK_METHOD} cannot be installed here: COPILOT_HOME points to a different directory, so the agent tool does not read the hook folder that setup would write. Next: use the default home folder of the tool, or use the router rule and the reminder line.`
+    : null;
+}
 
 function hookDefinition(adapter: HarnessAdapter): HarnessHookMethodDefinition | undefined {
   return adapter.hookMethods.find(method => method.id === HARNESS_HOOK_METHOD);
@@ -978,7 +1155,7 @@ function hookPlatformBlocker(adapter: HarnessAdapter, hostPlatform: NodeJS.Platf
 }
 
 function supportLine(definition: HarnessHookMethodDefinition): string {
-  return `${definition.supportStatus} in the agent tool. Proven with ${definition.provenWith}. No proof on Linux or Windows.`;
+  return `${definition.supportStatus} in the agent tool. Proven with ${definition.provenWith}. No proof on Linux or Windows.${definition.unproven ? ` ${definition.unproven}` : ""}`;
 }
 
 /** The entry command of each event. With no planned or recorded entry, `command` is the Make Docs command alone. */
@@ -990,8 +1167,22 @@ function hookRuns(definition: HarnessHookMethodDefinition, value: import("./harn
   });
 }
 
+/**
+ * What the result says after an install. Setup checks the bytes that it wrote. For a method with a part that no
+ * real run proved, the words say that too, so "verified" never reads as "the agent tool runs it".
+ */
+function installedHookWords(harness: Harness): string {
+  const unproven = hookDefinition(requireFirstPartyHarnessAdapter(harness))?.unproven;
+  return unproven
+    ? `The hook file is installed, and setup checked the bytes that it wrote. No real run has proved that the agent tool reads this place. ${unproven}`
+    : "The hook entry is installed and verified.";
+}
+
 /** The lines that tell a person how to take a Make Docs hook entry out by hand. */
 function handRemovalLine(file: string): string {
+  if (isOwnedHookFilePath(file)) {
+    return `To remove a Make Docs hook file by hand, open ${file}, check that each command in it holds \`${HARNESS_HOOK_RUN_ENV}=\`, and then delete the file.`;
+  }
   return `To remove a Make Docs hook entry by hand, open ${file} and delete, in the lists \`hooks.SessionStart\` and \`hooks.Stop\`, each hook group whose command holds \`${HARNESS_HOOK_RUN_ENV}=\`.`;
 }
 
@@ -1051,12 +1242,18 @@ function settlePendingHookOperation(options: RunSystemSetupOptions, pending: Pen
   const asked = options.hooks?.[pending.harnessId] === "checkpoint";
   let adapter: HarnessAdapter | null = null;
   let state: "none" | "applied" | "unknown" = "unknown";
+  let mismatch: string | null = null;
   try {
     adapter = requireFirstPartyHarnessAdapter(pending.harnessId);
-    if (adapter.id === pending.adapterId && platform.samePath(pending.plan.root, machineRoot)) state = classifyPendingNativeHookChange(adapter, pending.plan);
+    mismatch = pendingMismatch(adapter, pending, machineRoot);
+    if (mismatch === null) state = classifyPendingNativeHookChange(adapter, pending.plan);
   } catch { /* The state stays unknown. */ }
   const start = `${tool} hook: an earlier run started a hook change and did not finish it.`;
   const where = platform.samePath(pending.targetRoot, targetRoot) ? "" : ` That run was in ${pending.targetRoot}.`;
+  // A run with another home folder or another adapter keeps the record and reads no file. `blocked` ends the run with `recovery`.
+  if (mismatch !== null) {
+    return { blocked: true, line: `${start}${where} ${mismatch} Setup kept that record, read no file, and changed no file. Next: run \`make-docs setup system\` again ${mismatchNext(pending, machineRoot)}. That run settles the unfinished change.` };
+  }
   // Windows cannot finish or undo a POSIX hook change. Close its record without writing settings.
   if ((options.hostPlatform ?? process.platform) === "win32") {
     const reason = "The hook method has no proof on Windows. Setup neither finishes nor undoes that change here.";
@@ -1106,7 +1303,9 @@ function settlePendingHookOperation(options: RunSystemSetupOptions, pending: Pen
         failHarnessSystemOperation(targetRoot, storeRoot, pending, { reason: `The hook entry was written, and setup could not take it out: ${reason}`, changeOutcome: "unknown" });
         return { blocked: false, line: `${start}${where} The entry is in ${file}, and setup could not take it out: ${reason} Setup closed that record and changed no file. No receipt covers the entry. ${handRemovalLine(file)}` };
       }
-      const what = pending.plan.changes[0]?.beforeEntryValue === null
+      const what = isOwnedHookFilePath(file) && pending.plan.changes[0]?.beforeEntryValue === null
+        ? `Setup removed the Make Docs hook file of that change, ${file}`
+        : pending.plan.changes[0]?.beforeEntryValue === null
         ? `Setup took the Make Docs hook entry of that change (hooks.make-docs-checkpoint: one hook group in \`hooks.SessionStart\` and one in \`hooks.Stop\`) out of ${file} again`
         : `Setup put the older Make Docs hook entry back in ${file}, in place of the entry of that change`;
       return { blocked: false, line: asked
@@ -1157,6 +1356,8 @@ function buildHookPlans(options: RunSystemSetupOptions, root: string, targetRoot
     const still = (state: SystemHookPlan["state"], detail: string): SystemHookPlan => ({ ...facts, state, changed: false, detail, async apply() {} });
     const platformBlocker = hookPlatformBlocker(adapter, hostPlatform);
     if (definition && selection === "checkpoint" && platformBlocker) { plans.push(still("blocked", platformBlocker)); continue; }
+    const placeBlocker = hookPlaceBlocker(adapter, root);
+    if (definition && selection === "checkpoint" && placeBlocker) { plans.push(still("blocked", placeBlocker)); continue; }
     // A dry run does not settle an unfinished hook change, so a plan from the file of now would not be the plan
     // of the real run. The item says what the real run does first, in the words of the notice.
     const unfinished = options.dryRun ? dryRunPendingHooks.get(hookNoticeKey(storeRoot, targetRoot)) : undefined;
@@ -1198,7 +1399,9 @@ function buildHookPlans(options: RunSystemSetupOptions, root: string, targetRoot
           programs: readHarnessHookPrograms(recorded),
           state: "current",
           changed: true,
-          detail: "Review and approve removal of this exact Make Docs-owned hook entry. Each other entry of the file stays byte for byte.",
+          detail: definition.ownsFile
+            ? "Review and approve removal of this exact Make Docs-owned hook file. Setup removes the file, and each folder that setup made for it when that folder is empty."
+            : "Review and approve removal of this exact Make Docs-owned hook entry. Each other entry of the file stays byte for byte.",
           async apply() {
             adapter.applyRemoval({ plan: removal, approved: true });
             // The receipt history keeps the removal. The ownership receipt of the last install stays as it is.
@@ -1278,7 +1481,9 @@ async function applyHookPlans(plans: readonly SystemHookPlan[]): Promise<SystemH
     try {
       await plan.apply();
       results.push(hookResult(plan, plan.selection === "none" ? "removed" : "installed",
-        plan.selection === "none" ? "The Make Docs hook entry is removed. Each other entry of the file stayed." : plan.afterSetup ?? "The hook entry is installed and verified."));
+        plan.selection === "none"
+          ? (isOwnedHookFilePath(plan.file) ? "The Make Docs hook file is removed." : "The Make Docs hook entry is removed. Each other entry of the file stayed.")
+          : plan.afterSetup ?? installedHookWords(plan.harness)));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       // A failure before the pending record, or in a removal, changed no record. The same input reviews a new plan.
@@ -1410,18 +1615,20 @@ function renderHookReview(options: RunSystemSetupOptions, plans: readonly System
       `- Selection: ${plan.selection === "none" ? "none (remove the Make Docs hook entry)" : "checkpoint (install the Make Docs hook entry)"}`,
       `- State: ${plan.state}`,
       `- Native file: ${plan.file || "none"}`,
-      `- Owned native entry: ${plan.ownedEntries.join(", ") || "none"}${plan.runs.length ? ` (one hook group for each event: ${plan.runs.map(run => run.nativeEvent).join(", ")})` : ""}`,
+      `- Owned native entry: ${plan.ownedEntries.join(", ") || "none"}${plan.runs.length ? (definition?.ownsFile ? ` (the whole file, which Make Docs owns alone, with one hook for each event: ${plan.runs.map(run => run.nativeEvent).join(", ")})` : ` (one hook group for each event: ${plan.runs.map(run => run.nativeEvent).join(", ")})`) : ""}`,
       ...plan.runs.map(run => `- Runs \`${run.checkpoint}\` ${run.when}.${run.command === run.checkpoint ? "" : ` The entry command: \`${run.command}\``}`),
       ...(plan.programs ? [
         `- Programs: the entry command names two fixed paths, the \`node\` program ${plan.programs.nodePath} and the Make Docs command file ${plan.programs.commandFile}. It uses no \`make-docs\` command from PATH. When one of the two moves or is removed, for example after a change of the Node version, the hook does nothing and prints nothing, until \`make-docs setup system${flag ? ` ${flag} checkpoint` : ""}\` runs again. Each run of \`make-docs setup system\` reports an installed hook whose programs are gone.`,
         `- Shell: the entry command starts \`/bin/sh\` with the shell text and the two paths as arguments. It needs no other shell.`,
       ] : []),
       ...(definition ? [
-        "- What a run does: it imports changed work files into the work store, and it writes no project file. It prints at most two lines, and only when something is due. Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed.",
+        definition.outputNote
+          ? `- What a run does: it imports changed work files into the work store, and it writes no project file. ${definition.outputNote} Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed. To see what waits, run \`make-docs work status\`.`
+          : "- What a run does: it imports changed work files into the work store, and it writes no project file. It prints at most two lines, and only when something is due. Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed.",
         `- Time limit: ${definition.timeoutSeconds} seconds for each run.`,
         `- Support status: ${supportLine(definition)}`,
         ...(definition.afterSetup && plan.selection === "checkpoint" ? [`- After setup: ${definition.afterSetup}`] : []),
-        ...(flag ? [`- Removal: \`make-docs setup system ${flag} none\` takes out only this entry.`] : []),
+        ...(flag ? [`- Removal: \`make-docs setup system ${flag} none\` takes out only this ${definition.ownsFile ? "file" : "entry"}.`] : []),
       ] : []),
       `- Effect: ${plan.changed || plan.state !== "current" ? plan.detail : "No change is needed."}`,
     );

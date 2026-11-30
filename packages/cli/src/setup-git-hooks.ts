@@ -234,6 +234,9 @@ export function renderSetupGitHooksResult(applied: GitHookApplyResult): string {
     "add-block": "the Make Docs block was added",
     "replace-block": "the Make Docs block was replaced",
     "record-block": "the Make Docs block was recorded",
+    "retire-block": "the old Make Docs block was taken out, because Make Docs installs no hook after a branch change",
+    "retire-file": "removed, because Make Docs created it, it held only the old block, and Make Docs installs no hook after a branch change",
+    "retire-record": "the Store record no longer names a block here, and no byte changed",
     none: "current",
     keep: "no change",
   };

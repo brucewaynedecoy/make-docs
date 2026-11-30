@@ -293,7 +293,7 @@ describe("W35 R0 P3 each text names only current catalog names (T7, A36, PRD 39 
   it("the block of each git hook names the current checkpoint command with the event of that hook", () => {
     for (const hook of GIT_HOOK_NAMES) {
       const block = renderGitHookBlock(hook, { nodePath: "/opt/node/bin/node", commandFile: "/opt/make-docs/dist/index.js", projectFolders: ["."] });
-      const event = hook === "post-checkout" ? "branch-change" : "commit";
+      const event = "commit";
       // The comment of the block names the command in a code span, and the call of the block runs the same path.
       expect(nameProblems(block, { tools: currentTools }), hook).toEqual([]);
       expect(block, hook).toContain(`\`make-docs ${CHECKPOINT.newCli} --event ${event}\``);

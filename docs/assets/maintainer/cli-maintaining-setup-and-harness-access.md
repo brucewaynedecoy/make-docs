@@ -48,6 +48,10 @@ Provider, model, runtime, scenario, tuple, result-record, registry, and lab-boot
 | Exact native receipts | `packages/cli/src/store/harness-integration-receipts.ts` |
 | Pending system-operation journal | `packages/cli/src/store/harness-system-operations.ts` |
 | Project trust limits | `packages/cli/src/config.ts` |
+| Git hook block, hook record, and removal | `packages/cli/src/git-hooks.ts` |
+| Git hook decision of project setup | `packages/cli/src/setup-git-hooks.ts` |
+| Run files of a git hook | `packages/cli/src/store/git-hook-runs.ts` |
+| Hook method of an agent tool | `packages/cli/src/harness-access/hook-json.ts`, `packages/cli/src/harness-access/native.ts`, and `packages/cli/src/store/agent-hook-runs.ts` |
 
 The Store is the only operation and recovery state owner. Do not add a local receipt, a project manifest for system state, or a second recovery engine.
 
@@ -114,11 +118,38 @@ For a reviewed computer write, use this Store order:
 6. Record the exact adapter receipt in the Store.
 7. Complete the pending operation only after the receipt passes readback.
 
-If the process stops after the native write, keep the operation pending. On repeat, bind the target root, adapter, plan fingerprint, saved ownership receipt, executable, and native entry again. Then finish verify, receipt, and completion. Do not create private resume state in setup code.
+If the native write fails and the native file did not change, end the pending operation in the same run as failed with no change. `classifyPendingNativeConnectionChange` in `native.ts` decides this from the file.
+
+If the process stops after the native write, keep the operation pending. The next run of machine setup settles it first, before its review. `settlePendingConnectionOperation` and `settlePendingHookOperation` in `setup-system.ts` hold the rule:
+
+- The entry of the change is not in the file: end the record as failed with no change, and write nothing from the record.
+- The entry is in the file, and the run has the same explicit method for the same tool: bind the adapter, executable, and native entry again, then finish verify, receipt, and completion.
+- The entry is in the file, and the run has another method, `none`, or no method for that tool: take the entry out again inside the Store write that ends the record.
+- The state is not certain, or the undo fails: end the record as failed with an unknown change, change no file, and name the file.
+
+A recovery must never install a method or a hook that the current run did not select. The file changes only when the Store takes the end of the record. Do not create private resume state in setup code.
 
 A drift repair is safe only when the current Store receipt proves ownership of every exact changed entry. The pending record keeps the exact old receipt and the exact new plan. A missing or changed receipt must block resume.
 
 Unknown, user-owned, malformed, changed, remote, or symbolic-link state must block. Do not adopt it from its path, display name, or similar content.
+
+## Git Hooks and Their Store Record
+
+Setup installs three hook blocks for one clone: `post-commit`, `post-merge`, and `post-rewrite`. `GIT_HOOK_NAMES` in `git-hooks.ts` is the one list. `post-checkout` is in `GIT_HOOK_RETIRED_NAMES`: setup installs no block there, reads the file only for an old block, and never refuses the hooks because of that file.
+
+The clone owns the blocks, because each work tree of a clone uses the same hook files. The Store keeps one record for the shared git folder of the clone. The record is one completed row of `tool_operations` with the operation `setup.git-hooks.receipt-current`. Its key is `git-hooks:` and a digest of the path of the shared git folder. The record holds the exact block of each hook, the two recorded program paths, and the bound checkouts that selected the hooks. No Store table, column, or version exists only for hooks.
+
+The facts of the hook runs of one checkout are files below `git-hook-runs/` in the Store folder. They are no rows. `make-docs setup remove` takes them out with the hooks.
+
+Keep these rules when you change hook code:
+
+- A hook always exits 0 and never blocks a git action.
+- A change of the block text raises `GIT_HOOK_BLOCK_VERSION`.
+- Only the explicit hook input replaces a block that a person changed, records a block with no record, or takes over the record of a clone at another folder.
+- A hook test runs only in a temporary repository, with a temporary home folder, an empty git config, `GIT_CEILING_DIRECTORIES`, a closed `PATH`, and a temporary Store at a checked path. Use `createHookFixture` in `packages/cli/tests/git-hook-setup.ts`.
+- A test of platform behavior goes into both fixed lists of `.github/workflows/platform-safety.yml`.
+
+The hook method of an agent tool has two file models. Codex and Claude Code have an entry in a settings file that the person also owns, and `hook-json.ts` changes only the bytes of the Make Docs hook groups. GitHub Copilot CLI has a file that Make Docs owns alone (`ownsFile` in its hook method definition): the whole file is the entry, an install records each folder that it makes in `createdFolders` of the receipt entry, and a removal deletes the file and then each such folder that is empty. Its definition also holds `unproven` and `outputNote`, and the setup review prints both. Remove `unproven` only with the record of a real run that proves the machine place.
 
 ## Adding or Changing a Static Adapter
 
@@ -148,7 +179,7 @@ node packages/cli/dist/index.js check prd --target-root .
 git diff --check
 ```
 
-Also run isolated-home exact-file tests for every native format. Prove unrelated native content stays unchanged. Prove a computer success plus project failure. Prove interrupted native writes resume through the Store. Prove the project mutation callback runs once.
+Also run isolated-home exact-file tests for every native format. Prove unrelated native content stays unchanged. Prove a computer success plus project failure. Prove interrupted native writes resume through the Store only with the same explicit method, and that a run with `none` installs nothing. Prove the project mutation callback runs once.
 
 For Codex rules, use `codex execpolicy check` on the direct token list. Check the exact allowed prefix, a missing or changed identity, another executable, setup, update, uninstall, and a command joined to unrelated work. Also run the real `zsh -lc` form. The checker can report no direct match for the shell wrapper because Codex splits safe shell scripts before it applies command rules. A live Codex run in a disposable home must prove the actual wrapper path.
 

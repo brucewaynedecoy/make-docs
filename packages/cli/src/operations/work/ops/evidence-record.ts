@@ -23,7 +23,8 @@ const inputSchema = z.object({
   storeRoot: z.string().min(1).optional(),
   evidenceKind: z.string().min(1, "evidenceKind is required"),
   payload: jsonValueSchema,
-});
+  // W35 R0 P7 (PRD 39 R-FLAG-3): a write operation refuses an input field that it does not know.
+}).strict();
 
 /**
  * Retained work-execution evidence recorder (R-RUN-1, R-BND-2): records one
