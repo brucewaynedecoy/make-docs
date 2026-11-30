@@ -1095,7 +1095,7 @@ Fixed rules:
   STORE-RULE-009 Harness receipt history beyond the kept count: would remove nothing.
 ```
 
-A new practice Store has nothing to clean yet. When `clean` does remove rows, it first saves a backup in the Store's `backup/` folder and keeps the three newest. Its help, `make-docs setup store clean --help`, gives the restore steps.
+In the 2.1.1 build, `check` also lists the hook run files in the Store folder, and `clean` removes the run files of a project whose folder is gone, when the folder that held it is still there. These small files go with no backup. When a project went together with its parent folder, or its drive is not connected, its run files stay. A new practice Store has nothing to clean yet. When `clean` does remove rows, it first saves a backup in the Store's `backup/` folder and keeps the three newest. Its help, `make-docs setup store clean --help`, gives the restore steps.
 
 Only Make Docs writes the Store. Do not edit `store.db` with another program.
 

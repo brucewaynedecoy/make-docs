@@ -171,4 +171,13 @@ make-docs setup system --yes --codex-method none --claude-code-method none --git
 json '[v.status, (v.hooks||[]).map(h=>h.harness+":"+h.status)]' < "$work/system-hooks-none.json"
 ls "$HOME/.codex/hooks.json" "$HOME/.claude/settings.json" "$HOME/.copilot" 2>/dev/null || echo "No hook file is left in the temporary home folder."
 
+say "P5-3: the hook run files of a project whose folder is gone, in store check and store clean"
+cd "$work/plain"
+make-docs setup store check | grep -A3 "Hook run files" | sed "s|/private$work|<work>|g; s|$work|<work>|g" || echo "The check lists no hook run file."
+rm -rf "$work/aurora"
+make-docs setup store check | grep -A3 "Hook run files" | sed "s|/private$work|<work>|g; s|$work|<work>|g"
+make-docs setup store clean --dry-run --json | json '[v.dryRun, v.check.totals.hookRunFiles, v.hookRunFiles.removed.length]'
+make-docs setup store clean --yes --json | json '[v.dryRun, v.hookRunFiles.removed.map(f=>f.kind), v.hookRunFiles.kept.length]'
+ls "$MAKE_DOCS_HOME/git-hook-runs" 2>/dev/null || echo "No git hook run folder is left in the Store folder."
+
 say "Done"

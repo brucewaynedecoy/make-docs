@@ -422,7 +422,10 @@ export function holdLockFile(fixture: HookFixture, name: string): Promise<HeldLo
 
 export function releaseLockFile(held: HeldLockFile): Promise<void> {
   return new Promise((resolve) => {
-    held.owner.on("close", () => { rmSync(held.file, { force: true }); resolve(); });
+    // The lock file goes first. If the owner ended first, a command that waits would see a lock of a dead owner
+    // for a moment, and it ends with exit code 1 by design.
+    rmSync(held.file, { force: true });
+    held.owner.on("close", () => resolve());
     held.owner.stdin.end();
   });
 }

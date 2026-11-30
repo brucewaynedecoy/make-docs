@@ -425,6 +425,28 @@ function removeRunDir(dir: string): boolean {
 }
 
 /**
+ * W35 R0 P7 (PRD 38 R-HOOK-STATE-10): true when a background run of this run folder can be live now. Store
+ * maintenance asks this before it removes a run folder, so it is more careful than {@link markIsLive}: a mark that
+ * names a process that runs counts at each age, a mark with no process number counts until the stale time, and a
+ * mark file that cannot be read counts too.
+ */
+export function gitHookRunDirMayBeLive(dir: string, now = Date.now()): boolean {
+  for (const name of ["started.json", "pending.json", "working.json"]) {
+    const file = path.join(dir, name);
+    if (!existsSync(file)) continue;
+    const mark = readJson<RunMark>(file);
+    if (mark === null) return true;
+    if (typeof mark.pid === "number" ? alive(mark.pid) : ageMs(mark, now) < GIT_HOOK_RUN_STALE_MS) return true;
+  }
+  return false;
+}
+
+/** Take out one run folder: only the known file names in it, and the folder when it is empty then. True when the folder is gone. */
+export function removeGitHookRunDir(dir: string): boolean {
+  return removeRunDir(dir);
+}
+
+/**
  * Take out the whole folder of the run files, for the removal of the Store. It removes only folders with a digest
  * name and only the known file names in them. The result is false when something else is there, and that stays.
  */

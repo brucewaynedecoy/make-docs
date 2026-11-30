@@ -143,9 +143,9 @@ export const CLAUDE_CODE_HARNESS_ADAPTER = createHarnessAdapter({
  * The app may consume this CLI entry. Its own installed entries remain user-owned.
  *
  * W35 R0 P7: the hook method of this adapter. The real run of 2026-11-30 (GitHub Copilot CLI 1.0.117 on macOS)
- * proved the file form, the two events, and the input of each event, with a hook file of a project. The place of
- * the machine file, `.copilot/hooks/`, is from the help of the program and from no run. The run also showed that
- * the output of the hook at a session start does not reach the model.
+ * proved the file form, the two events, and the input of each event, with a hook file of a project. A second real
+ * run of the same day proved the place of the machine file, `.copilot/hooks/`, also in a folder that is not
+ * trusted. Both runs showed that the output of the hook at a session start does not reach the model.
  */
 /** The file name of the hook file that Make Docs owns alone. */
 export const GITHUB_COPILOT_HOOK_FILE = "make-docs-checkpoint.json";
@@ -176,7 +176,7 @@ export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
           Object.freeze({ event: "session-start" as const, nativeEvent: "sessionStart", when: "when a session starts" }),
           Object.freeze({ event: "turn-end" as const, nativeEvent: "agentStop", when: "when a turn ends" }),
         ]),
-        unproven: "The real run proved the hook file of a project, in `.github/hooks/`. The place of this file for the whole computer, `.copilot/hooks/` in the home folder, is from the help of the program and from no run.",
+        unproven: "Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
         outputNote: "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
       },
     ),

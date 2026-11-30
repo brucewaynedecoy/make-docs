@@ -20,7 +20,7 @@ The owner answered five points on 2026-11-30, and the backlog index holds them. 
 
 Three parts of this phase changed product code. Stage 4 makes a write command refuse an option that its help does not list, which closes register entry R-042: before, 26 write commands took an unknown option and dropped it. Stage 5 takes `post-checkout` out of the hooks that setup installs and builds the path for a project that holds an old block there. Stage 6 gives the connection methods of machine setup the rule of the hook method: a failed apply ends its pending record when the native file did not change, and a later run finishes a written change only with the same explicit method, and takes it out otherwise. No Store table, column, version, or migration changed.
 
-The session also ran the installed package with a temporary Store, updated four guides, wrote a Human Experience Review of the six promises, and recorded the three-platform result of pull request 69 for the code before this phase. An independent review then gave "pass after the listed fixes", and this session made those fixes: the undo of a connection method checks its result before it writes and never writes a placeholder key, a run in each project folder settles an unfinished change, and each write operation has a strict input schema. The evidence lists twenty-two proposals for the owner, RF-60 to RF-81. RF-73 and RF-78 block a release with owner gate OG-9 until the owner decides them. No history record exists for P1 to P6 of this Wave, and this session did not write them.
+The session also ran the installed package with a temporary Store, updated four guides, wrote a Human Experience Review of the six promises, and recorded the three-platform result of pull request 69 for the code before this phase. An independent review then gave "pass after the listed fixes", and this session made those fixes: the undo of a connection method checks its result before it writes and never writes a placeholder key, a run in each project folder settles an unfinished change, and each write operation has a strict input schema. The owner then gave a second set of answers. RF-79 is an owner decision. This session added the hook run files to `make-docs setup store check` and `make-docs setup store clean` (question P5-3). A second real run, which the owner approved, proved the machine place of the hook file of the third agent tool, and the texts say so now. The evidence lists the proposals RF-60 to RF-86. RF-73 and RF-78 block a release with owner gate OG-9 until the owner decides them. No history record exists for P1 to P6 of this Wave, and this session did not write them.
 
 ```text
 packages/cli/
@@ -30,15 +30,17 @@ packages/cli/
 ├── src/harness-access/native.ts                        (classify and undo an unfinished change)
 ├── src/harness-access/registry.ts, contract.ts         (the hook method of the third agent tool)
 ├── src/store/agent-hook-runs.ts                        (a hook run that prints nothing)
+├── src/store/hook-run-files.ts, maintenance.ts         (hook run files in store check and clean)
 ├── src/run/cli.ts                                      (refusal of an unknown option)
 ├── src/cli.ts                                          (help and question name three hooks)
 ├── src/operations/work/work-store/catalog.ts           (rule text)
 ├── tests/w35-r0-p7-retired-branch-hook.test.ts         (new)
 ├── tests/w35-r0-p7-connection-method-recovery.test.ts  (new)
 ├── tests/w35-r0-p7-unknown-write-option.test.ts        (new)
-└── tests/w35-r0-p7-third-tool-hook.test.ts             (new)
+├── tests/w35-r0-p7-third-tool-hook.test.ts             (new)
+└── tests/w35-r0-p7-store-hook-run-files.test.ts        (new)
 packages/docs/template/.make-docs/system/references/work-store.md  (three hooks, with the installed copy)
-.github/workflows/platform-safety.yml                   (four test files in both fixed lists)
+.github/workflows/platform-safety.yml                   (five test files in both fixed lists)
 .github/release-candidates/v2.1.1.sha256                (the digest of the package of this phase)
 ```
 

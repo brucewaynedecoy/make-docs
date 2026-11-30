@@ -20,7 +20,7 @@ import { getStoreDatabasePath } from "../src/store/paths.js";
 /**
  * W35 R0 P7 Stage 7 (P6 T1, T2, T5 to T8 for the third agent tool; register entry R-048): the hook method of
  * GitHub Copilot CLI. The real run of 2026-11-30 proved the file form, the two events, and their input, with a
- * hook file of a project. The place of the machine file is from the help of the program and from no run.
+ * hook file of a project. A second real run of that day proved the place of the machine file.
  *
  * Each test gives setup a temporary folder as the home folder of the person, and a temporary Store in the same
  * folder. No test reads or writes the real settings of an agent tool, and no test starts one.
@@ -90,14 +90,14 @@ describe("W35 R0 P7 the hook contract of the third agent tool, as the adapter st
     expect(definition).toMatchObject({ id: "checkpoint-hook", nativeFormat: "copilot-hooks-file-json", ownsFile: true, supportStatus: "preview", provenWith: "GitHub Copilot CLI 1.0.117 on macOS", timeoutSeconds: 30, afterSetup: null });
     // The two events of the real run. No matcher: the run proved none.
     expect(definition.events.map((event) => [event.event, event.nativeEvent, event.matcher])).toEqual([["session-start", "sessionStart", undefined], ["turn-end", "agentStop", undefined]]);
-    // The file of a project is the place that the real run proved. The file of the computer is from the help of the program.
+    // Real runs proved both places: the file of a project, and the file of the computer.
     expect([definition.nativeFile("project"), definition.nativeFile("machine")]).toEqual([".github/hooks/make-docs-checkpoint.json", ".copilot/hooks/make-docs-checkpoint.json"]);
     expect(HARNESS_HOOK_FLAGS[HARNESS]).toBe("--github-copilot-hook");
   });
 
   it("the method says plainly what no run proved, and what the tool does with the output", () => {
-    // When a real run proves the machine place, this text goes, and this test and the evidence table change with it.
-    expect(definition.unproven).toBe("The real run proved the hook file of a project, in `.github/hooks/`. The place of this file for the whole computer, `.copilot/hooks/` in the home folder, is from the help of the program and from no run.");
+    // Run C of 2026-11-30 proved the machine place. The text names the parts that no run proved yet.
+    expect(definition.unproven).toBe("Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.");
     expect(definition.outputNote).toContain("does not give the output of the hook at a session start to the model");
     expect(AGENT_HOOK_QUIET_HARNESSES).toEqual([HARNESS]);
   });
@@ -117,7 +117,7 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     const fixed = fixture();
     const prepared = await prepareSystemSetupCommand({ ...fixed.base, dryRun: true, gitHooksPreference: true });
     expect(prepared.hookPlans).toEqual([]);
-    expect(prepared.review).toContain(`GitHub Copilot CLI checkpoint-hook: off. \`make-docs setup system --github-copilot-hook checkpoint\` installs it in ${fixed.file}. Support status: preview in the agent tool. Proven with GitHub Copilot CLI 1.0.117 on macOS. No proof on Linux or Windows. The real run proved the hook file of a project, in \`.github/hooks/\`. The place of this file for the whole computer, \`.copilot/hooks/\` in the home folder, is from the help of the program and from no run.`);
+    expect(prepared.review).toContain(`GitHub Copilot CLI checkpoint-hook: off. \`make-docs setup system --github-copilot-hook checkpoint\` installs it in ${fixed.file}. Support status: preview in the agent tool. Proven with GitHub Copilot CLI 1.0.117 on macOS. No proof on Linux or Windows. Real runs on macOS proved a hook file of a project, in \`.github/hooks/\`, and a hook file for the whole computer, in \`.copilot/hooks/\` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.`);
     for (const options of [fixed.base, { ...fixed.base, gitHooksPreference: true }, { ...fixed.base, methods: { [HARNESS]: "mcp" as const } }]) {
       const result = await runSystemSetupCommand(options);
       expect(result.hooks).toBeUndefined();
@@ -138,7 +138,7 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
       `- Runs \`make-docs project checkpoint --event turn-end\` when a turn ends. The entry command: \`${renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "turn-end")}\``,
       "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
       "At the end of a turn it does nothing when no work file changed. To see what waits, run `make-docs work status`.",
-      "is from the help of the program and from no run.",
+      "No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
       "- Removal: `make-docs setup system --github-copilot-hook none` takes out only this file.",
     ]) expect(prepared.review, line).toContain(line);
     expect(readdirSync(fixed.home)).toEqual([]);
@@ -148,8 +148,8 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     const fixed = fixture();
     const result = await runSystemSetupCommand(fixed.install);
     expect([result.status, result.hooks!.map((item) => item.status)]).toEqual(["configured", ["installed"]]);
-    // Review finding S4: the result does not read as "the agent tool runs it". It says what no run proved.
-    expect(result.hooks![0]!.detail).toBe("The hook file is installed, and setup checked the bytes that it wrote. No real run has proved that the agent tool reads this place. The real run proved the hook file of a project, in `.github/hooks/`. The place of this file for the whole computer, `.copilot/hooks/` in the home folder, is from the help of the program and from no run.");
+    // Review finding S4: the result does not read as "the agent tool runs it". It says what real runs proved and what no run proved.
+    expect(result.hooks![0]!.detail).toBe("The hook file is installed, and setup checked the bytes that it wrote. Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.");
     const text = readFileSync(fixed.file, "utf8");
     // The form of the real run: `version`, `hooks`, the two event names, and one entry with `type`, `bash`, and `timeoutSec`.
     expect(JSON.parse(text)).toEqual({ version: 1, hooks: {

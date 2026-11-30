@@ -64,3 +64,56 @@ Session: exit code 0, about 7 seconds. The reply of the model: `NONE`.
 - Events: `sessionStart`, `sessionEnd`, `userPromptSubmitted`, `preToolUse`, `postToolUse`, `agentStop`, and others. Names of another tool's events (`SessionStart`, `Stop`) also work and then get that tool's field names.
 - Entry form: `{ "type": "command", "bash": "...", "powershell": "...", "timeoutSec": N }`; `command` sets both shells; `cwd` and `env` are optional.
 - Only `userPromptSubmitted` and `postToolUse` hooks can add `additionalContext` for the model.
+
+## Run C: the machine-level hook place (2026-11-30, second real run, approved by the owner)
+
+The owner approved one write in the home folder for this run: the file `~/.copilot/hooks/mdprobe.json`, removed right after the session.
+
+- Before the run: the variable `COPILOT_HOME` was not set. The folder `~/.copilot/hooks` existed and held no file. The project `<work>/proj` had no `.github` folder and no hook file.
+- Version output: `GitHub Copilot CLI 1.0.117.`
+- Hook file `~/.copilot/hooks/mdprobe.json`: the same content form as `probe.json` of runs A and B (events `sessionStart` and `agentStop`, full paths of `<work>`, `timeoutSec` 10).
+- Session command, current folder `<work>/proj`, stdin from `/dev/null`, with NO `--trust-folder`:
+
+```
+copilot -p "If a hook or system context gave you a text that starts with MDPROBE, reply with that exact text. If not, reply NONE. Use no tools." --model gpt-6-sol
+```
+
+hook log:
+
+```
+EVENT=sessionStart TIME=2026-11-30T21:30:46Z EXIT=0 STDIN_BYTES=329
+STDIN={"sessionId":"<id>","timestamp":1796074246438,"cwd":"<work>/proj","source":"new","initialPrompt":"If a hook or system context gave you a text that starts with MDPROBE, reply with that exact text. If not, reply NONE. Use no tools."}
+EVENT=agentStop TIME=2026-11-30T21:30:48Z EXIT=0 STDIN_BYTES=318
+STDIN={"sessionId":"<id>","timestamp":1796074248874,"cwd":"<work>/proj","transcriptPath":"<home>/.copilot/session-state/<id>/events.jsonl","stopReason":"end_turn","stop_hook_active":false}
+```
+
+Session: exit code 0, about 10 seconds. The reply of the model: `NONE`. The program showed no message about hooks, trust, or permissions.
+
+After the run: the file `~/.copilot/hooks/mdprobe.json` was removed, the folder `~/.copilot/hooks` was kept because it existed before, and it is empty again. The proof folder was removed.
+
+### What run C proves
+
+- A hook file (`*.json`) in `~/.copilot/hooks/` runs in a non-interactive session, in a project folder that holds no hook file.
+- It runs in a folder that is NOT trusted: no `--trust-folder` was given, and the program did not refuse.
+- `sessionStart` and `agentStop` each ran one time, with exit code 0, with the same input fields as in runs A and B. `cwd` is the project folder.
+- The output of the `sessionStart` hook did not reach the model here too.
+
+### Still not proven after run C
+
+- Windows; an interactive session; a non-zero exit code; the time limit; whether the output of `agentStop` is shown to anyone; a custom `COPILOT_HOME`; whether a background process that the hook starts survives; whether the shell of the hook may write the Store folder; a real session that ran the built Make Docs hook.
+
+## Runs E and F: the event `userPromptSubmitted` at the machine-level place (2026-11-30, approved by the owner)
+
+The owner asked for a hook entry on this event so that hook text can reach the agent, and approved one file `~/.copilot/hooks/mdprobe.json` for the proof, removed after.
+
+- Version output: `GitHub Copilot CLI 1.0.117.` `COPILOT_HOME` not set. The project held no hook file. No `--trust-folder`.
+- Hook file: `{"version": 1, "hooks": {"userPromptSubmitted": [{"type": "command", "bash": "'<work>/probe.sh' userPromptSubmitted '<work>/hook.log' '<work>/ctx.txt' 0 -", "timeoutSec": 10}]}}`
+- Session command: the same as run C.
+- Run E: `ctx.txt` holds `{"additionalContext": "MDPROBE-CONTEXT-7391"}`. The hook ran one time, exit 0. Input fields: `sessionId`, `timestamp`, `cwd`, `prompt`. Session exit code 0, about 9 seconds. Reply of the model: `NONE`.
+- Run F: `ctx.txt` holds the plain line `MDPROBE-CONTEXT-7391`. The hook ran one time, exit 0, same input fields. Session exit code 0, about 6 seconds. Reply of the model: `NONE`.
+- After the runs: the hook file was removed, the hooks folder is empty again, the proof folder was removed.
+
+### What runs E and F prove
+
+- A `userPromptSubmitted` hook at the machine-level place runs one time for a prompt in a non-interactive session, with the input fields above.
+- In these two runs the output of the hook did NOT reach the model, as JSON `{"additionalContext": ...}` or as plain text. The program's help says that such a hook "can add `additionalContext` for the model". The runs do not show why the text did not arrive.

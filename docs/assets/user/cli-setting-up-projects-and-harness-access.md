@@ -180,7 +180,7 @@ The hook of GitHub Copilot CLI has the support status `preview`, and it differs 
 
 - Make Docs writes one file of its own, `~/.copilot/hooks/make-docs-checkpoint.json`. The value `none` deletes that file, and each folder that setup made for it when the folder is empty.
 - The hook prints nothing. A real run showed that the tool does not give the output of a hook at a session start to the model. The hook still imports changed work files. Run `make-docs work status` to see what waits.
-- A real run proved the hook file of a project. The place of the file for the whole computer is from the help of the program, and no run proved it yet. The setup review says so.
+- Real runs on macOS proved the hook file of a project and the hook file for the whole computer. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, and whether the shell of the hook may use the Store. The setup review says so.
 
 ## Machine Trust and Project Limits
 

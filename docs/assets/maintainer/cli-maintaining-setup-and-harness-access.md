@@ -139,7 +139,7 @@ Setup installs three hook blocks for one clone: `post-commit`, `post-merge`, and
 
 The clone owns the blocks, because each work tree of a clone uses the same hook files. The Store keeps one record for the shared git folder of the clone. The record is one completed row of `tool_operations` with the operation `setup.git-hooks.receipt-current`. Its key is `git-hooks:` and a digest of the path of the shared git folder. The record holds the exact block of each hook, the two recorded program paths, and the bound checkouts that selected the hooks. No Store table, column, or version exists only for hooks.
 
-The facts of the hook runs of one checkout are files below `git-hook-runs/` in the Store folder. They are no rows. `make-docs setup remove` takes them out with the hooks.
+The facts of the hook runs of one checkout are files below `git-hook-runs/` in the Store folder. They are no rows. `make-docs setup remove` takes them out with the hooks. When a project folder is deleted with no `setup remove`, its run files stay until `make-docs setup store clean` can prove the folder is gone. `make-docs setup store check` lists them, and clean removes them only when the project folder is missing and the folder that held it is there. A project removed together with its parent folder keeps its small run files until the Store is removed. `packages/cli/src/store/hook-run-files.ts` holds the proof for each kind. A mark file below `agent-hook-runs/` holds no path, so it goes only when a checkout of the Store or a git hook run folder names its folder.
 
 Keep these rules when you change hook code:
 
@@ -149,7 +149,7 @@ Keep these rules when you change hook code:
 - A hook test runs only in a temporary repository, with a temporary home folder, an empty git config, `GIT_CEILING_DIRECTORIES`, a closed `PATH`, and a temporary Store at a checked path. Use `createHookFixture` in `packages/cli/tests/git-hook-setup.ts`.
 - A test of platform behavior goes into both fixed lists of `.github/workflows/platform-safety.yml`.
 
-The hook method of an agent tool has two file models. Codex and Claude Code have an entry in a settings file that the person also owns, and `hook-json.ts` changes only the bytes of the Make Docs hook groups. GitHub Copilot CLI has a file that Make Docs owns alone (`ownsFile` in its hook method definition): the whole file is the entry, an install records each folder that it makes in `createdFolders` of the receipt entry, and a removal deletes the file and then each such folder that is empty. Its definition also holds `unproven` and `outputNote`, and the setup review prints both. Remove `unproven` only with the record of a real run that proves the machine place.
+The hook method of an agent tool has two file models. Codex and Claude Code have an entry in a settings file that the person also owns, and `hook-json.ts` changes only the bytes of the Make Docs hook groups. GitHub Copilot CLI has a file that Make Docs owns alone (`ownsFile` in its hook method definition): the whole file is the entry, an install records each folder that it makes in `createdFolders` of the receipt entry, and a removal deletes the file and then each such folder that is empty. Its definition also holds `unproven` and `outputNote`, and the setup review prints both. A real run of 2026-11-30 proved the machine place. `unproven` now names the parts that no run proved yet. Shorten it only with the record of a real run.
 
 ## Adding or Changing a Static Adapter
 

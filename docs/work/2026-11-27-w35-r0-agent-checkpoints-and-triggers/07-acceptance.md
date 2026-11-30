@@ -80,6 +80,7 @@ Authority: [Human Experience Contract](../../../.make-docs/system/contracts/huma
 - Stage 4.
 - Stage 5.
 - Stage 6.
+- Stage 8.
 
 ## Stage 2 - Guides and review
 
@@ -201,18 +202,42 @@ The fault is in the released version 2.1.0. Machine setup saves a pending machin
 
 - P1 to P6.
 
+## Stage 8 - The hook run files in store check and store clean
+
+This stage was added on 2026-11-30, after the owner answered question P5-3: add the hook run files to `make-docs setup store check` and `make-docs setup store clean` in Phase 7. The stage has the next free numbers, so no earlier task or case number changed. Stage 1 waits for it. This stage builds product code, under the same review and digest rules as Stage 4. It changes no Store table, column, version, or migration.
+
+The run files are files in the Store folder: a run folder `git-hook-runs/<digest>/` for the git hooks of one checkout, and a mark file `agent-hook-runs/<digest>.json` for the hook of an agent tool. When a project folder is deleted with no `setup remove`, its run files stay.
+
+### Tasks
+
+- [x] T29: List each hook run file in `make-docs setup store check`, with what clean would do and why. Make `make-docs setup store clean` remove the run files of a project whose folder is proven to be gone, in the review and confirm flow of the clean. Never remove the run files of a checkout that is there or that cannot be checked from this computer. Never remove a run folder while a run can be live. Say in the evidence how "gone" is known for each kind, and what cannot be proven.
+- [x] T30: Add tests in temporary folders with a temporary Store, with no short time bound, and put the test file in both fixed lists of the platform workflow. Prove that the CLI and the MCP form give the same result.
+- [x] T31: Add the rule to PRD 38 with a `W35 R0 P7` Requirement History entry, and update PRD 39, the guides, and the register. Review the agent form under the [twins guide](../../assets/project/developing-deterministic-agentic-twins.md), and record whether it needs a change.
+
+### Acceptance criteria
+
+- A79v: `make-docs setup store check` lists each hook run file with its outcome and its reason, and it changes nothing. The run files of a project whose folder is there are kept.
+- A79w: The run files of a project go only when its folder is proven to be gone: the project folder is missing, and the folder that held it is there. Each of these keeps them: a folder that cannot be checked, a project folder whose parent folder is missing too, as for a drive that is not connected, run files whose project folder is not known, a run that can be live, and a file of another owner or an entry that is no plain file in the run folder. So a project that was removed together with its parent folder keeps its small run files until the Store is removed.
+- A79x: A dry run of the clean and the interactive review show each run file before the clean removes it. A clean with no terminal needs `--yes`. The clean checks each entry again right before its removal.
+- A79y: The CLI and the MCP form give the same lists. PRD 38 holds the rule with a `W35 R0 P7` Requirement History entry, and `make-docs check prd` passes.
+
+### Dependencies
+
+- P1 to P6.
+
 ### Closeout Notes
 
 - State on 2026-11-30: built on the maintainer machine, and not complete. The independent review, the phase commit, the pull request run, and owner acceptance are not done.
 - Tasks that stay open, and why. T4: `npm run smoke:pack:local` passed, and `npm run smoke:pack` did not run, because the program `bun` is not on the `PATH` of the builder's shell. The workflow run on record is for the commit before this phase. T5: no agent session was started, because standing rule 11 gives the sessions to the orchestrator. T6: `make-docs check prd` passes, and the builder checked only the PRDs that this phase changed against the code. T11: the final digest check needs the last commit of the Wave and its pull request run. T12: the P7 section and the history record of P7 exist, and P1 to P6 have no history record. T13: the builder did not bring owner gate OG-9.
-- Four testing decisions: Automated Implementation Testing `selected` and done on the maintainer machine. The [evidence](evidence.md#p7-checks) holds the counts. The four new test files are in both fixed lists of the platform workflow, and they ran on macOS only. Performance Testing `not-needed-now`: no measurement ran. Guided Progress Review `selected` and not done: the owner has not seen the Human Experience Review. Unassisted Goal Testing `not-needed-now`.
+- Four testing decisions: Automated Implementation Testing `selected` and done on the maintainer machine. The [evidence](evidence.md#p7-checks) holds the counts. The five new test files are in both fixed lists of the platform workflow, and they ran on macOS only. Performance Testing `not-needed-now`: no measurement ran. Guided Progress Review `selected` and not done: the owner has not seen the Human Experience Review. Unassisted Goal Testing `not-needed-now`.
 - Performance evidence: none. `PERF-006` and `PERF-007` were not run again. `make-docs check performance-evidence` gives the same 128 diagnostics as on the commit before this phase.
 - Human Experience Review: written by the builder on the real output of the installed package, for each of the six promises. The [evidence](evidence.md#the-human-experience-review-of-p7) holds it with its limits. No person looked at a terminal.
 - Optional experience handoff: three steps, each run as written with the installed package. The [evidence](evidence.md#the-optional-experience-handoff) holds them.
-- What blocks a release: owner gate OG-9, and with it the proposals RF-73 and RF-78 for the hook method of the third agent tool, until the owner decides them. The independent review of this phase judges that an offer of a method whose one write goes to a place that no run proved is against PRD 30 R-ADMIT-1. No owner decision is recorded for either proposal.
+- What blocks a release: owner gate OG-9, and with it the proposals RF-73 and RF-78 for the hook method of the third agent tool, until the owner decides them. The independent review of this phase judged that an offer of a method whose one write goes to a place that no run proved is against PRD 30 R-ADMIT-1. A second real run of 2026-11-30, which the owner approved, then proved that place on macOS. The two proposals still block, for the parts that no run proved: an interactive session, an exit code other than 0, the time limit, Windows, a custom home folder of the tool, and the Store access of the hook shell. No owner decision is recorded for either proposal.
+- Second set of owner answers of 2026-11-30: RF-79 is an owner decision, and Stage 8 holds the answer to P5-3. The [index](00-index.md#owner-answers-of-2026-11-30) holds each one.
 - The independent review of 2026-11-30 gave "pass after the listed fixes". The [evidence](evidence.md#the-fixes-after-the-independent-review-of-p7) holds each finding and its fix.
-- Explicit human acceptance gate: not done. The owner has not reviewed the proposals RF-60 to RF-81 of the [evidence](evidence.md#the-list-for-the-owner-of-p7), and owner gate OG-9 is not brought.
+- Explicit human acceptance gate: not done. The owner decided RF-79 and has not reviewed the other proposals of RF-60 to RF-86 of the [evidence](evidence.md#the-list-for-the-owner-of-p7), and owner gate OG-9 is not brought.
 - Evidence report: [P7 Acceptance](evidence.md#p7-acceptance).
-- Phase / capability status: Stage 4, Stage 5, and Stage 6 are built and tested on macOS. Stage 2 is done. Stage 1 and Stage 3 are done in part. A79a to A79f: done, with the independent review still to come for A79f. A79g to A79u: done on macOS. A70, A71, A76 to A79: not done in full, as the open tasks above say. A72 to A75: done.
-- The hook method of the third agent tool: built in this phase on 2026-11-30, after the real run for question RF-36, as the open work of [P6](06-agent-tool-hooks.md) T1, T5, T6, and T7 for that tool. The [evidence](evidence.md#the-hook-method-of-the-third-agent-tool) holds what the run proved, what is from the help of the program only, and the proposals RF-72 to RF-78. P6 T2 and T8 stay open for that tool.
-- Owner answers of 2026-11-30: the [index](00-index.md#owner-answers-of-2026-11-30) holds them. Question P5-3 is open. P5 T10 still waits for its close as `superseded`, which needs the work store.
+- Phase / capability status: Stage 4, Stage 5, and Stage 6 are built and tested on macOS. Stage 2 is done. Stage 1 and Stage 3 are done in part. A79a to A79f: done, with the independent review still to come for A79f. A79g to A79y: done on macOS. A70, A71, A76 to A79: not done in full, as the open tasks above say. A72 to A75: done.
+- The hook method of the third agent tool: built in this phase on 2026-11-30, after the real run for question RF-36, as the open work of [P6](06-agent-tool-hooks.md) T1, T5, T6, and T7 for that tool. The [evidence](evidence.md#the-hook-method-of-the-third-agent-tool) holds what the runs proved, what no run proved, and the proposals RF-72 to RF-78. P6 T2 and T8 stay open for that tool.
+- Owner answers of 2026-11-30: the [index](00-index.md#owner-answers-of-2026-11-30) holds them. Question P5-3 is answered, and Stage 8 holds its work. P5 T10: The owner wrote "close T10" on 2026-11-30, as approval of the command `make-docs work close "W35 R0 P5 T10" --outcome superseded` on the real Store. The orchestrator ran it. It changed nothing, because the Store held no unit of this project (`"units": 0`), and the command needs `--expected-version`. T10 stays open in the work file. Proposal RF-86 holds the choice, and it is not answered. The [evidence](evidence.md#the-close-of-p5-t10) holds the finding that a work file has no form for that outcome.

@@ -4120,14 +4120,14 @@ P7 is built and is not complete. These things wait:
 - The pull request run for the code of this phase. The tests of this phase ran on macOS only.
 - The agent sessions of T5, which the orchestrator starts under standing rule 11.
 - For the third agent tool: a second real run, of a hook file in the machine place, which the orchestrator asks the owner for, and one real session with the built method.
-- The owner. The owner has not reviewed the proposals RF-60 to RF-81 below, and owner gate OG-9 is not brought. The builder did not do owner acceptance.
+- The owner. The owner decided RF-79. RF-80 to RF-86 and the other proposals that are not answered still wait, and owner gate OG-9 is not brought. The builder did not do owner acceptance.
 - The history records of P1 to P6. [P7 Not Done](#p7-not-done) says why.
 
 Every test and CLI run used a temporary Store at a fixed path, and each run checked first that `MAKE_DOCS_HOME` was not empty. No run read or wrote the real Store. No run changed a settings file of an agent tool in the home folder of the person: each run of `make-docs setup system` used a temporary folder as the home folder. No hook was installed in this repository or in any real repository. No Store table, column, version, or migration changed.
 
 ### Owner Answers Of 2026-11-30
 
-The [index](00-index.md#owner-answers-of-2026-11-30) holds each answer with its date and its exact words. This phase built from two of them: the removal of the branch change hook (P5-4), and the fix for register entry R-051 in Phase 7. It recorded the record move in a copy with its condition (P5-5), and "Agreed. Keep them all." for the other proposals of P5, and changed no code for them. For RF-36 the owner chose a real run on a computer that has the program. The orchestrator made that run on the same day, and this phase then built the hook method of the third agent tool from its record. Question P5-3 is not answered. The proposals RF-37 to RF-59 of P6 are not reviewed.
+The [index](00-index.md#owner-answers-of-2026-11-30) holds each answer with its date and its exact words. This phase built from the removal of the branch change hook (P5-4), the fix for register entry R-051, and the later answer to P5-3 in Stage 8. It recorded the record move in a copy with its condition (P5-5), and "Agreed. Keep them all." for the other proposals of P5. For RF-36 the owner chose a real run on a computer that has the program. The orchestrator made that run on the same day, and this phase then built the hook method of the third agent tool from its record. The proposals RF-37 to RF-59 of P6 are not reviewed.
 
 ### The Condition Of P5-5
 
@@ -4149,7 +4149,7 @@ The builder's judgment: the present behavior does not break the condition. One p
 - Stage 5, the owner's answer to P5-4: Make Docs installs three git hooks. `GIT_HOOK_NAMES` in `packages/cli/src/git-hooks.ts` holds three names, and `post-checkout` is a retired hook file. New test file: `packages/cli/tests/w35-r0-p7-retired-branch-hook.test.ts`. Seven earlier test files of P3 and P5 changed, because they named four hooks. PRD 07, PRD 38, and PRD 52 changed, and so did the work store reference, template first, with its byte-identical installed copy, and the rule catalog entries `WORK-RULE-058` and `WORK-RULE-072`.
 - Stage 6, register entry R-051: the connection methods of machine setup follow the rule of the hook method. The code is in `packages/cli/src/setup-system.ts` (`settlePendingConnectionOperation`, `finishPendingConnectionOperation`, and the `apply` step of a connection plan) and in `packages/cli/src/harness-access/native.ts` (`classifyPendingNativeConnectionChange` and `undoPendingNativeConnectionChange`). New test file: `packages/cli/tests/w35-r0-p7-connection-method-recovery.test.ts`. PRD 07 has the new R-SETUP-CLI-26.
 - The hook method of the third agent tool, after the real run of 2026-11-30: the new native format `copilot-hooks-file-json` in `packages/cli/src/harness-access/`, the setup input `--github-copilot-hook`, and the silent hook run in `packages/cli/src/store/agent-hook-runs.ts`. New test file: `packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts`. PRD 28 R-HARNESS-23, PRD 07 R-SETUP-CLI-25, and PRD 52 R-WORK-CHECKPOINT-16 changed.
-- Each of the four new test files is in both fixed lists of `.github/workflows/platform-safety.yml`.
+- Each of the five new test files is in both fixed lists of `.github/workflows/platform-safety.yml`.
 - Stage 2: the four guides of T7, and three new scenarios in the walkthrough guide.
 - Stage 3: register entries R-042, R-048, and R-051.
 - The proof script `evidence/p7/installed-package-proof.sh`, and its output `evidence/p7/installed-package-proof.txt`.
@@ -4295,8 +4295,8 @@ The hook contract row of the tool, which takes the place of the row "no proof ga
 | `turn-end` | The event `agentStop` ran one time, with exit code 0. Input: `sessionId`, `timestamp`, `cwd`, `transcriptPath`, `stopReason`, `stop_hook_active` | The run |
 | The folder of the hook command | The project folder | The run |
 | How the hook output is used | At a session start it did not reach the model, as plain text or as JSON `additionalContext`. At the end of a turn: not known | The run, for the session start |
-| A hook file for the whole computer | Any `*.json` file in `~/.copilot/hooks/` | The help of the program, and no run |
-| The time limit, an exit code other than 0, an interactive session, a folder that is not trusted, Windows | Not proven | No run |
+| A hook file for the whole computer | Any `*.json` file in `~/.copilot/hooks/`. It ran at a session start and at the end of a turn, in a folder that is not trusted and that holds no hook file | Run C of 2026-11-30 |
+| The time limit, an exit code other than 0, an interactive session, Windows, a custom home folder of the tool, whether a background process of the hook survives | Not proven | No run |
 | Whether the shell of the hook may use the Store (T2) | Not proven | No run |
 | Support status | `preview`, as the owner states for this tool | The owner's statement of 2026-11-27 |
 
@@ -4307,11 +4307,11 @@ What was built, and from what:
 | The file form, the two event names, `type`, `bash`, `timeoutSec` | The text of the hook file | The run |
 | The two checkpoint events, and "a turn end only when a work file changed" | The same run code as the two other tools. The hook command finds the project from its folder, which the run showed is the project folder | The run, for the folder |
 | The hook prints nothing | At both events | The run, for the session start. For the end of a turn it is a safe choice with no proof |
-| The file `.copilot/hooks/make-docs-checkpoint.json` in the home folder | The place for the whole computer | The help of the program, and no run. The setup review says so in these words: "is from the help of the program and from no run." |
+| The file `.copilot/hooks/make-docs-checkpoint.json` in the home folder | The place for the whole computer | Run C of 2026-11-30, on macOS. Before that run it was from the help of the program only. |
 | One file that Make Docs owns alone | The whole file is the entry | A choice of the builder. The orchestrator named it as the sound choice |
 | The refusal on Windows | As for the two other tools | No run on Windows exists |
 
-How the later proof drops in. The adapter holds the text of what is not proven in one field, `unproven`, of the hook method of the tool, in `packages/cli/src/harness-access/registry.ts`. One test holds that exact text: "the method says plainly what no run proved, and what the tool does with the output". When a real run proves the machine place, three things change: that field goes, that test changes, and the row "A hook file for the whole computer" above gets the run as its source. No other code depends on the proof.
+How the later proof dropped in. The adapter holds the text of what is not proven in one field, `unproven`, of the hook method of the tool, in `packages/cli/src/harness-access/registry.ts`. One test holds that exact text: "the method says plainly what no run proved, and what the tool does with the output". Run C proved the machine place, and three things changed with it: the text of that field, that test, and the row "A hook file for the whole computer" above. [The Second Real Run For The Third Agent Tool](#the-second-real-run-for-the-third-agent-tool) holds the change.
 
 The tests, in `packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts`, 22 tests, each with a temporary home folder:
 
@@ -4328,7 +4328,7 @@ What is not done for this tool:
 
 - P6 T2: the access finding. No run shows whether the shell of the hook may use the Store.
 - P6 T8 and A68: no real session ran the built method.
-- The second real run, of the machine place.
+- A real session with the built method, and the parts that run C left open.
 
 ### The Platform Runs Of P5 And P6
 
@@ -4339,7 +4339,7 @@ What this shows, and its limits:
 - The fixed test list of that commit ran on Linux, macOS, and Windows, in the job `platform-contract` and again in the job `installed-package`. The list holds the eight test files of P5 and the three test files of P6. So A60 of P5 has its three-platform result for the code of `2d7f9978`, and the platform run that the P6 closeout notes wait for exists.
 - The step "Match the reviewed candidate digest" is a step of the job "Build one installed-package candidate", and that job passed.
 - The builder did not read the job logs. So this record holds no test count for each platform and no git version of the runners.
-- That run is for the code before this phase. The four new test files of P7, and the changed tests of P5, have no run on Linux or Windows yet.
+- That run is for the code before this phase. The five new test files of P7, and the changed tests of P5, have no run on Linux or Windows yet.
 - The full test suite does not run on macOS or Windows in the workflow.
 
 ### The Package Proof
@@ -4423,15 +4423,20 @@ Nothing in this list is an owner decision. The builder built each point as a pro
 | RF-69 | What does a run do after the settle step? | It goes on with its own inputs. One exception is from before the fix: a run that finished the change ends there with `configured`, and a hook input of that run did not run and says so. | A run that finished the change also goes on in the same run. |
 | RF-70 | The rule for an unknown option. | Each write command refuses it, with exit code 1 and one message that names the command, the option, and the `--help` of the command. The option list of the help is the one source of the known options. A read command is not checked. | Check each command of the shared parser, also the read commands. Then a script that gives a read command an option that it never used ends with an error. |
 | RF-72 | The name of the setup input for the third agent tool. | `--github-copilot-hook <none\|checkpoint>`, from the harness ID `github-copilot`, in the form of `--github-copilot-method`. | Another name, which the owner gives. |
-| RF-73 | Is the hook method built with the machine place not proven by a run? | Yes. The file is `.copilot/hooks/make-docs-checkpoint.json` in the home folder, from the help of the program. The setup review and PRD 28 say that no run proved it. The support status is `preview`. | Do not offer the method until the second real run proves the place. |
-| RF-74 | Where does the hook entry live? | In one file that Make Docs owns alone. An install creates it, and a removal deletes it. No byte of a file of the person changes. | An entry under the `hooks` key of a settings file of the tool, as for the two other tools. No run proved that either. |
+| RF-73 | Is the hook method offered with parts of its place and its run not proven? The second real run of 2026-11-30 proved the machine place on macOS, also in a folder that is not trusted. What is left: Windows, a custom home folder of the tool, and an interactive session. | Yes. The file is `.copilot/hooks/make-docs-checkpoint.json` in the home folder. The setup review and PRD 28 name the parts that no run proved. The support status is `preview`. Setup refuses the method on Windows and with a custom home folder of the tool. | Do not offer the method until a real session with the built hook is recorded. |
+| RF-74 | Where does the hook entry live? | In one file that Make Docs owns alone. An install creates it, and a removal deletes it. No byte of a file of the person changes. | An entry under the `hooks` key of a settings file of the tool, as for the two other tools. No run proved that form. Run C proved a file of its own in the hook folder. |
 | RF-75 | What does the hook print? | Nothing, at both events. The run showed that the output of a session start does not reach the model, and no run shows what the tool does with output at the end of a turn. The hook still imports. | Print the short form at the end of a turn, as for the two other tools, with no proof of where it goes. |
 | RF-76 | What does a removal do with the folders? | It deletes the file, and then each folder that the install made, when the folder is empty. The receipt entry holds the list of those folders in a new optional field, `createdFolders`. It is a field of the JSON of an existing record, so no Store table, column, version, or migration changed. | Leave each folder, as the two other tools do (register entry R-052). |
 | RF-77 | Where does setup refuse the method? | On Windows, as for the two other tools: the entry has `bash` and no `powershell`. With a custom home folder of the tool (`COPILOT_HOME`), because the tool would not read the file. | Write a `powershell` entry too, with no proof. Follow `COPILOT_HOME`, with no proof. |
-| RF-78 | The hook contract of this tool is recorded in part. Is that enough to admit the method? | Yes, with each part that no run proved named in PRD 28 R-HARNESS-23 and in register entry R-048: the exit code, the time limit, an interactive session, the trust of a folder, and the Store access of the hook shell. The entry has no matcher, so it runs at each session start that the tool reports. | Hold the method back until each part is proven. |
-| RF-79 | An unfinished change replaced an older `mcp` entry, and the next run does not select `mcp`. What is the end state? | Setup takes the Make Docs entry out of the file whole, keeps each other entry of the file, and says that the tool has no Make Docs `mcp` entry now, with the one command that installs it again. The record holds no connection key, so the older entry cannot be made again, and the new entry has a key that no completed run confirmed. | The written entry stays, and the line reports it as an entry that the person did not select, with the command that removes it. Then a file holds a key that the saved selection does not name. |
+| RF-78 | The hook contract of this tool is recorded in part. Is that enough to admit the method? | Yes, with each part that no run proved named in PRD 28 R-HARNESS-23 and in register entry R-048. After the second real run these are: the exit code, the time limit, an interactive session, what the tool does with output at the end of a turn, whether a background process of the hook survives, the Store access of the hook shell, and a real session with the built hook. The trust of a folder is proven for the machine place. The entry has no matcher, so it runs at each session start that the tool reports. | Hold the method back until each part is proven. |
+| RF-79, an owner decision since 2026-11-30: the owner chose option A | An unfinished change replaced an older `mcp` entry, and the next run does not select `mcp`. What is the end state? | Setup takes the Make Docs entry out of the file whole, keeps each other entry of the file, and says that the tool has no Make Docs `mcp` entry now, with the one command that installs it again. The record holds no connection key, so the older entry cannot be made again, and the new entry has a key that no completed run confirmed. | The written entry stays, and the line reports it as an entry that the person did not select, with the command that removes it. Then a file holds a key that the saved selection does not name. |
 | RF-80 | Which project folder may settle a pending record of a connection method? | Each one. The native file is a file of the computer. The line names the folder of the run that did not finish. | Only the folder of the first run. A run in another folder then stops with a line that names that folder. |
 | RF-81 | When does the settle step run in a run with an input error? | Never. The input checks come first: an included tool with no method, and a key replacement with no `mcp` method. Such a run changes nothing. When a later step of a run stops after the settle step, its error holds the line of the settled change. | Settle first, and add the line of the settled change to the error. |
+| RF-82 | How does the clean know that the project of a git hook run folder is gone? | From four facts: a file of the run folder, `last.json` or `foreground.json`, names the project folder, or a checkout of the Store has the digest of the folder name. The digest of that folder is the name of the run folder. The folder is missing on this computer. The folder that held it is there. With a missing parent folder the state is "cannot be checked", as for a drive that is not connected, and the run files stay. So a project that was removed together with its parent folder keeps its small run files until the Store is removed. | Also ask that the Store holds no checkout for that folder. Then the run files of a project whose checkout row stays are never removed. |
+| RF-83 | A mark file of an agent tool hook holds no path. When does it go? | Only when a checkout of the Store, or a git hook run folder, names a folder with its digest, and that folder is missing. Each other mark stays, and the check lists it with that reason. So the mark of a project that never had a Store checkout row and no git hooks is never removed by the clean. It is one small file. | Write the project folder into each new mark file. That changes the mark file form, and the file would hold a path. |
+| RF-84 | Does the removal of run files make a backup, and when does it run? | No backup: the run files hold no state that a backup of the database could give back. It runs in each clean that is no dry run, also when no fixed rule removes a row. The check lists the run files in a part of its own, and no fixed rule of the table catalog covers them. | Add a fixed rule to the table catalog. That needs a catalog change, and the catalog is for rows. |
+| RF-85 | When does a run folder count as live? | A mark names a process that runs now, at each age of the mark. A mark with no process number counts for 60 seconds. A mark file that cannot be read counts too. A run folder with a file that Make Docs did not put there stays as well. | The rule of the hook itself, which takes a mark as left behind after 60 seconds. |
+| RF-86 | P5 T10 must close as `superseded`, and a work file has no form for that outcome. | Leave the box open. Close the task with `make-docs work close "W35 R0 P5 T10" --outcome superseded` after the Store holds the units of this Wave. A checked box would import as closed with the outcome `done`. | Check the box. The task then closes as `done`, which also meets each dependency, and the record says "done" for a task that did nothing. |
 | RF-71 | The words for three hooks. | The review says "each of three git hook files". Its limits name "a branch change" first in the list of the git actions that reach no checkpoint, and say "Make Docs installs no hook after a branch change." The work store reference, rule `WORK-RULE-072`, says that the reminder line says when files wait. | Other words, which the owner gives. |
 
 ### P7 New Behavior That The Documents Did Not State
@@ -4459,7 +4464,7 @@ Each point is new behavior that no owner decision covers in its detail. The list
 - The settle step of a connection method was proven for Codex `command-rules`, Codex `mcp`, and Claude Code `mcp`. GitHub Copilot `mcp` has the earlier resume test only. Claude Code `permission-rules` never reaches the step.
 - While another process holds the Store, a run cannot end a pending record. No new test holds the Store during the settle step of a connection method. The same step of the hook method has such a test in P6.
 - A read command still drops an option that it does not know.
-- The hook method of the third agent tool: no run proved its machine place, no real session ran the built method, and no run shows whether the shell of its hook may use the Store. Its hook prints nothing, so a hook that does not run looks the same as a hook with nothing due.
+- The hook method of the third agent tool: run C proved its machine place on macOS. No real session ran the built method, and no run shows whether the shell of its hook may use the Store. Its hook prints nothing, so a hook that does not run looks the same as a hook with nothing due.
 - The review text of setup was read by tests and not by a person in a terminal.
 - `npm run smoke:pack` did not run, because the program `bun` is not on the `PATH` of the builder's shell.
 
@@ -4468,9 +4473,9 @@ Each point is new behavior that no owner decision covers in its detail. The list
 - Owner acceptance (T13, A79, owner gate OG-9). The builder did not bring the gate and did not mark it done.
 - The agent sessions of T5 (A71): no session was started. Each tool is a recorded limit with the reason "no proof gathered".
 - The independent review of the phase, the phase commit, and the pull request run.
-- P5 T10 is still open in the work store. The documents say that owner gate OG-6 did not open and that the task closes as `superseded`. A checked box in the phase file would close it as done, and the close command needs the real Store, which the builder may not use. The orchestrator runs `make-docs work close "W35 R0 P5 T10" --outcome superseded` with the revision that `make-docs work next --level task --json` gives.
+- P5 T10 stays open in the work file. The owner approved `make-docs work close "W35 R0 P5 T10" --outcome superseded` on the real Store, and the orchestrator ran it. It changed nothing: the Store held no unit of this project, and the command needs `--expected-version`. A checked box in the phase file would import as `done`. RF-86 holds the open choice.
 - The history records (T12, A78). The folder `.make-docs/archive/history/` holds no record of this Wave: its newest record is of 2026-11-24. The builder wrote the record of P7. The builder did not write records for P1 to P6, because a record of a phase belongs to its closeout and its date, and the builder of P7 did not close those phases. A78 passes only when each of the seven phases has its record.
-- Register entry R-051 stays open until the independent review passes. Register entry R-048 stays open until a real run proves the machine place and one real session with the built method is recorded.
+- Register entry R-051 stays open until the independent review passes. Register entry R-048 stays open until a real session with the built method is recorded; run C proved the machine place on macOS.
 - P6 T2 and T8 for the third agent tool.
 - The final digest check of T11 against the last commit of the Wave, and the check of the step "Match the reviewed candidate digest" in the pull request run of this phase. The builder recorded the digest of the package of this phase, and [P7 Checks](#p7-checks) holds it.
 
@@ -4505,15 +4510,107 @@ Three notes of the re-check were also fixed: a stale comment and one line of dea
 
 The orchestrator checked finding S5 against the owner's words and found the two rows right. No change was made for it.
 
+### Owner Answers Of 2026-11-30, Second Set
+
+The [index](00-index.md#owner-answers-of-2026-11-30) holds each answer with its date. RF-79 is an owner decision now: after an unfinished `mcp` replacement and a run with `none`, setup removes the Make Docs entry whole and says how to install it again. The owner chose to add the hook run files to the Store check and the Store clean in Phase 7 (P5-3). The owner approved one more real run for the machine-level hook place of the third tool. The owner approved that the orchestrator closes P5 T10 as `superseded`. Not answered: RF-37 to RF-78 other than these, RF-80 to RF-86, and OG-9.
+
+### The Hook Run Files In Store Check And Store Clean
+
+What the run files hold, and how "gone" is known for each kind (T29):
+
+| Kind | What it holds | How the project folder is known | What can be proven |
+| --- | --- | --- | --- |
+| `git-hook-runs/<digest>/` | `last.json` and `foreground.json` hold the project folder in the field `root`. `started.json`, `pending.json`, and `working.json` hold a token, a process number, and a time, and no path. The digest is of the project folder. | From `last.json` or `foreground.json`, when the digest of that folder is the folder name. If not, from a checkout of the Store with that digest. | That the project folder is missing. A run folder with marks only, and no checkout of the Store with its digest, cannot be proven, and it stays. |
+| `agent-hook-runs/<digest>.json` | A format version, a digest of the work files, and a time. It holds no path. | Only from a checkout of the Store, or from a git hook run folder, that names a folder with its digest. | That folder is missing. A mark with no such fact cannot be proven, and it stays. The check lists it with that reason. |
+
+What stays, in each case: a project folder that is there; a project folder that cannot be checked from this computer; run files whose project folder is not known; a run folder with a mark of a process that runs, or with a mark that cannot be read; and a run folder that holds a file that Make Docs did not put there. The clean checks each entry again right before its removal.
+
+What was built:
+
+- `packages/cli/src/store/hook-run-files.ts`: the list and the removal. It reads and removes only files of the Store folder, removes only the known file names of a run folder, and never follows a link.
+- `packages/cli/src/store/maintenance.ts`: the check report has the list `hookRunFiles` and two totals, and the clean report has `hookRunFiles.removed` and `hookRunFiles.kept`. The removal makes no backup and also runs in a clean that removes no row.
+- `packages/cli/src/run/setup-store.ts`: the check shows the part "Hook run files (clean removes one only when its project folder is gone):", with one line for each entry: "Remove", "Keep", or "Skip", the path, the size, and the reason. A dry run of the clean shows the same part. The interactive question names the count of run file entries. The help of `make-docs setup store` has two new lines.
+- No fixed rule of the table catalog changed, and no Store table, column, version, or migration changed.
+
+The CLI and the MCP form. Both call the same two operations, `setup.store.check` and `setup.store.clean`, and the report is the same object. One test compares the two.
+
+The tests, in `packages/cli/tests/w35-r0-p7-store-hook-run-files.test.ts`, 11 tests:
+
+| Case | Test |
+| --- | --- |
+| A79v | "the run files of a project that is there are kept, and check says so". |
+| A79w | "a run folder of the git hooks goes only when its own file names a project folder that is missing"; "a run folder stays while a run can be live, when its folder cannot be checked, and when it holds a file of another owner"; "a mark file of an agent tool hook holds no path: it goes only when a fact of the Store names its folder and that folder is missing". |
+| A79x | "after the project folder is deleted, check lists the run files, a dry run removes nothing, and clean removes them"; "the removal checks each entry again, removes only what is proven then, and never follows a link"; the refusal with no terminal and no `--yes`, in the test below. |
+| A79y | "the command line and the MCP form give the same result, and the command line needs --yes with no terminal". |
+
+The twin review (T31). The agent form of the Store commands is the help text and the MCP tool descriptions: an agent uses the tools `setup_store_check` and `setup_store_clean`. The system resources of the template name no step of the Store check or the Store clean, so no template text changed. The help of `make-docs setup store` and the two guides changed.
+
+Limits. A project that was removed together with its parent folder keeps its run files, because that state looks like a drive that is not connected. The other clean kinds keep their own folder check. The interactive question was not run in a real terminal. The tests ran on macOS only.
+
+### The Second Real Run For The Third Agent Tool
+
+The owner approved one more real run on 2026-11-30, for the machine-level hook place. The orchestrator made it on that day, on the same computer of the owner, with GitHub Copilot CLI 1.0.117 on macOS. The file [evidence/p6/third-tool-real-run.md](evidence/p6/third-tool-real-run.md) holds it as "Run C", copied from the orchestrator's record with its redactions. The builder did not make the run.
+
+What run C proves: a hook file in `~/.copilot/hooks/` ran at a session start and at the end of a turn, each one time, with exit code 0 and the same input fields as in runs A and B. The project folder held no hook file, and the folder was not trusted: no `--trust-folder` was given, and the program did not refuse. The output of the hook at the session start did not reach the model.
+
+What is still not proven after run C: Windows; an interactive session; an exit code other than 0; the time limit; whether the output at the end of a turn is shown to anyone; a custom `COPILOT_HOME`; whether a background process that the hook starts survives; whether the shell of the hook may write the Store folder; and a real session that ran the built Make Docs hook.
+
+What changed in the product and the documents:
+
+- The field `unproven` of the hook method now says: "Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook." The setup review and the result line of an install print it.
+- The result line no longer says that no run proved the place.
+- PRD 28 R-HARNESS-23, register entry R-048, the user guide, the maintainer guide, the index, and the P7 closeout notes say the same. The support status stays `preview`, because parts of the contract that R-HARNESS-23 names are not proven: the exit code, the time limit, and the use of the output at the end of a turn.
+- Proposals RF-73 and RF-78 are still proposals with no owner decision. They still block a release with OG-9, for the smaller set of parts.
+
+### The Runs For An Extra Hook Entry Of The Third Agent Tool
+
+On 2026-11-30 the owner asked for an extra hook entry of the third tool on `userPromptSubmitted` in this Wave: one that only checks and prints one line when files wait, so that hook text can reach the agent. The owner approved one real run for it. The orchestrator made the runs, and the file [evidence/p6/third-tool-real-run.md](evidence/p6/third-tool-real-run.md) holds them as "Runs E and F", copied from the orchestrator's record with its redactions.
+
+What the runs show: a `userPromptSubmitted` hook at the machine-level place ran one time for a prompt in a non-interactive session, with exit code 0 and the input fields `sessionId`, `timestamp`, `cwd`, and `prompt`. Its output did not reach the model, as JSON `{"additionalContext": ...}` (run E) or as plain text (run F). The help of the program says that such a hook can add `additionalContext` for the model. The runs do not show why the text did not arrive.
+
+Nothing is built for this entry. On 2026-11-30 the owner approved one more real run with other forms, in at most three sessions. If no form works, the matter needs research and is not only a roadmap entry. That run and the research are in progress. The [roadmap](../../assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md) names the open research.
+
+### The Fixes After The Review Of The Hook Run Files
+
+The review of the round of the hook run files gave "pass after the listed fixes".
+
+| Finding | The fix | The test |
+| --- | --- | --- |
+| M1, M2, M3, N5 | Words in the phase file, the index, and this report: P5-3 is answered; the list of what is not answered names RF-80 to RF-86; the row of P5 T10 says what the owner approved and what happened; A79v to A79y are in Stage 8. | No test. |
+| S1 | With no checkout of the Store, the clean removed the run folder and then found no folder for the mark file. The removal now keeps the folders that the check knew. | "with no checkout of the Store, the run folder names the folder of the mark file, and the clean removes both". |
+| S2 | The clean removed run files before its backup and its write, and a later failure said that nothing changed. The removal is the last step now, after the rows are committed, or at that point for a clean with no row. | "a clean that stops after its plan removed no run file, and the next clean removes the rows first and the run files last". |
+| S3 | A project on a drive that is not connected lost its run files. A project folder counts as gone now only when the folder that held it is there. The other clean kinds did not change. | "a project folder counts as gone only when the folder that held it is there: a project on a drive that is not connected keeps its run files". |
+| S4 | The check summary said "Clean would remove nothing." and then named run files to remove. It says "Clean would remove no row." then. After a real clean, the report no longer shows the plan of the check above the list of what the clean removed. | In "after the project folder is deleted, check lists the run files, a dry run removes nothing, and clean removes them". |
+| S5 | The test helper `releaseLockFile` ended the owner process before it removed the lock file. It removes the lock file first now. This was the cause of the one failure of `w35-r0-p5-hook-wait-limit.test.ts` in the round before. | Five runs of that file. [P7 Checks](#p7-checks) holds the result. |
+| N1 | A run folder with an entry that is no plain file lost one file and stayed. The whole folder is checked before any removal, and it stays whole. | "a run folder with an entry that is no plain file stays whole: no file of it is removed". |
+| N2 | The short `unproven` text of the hook method names each part that the record names. | The tests of `w35-r0-p7-third-tool-hook.test.ts` that hold the text. |
+| N3 | Three upper bounds of 1,500 ms in `w35-r0-p5-hook-wait-limit.test.ts` are 5,000 ms now. The tests still prove the cut: the limit is 300 ms, and each wait that it cuts is 20,000 ms or 30,000 ms. | That file. |
+| N4 | The help of `make-docs setup store` says that the hook run files go with no backup. | No test. |
+
+### The Close Of P5 T10
+
+The owner wrote "close T10" on 2026-11-30, as approval of the command `make-docs work close "W35 R0 P5 T10" --outcome superseded` on the real Store. The orchestrator ran it. It changed nothing, because the Store held no unit of this project (`"units": 0`), and the command needs `--expected-version`. T10 stays open in the work file. Proposal RF-86 holds the choice, and it is not answered. The orchestrator then asked the builder to make the close in the work file, in the form that the sync import reads as `superseded`.
+
+The finding: a work file has no such form for a task. A task line has one of two marks. The pattern is `TASK_LINE_PATTERN` in `packages/cli/src/operations/work/task-line.ts`, and the import sets the recorded status of a task to `[x]` or `[ ]` only (`packages/cli/src/operations/work/work-store/work-file.ts`). Rule WORK-RULE-017 of the work store reference maps a checked box to "closed, done". The word `superseded` is a recorded status only in the front matter `status` of a phase or index file. The builder proved it with the hook test fixture and a temporary Store at a checked path, by one import of each form:
+
+| The task line | What the import read |
+| --- | --- |
+| `- [x] T1: Build the parser.` | closed, with the outcome `done` |
+| `- [ ] T1: Build the parser. (superseded)` | open |
+| `- [~] T1: ...`, `- [-] T1: ...`, `- [ ] ~~T1: ...~~` | no task unit |
+
+So the builder did not change the task line of P5 T10, and added nothing to `05-git-hooks-in-setup.md`. Proposal RF-86 holds the two ways on.
+
 ### P7 Checks
 
 Checks on macOS with Node `v26.13.1`, on the final code of this phase:
 
 - `npm run prepack -w packages/cli` passes. `npm exec -- tsc --noEmit -p packages/cli/tsconfig.json` passes. The repository has no other lint step: the workflow uses this type check.
-- The four new test files pass: `w35-r0-p7-retired-branch-hook.test.ts` (14 tests), `w35-r0-p7-connection-method-recovery.test.ts` (40 pass and 2 are skipped by their own rule, of 42), `w35-r0-p7-unknown-write-option.test.ts` (121 tests), and `w35-r0-p7-third-tool-hook.test.ts` (23 tests). These counts are from after the fixes of the independent review and of its re-check. After the re-check fixes, these four files, the three test files of P6, `w19-r6-harness-system-operations.test.ts`, and `consistency.test.ts` ran together: 484 tests, of which 479 pass, 5 are skipped, and none fails. The full suite did not run again after the re-check fixes.
-- `npm test`, which is the smoke harness tests and the full CLI suite: the smoke harness has 19 tests and 19 pass. The CLI suite has 4,558 tests in 180 files. The one full run after the fixes of the independent review gave 4,542 that pass, 12 that are skipped, and 4 that fail, in 919.88 seconds. One of the four was an older test that held the old rule: `tests/w19-r6-harness-system-operations.test.ts`, "rejects changed target or plan evidence and blocks another Store writer", expected that a read of a pending record from another project folder is refused. The fix for review finding S1 changed that rule on purpose. The builder changed that one expectation, and the file then passed in a run of its own (4 tests). The full suite did not run again after that change of one test. The three other failures are not from this phase. Two of the three are the known Node 26 failures in `tests/mcp-app-contract.test.ts` that the P6 checks name. The third is `tests/p5-migration-safety.test.ts`, "fixture 11: persists every fixed checkpoint failure and all typed receipt shapes". The builder ran that test file on the code of commit `2d7f9978`, with the changes of this phase put aside, in the same shell, and it fails there in the same way. So this phase did not cause it. The P6 checks do not name it, and the builder did not find its cause. No other test fails.
+- The five new test files pass: `w35-r0-p7-retired-branch-hook.test.ts` (14 tests), `w35-r0-p7-connection-method-recovery.test.ts` (40 pass and 2 are skipped by their own rule, of 42), `w35-r0-p7-unknown-write-option.test.ts` (121 tests), `w35-r0-p7-third-tool-hook.test.ts` (23 tests), and `w35-r0-p7-store-hook-run-files.test.ts` (11 tests). These counts are from the final round of 2026-11-30, after the hook run file fixes.
+- `npm test` ran once on the final code. The smoke harness passed all 19 tests. The CLI suite ran 4,577 tests in 181 files: 4,563 passed, 12 skipped, and 2 failed, in 995.90 seconds. Both failures are the known Node 26 `module.register()` deprecation warnings in `tests/mcp-app-contract.test.ts`: one test expected empty stderr, and the other tried to parse stderr as one JSON value. The older fixture 11 failure in `tests/p5-migration-safety.test.ts` did not recur. No W35 test failed.
+- All `w35-r0-p5-*`, `w35-r0-p6-*`, and `w35-r0-p7-*` test files passed together: 559 passed and 5 skipped in 16 files. `w35-r0-p5-hook-wait-limit.test.ts` then passed in five separate runs, with 21 tests each time. The three Store regression files, `w32-r0-p4-store-maintenance.test.ts`, `w32-r0-p5-store-wording.test.ts`, and `store-table-catalog.test.ts`, passed 103 tests.
 - `make-docs check prd`, with the fixed temporary Store path, passes with no diagnostic. `make-docs project paths validate` passes with no finding. `git diff --check` passes.
 - `make-docs project markdown validate` reports 245 findings in 45 files. The builder read the findings of each file that this phase changed. Each one is at a line that this phase did not write.
 - The template reference `packages/docs/template/.make-docs/system/references/work-store.md` and its installed copy `.make-docs/system/references/work-store.md` are equal byte for byte.
-- The release candidate digest (standing rule 10). After `npm run prepack -w packages/cli`, `npm pack --json --ignore-scripts` in `packages/cli` gave a tarball with 175 entries and no Python file. Its SHA-256 is `7e6777789897121d6450de490cfa01058962b9988fdd60723218c10e79d5c4d1`, made after the fixes of the independent review and of its re-check. The installed runs were not made again for this last digest: they are from the package before the re-check fixes. A second pack gave the same digest. The file `.github/release-candidates/v2.1.1.sha256` holds that one line. The digest of the commit before this phase was `80739b8a8eb28cedd8a568970eef3087f1d9b590a681efd5945283828c71ccc5`. The installed runs of [The Package Proof](#the-package-proof) were made again with a tarball of this digest, after the build of the hook method of the third agent tool and after the fixes of the independent review. The tarball was removed. No digest file of a released version changed.
+- The release candidate digest (standing rule 10). After `npm run prepack -w packages/cli`, `npm pack --json --ignore-scripts --pack-destination <temp>` in `packages/cli` gave a tarball with 175 entries. Its SHA-256 is `02d2bdf6e18f92373bea8254b8197bb462b054b036fb4ee2c26c0499ba604e93`. The file `.github/release-candidates/v2.1.1.sha256` holds that one line. The installed runs of [The Package Proof](#the-package-proof) used this final package and show the hook run files in Store check and clean. The tarball was removed. No digest file of a released version changed.
 - The hooks folder of this repository holds only sample files. No run of `make-docs setup` used this repository, a real project, or the real home folder.

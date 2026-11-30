@@ -137,6 +137,9 @@ function contentionMs(fn: () => unknown): number {
   return Date.now() - started;
 }
 
+/** No fixed short bound: a wait inside a limit of 300 ms must end below this, and each wait that the limit cuts is 20,000 ms or more. */
+const LIMITED_WAIT_BOUND_MS = 5_000;
+
 describe("W35 R0 P5 the limit bounds each wait for a live Store owner, and it reaches no other caller (review finding M1)", () => {
   it("outside the limit a caller waits the owner wait time, and inside the limit each owner wait is the limit", () => {
     expect(STORE_OWNER_WAIT_MS).toBe(30_000);
@@ -152,8 +155,10 @@ describe("W35 R0 P5 the limit bounds each wait for a live Store owner, and it re
       // Inside the limit: the wait ends at the limit, also when the caller gave a longer time.
       const limited = contentionMs(() => withStoreWaitLimit(300, () => acquireStoreAccess(fixture.store)));
       expect(limited).toBeGreaterThanOrEqual(250);
-      expect(limited).toBeLessThan(1_500);
-      expect(contentionMs(() => withStoreWaitLimit(300, () => acquireStoreAccess(fixture.store, false, 20_000)))).toBeLessThan(1_500);
+      // The bound is far above the limit of 300 ms, for a slow runner, and far below the two waits that the limit
+      // cuts: the owner wait time of 30,000 ms and the caller time of 20,000 ms. So it still proves the cut.
+      expect(limited).toBeLessThan(LIMITED_WAIT_BOUND_MS);
+      expect(contentionMs(() => withStoreWaitLimit(300, () => acquireStoreAccess(fixture.store, false, 20_000)))).toBeLessThan(LIMITED_WAIT_BOUND_MS);
       // Outside the limit: the caller waits the time that it gave. Nothing cut it.
       const free = contentionMs(() => acquireStoreAccess(fixture.store, false, 2_000));
       expect(free).toBeGreaterThanOrEqual(1_900);
@@ -178,7 +183,7 @@ describe("W35 R0 P5 the limit bounds each wait for a live Store owner, and it re
     const lease = JSON.parse(readFileSync(leaseFile, "utf8")) as Record<string, unknown>;
     writeFileSync(leaseFile, JSON.stringify({ ...lease, pid: session.pid }));
     try {
-      expect(contentionMs(() => withStoreWaitLimit(300, () => waitForStoreAccessToDrain(fixture.store)))).toBeLessThan(1_500);
+      expect(contentionMs(() => withStoreWaitLimit(300, () => waitForStoreAccessToDrain(fixture.store)))).toBeLessThan(LIMITED_WAIT_BOUND_MS);
       expect(contentionMs(() => waitForStoreAccessToDrain(fixture.store, 2_000))).toBeGreaterThanOrEqual(1_900);
     } finally {
       writeFileSync(leaseFile, JSON.stringify(lease));

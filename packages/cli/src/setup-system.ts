@@ -1174,7 +1174,7 @@ function hookRuns(definition: HarnessHookMethodDefinition, value: import("./harn
 function installedHookWords(harness: Harness): string {
   const unproven = hookDefinition(requireFirstPartyHarnessAdapter(harness))?.unproven;
   return unproven
-    ? `The hook file is installed, and setup checked the bytes that it wrote. No real run has proved that the agent tool reads this place. ${unproven}`
+    ? `The hook file is installed, and setup checked the bytes that it wrote. ${unproven}`
     : "The hook entry is installed and verified.";
 }
 

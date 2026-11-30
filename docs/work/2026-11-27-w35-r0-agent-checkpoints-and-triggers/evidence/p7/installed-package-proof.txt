@@ -140,8 +140,8 @@ $ make-docs project checkpoint
 == T2 and handoff step 1: edit a work file, then run any Make Docs command
 $ make-docs project state status
 Make Docs installation state is ready.
-Project ID: 1d5ad944-c1fa-477c-85ac-f34335e682ec
-Checkout: c6a44a4a-b8b3-45ea-9173-ba068ff0b7ad
+Project ID: d592d8c0-dd17-43e3-ab31-271cb08fc2d9
+Checkout: 715241e2-aa3e-42b2-a0e0-ea694df83ca2
 Installed version: 2.1.1
 Store write guard: on. The write guard stops accidental and casual direct writes to the Store. A program that runs as you and sets out to remove the guard is not blocked; Make Docs detects it at the next Store open. Agents write the Store only through Make Docs commands or MCP tools.
 Next: No recovery is required.
@@ -198,8 +198,8 @@ $ git checkout -q -b topic
 No hook run was recorded for the branch change.
 $ make-docs project state status
 Make Docs installation state is ready.
-Project ID: 1d5ad944-c1fa-477c-85ac-f34335e682ec
-Checkout: c6a44a4a-b8b3-45ea-9173-ba068ff0b7ad
+Project ID: d592d8c0-dd17-43e3-ab31-271cb08fc2d9
+Checkout: 715241e2-aa3e-42b2-a0e0-ea694df83ca2
 Installed version: 2.1.1
 Store write guard: on. The write guard stops accidental and casual direct writes to the Store. A program that runs as you and sets out to remove the guard is not blocked; Make Docs detects it at the next Store open. Agents write the Store only through Make Docs commands or MCP tools.
 Next: No recovery is required.
@@ -230,7 +230,7 @@ $ make-docs setup remove --yes
 │
 ◇  make-docs setup remove ─────────────────────────────────────────────────────╮
 │                                                                              │
-│  Target: <work>/borealis                 │
+│  Target: <work>/borealis    │
 │  Backup before removal: not requested                                        │
 │  Skills: disabled                                                            │
 │  Plugins: disabled                                                           │
@@ -293,5 +293,18 @@ hooks.json
 make-docs-checkpoint.json
 ["configured",["codex:removed","claude-code:removed","github-copilot:removed"]]
 No hook file is left in the temporary home folder.
+
+== P5-3: the hook run files of a project whose folder is gone, in store check and store clean
+Hook run files (clean removes one only when its project folder is gone):
+  Keep: <work>/store-parent/store/git-hook-runs/249c7abdf0692a58d56f59905953b657333aa26fe3d5607695ea59bb1425ebe3 (305 B). Its project folder <work>/aurora is there.
+
+Next: Run make-docs setup store check again on or after 2026-12-30.
+Hook run files (clean removes one only when its project folder is gone):
+  Remove: <work>/store-parent/store/git-hook-runs/249c7abdf0692a58d56f59905953b657333aa26fe3d5607695ea59bb1425ebe3 (305 B). Its project folder <work>/aurora is not there now, and the folder <work> that held it is there.
+
+Next: Run make-docs setup store clean to remove these hook run files.
+[true,1,0]
+[false,["git-hook-runs"],0]
+No git hook run folder is left in the Store folder.
 
 == Done

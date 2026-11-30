@@ -259,7 +259,7 @@ Persona, asset, config, and runtime semantics remain owned by PRDs [47](47-perso
 
 - R-STORE-CMD-1 (MUST): the registry admits `project.register.list` in the `project` domain, and `setup.store.check` and `setup.store.clean` in the `setup` domain. No new top-level command is introduced.
 - R-STORE-CMD-2 (MUST): `project list` reads only. It follows [PRD 38](38-global-store-and-project-state.md) R-REGISTER-3 and puts each project's name first, then its ID and checkouts, and names each missing checkout folder in plain words.
-- R-STORE-CMD-3 (MUST): `setup store check` reads only. It reports in plain words first the rows each fixed rule would remove with counts and space, the decision items, and each crash leftover that blocks the machine and why.
+- R-STORE-CMD-3 (MUST): `setup store check` reads only. It reports in plain words first the rows each fixed rule would remove with counts and space, the decision items, and each crash leftover that blocks the machine and why. It also lists each hook run file of the Store folder, and `setup store clean` removes the run files of a project whose folder is gone ([PRD 38](38-global-store-and-project-state.md) R-HOOK-STATE-10).
 - R-STORE-CMD-4 (MUST): `setup store clean` follows PRD 38 R-MAINT-5. It needs the Store write permission. An interactive run asks once. A non-interactive run needs `--yes`. It needs no per-row review.
 - R-STORE-CMD-5 (MUST): the three commands return the existing typed Store outcomes when the Store is absent, unavailable, unsafe, or denied.
 
@@ -967,7 +967,7 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 
 - Date: 2026-11-30
 - Coordinate: W35 R0 P7
-- Affected requirement or section: New R-FLAG-3.
+- Affected requirement or section: New R-FLAG-3; R-STORE-CMD-3.
 - Previous contract: No requirement said what a command does with an option that it does not know. The shared option parser of the registry groups took each flag of its shared list for every command, and each other option with a value, and a command dropped what it did not read. So `make-docs work add "x" --dry-run` added the quick item and ended with exit code 0.
 - Replacement contract: A write command of the registry refuses an option that its help does not list, names the option and the command, and writes nothing.
 - Rationale: The owner decided on 2026-11-27 to fix register entry R-042 in this Wave. The owner did not choose the phase, and the orchestrator placed it in W35 R0 P7. The words of the refusal, the exit code, the option list of the help as the one source of the known options, and the limit to write commands are choices of the builder under P7 T16, which the owner reviews with this phase.

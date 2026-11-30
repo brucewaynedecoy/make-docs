@@ -194,6 +194,7 @@ Rough order: after the near-term design. It does not depend on items 1 to 4. Wit
 | 3 | Files become optional. | It needs strong read commands and current data first. It carries the most data risk. |
 | 4 | The gateway. | It is a separate project. It is worth its cost only if measured gaps remain. |
 | Any time after 0 | A setup adapter and a hook method for a further agent tool. | It needs only the near-term design and its own adapter. The owner placed it here on 2026-11-27. |
+| Open research | An extra hook entry of the third agent tool on `userPromptSubmitted`, which only checks and prints one line when files wait. | The owner asked for it on 2026-11-30. Two real runs showed that the hook runs and that its output did not reach the model. Nothing is built. The owner approved one more real run with other forms, in at most three sessions. If no form works, the matter needs research and is not only a roadmap entry. That run and research are in progress. The [W35 R0 evidence](../../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-runs-for-an-extra-hook-entry-of-the-third-agent-tool) holds the runs. |
 
 Items 2 and 3 can change places. The merge of another project's data can start at any point after item 1. Its data then gets the same events with no new triggers.
 
