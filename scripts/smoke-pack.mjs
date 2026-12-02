@@ -656,6 +656,10 @@ function runLocalPackedSmoke() {
     path.join(targetDir, ".agents/skills/decompose-codebase/SKILL.md"),
     "Smoke pack install did not expose the Codex decompose-codebase skill.",
   );
+  execFileSync(process.execPath, [
+    path.join(scriptDir, "tests/decomposition-prd-templates.test.mjs"),
+    path.join(targetDir, ".agents/skills/decompose-codebase/assets/templates"),
+  ], { stdio: "inherit" });
   assertMissing(
     path.join(targetDir, ".claude/skill-assets"),
     "Smoke pack install should not produce legacy .claude/skill-assets directory.",
