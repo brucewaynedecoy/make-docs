@@ -8,6 +8,7 @@ import {
 } from "../src/template-links";
 import { loadSystemResourceProvider } from "../src/operations/resource";
 import { TEMPLATE_ROOT } from "../src/utils";
+import { cleanupTempDir, createTempDir, installMakeDocsTarget } from "./helpers";
 
 const REPO_ROOT = path.resolve(TEMPLATE_ROOT, "..", "..", "..");
 const REPRESENTATIVE_WORK_ROOT =
@@ -200,6 +201,30 @@ function diagnosticCodes(document: TemplateLinkDocument): string[] {
 }
 
 describe("template link validation", () => {
+  test("installed rebuild backlog templates point to the wave model and bundled phase", async () => {
+    const target = createTempDir();
+    try {
+      await installMakeDocsTarget(target, (selections) => {
+        selections.skills = true;
+        selections.selectedSkills = ["decompose-codebase"];
+        selections.resourceProjection = [];
+      });
+      const templates = path.join(target, ".agents/skills/decompose-codebase/assets/templates");
+      const index = readFileSync(path.join(templates, "rebuild-backlog-index.md"), "utf8");
+      const phase = readFileSync(path.join(templates, "rebuild-backlog-phase.md"), "utf8");
+
+      for (const body of [index, phase]) {
+        expect(body).toMatch(/(?<![\w.-])\.make-docs\/system\/references\/wave-model\.md(?![\w/-]|\.\w)/);
+        expect(body).toMatch(/(?<![\w-])make-docs resource read make-docs:\/\/system\/reference\/wave-model\.md(?![\w/-]|\.\w)/);
+        expect(body).not.toContain("docs/assets/references/wave-model.md");
+      }
+      expect(index).toMatch(/(?<![\w.-])rebuild-backlog-phase\.md(?![\w/-]|\.\w)/);
+      expect(index).not.toMatch(/(?<![\w.-])work-phase\.md(?![\w/-]|\.\w)/);
+    } finally {
+      cleanupTempDir(target);
+    }
+  });
+
   test("all shipped and skill templates pass raw and representative-render checks", () => {
     const upstreamTemplates = collectMarkdownFiles(
       path.join(REPO_ROOT, "packages/docs/template/.make-docs/system/templates"),
