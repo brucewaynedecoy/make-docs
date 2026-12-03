@@ -93,17 +93,20 @@ for (const template of ["index", "overview"]) {
     let found = false;
     for (const line of section(template, "Source Anchors").split("\n")) {
       const item = line.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, "");
-      // A dash can separate a list of citations from its free-form annotation.
       const [prefix] = item.split(/(?<=`)\s+[-–—]\s+/, 1);
-      const citationsOnly = /^[\s,;]*$/.test(prefix.replace(/`[^`]+`/g, ""));
-      for (const match of item.matchAll(/`([^`]+)`/g)) {
+      const inlineCode = /`([^`]+)`/g;
+      const citations = prefix.match(inlineCode) ?? [];
+      // A lone literal followed by a dash needs review of the annotation's meaning.
+      const explicitCitations = (prefix === item || citations.length > 1)
+        && /^[\s,;]*$/.test(prefix.replace(inlineCode, ""));
+      for (const match of item.matchAll(inlineCode)) {
         const value = match[1];
         const rendered = value.replace(/\{\{\w+\}\}/g, source);
         const anchor = rendered.replace(/:\d+$/, "");
         const target = path.resolve(root, anchor);
         const inside = !path.isAbsolute(anchor) && target.startsWith(root + path.sep);
         const exists = inside && statSync(target, { throwIfNoEntry: false })?.isFile();
-        if ((citationsOnly && match.index < prefix.length) || rendered !== value) {
+        if ((explicitCitations && match.index < prefix.length) || rendered !== value) {
           assert.ok(exists, `Missing source: ${anchor}`);
         }
         if (exists) found = true;
