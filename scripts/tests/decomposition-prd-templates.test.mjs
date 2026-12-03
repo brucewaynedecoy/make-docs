@@ -57,6 +57,8 @@ test("the document map offers the core and adaptive kinds and covers the reading
       if (!ref.startsWith("{{")) {
         if (coreRow) assert.equal(productFiles[ref]?.[1], "core", `Unexpected core document: ${ref}`);
         else {
+          const fixtureKind = productFiles[ref]?.[1];
+          if (fixtureKind) assert.ok(kinds.includes(fixtureKind), `Expected ${fixtureKind} for ${ref}`);
           const number = Number(ref.slice(0, 2));
           assert.match(ref, /^(?:\d{2}-[a-z0-9][a-z0-9-]*\/)?\d{2}-[a-z0-9][a-z0-9-]*\.md$/);
           assert.ok(number >= 5 && number <= 97, `Unexpected adaptive document number: ${ref}`);
@@ -90,16 +92,18 @@ for (const template of ["index", "overview"]) {
     writeFileSync(path.join(root, source), "package sensor\n");
     let found = false;
     for (const line of section(template, "Source Anchors").split("\n")) {
-      const item = line.trim().match(/^(?:[-*+]|\d+[.)])\s+(.+)/)?.[1];
-      const citationsOnly = /^[\s,;]*$/.test((item ?? line).replace(/`[^`]+`/g, ""));
-      for (const [span, value] of line.matchAll(/`([^`]+)`/g)) {
+      const item = line.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, "");
+      // A dash can separate a list of citations from its free-form annotation.
+      const [prefix] = item.split(/(?<=`)\s+[-–—]\s+/, 1);
+      const citationsOnly = /^[\s,;]*$/.test(prefix.replace(/`[^`]+`/g, ""));
+      for (const match of item.matchAll(/`([^`]+)`/g)) {
+        const value = match[1];
         const rendered = value.replace(/\{\{\w+\}\}/g, source);
         const anchor = rendered.replace(/:\d+$/, "");
         const target = path.resolve(root, anchor);
         const inside = !path.isAbsolute(anchor) && target.startsWith(root + path.sep);
         const exists = inside && statSync(target, { throwIfNoEntry: false })?.isFile();
-        // List citations, standalone spans and filled slots are examples. Filenames in prose can be conditional.
-        if (citationsOnly || item?.startsWith(span) || rendered !== value) {
+        if ((citationsOnly && match.index < prefix.length) || rendered !== value) {
           assert.ok(exists, `Missing source: ${anchor}`);
         }
         if (exists) found = true;
