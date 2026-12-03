@@ -1,6 +1,6 @@
 # Phase {{PHASE_NUMBER}}: {{PHASE_TITLE}}
 
-> Shape for `0N-<phase>.md` files inside a work directory. See `docs/assets/references/wave-model.md` for W/R semantics.
+> Shape for `0N-<phase>.md` files inside a work directory. Use a valid local `.make-docs/system/references/wave-model.md` body for W/R semantics. When it is absent, run `make-docs resource read make-docs://system/reference/wave-model.md`.
 
 ## Purpose
 
