@@ -44,7 +44,7 @@ Each scenario tells you four things:
 
 The build reports version `2.1.0`. Before the release, you build it from the maintainer repository. This guide calls it "the 2.1.0 build".
 
-Part 1 covers the work store. Part 2 covers factory setup. Part 3 covers a factory run. Part 4 covers the smaller changes. A checklist at the end lets you tick off each scenario.
+Part 1 covers the work store. Part 2 covers factory setup. Part 3 covers a factory run. Part 4 covers the smaller changes. Part 5 covers three changes of the 2.1.1 build: the checkpoint, the git hooks, and the refusal of an unknown option. A checklist at the end lets you tick off each scenario.
 
 ### Words You Will See
 
@@ -1095,7 +1095,7 @@ Fixed rules:
   STORE-RULE-009 Harness receipt history beyond the kept count: would remove nothing.
 ```
 
-A new practice Store has nothing to clean yet. When `clean` does remove rows, it first saves a backup in the Store's `backup/` folder and keeps the three newest. Its help, `make-docs setup store clean --help`, gives the restore steps.
+In the 2.1.1 build, `check` also lists the hook run files in the Store folder, and `clean` removes the run files of a project whose folder is gone, when the folder that held it is still there. These small files go with no backup. When a project went together with its parent folder, or its drive is not connected, its run files stay. A new practice Store has nothing to clean yet. When `clean` does remove rows, it first saves a backup in the Store's `backup/` folder and keeps the three newest. Its help, `make-docs setup store clean --help`, gives the restore steps.
 
 Only Make Docs writes the Store. Do not edit `store.db` with another program.
 
@@ -1183,6 +1183,123 @@ This computer has no Make Docs Store. Nothing changed, and Make Docs created no 
 
 With `--json`, the result carries the code `store-unavailable` and the detail `"maintenanceCode":"store-absent"`. No `no-store` folder is made.
 
+## Part 5: The 2.1.1 Build
+
+These scenarios need a build that reports version `2.1.1`. Build and install it in the same way as in [Install the Build](#install-the-build). Each output below is from a practice run with the installed 2.1.1 package and a practice Store. Paths are shortened.
+
+### Scenario 29: The reminder line and the checkpoint
+
+**Why:** you do not need to remember to sync. When work files changed and the work store does not have them yet, the next Make Docs command says so in one line. One command, the checkpoint, then does all that is due.
+
+**Do:** change one word in `docs/work/2026-11-25-w1-r0-first-release/01-build.md` in your editor. Then run any Make Docs command that reads the Store:
+
+```bash
+make-docs project state status
+```
+
+**You see:** the usual result, and then this last line:
+
+```text
+Work files wait for sync. Run: make-docs project checkpoint
+```
+
+**Do:**
+
+```bash
+make-docs project checkpoint
+```
+
+**You see:** the summary line first, then the checkout, each file, and the next ready work:
+
+```text
+Checkpoint: 1 file imported.
+Checkout: .../garden.
+  Imported: docs/work/2026-11-25-w1-r0-first-release/01-build.md
+```
+
+Run the checkpoint again. Its first line is now:
+
+```text
+Checkpoint: nothing is due. The work files and the work store match.
+```
+
+**If it goes another way:**
+
+- `Checkpoint: 1 conflict waits for a person.` The file and the store both changed. The result gives one settle command for each choice. See [Scenario 7](#scenario-7-a-conflict-and-the-one-settle-command).
+- `The docs/work/ files are the authority, because this computer has no Make Docs Store.` Nothing failed. The checkpoint synced nothing, and the next line names the setup command.
+
+### Scenario 30: Git hooks that run the checkpoint
+
+**Why:** an agent that commits does not need to run the checkpoint by hand. After a commit, a merge, or a rewrite of commits, a hook imports the changed work files.
+
+**Do:** turn the hooks on for the practice project, then list the hook files:
+
+```bash
+make-docs setup --git-hooks
+ls .git/hooks | grep -v '\.sample$'
+```
+
+Setup shows the hook review before it writes: each hook path, the exact block, and the limits. Approve the plan.
+
+**You see:**
+
+```text
+post-commit
+post-merge
+post-rewrite
+```
+
+**Do:** change one word in the same work file again, and commit:
+
+```bash
+git commit -am "Change a work file"
+make-docs work status
+```
+
+**You see:** the commit prints no Make Docs line. The hook starts the checkpoint in the background, so git does not wait. `make-docs work status` then says:
+
+```text
+Sync check: the files and the store match.
+```
+
+**Do:** change the file once more, and change the branch with no commit:
+
+```bash
+git checkout -b topic
+make-docs project state status
+```
+
+**You see:** the branch change prints nothing, because Make Docs installs no hook after a branch change. The next Make Docs command ends with the reminder line:
+
+```text
+Work files wait for sync. Run: make-docs project checkpoint
+```
+
+**If it goes another way:**
+
+- Setup says that another tool owns the git hooks. It changed no hook file. The line names the reason, such as a `core.hooksPath` setting.
+- The store is a moment behind a commit. The background checkpoint ends after git returns. Run `make-docs work status` again.
+
+To take the hooks out again, run `make-docs setup remove`. It removes only an unchanged Make Docs block.
+
+### Scenario 31: A write command refuses an option that it does not know
+
+**Why:** before, `make-docs work add "Test" --dry-run` added the item, because the command did not know `--dry-run` and dropped it. Now a write command refuses such an option and changes nothing.
+
+**Do:**
+
+```bash
+make-docs work add "Test" --dry-run
+```
+
+**You see:** the command exits with code 1.
+
+```text
+`make-docs work add` does not know the option `--dry-run`. The command changed nothing. Run `make-docs work add --help` to see its options.
+```
+
+`make-docs work next --level quick-item` shows that no item was added.
+
 ## Checklist
 
 Tick each box when the scenario did what this guide says.
@@ -1218,6 +1335,9 @@ Tick each box when the scenario did what this guide says.
 | [ ] | 26 | Old command names ran and named the new ones. |
 | [ ] | 27 | Markdown and relations commands ran with no Python. |
 | [ ] | 28 | A write command with no Store refused and made nothing. |
+| [ ] | 29 | The reminder line showed, and the checkpoint imported the file. |
+| [ ] | 30 | Three git hooks installed; a commit imported; a branch change ran no hook. |
+| [ ] | 31 | `work add` with `--dry-run` refused and added nothing. |
 
 ## When You Finish
 

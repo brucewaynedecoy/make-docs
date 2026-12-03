@@ -6,12 +6,12 @@ import { isRedactedMcpNativeValue, redactMcpNativeValue } from "../mcp-connectio
 import type {
   HarnessAccessPlan,
   HarnessAccessReceipt,
-  HarnessConnectionMethod,
+  HarnessMethodId,
   HarnessId,
   HarnessNativeChange,
   NativeEntryValue,
 } from "../harness-access";
-import { fingerprintEntry } from "../harness-access";
+import { canonicalJson, fingerprintEntry, isHarnessHookMethod } from "../harness-access";
 import { classifyStoreCheckpoint9State, type StoreDatabase } from "./database";
 import { isHarnessIntegrationReceipt, readCurrentHarnessIntegrationReceipt, redactHarnessIntegrationReceipt } from "./harness-integration-receipts";
 import { getStoreDatabasePath } from "./paths";
@@ -40,7 +40,7 @@ export interface PendingHarnessSystemOperation {
   operationId: string;
   adapterId: string;
   harnessId: HarnessId;
-  connectionMethod: HarnessConnectionMethod;
+  connectionMethod: HarnessMethodId;
   targetRoot: string;
   plan: HarnessAccessPlan;
   planFingerprint: string;
@@ -202,6 +202,11 @@ export function failHarnessSystemOperation(
   storeRootInput: string,
   pending: PendingHarnessSystemOperation,
   failure: HarnessSystemOperationFailure,
+  /**
+   * Work that must be done only when the Store takes the end of the record. It runs after the Store holds its
+   * write lock and has taken the new row, and before the commit. When it throws, the record stays pending.
+   */
+  beforeCommit?: () => void,
 ): void {
   if (
     !failure.reason.trim() ||
@@ -228,6 +233,7 @@ export function failHarnessSystemOperation(
         pendingJson,
       );
       if (result.changes !== 1) throw changedPending(exact.operationId);
+      beforeCommit?.();
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
@@ -241,6 +247,13 @@ interface StoredPendingRow {
   metadata_json: string;
 }
 
+/**
+ * W35 R0 P6 and P7 (register entry R-051): the native file of a machine change is a file of the computer and of
+ * no project. So the pending record of a hook method and of a connection method is valid for a run in each
+ * project folder, and such a run can settle it. The record still names the folder of the run that wrote it.
+ * `expectedTargetRoot` is the folder of the run that reads the record. It opens the Store, and it is not compared
+ * with the folder of the record.
+ */
 function validatePending(
   value: unknown,
   rowOperationId: string,
@@ -255,7 +268,7 @@ function validatePending(
     typeof pending.adapterId !== "string" ||
     (pending.harnessId !== "codex" && pending.harnessId !== "claude-code" && pending.harnessId !== "github-copilot") ||
     typeof pending.targetRoot !== "string" ||
-    canonicalInstallationPath(pending.targetRoot) !== expectedTargetRoot ||
+    !path.isAbsolute(pending.targetRoot) ||
     !pending.plan ||
     typeof pending.plan !== "object" ||
     typeof pending.planFingerprint !== "string" ||
@@ -345,8 +358,7 @@ function assertReceiptOwnedDrift(
       entry.path !== change.path ||
       entry.entryId !== change.entryId ||
       entry.entryFingerprint !== change.beforeEntryFingerprint ||
-      JSON.stringify(redactMcpNativeValue(entry.value)) !==
-        JSON.stringify(redactMcpNativeValue(change.beforeEntryValue)) ||
+      !sameEntryValue(redactMcpNativeValue(entry.value), redactMcpNativeValue(change.beforeEntryValue), plan.connectionMethod) ||
       !entryMatches(entry.value, entry.entryFingerprint, plan.connectionMethod)
     ) {
       throw new Error(
@@ -377,7 +389,7 @@ function assertDurableOwnershipReceipt(
   }
 }
 
-function assertReviewedChange(root: string, change: HarnessNativeChange, method: HarnessConnectionMethod): void {
+function assertReviewedChange(root: string, change: HarnessNativeChange, method: HarnessMethodId): void {
   const resolved = path.resolve(root, change.path);
   if (
     !change.path ||
@@ -390,7 +402,9 @@ function assertReviewedChange(root: string, change: HarnessNativeChange, method:
     !isFingerprint(change.afterFileFingerprint, false) ||
     !entryMatches(change.beforeEntryValue, change.beforeEntryFingerprint, method) ||
     change.afterEntryValue === null ||
-    !entryMatches(change.afterEntryValue, change.afterEntryFingerprint, method)
+    !entryMatches(change.afterEntryValue, change.afterEntryFingerprint, method) ||
+    (change.originFileFingerprint !== undefined && !isFingerprint(change.originFileFingerprint, true)) ||
+    (change.createdFolders !== undefined && !isCreatedFolderList(change.createdFolders, change.path))
   ) {
     throw new Error(`Machine setup has an unsafe or incomplete reviewed change: ${change.path}.`);
   }
@@ -428,10 +442,10 @@ function assertReceiptMatchesPlan(
       entry.ownership !== "make-docs" ||
       entry.beforeEntryFingerprint !== change.beforeEntryFingerprint ||
       entry.beforeFileFingerprint !== change.beforeFileFingerprint ||
-      JSON.stringify(entry.beforeValue) !== JSON.stringify(change.beforeEntryValue) ||
+      !sameEntryValue(entry.beforeValue, change.beforeEntryValue, pending.connectionMethod) ||
       entry.entryFingerprint !== change.afterEntryFingerprint ||
       entry.fileFingerprint !== change.afterFileFingerprint ||
-      JSON.stringify(entry.value) !== JSON.stringify(change.afterEntryValue) ||
+      !sameEntryValue(entry.value, change.afterEntryValue, pending.connectionMethod) ||
       !entryMatches(entry.value, entry.entryFingerprint, pending.connectionMethod)
     ) {
       throw new Error(`Machine setup receipt changed reviewed target ${change.path}.`);
@@ -466,10 +480,26 @@ function assertNoOtherStoreWork(
   }
 }
 
+/**
+ * True when two entry values are the same. The value of a hook entry is read from the file, where the person or
+ * the agent tool can put the events in each order. So a hook method compares the canonical form, which the entry
+ * fingerprint uses too. Each connection method compares the exact text, as before.
+ */
+function sameEntryValue(
+  left: NativeEntryValue | null,
+  right: NativeEntryValue | null,
+  method: HarnessMethodId,
+): boolean {
+  if (left === null || right === null) return left === right;
+  return isHarnessHookMethod(method)
+    ? canonicalJson(left) === canonicalJson(right)
+    : JSON.stringify(left) === JSON.stringify(right);
+}
+
 function entryMatches(
   value: NativeEntryValue | null,
   fingerprint: string | null,
-  method: HarnessConnectionMethod,
+  method: HarnessMethodId,
 ): boolean {
   return value === null ? fingerprint === null :
     fingerprint === fingerprintEntry(value) ||
@@ -506,4 +536,11 @@ function changedPending(operationId: string): Error {
   return new Error(
     `Pending machine setup ${operationId} changed before completion. Preserve it for Store recovery.`,
   );
+}
+
+/** W35 R0 P7: each created folder is a plain relative path with forward slashes that is a folder above the native file. */
+function isCreatedFolderList(value: unknown, nativePath: string): boolean {
+  const file = nativePath.split(path.sep).join("/");
+  return Array.isArray(value) && value.every(entry => typeof entry === "string" && entry !== "" && !entry.startsWith("/") &&
+    !entry.split("/").some(segment => segment === "" || segment === "." || segment === "..") && file.startsWith(`${entry}/`));
 }

@@ -661,6 +661,9 @@ export function runCliAdapterForTests(id: string): ((options: OperationOptions) 
   return RUN_CLI_ADAPTERS[id];
 }
 
+/** Test seam: the adapter table, so a test can prove which option names each adapter reads. */
+export const RUN_CLI_ADAPTERS_FOR_TESTS: Readonly<Record<string, (options: OperationOptions) => RunCliInvocation>> = RUN_CLI_ADAPTERS;
+
 /** Conformance seam for the spelling table: spelling path -> registry id. */
 export function listRunCliSpellings(): { spelling: string; operation: string }[] {
   return Object.entries(RUN_CLI_SPELLINGS).map(([spelling, entry]) => ({
@@ -782,6 +785,39 @@ export function renderCommandListFooter(operations: readonly OperationDescriptor
   return lines;
 }
 
+/** The option names that the help of one command lists, without the two dashes. `--[no-]x` gives `x` and `no-x`. */
+export function listedOptionNames(operationId: string): Set<string> {
+  const names = new Set<string>();
+  for (const option of leafHelpEntry(operationId).options) {
+    for (const match of option.name.matchAll(/--(\[no-\])?([a-z][a-z0-9-]*)/g)) {
+      names.add(match[2]!);
+      if (match[1]) names.add(`no-${match[2]}`);
+    }
+  }
+  return names;
+}
+
+/**
+ * W35 R0 P7 (register entry R-042, PRD 39 R-FLAG-3): a write command refuses an option that its help does not
+ * list. The shared option parser takes each flag of its shared list for every command, and each other `--name
+ * value` pair as a value, and a command adapter reads only the names that it knows. So before this check a write
+ * command ran with an option that it did not know, and dropped it: `make-docs work add "x" --dry-run` wrote the
+ * quick item. The check runs before the parser and before the adapter, so the refusal writes nothing.
+ *
+ * Each argument that starts with two dashes is an option name: the parser refuses a value that starts with two
+ * dashes. A read command is not checked here.
+ */
+function refuseUnknownWriteOptions(operationId: string, rest: readonly string[]): void {
+  const operation = listOperations().find((candidate) => candidate.id === operationId);
+  if (operation?.mutates !== "write") return;
+  const listed = listedOptionNames(operationId);
+  for (const arg of rest) {
+    if (!arg.startsWith("--") || listed.has(arg.slice(2))) continue;
+    const command = `make-docs ${operationPath(operationId)}`;
+    throw new OperationError(`\`${command}\` does not know the option \`${arg}\`. The command changed nothing. Run \`${command} --help\` to see its options.`);
+  }
+}
+
 /**
  * The adapted form of one group command argv (`argv[0]` is the group).
  * Operation routing and safety tests use this value to check the real parser,
@@ -818,6 +854,7 @@ export function adaptRunCliArgv(argv: string[]): AdaptedRunCliInvocation {
       `Operation \`${operationId}\` is registered but has no CLI adapter; add one in src/run/cli.ts.`,
     );
   }
+  refuseUnknownWriteOptions(operationId, rest);
   const options = parseOperationOptions(rest, COMMAND_VALUE_FLAGS[operationId] ?? []);
   return {
     id,

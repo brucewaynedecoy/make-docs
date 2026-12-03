@@ -10,6 +10,7 @@ tags:
   - harnesses
   - access
   - recovery
+  - git-hooks
 applies-to:
   - cli
   - docs
@@ -123,6 +124,64 @@ Normal project setup gives you one final grouped review. Review all computer and
 
 Skipping one harness leaves its saved intent unchanged. Setup does not turn an excluded harness off.
 
+## Git Hooks
+
+Make Docs can install three git hooks for one project: `post-commit`, `post-merge`, and `post-rewrite`. Each one runs `make-docs project checkpoint --event commit` after the git action. The checkpoint imports changed files below `docs/work/` into the work store. It writes no project file.
+
+The hooks are off until you select them. You select them in one of three ways.
+
+| Way | What it does |
+| --- | --- |
+| `make-docs setup --git-hooks` | Installs the hooks for this project. |
+| An interactive `make-docs setup` | Shows the hook review and asks. "No" is selected first, unless the machine preference is on and the project is new. |
+| The machine preference | Installs the hooks automatically in a new project only. It is off until you turn it on. |
+
+Use `--no-git-hooks` to install none in one run.
+
+Before setup writes a hook file, it shows the hook review. The review shows each of the three hook paths, what setup does with each file, the exact block, and the limits. Setup adds one marked block to a hook file and keeps every other byte of it. Setup refuses when another tool owns the hooks, such as with a `core.hooksPath` setting, and it says why.
+
+A hook starts the checkpoint in the background, so git does not wait. A hook prints nothing. A hook never fails or blocks a git action. To see what happened, run `make-docs work status`.
+
+Make Docs installs no hook after a branch change. Some other git actions also run no hook: `git reset --hard`, `git am`, and a cherry-pick with no conflict. When work files wait for the work store, the next Make Docs command prints this line:
+
+```text
+Work files wait for sync. Run: make-docs project checkpoint
+```
+
+### The Machine Preference
+
+The machine preference says whether setup of a new project installs the git hooks with no hook input. Set it in the machine step of an interactive setup, or with this command:
+
+```bash
+make-docs setup system --git-hooks-for-new-projects yes
+```
+
+Use `no` to turn it off. The preference installs no hook by itself, and it removes none. An older project gets the hooks only with `make-docs setup --git-hooks`, or with "Yes" in an interactive setup of that project.
+
+### Change and Remove the Hooks
+
+Do not edit a Make Docs block. Setup keeps a block that you changed, and a block that has no record on this computer, and it says so in one line. Only `make-docs setup --git-hooks` replaces such a block, and it first keeps the old block text in a backup below `.make-docs/backup/`.
+
+`make-docs setup remove` takes the blocks out. It removes only a block that is unchanged. It removes a hook file only when Make Docs created it and it holds nothing else. When another checkout of the same clone uses the hooks, the blocks stay until the last such checkout is removed.
+
+## Hooks of an Agent Tool
+
+Codex, Claude Code, and GitHub Copilot CLI can each run the checkpoint when a session starts and when a turn ends. This hook is off until you give its explicit input:
+
+```bash
+make-docs setup system --codex-hook checkpoint
+make-docs setup system --claude-code-hook checkpoint
+make-docs setup system --github-copilot-hook checkpoint
+```
+
+Use the value `none` to remove what Make Docs installed. No preference installs this hook. Setup refuses it on Windows.
+
+The hook of GitHub Copilot CLI has the support status `preview`, and it differs in three ways.
+
+- Make Docs writes one file of its own, `~/.copilot/hooks/make-docs-checkpoint.json`. The value `none` deletes that file, and each folder that setup made for it when the folder is empty.
+- The hook prints nothing. A real run showed that the tool does not give the output of a hook at a session start to the model. The hook still imports changed work files. Run `make-docs work status` to see what waits.
+- Real runs on macOS proved the hook file of a project and the hook file for the whole computer. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, and whether the shell of the hook may use the Store. The setup review says so.
+
 ## Machine Trust and Project Limits
 
 Machine intent in `~/.make-docs/config.json` sets the highest approved access for a harness. The live native harness file remains the active harness setting.
@@ -133,7 +192,13 @@ Project settings in `.make-docs/config.yaml` can inherit that machine choice. Th
 
 The global Make Docs Store records exact receipts for Make Docs-owned native entries. A path or matching name alone does not prove ownership.
 
-Before a native file changes, Make Docs records a pending computer operation in the Store. If setup stops after the native write, run the same setup command again. Make Docs reads the pending operation, checks the executable and native entry again, writes the exact receipt, and completes the operation.
+Before a native file changes, Make Docs records a pending computer operation in the Store. If the write fails and the native file did not change, Make Docs ends that record in the same run. Correct the reported cause, then run setup again to review a new plan.
+
+If setup stops after the native write, run `make-docs setup system` again. Make Docs settles the unfinished change first and says what it did in one line.
+
+- With the same method for the same harness, Make Docs checks the native entry, writes the exact receipt, and completes the operation.
+- With another method, or with `none`, Make Docs takes the entry of the unfinished change out again. A recovery never installs a method that you did not select in that run.
+- When the entry in the file is not the reviewed one, Make Docs ends the record, changes no file, and names the file for you to review.
 
 Make Docs can repair drift only when the receipt proves that Make Docs owns the exact entry. A user-owned, unknown, malformed, changed, or symbolic-link entry stays blocked. Follow the exact action in the result. Do not replace the file only to clear the block.
 
@@ -152,7 +217,8 @@ The repeat keeps the valid computer state. It resumes the incomplete project sco
 | `skipped` or `none` | No Store-backed connection was selected. | Continue with project routers, Skills, and Store-free resource reads. |
 | `blocked` | Make Docs cannot prove that it may change the exact native entry. | Use the exact recovery action shown by setup. Preserve the file until you know who owns it. |
 | `drifted` | A receipt-owned entry differs from the reviewed value. | Review the repair. Apply it only if the shown old and new values are correct. |
-| `recovery` | A prior computer or project operation did not finish. | Run the same setup command again. Keep the same target project. |
+| `recovery` | A prior computer or project operation did not finish. | Run the same setup command again. Keep the same target project. A dry run settles nothing. |
+| A git hook seems to do nothing | A hook prints nothing. It also does nothing when the checkout is not bound to the Store, or when its shell may not use the Store. | Run `make-docs work status`. Run `make-docs project checkpoint` to sync now. |
 | project failure after computer success | The computer state is valid. The project state is incomplete. | Run `make-docs setup --target <project-root>` again. |
 
 ## Current Support Limit

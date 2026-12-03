@@ -16,6 +16,10 @@ export const SETUP_STORE_HELP = [
   "Clean backs up the Store under ~/.make-docs/backup/ and keeps the three newest",
   "backups. Then it removes only what the fixed rules prove, in one transaction,",
   "shrinks the file, and tells you how to restore the backup.",
+  "Check also lists the hook run files in the Store folder. Clean removes the run",
+  "files of a project only when the folder of that project is gone and the folder",
+  "that held it is still there. These small files go with no backup. When a project",
+  "went with the folder that held it, or its drive is not connected, its run files stay.",
   "An interactive run asks once. A non-interactive run needs --yes.",
   "--dry-run shows what clean would do and changes nothing.",
   "",
@@ -24,7 +28,7 @@ export const SETUP_STORE_HELP = [
   "",
 ].join("\n");
 
-export function renderStoreCheck(report: StoreCheckReport): string {
+export function renderStoreCheck(report: StoreCheckReport, options: { hookRunFiles?: boolean } = {}): string {
   const lines = [`Store check: ${report.summary}`];
   lines.push(`Store: ${report.store.databasePath} (schema ${report.store.schemaVersion}, ${formatBytes(report.store.sizeBytes)}).`);
   for (const note of report.notes) lines.push(`Note: ${note}`);
@@ -42,8 +46,34 @@ export function renderStoreCheck(report: StoreCheckReport): string {
       lines.push(`    ${leftover.clearedByClean ? "Clean clears it." : "Clean does not clear it."} Next: ${leftover.nextAction}`);
     }
   }
+  if (report.gitHookRecords.length > 0) {
+    lines.push("", "Git hook records (kept; no rule removes them):");
+    for (const record of report.gitHookRecords) {
+      lines.push(`  ${record.key}: the Make Docs blocks of ${record.hooks.join(", ")} in the clone with the git folder ${record.gitCommonDir}. ${record.checkouts} checkout${record.checkouts === 1 ? "" : "s"} selected them.${record.gitFolderExists ? "" : " That git folder is gone."}`);
+      lines.push(`    Next: ${record.nextAction}`);
+    }
+  }
+  if (report.hookRunFiles.length > 0 && options.hookRunFiles !== false) {
+    lines.push("", "Hook run files (clean removes one only when its project folder is gone):");
+    for (const file of report.hookRunFiles) {
+      lines.push(`  ${file.outcome === "act" ? "Remove" : file.outcome === "skip" ? "Skip" : "Keep"}: ${file.path} (${formatBytes(file.bytes)}). ${file.reason}`);
+    }
+  }
   lines.push("", `Next: ${report.nextAction}`, "");
   return lines.join("\n");
+}
+
+function renderHookRunRemoval(report: StoreCleanReport): string[] {
+  const lines: string[] = [];
+  if (report.hookRunFiles.removed.length > 0) {
+    lines.push("", "Hook run files that clean removed:");
+    for (const file of report.hookRunFiles.removed) lines.push(`  ${file.path}. ${file.reason}`);
+  }
+  if (report.hookRunFiles.kept.length > 0) {
+    lines.push("", "Hook run files that clean kept:");
+    for (const file of report.hookRunFiles.kept) lines.push(`  ${file.path}. ${file.reason}`);
+  }
+  return lines;
 }
 
 function renderRule(rule: StoreMaintenanceRuleReport): string[] {
@@ -74,13 +104,16 @@ export function renderStoreClean(report: StoreCleanReport): string {
     if (report.backup.removedOldBackups.length > 0) lines.push(`Removed older backups: ${report.backup.removedOldBackups.join(", ")}`);
     lines.push("", "To restore this backup:");
     report.restore.forEach((step, index) => lines.push(`  ${index + 1}. ${step}`));
+    lines.push(...renderHookRunRemoval(report));
   } else {
     // A dry run or a clean with nothing to prove shows the check. Its summary,
     // Store line, and next action are already above or below, so each is stated once.
-    const check = renderStoreCheck(report.check).trimEnd().split("\n").slice(1);
+    // After a real clean the lists of what clean removed and kept stand in the place of the plan of the check.
+    const check = renderStoreCheck(report.check, { hookRunFiles: report.dryRun }).trimEnd().split("\n").slice(1);
     if (check.at(-1)?.startsWith("Next: ")) check.pop();
     while (check.at(-1) === "") check.pop();
     lines.splice(1, 1, ...check);
+    if (!report.dryRun) lines.push(...renderHookRunRemoval(report));
   }
   lines.push("", `Next: ${report.nextAction}`, "");
   return lines.join("\n");
@@ -122,12 +155,18 @@ export async function runSetupStoreCommand(argv: string[], launch: CliOperationL
   if (interactive) {
     const preview = (await invokeOperation("setup.store.clean", { yes: false }, context(true, true))).value as unknown as StoreCleanReport;
     output.write(renderStoreCheck(preview.check));
-    if (preview.check.totals.actRows === 0) {
+    const rows = preview.check.totals.actRows;
+    const runFiles = preview.check.totals.hookRunFiles;
+    if (rows === 0 && runFiles === 0) {
       output.write("Clean has nothing to remove. Nothing was changed.\n");
       return;
     }
     const answer = await confirm({
-      message: `Back up the Store and remove or trim ${preview.check.totals.actRows} row(s)?`,
+      message: rows > 0 && runFiles > 0
+        ? `Back up the Store, remove or trim ${rows} row(s), and remove ${runFiles} hook run file entr${runFiles === 1 ? "y" : "ies"}?`
+        : rows > 0
+          ? `Back up the Store and remove or trim ${rows} row(s)?`
+          : `Remove ${runFiles} hook run file entr${runFiles === 1 ? "y" : "ies"} of projects that are gone?`,
       initialValue: false,
       active: "Yes",
       inactive: "No",

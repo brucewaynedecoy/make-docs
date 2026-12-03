@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 import { platform, type ProcessLiveness } from "../platform";
@@ -24,6 +24,9 @@ import {
   type StoreUnguardableTable,
 } from "./database";
 import { getStoreDatabasePath } from "./paths";
+import { listGitHookRecords } from "../git-hooks";
+import { listStoreHookRunFiles, removeStoreHookRunFiles, type StoreHookRunFile, type StoreHookRunFileRemoval } from "./hook-run-files";
+export type { StoreHookRunFile, StoreHookRunFileRemoval } from "./hook-run-files";
 import {
   DETACHED_EVIDENCE_REASON,
   STORE_BLOCKING_LEFTOVERS,
@@ -691,14 +694,63 @@ export interface StoreCheckReport {
   changedNothing: true;
   summary: string;
   store: StoreStateReport;
-  totals: { actRows: number; actBytes: number; skippedRows: number; decisions: number; leftovers: number };
+  totals: { actRows: number; actBytes: number; skippedRows: number; decisions: number; leftovers: number; hookRunFiles: number; hookRunFileBytes: number };
   /** Rows of STORE-RULE-003, 004, and 005 that wait for the retention window, or null. */
   waiting: StoreRetentionWaiting | null;
   rules: StoreMaintenanceRuleReport[];
   decisions: StoreMaintenanceDecision[];
   leftovers: StoreMaintenanceLeftover[];
+  /**
+   * W35 R0 P5 (PRD 38 R-HOOK-STATE-6): each git hook record of the Store. A record is kept, and no fixed rule
+   * removes it. `setup remove` in the last bound checkout of the clone removes it with its blocks.
+   */
+  gitHookRecords: StoreGitHookRecordReport[];
+  /**
+   * W35 R0 P7 (PRD 38 R-HOOK-STATE-10): each hook run file of the Store folder: a run folder of the git hooks of
+   * one checkout, and the mark file of the hook of an agent tool for one checkout. Clean removes one only when its
+   * project folder is proven to be gone.
+   */
+  hookRunFiles: StoreHookRunFile[];
   notes: string[];
   nextAction: string;
+}
+
+export interface StoreGitHookRecordReport {
+  /** The row ID in `tool_operations`. */
+  key: string;
+  /** The shared git folder of the clone that owns the blocks. */
+  gitCommonDir: string;
+  hooks: string[];
+  /** How many checkouts selected the hooks. */
+  checkouts: number;
+  /** False when the git folder of the record is gone, so the record is left behind. */
+  gitFolderExists: boolean;
+  nextAction: string;
+}
+
+function gitHookRecordReports(db: StoreDatabase): StoreGitHookRecordReport[] {
+  return listGitHookRecords(db).map(({ key, record }) => {
+    const gitFolderExists = existsSync(record.gitCommonDir);
+    return {
+      key,
+      gitCommonDir: record.gitCommonDir,
+      hooks: Object.keys(record.hooks).sort(),
+      checkouts: record.checkouts.length,
+      gitFolderExists,
+      nextAction: gitFolderExists
+        ? "To remove the blocks and this record, run make-docs setup remove in each checkout of that clone that selected the hooks."
+        : "The git folder of this record is not there now. When the clone moved, run make-docs setup --git-hooks in the clone at its new path: with that input setup moves this record there. When the folder comes back, the record is its record again. When the clone was deleted, the record is left behind and blocks nothing.",
+    };
+  });
+}
+
+/** The folder of each checkout that the Store names. A table that is not there gives none. */
+function storeCheckoutFolders(db: StoreDatabase): string[] {
+  try {
+    return (db.prepare("SELECT root_path FROM installation_checkouts").all() as Array<{ root_path: unknown }>).map((row) => (typeof row.root_path === "string" ? row.root_path : "")).filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 function entry(row: StoreMaintenanceRowResult): StoreMaintenanceRowEntry {
@@ -811,11 +863,15 @@ function buildCheckReport(db: StoreDatabase, databasePath: string, guardProblems
   const skippedRows = rules.reduce((sum, rule) => sum + rule.skipped.rows, 0);
   const actingRules = rules.filter((rule) => rule.act.rows > 0).length;
   const waiting = findRetentionWaiting(db, env, evaluations);
+  const hookRunFiles = listStoreHookRunFiles(path.dirname(databasePath), env.folderMissing, storeCheckoutFolders(db));
+  const goneRunFiles = hookRunFiles.filter((file) => file.outcome === "act");
+  const goneRunFileBytes = goneRunFiles.reduce((sum, file) => sum + file.bytes, 0);
   const summary = [
     actRows > 0
       ? `Clean would remove or trim ${plural(actRows, "row")} (about ${formatBytes(actBytes)}) under ${plural(actingRules, "rule")}.`
-      : "Clean would remove nothing.",
+      : goneRunFiles.length > 0 ? "Clean would remove no row." : "Clean would remove nothing.",
     waiting ? describeRetentionWaiting(waiting, actRows > 0) : null,
+    goneRunFiles.length > 0 ? `Clean would remove ${plural(goneRunFiles.length, "hook run file entry", "hook run file entries")} of ${goneRunFiles.length === 1 ? "a project that is" : "projects that are"} gone (about ${formatBytes(goneRunFileBytes)}).` : null,
     skippedRows > 0 ? `${plural(skippedRows, "row")} ${skippedRows === 1 ? "is" : "are"} skipped, each with its reason.` : null,
     decisions.length > 0 ? `${plural(decisions.length, "item")} ${decisions.length === 1 ? "needs" : "need"} your decision.` : "Nothing needs your decision.",
     leftovers.length > 0 ? `${plural(leftovers.length, "crash leftover")} ${leftovers.length === 1 ? "blocks" : "block"} this computer.` : "No crash leftover blocks this computer.",
@@ -826,6 +882,8 @@ function buildCheckReport(db: StoreDatabase, databasePath: string, guardProblems
     ? "Do not write the Store. Restore the newest Store backup or repair the Store, then run make-docs setup store check again."
     : actRows > 0
       ? "Run make-docs setup store clean to back up the Store and remove these rows."
+      : goneRunFiles.length > 0
+        ? "Run make-docs setup store clean to remove these hook run files."
       : leftovers.length > 0 || decisions.length > 0
         ? "Review each item above and use its next step."
         : waiting
@@ -839,11 +897,13 @@ function buildCheckReport(db: StoreDatabase, databasePath: string, guardProblems
     changedNothing: true,
     summary,
     store,
-    totals: { actRows, actBytes, skippedRows, decisions: decisions.length, leftovers: leftovers.length },
+    totals: { actRows, actBytes, skippedRows, decisions: decisions.length, leftovers: leftovers.length, hookRunFiles: goneRunFiles.length, hookRunFileBytes: goneRunFileBytes },
     waiting,
     rules,
     decisions,
     leftovers,
+    gitHookRecords: gitHookRecordReports(db),
+    hookRunFiles,
     notes: checkNotes(store),
     nextAction,
   };
@@ -987,6 +1047,11 @@ export interface StoreCleanReport {
   space: { beforeBytes: number; afterBytes: number; freedBytes: number; vacuumed: boolean; vacuumError: string | null };
   backup: { path: string; removedOldBackups: string[]; kept: string[] } | null;
   restore: string[];
+  /**
+   * W35 R0 P7: the hook run files that this clean removed, and each one that the check named and that this clean
+   * kept, with the reason of now. Both lists are empty in a dry run.
+   */
+  hookRunFiles: StoreHookRunFileRemoval;
   /** The check of the same Store before the clean. */
   check: StoreCheckReport;
   nextAction: string;
@@ -1181,13 +1246,27 @@ export function cleanStore(storeRoot: string, env: StoreMaintenanceEnvironment, 
       space: { beforeBytes, afterBytes: beforeBytes, freedBytes: 0, vacuumed: false, vacuumError: null },
       backup: null,
       restore: [],
+      hookRunFiles: hookRunRemoval,
       nextAction,
     });
+    let hookRunRemoval: StoreHookRunFileRemoval = { removed: [], kept: [] };
     if (options.dryRun) {
-      return planOnly(`Dry run. ${check.summary}`, planned > 0 ? "Run make-docs setup store clean without --dry-run to back up the Store and remove these rows." : check.nextAction);
+      return planOnly(`Dry run. ${check.summary}`, planned > 0 ? "Run make-docs setup store clean without --dry-run to back up the Store and remove these rows." : check.totals.hookRunFiles > 0 ? "Run make-docs setup store clean without --dry-run to remove these hook run files." : check.nextAction);
     }
+    // W35 R0 P7: the hook run files are files of the Store folder and no rows. They hold no state that a backup of
+    // the database could give back, so they go with no backup. Each one is checked again right before its removal.
+    // The removal is the last step of a clean: after the rows are committed, or here for a clean with no row. So a
+    // clean that stops before that point removed no run file, and its error is true when it says so.
+    const removeRunFiles = (): string => {
+      hookRunRemoval = removeStoreHookRunFiles(storeRoot, check.hookRunFiles, env.folderMissing, storeCheckoutFolders(db));
+      return hookRunRemoval.removed.length > 0
+        ? ` Clean removed ${plural(hookRunRemoval.removed.length, "hook run file entry", "hook run file entries")} of ${hookRunRemoval.removed.length === 1 ? "a project that is" : "projects that are"} gone.`
+        : "";
+    };
+    let hookRunWords = "";
     if (planned === 0) {
-      return planOnly(`Clean removed nothing: no fixed rule proves a row now.${check.waiting ? ` ${describeRetentionWaiting(check.waiting, false)}` : ""} No backup was made, and the Store did not change.`, check.nextAction);
+      hookRunWords = removeRunFiles();
+      return planOnly(`${hookRunRemoval.removed.length > 0 ? "Clean removed no row" : "Clean removed nothing"}: no fixed rule proves a row now.${hookRunWords}${check.waiting ? ` ${describeRetentionWaiting(check.waiting, false)}` : ""} No backup was made, and the Store ${hookRunRemoval.removed.length > 0 ? "database " : ""}did not change.`, hookRunRemoval.removed.length > 0 && check.nextAction === "Run make-docs setup store clean to remove these hook run files." ? "Nothing else to do." : check.nextAction);
     }
 
     options.testHooks?.afterPlan?.(db);
@@ -1284,6 +1363,7 @@ export function cleanStore(storeRoot: string, env: StoreMaintenanceEnvironment, 
       vacuumError = error instanceof Error ? error.message : String(error);
     }
     const afterBytes = storeFileBytes(databasePath);
+    hookRunWords = removeRunFiles();
     const rules: StoreCleanRuleResult[] = STORE_FIXED_RULES.map((rule) => {
       const done = progress!.get(rule.id)!;
       return {
@@ -1306,6 +1386,7 @@ export function cleanStore(storeRoot: string, env: StoreMaintenanceEnvironment, 
         `Clean removed or trimmed ${plural(changedRows, "row")} (about ${formatBytes(rowBytes)} of row data) under ${plural(rules.filter((rule) => rule.changed > 0).length, "rule")}.`,
         vacuumed ? `The Store file shrank by ${formatBytes(freedBytes)}.` : `The vacuum did not run, so the file did not shrink yet: ${vacuumError}`,
         skippedRows > 0 ? `${plural(skippedRows, "row")} ${skippedRows === 1 ? "was" : "were"} skipped, each with its reason.` : null,
+        hookRunWords.trim() || null,
         `The backup is ${backupPath}.`,
       ].filter(Boolean).join(" "),
       rules,
@@ -1313,6 +1394,7 @@ export function cleanStore(storeRoot: string, env: StoreMaintenanceEnvironment, 
       space: { beforeBytes, afterBytes, freedBytes, vacuumed, vacuumError },
       backup: { path: backupPath, removedOldBackups, kept: listStoreCleanBackups(storeRoot) },
       restore: storeRestoreSteps(databasePath, backupPath),
+      hookRunFiles: hookRunRemoval,
       nextAction: check.decisions.length > 0 || check.leftovers.some((leftover) => !leftover.clearedByClean)
         ? "Run make-docs setup store check to review the items that need your decision."
         : "Nothing else to do.",

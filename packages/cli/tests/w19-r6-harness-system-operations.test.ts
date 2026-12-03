@@ -120,11 +120,11 @@ describe("W19 R6 Store-owned harness system operations", () => {
     const input = fixture();
     const pending = prepare(input);
     const otherTarget = path.join(input.base, "other-project");
-    expect(() => readPendingHarnessSystemOperation(
-      otherTarget,
-      input.storeRoot,
-      pending.operationId,
-    )).toThrow("invalid Store evidence");
+    // W35 R0 P7 (register entry R-051): the native file is a file of the computer, so a run in another project
+    // folder reads the record and can settle it. The record still names the folder of the run that made it.
+    mkdirSync(otherTarget, { recursive: true });
+    expect(readPendingHarnessSystemOperation(otherTarget, input.storeRoot, pending.operationId)).toEqual(pending);
+    expect(pending.targetRoot).not.toBe(otherTarget);
 
     const changedPlan: HarnessAccessPlan = {
       ...pending.plan,

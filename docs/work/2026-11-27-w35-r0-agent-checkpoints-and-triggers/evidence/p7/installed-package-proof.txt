@@ -1,0 +1,310 @@
+
+== The installed package
+$ make-docs --version
+2.1.1
+[exit code 0]
+
+== T1: project aurora, set up with no agent tool and no git hook
+"Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`."
+
+== T1 first sync
+$ make-docs project checkpoint
+Checkpoint: 3 files imported.
+Checkout: <work>/aurora. This run was the first sync of this checkout. A first sync only imports: it imported 3 files and wrote and removed no file.
+  Imported: docs/work/2042-06-01-w1-r0-aurora/00-index.md
+  Imported: docs/work/2042-06-01-w1-r0-aurora/01-first.md
+  Imported: docs/work/2042-06-01-w1-r0-aurora/02-second.md
+Ready work (2). Next:
+  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md)
+  W1 R0 P2: Phase 2: Second (docs/work/2042-06-01-w1-r0-aurora/02-second.md)
+Claim the first one: make-docs work claim W1 R0 P1 --claimant <name> --expected-version 1
+[exit code 0]
+
+== T1 case 1: nothing due, direct run and trigger run
+$ make-docs project checkpoint
+Checkpoint: nothing is due. The work files and the work store match.
+Checkout: <work>/aurora.
+Ready work (2). Next:
+  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md)
+  W1 R0 P2: Phase 2: Second (docs/work/2042-06-01-w1-r0-aurora/02-second.md)
+Claim the first one: make-docs work claim W1 R0 P1 --claimant <name> --expected-version 1
+[exit code 0]
+$ make-docs project checkpoint --event commit
+[exit code 0]
+
+== T1 case 2: one work file edited by hand
+$ make-docs project checkpoint
+Checkpoint: 1 file imported.
+Checkout: <work>/aurora.
+  Imported: docs/work/2042-06-01-w1-r0-aurora/01-first.md
+Ready work (2). Next:
+  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md)
+  W1 R0 P2: Phase 2: Second (docs/work/2042-06-01-w1-r0-aurora/02-second.md)
+Claim the first one: make-docs work claim W1 R0 P1 --claimant <name> --expected-version 2
+[exit code 0]
+
+== T1 case 3: a conflict
+revision of W1 R0 P2 T1: 1
+$ make-docs work close W1 R0 P2 T1 --expected-version 1
+{
+  "operation": "work.queue.close",
+  "unit": "W1 R0 P2 T1",
+  "accepted": true,
+  "refusal": null,
+  "revision": 2,
+  "readyAfter": false,
+  "storeOnlyEdits": [],
+  "note": null,
+  "sync": {
+    "ran": "sync",
+    "summary": "Sync: 0 files imported, 0 files written, 0 copies removed.",
+    "firstImport": false,
+    "imported": [],
+    "written": [],
+    "removed": [],
+    "deleted": [],
+    "conflicts": [],
+    "unreadable": [],
+    "held": [],
+    "notWritten": [],
+    "fileErrors": [],
+    "settled": null,
+    "pending": []
+  },
+  "lines": [
+    "Closed W1 R0 P2 T1 as done. Closing every task does not close its phase. The next sync shows it in docs/work/2042-06-01-w1-r0-aurora/02-second.md.",
+    "Unit revision: 2.",
+    "Sync: 0 files imported, 0 files written, 0 copies removed."
+  ],
+  "summary": "Closed W1 R0 P2 T1 as done. Closing every task does not close its phase. The next sync shows it in docs/work/2042-06-01-w1-r0-aurora/02-second.md.\nUnit revision: 2.\nSync: 0 files imported, 0 files written, 0 copies removed."
+}
+[exit code 0]
+$ make-docs project checkpoint
+Checkpoint: 1 conflict waits for a person.
+Checkout: <work>/aurora.
+Conflict in docs/work/2042-06-01-w1-r0-aurora/02-second.md (both-changed): The file and the store both changed. A person decides.
+  Keep the file. Make Docs imports it and replaces the store's version. Run: make-docs work sync --settle docs/work/2042-06-01-w1-r0-aurora/02-second.md --keep-file
+  Keep the store. Make Docs rewrites the file from the store. Run: make-docs work sync --settle docs/work/2042-06-01-w1-r0-aurora/02-second.md --keep-store
+Ready work (1). Next:
+  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md)
+Claim the first one: make-docs work claim W1 R0 P1 --claimant <name> --expected-version 2
+[exit code 0]
+$ make-docs work sync --settle docs/work/2042-06-01-w1-r0-aurora/02-second.md --keep-store
+{
+  "operation": "work.queue.sync",
+  "sync": {
+    "ran": "sync",
+    "summary": "Sync: 0 files imported, 1 file written, 0 copies removed.\nWrote: docs/work/2042-06-01-w1-r0-aurora/02-second.md.",
+    "firstImport": false,
+    "imported": [],
+    "written": [
+      "docs/work/2042-06-01-w1-r0-aurora/02-second.md"
+    ],
+    "removed": [],
+    "deleted": [],
+    "conflicts": [],
+    "unreadable": [],
+    "held": [],
+    "notWritten": [],
+    "fileErrors": [],
+    "settled": {
+      "path": "docs/work/2042-06-01-w1-r0-aurora/02-second.md",
+      "choice": "keep-store",
+      "kind": "both-changed",
+      "effect": "Keep the store. Make Docs rewrites the file from the store."
+    },
+    "pending": []
+  },
+  "lines": [
+    "Settled docs/work/2042-06-01-w1-r0-aurora/02-second.md (both-changed) with --keep-store: Keep the store. Make Docs rewrites the file from the store.",
+    "Sync: 0 files imported, 1 file written, 0 copies removed.\nWrote: docs/work/2042-06-01-w1-r0-aurora/02-second.md."
+  ],
+  "summary": "Settled docs/work/2042-06-01-w1-r0-aurora/02-second.md (both-changed) with --keep-store: Keep the store. Make Docs rewrites the file from the store.\nSync: 0 files imported, 1 file written, 0 copies removed.\nWrote: docs/work/2042-06-01-w1-r0-aurora/02-second.md."
+}
+[exit code 0]
+
+== T1 case 5: no Store
+$ make-docs project checkpoint
+The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.
+Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.
+[exit code 0]
+$ make-docs project checkpoint --event commit
+[exit code 0]
+No Store folder was made.
+
+== T1 case 6: a folder that is not a Make Docs project
+$ make-docs project checkpoint
+<work>/plain is not a Make Docs project, so the checkpoint did nothing.
+[exit code 0]
+
+== T2 and handoff step 1: edit a work file, then run any Make Docs command
+$ make-docs project state status
+Make Docs installation state is ready.
+Project ID: d592d8c0-dd17-43e3-ab31-271cb08fc2d9
+Checkout: 715241e2-aa3e-42b2-a0e0-ea694df83ca2
+Installed version: 2.1.1
+Store write guard: on. The write guard stops accidental and casual direct writes to the Store. A program that runs as you and sets out to remove the guard is not blocked; Make Docs detects it at the next Store open. Agents write the Store only through Make Docs commands or MCP tools.
+Next: No recovery is required.
+Work files wait for sync. Run: make-docs project checkpoint
+[exit code 0]
+
+== T2: work next with a marked unit (the lines of the result)
+["1 work file waits for import, so this list can be out of date. Run this first: make-docs project checkpoint (MCP tool: project_checkpoint)","Ready phases (2), in order. Read each unit's revision with --json, for --expected-version:","  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md) [out of date: its file waits for import]","  W1 R0 P2: Phase 2: Second (docs/work/2042-06-01-w1-r0-aurora/02-second.md)","Sync check: 1 file to import. make-docs project checkpoint (MCP tool: project_checkpoint) applies the changes.","Changes nothing."]
+
+== Handoff step 2: the checkpoint
+$ make-docs project checkpoint
+Checkpoint: 1 file imported.
+Checkout: <work>/aurora.
+  Imported: docs/work/2042-06-01-w1-r0-aurora/01-first.md
+Ready work (2). Next:
+  W1 R0 P1: Phase 1: First (docs/work/2042-06-01-w1-r0-aurora/01-first.md)
+  W1 R0 P2: Phase 2: Second (docs/work/2042-06-01-w1-r0-aurora/02-second.md)
+Claim the first one: make-docs work claim W1 R0 P1 --claimant <name> --expected-version 3
+[exit code 0]
+
+== T2: the router lines that a fresh setup wrote, in a project with two agent tools and no connection method
+AGENTS.md:8:- When the work store is in charge of this project's work (`make-docs work status` says which side is), find work with `make-docs work next`, not with file searches, and run `make-docs project checkpoint` after you change a file under `docs/work/` and after you close a phase. Otherwise, or without the CLI, the `docs/work/` files are the authority.
+CLAUDE.md:8:- When the work store is in charge of this project's work (`make-docs work status` says which side is), find work with `make-docs work next`, not with file searches, and run `make-docs project checkpoint` after you change a file under `docs/work/` and after you close a phase. Otherwise, or without the CLI, the `docs/work/` files are the authority.
+docs/work/AGENTS.md:22:- When the work store is in charge (`make-docs work status` says which side is), find work with `make-docs work next`, and run `make-docs project checkpoint` after you edit a file here. Otherwise, or without the CLI, these files are the authority: read and edit them directly. To claim, report, or close work, use a valid local `.make-docs/system/references/work-store.md` body or, when it is abse
+docs/work/CLAUDE.md:22:- When the work store is in charge (`make-docs work status` says which side is), find work with `make-docs work next`, and run `make-docs project checkpoint` after you edit a file here. Otherwise, or without the CLI, these files are the authority: read and edit them directly. To claim, report, or close work, use a valid local `.make-docs/system/references/work-store.md` body or, when it is abse
+
+== T2: the MCP server instructions of the all profile
+"When you start work on this project's backlog, call `project_checkpoint` with no `event`. Add `allowWrite: true` only when your task may change this project's files. When the work store is in charge (`work_status` says which side is), find work with `work_next`, not with file searches, and call `project_checkpoint` with `allowWrite: true` after you change a file under `docs/work/` and after you close a phase. Without a usable Store, the `docs/work/` files are the authority: `project_checkpoint` says so and changes nothing."
+
+== R-042: a write command refuses an option that it does not know
+$ make-docs work add x --dry-run
+{"ok":false,"code":"operation-error","message":"`make-docs work add` does not know the option `--dry-run`. The command changed nothing. Run `make-docs work add --help` to see its options."}
+[exit code 1]
+["No quick-item is ready.","Sync check: the files and the store match.","Changes nothing."]
+
+== T3: the machine preference is off, so setup --yes installs no git hook
+No hook file.
+
+== T3 and handoff step 3: the hook input installs three hooks
+["installed",["post-commit:create-file","post-merge:create-file","post-rewrite:create-file"],"background"]
+post-commit
+post-merge
+post-rewrite
+
+== T3: a commit that the hook imports
+$ git commit -q -m Change a work file
+[exit code 0]
+["commit","ran",0,"Checkpoint: 1 file imported.\n"]
+["The work store is the authority, because this checkout is bound to a usable Store. The docs/work/ files are its repo copy.","Repo copies are on: sync keeps the docs/work/ files and the store the same.","6 open units: 5 ready, 1 waiting. 0 quick items. 0 live claims.","Sync check: the files and the store match.","Changes nothing."]
+
+== P5-4: a branch change runs no hook, and the reminder line says that files wait
+$ git checkout -q -b topic
+[exit code 0]
+No hook run was recorded for the branch change.
+$ make-docs project state status
+Make Docs installation state is ready.
+Project ID: d592d8c0-dd17-43e3-ab31-271cb08fc2d9
+Checkout: 715241e2-aa3e-42b2-a0e0-ea694df83ca2
+Installed version: 2.1.1
+Store write guard: on. The write guard stops accidental and casual direct writes to the Store. A program that runs as you and sets out to remove the guard is not blocked; Make Docs detects it at the next Store open. Agents write the Store only through Make Docs commands or MCP tools.
+Next: No recovery is required.
+Work files wait for sync. Run: make-docs project checkpoint
+[exit code 0]
+
+== T3: the machine preference on, and a new project
+$ make-docs setup system --yes --no-codex --no-claude-code --no-github-copilot --git-hooks-for-new-projects yes --json
+{"schemaVersion":2,"status":"configured","scope":"machine","selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"configured":[],"skipped":["codex","claude-code","github-copilot"],"blocked":[],"attemptedWork":[],"mutationState":"verified","failedCondition":null,"nextAction":null,"recoveryAction":null,"projectMayProceed":true,"gitHooksPreference":{"value":true,"changed":true}}
+[exit code 0]
+["machine-preference","installed",["post-commit:create-file","post-merge:create-file","post-rewrite:create-file"]]
+post-commit
+post-merge
+post-rewrite
+
+== T3: setup remove takes the hooks out
+$ make-docs setup remove --yes
+┌  make-docs setup remove
+│
+◇  WARNING ─────────────────────────────────────────────────╮
+│                                                           │
+│  This command removes audited make-docs-managed paths     │
+│                                                           │
+│  Safer alternative: make-docs setup backup                │
+│  Safer destructive flow: make-docs setup remove --backup  │
+│                                                           │
+├───────────────────────────────────────────────────────────╯
+│
+◇  make-docs setup remove ─────────────────────────────────────────────────────╮
+│                                                                              │
+│  Target: <work>/borealis    │
+│  Backup before removal: not requested                                        │
+│  Skills: disabled                                                            │
+│  Plugins: disabled                                                           │
+│  Files to remove: 0                                                          │
+│  Directories to prune: 0                                                     │
+│  Preserved: 1                                                                │
+│  Skipped: 0                                                                  │
+│                                                                              │
+│  Files to remove:                                                            │
+│  - none                                                                      │
+│                                                                              │
+│  Directories to prune:                                                       │
+│  - none                                                                      │
+│                                                                              │
+│  Preserved paths:                                                            │
+│  - .make-docs/config.yaml (The make-docs config file is project-owned local  │
+│   configuration and is preserved separately from managed files, conflicts,   │
+│  provider state, and cache state.)                                           │
+│                                                                              │
+│  Skipped paths:                                                              │
+│  - none                                                                      │
+│                                                                              │
+├──────────────────────────────────────────────────────────────────────────────╯
+Git hooks: this is the last bound checkout of this clone that selected the hooks, so Make Docs removes its blocks from <work>/borealis/.git/hooks and removes their Store record.
+- <work>/borealis/.git/hooks/post-commit: Make Docs created this file and it holds nothing else, so Make Docs removes the file.
+- <work>/borealis/.git/hooks/post-merge: Make Docs created this file and it holds nothing else, so Make Docs removes the file.
+- <work>/borealis/.git/hooks/post-rewrite: Make Docs created this file and it holds nothing else, so Make Docs removes the file.
+│
+◇  Uninstall complete ────╮
+│                         │
+│  Files removed: 0       │
+│  Directories pruned: 0  │
+│  Preserved paths: 1     │
+│  Skipped paths: 0       │
+│  Backup: not requested  │
+│                         │
+├─────────────────────────╯
+Git hooks: removed for this clone. The Store holds no git hook record for it now.
+- <work>/borealis/.git/hooks/post-commit: the file was removed, because Make Docs created it and it held nothing else
+- <work>/borealis/.git/hooks/post-merge: the file was removed, because Make Docs created it and it held nothing else
+- <work>/borealis/.git/hooks/post-rewrite: the file was removed, because Make Docs created it and it held nothing else
+[exit code 0]
+No hook file.
+
+== T3: the hook method of each agent tool that has one, in the temporary home folder
+["configured",["codex:installed","claude-code:installed","github-copilot:installed"]]
+<work>/person/.claude:
+.
+..
+settings.json
+
+<work>/person/.codex:
+.
+..
+hooks.json
+
+<work>/person/.copilot/hooks:
+.
+..
+make-docs-checkpoint.json
+["configured",["codex:removed","claude-code:removed","github-copilot:removed"]]
+No hook file is left in the temporary home folder.
+
+== P5-3: the hook run files of a project whose folder is gone, in store check and store clean
+Hook run files (clean removes one only when its project folder is gone):
+  Keep: <work>/store-parent/store/git-hook-runs/249c7abdf0692a58d56f59905953b657333aa26fe3d5607695ea59bb1425ebe3 (305 B). Its project folder <work>/aurora is there.
+
+Next: Run make-docs setup store check again on or after 2026-12-30.
+Hook run files (clean removes one only when its project folder is gone):
+  Remove: <work>/store-parent/store/git-hook-runs/249c7abdf0692a58d56f59905953b657333aa26fe3d5607695ea59bb1425ebe3 (305 B). Its project folder <work>/aurora is not there now, and the folder <work> that held it is there.
+
+Next: Run make-docs setup store clean to remove these hook run files.
+[true,1,0]
+[false,["git-hook-runs"],0]
+No git hook run folder is left in the Store folder.
+
+== Done

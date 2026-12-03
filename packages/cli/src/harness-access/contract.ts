@@ -7,6 +7,22 @@ export type HarnessId = "codex" | "claude-code" | "github-copilot";
 export type HarnessScope = "machine" | "project";
 export type HarnessConnectionMethod = "mcp" | "command-rules" | "permission-rules";
 export type HarnessMethodSelection = "none" | HarnessConnectionMethod;
+/**
+ * W35 R0 P6: the hook method of an agent tool (PRD 28 R-HARNESS-23). It is an extra choice beside the one
+ * connection method. It is never a connection method, a caller identity, or an access ceiling.
+ */
+export type HarnessHookMethod = "checkpoint-hook";
+/** Each method that an adapter can plan, apply, verify, repair, and remove. */
+export type HarnessMethodId = HarnessConnectionMethod | HarnessHookMethod;
+/** The explicit hook input of setup. With no input, setup plans no hook method. */
+export type HarnessHookSelection = "none" | "checkpoint";
+export const HARNESS_HOOK_METHOD: HarnessHookMethod = "checkpoint-hook";
+/** The hook entry sets this variable. A person does not set it. Its value is the harness ID. */
+export const HARNESS_HOOK_RUN_ENV = "MAKE_DOCS_AGENT_HOOK_RUN" as const;
+
+export function isHarnessHookMethod(value: unknown): value is HarnessHookMethod {
+  return value === HARNESS_HOOK_METHOD;
+}
 export type HarnessAccessState =
   | "current"
   | "missing"
@@ -19,7 +35,10 @@ export type HarnessNativeFormat =
   | "codex-command-rules"
   | "claude-mcp-json"
   | "copilot-mcp-json"
-  | "claude-permission-json";
+  | "claude-permission-json"
+  | "claude-hooks-json"
+  | "codex-hooks-json"
+  | "copilot-hooks-file-json";
 
 export interface VerifiedExecutableIdentity {
   kind: "make-docs";
@@ -152,6 +171,52 @@ export interface HarnessMethodDefinition {
   nextAction: string;
 }
 
+/** One event of a hook method: the checkpoint event, and the native event of the agent tool that fires it. */
+export interface HarnessHookEvent {
+  event: "session-start" | "turn-end";
+  nativeEvent: string;
+  /** The native matcher of the entry, when the event has one. */
+  matcher?: string;
+  /** When the agent tool runs the entry, in plain words for the setup review. */
+  when: string;
+}
+
+/**
+ * W35 R0 P6: the hook method of one adapter. It owns one native entry: one hook group for each event, in the
+ * hook configuration of the agent tool. Each field of the contract comes from a real run of the tool.
+ */
+export interface HarnessHookMethodDefinition {
+  id: HarnessHookMethod;
+  scopes: readonly HarnessScope[];
+  nativeFormat: Extract<HarnessNativeFormat, "claude-hooks-json" | "codex-hooks-json" | "copilot-hooks-file-json">;
+  requiresExecutable: true;
+  requiresCommandRules: false;
+  nativeFile(scope: HarnessScope): string;
+  ownedEntries: readonly string[];
+  events: readonly HarnessHookEvent[];
+  /** The time limit of the entry, in seconds. The agent tool stops the hook after it. */
+  timeoutSeconds: number;
+  /** The honest support status of the hook support of the agent tool. */
+  supportStatus: "stable" | "preview";
+  /** The version of the agent tool in the real run that proved the contract, and its platform. */
+  provenWith: string;
+  /** What the person must do in the agent tool after setup, or null. */
+  afterSetup: string | null;
+  /**
+   * W35 R0 P7: true when the whole native file is the entry. Make Docs owns the file alone: an install creates it,
+   * and a removal deletes it. False or absent for an entry in a settings file that the person also owns.
+   */
+  ownsFile?: boolean;
+  /** W35 R0 P7: what of this method no real run proved, in plain words for the setup review. Absent when each fact is from a run. */
+  unproven?: string;
+  /** W35 R0 P7: what the agent tool does with the output of the hook, when it differs from "the tool shows it". */
+  outputNote?: string;
+  implementationState: "implemented";
+  availability: "available" | "blocked";
+  blocker: string | null;
+  nextAction: string;
+}
+
 export interface HarnessDetectionResult {
   adapterId: string;
   harnessId: HarnessId;
@@ -186,6 +251,18 @@ export interface HarnessReceiptEntry {
   entryFingerprint: string;
   fileFingerprint: string;
   value: NativeEntryValue;
+  /**
+   * W35 R0 P6: only a hook method sets it. The fingerprint of the file before the first install of this entry, or
+   * null when no file was there. A repair carries it on, so a removal after any number of repairs can give a file
+   * that did not change otherwise back byte for byte.
+   */
+  originFileFingerprint?: string | null;
+  /**
+   * W35 R0 P7: only a hook method whose file Make Docs owns alone sets it. The folders that the first install
+   * made for the file, from the root, each as a path with forward slashes. A removal takes out each one that is
+   * empty then, the deepest first. A repair carries the list on.
+   */
+  createdFolders?: readonly string[];
 }
 
 export interface HarnessAccessReceipt {
@@ -198,7 +275,7 @@ export interface HarnessAccessReceipt {
   adapterId: string;
   adapterVersion: number;
   harnessId: HarnessId;
-  connectionMethod: HarnessConnectionMethod;
+  connectionMethod: HarnessMethodId;
   scope: HarnessScope;
   executable?: VerifiedExecutableIdentity;
   appliedVersion: string;
@@ -222,6 +299,10 @@ export interface HarnessNativeChange {
   afterEntryFingerprint: string | null;
   afterEntryValue: NativeEntryValue | null;
   blockedReason?: string;
+  /** W35 R0 P6: only a hook method sets it. See `HarnessReceiptEntry.originFileFingerprint`. */
+  originFileFingerprint?: string | null;
+  /** W35 R0 P7: see `HarnessReceiptEntry.createdFolders`. */
+  createdFolders?: readonly string[];
 }
 
 export interface HarnessAccessPlan {
@@ -230,7 +311,7 @@ export interface HarnessAccessPlan {
   adapterId: string;
   adapterVersion: number;
   harnessId: HarnessId;
-  connectionMethod: HarnessConnectionMethod;
+  connectionMethod: HarnessMethodId;
   scope: HarnessScope;
   root: string;
   executable: VerifiedExecutableIdentity;
@@ -241,7 +322,7 @@ export interface HarnessAccessPlan {
 }
 
 export interface HarnessPlanInput {
-  method: HarnessConnectionMethod;
+  method: HarnessMethodId;
   scope: HarnessScope;
   root: string;
   executable: VerifiedExecutableIdentity;
@@ -250,10 +331,12 @@ export interface HarnessPlanInput {
   receipt?: HarnessAccessReceipt;
   /** New or verified existing MCP connection for the reviewed native entry. */
   mcpConnection?: { id: string; key: string };
+  /** The `node` program of a hook entry. The default is the program of this process. Only a hook method reads it. */
+  hookNodePath?: string;
 }
 
 export interface HarnessRemoveInput {
-  method: HarnessConnectionMethod;
+  method: HarnessMethodId;
   scope: HarnessScope;
   root: string;
   executable: VerifiedExecutableIdentity;
@@ -266,7 +349,7 @@ export interface HarnessVerificationResult {
   adapterId: string;
   adapterVersion: number;
   harnessId: HarnessId;
-  connectionMethod: HarnessConnectionMethod;
+  connectionMethod: HarnessMethodId;
   scope: HarnessScope;
   state: HarnessAccessState;
   entries: readonly HarnessReceiptEntry[];
@@ -293,6 +376,8 @@ export interface HarnessAdapter {
   projectRouterFiles: readonly string[];
   skillRoots: readonly string[];
   methods: readonly HarnessMethodDefinition[];
+  /** W35 R0 P6: the hook methods. They are no part of `methods`, so no connection method list holds them. */
+  hookMethods: readonly HarnessHookMethodDefinition[];
   detect(input: { scope: HarnessScope; root: string; path?: string }): HarnessDetectionResult;
   plan(input: HarnessPlanInput): HarnessAccessPlan;
   apply(input: {

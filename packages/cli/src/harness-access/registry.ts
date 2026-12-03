@@ -1,9 +1,11 @@
-import type {
-  HarnessAdapter,
-  HarnessConnectionMethod,
-  HarnessMethodSelection,
-  HarnessMethodDefinition,
-  HarnessScope,
+import {
+  HARNESS_HOOK_METHOD,
+  type HarnessAdapter,
+  type HarnessConnectionMethod,
+  type HarnessHookMethodDefinition,
+  type HarnessMethodSelection,
+  type HarnessMethodDefinition,
+  type HarnessScope,
 } from "./contract";
 import { createHarnessAdapter } from "./native";
 
@@ -37,6 +39,39 @@ function method(
   });
 }
 
+/** The time limit of each hook entry, in seconds. The agent tool stops a hook that runs longer. */
+export const HARNESS_HOOK_TIMEOUT_SECONDS = 30;
+
+/**
+ * W35 R0 P6 (PRD 28 R-HARNESS-23): the hook method of one adapter. Each fact comes from the real run of the agent
+ * tool that `provenWith` names. Both proven tools read the same entry shape and the same two native events.
+ */
+function checkpointHookMethod(
+  nativeFormat: HarnessHookMethodDefinition["nativeFormat"],
+  nativeFile: string | ((scope: HarnessScope) => string),
+  options: Pick<HarnessHookMethodDefinition, "supportStatus" | "provenWith" | "afterSetup"> & Partial<Pick<HarnessHookMethodDefinition, "events" | "ownsFile" | "unproven" | "outputNote">>,
+): HarnessHookMethodDefinition {
+  return Object.freeze({
+    id: HARNESS_HOOK_METHOD,
+    scopes: Object.freeze(["machine", "project"] as const),
+    nativeFormat,
+    requiresExecutable: true,
+    requiresCommandRules: false,
+    nativeFile: typeof nativeFile === "string" ? () => nativeFile : nativeFile,
+    ownedEntries: Object.freeze(["hooks.make-docs-checkpoint"]),
+    timeoutSeconds: HARNESS_HOOK_TIMEOUT_SECONDS,
+    ...options,
+    events: options.events ?? Object.freeze([
+      Object.freeze({ event: "session-start" as const, nativeEvent: "SessionStart", matcher: "startup|resume", when: "when a session starts or resumes" }),
+      Object.freeze({ event: "turn-end" as const, nativeEvent: "Stop", when: "when a turn ends" }),
+    ]),
+    implementationState: "implemented",
+    availability: "available",
+    blocker: null,
+    nextAction: "Review this hook method, then apply the grouped setup plan",
+  });
+}
+
 export const CODEX_HARNESS_ADAPTER = createHarnessAdapter({
   id: "make-docs.codex",
   version: 1,
@@ -55,6 +90,13 @@ export const CODEX_HARNESS_ADAPTER = createHarnessAdapter({
       () => ".codex/rules/make-docs.rules",
       { ownedEntry: "make-docs.command-rules", requiresCommandRules: true },
     ),
+  ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod("codex-hooks-json", ".codex/hooks.json", {
+      supportStatus: "stable",
+      provenWith: "codex-cli 0.172.0 on macOS",
+      afterSetup: "Codex runs a new or changed hook only after you review and trust it. Open `/hooks` in Codex and trust the Make Docs hooks.",
+    }),
   ]),
 });
 
@@ -88,9 +130,26 @@ export const CLAUDE_CODE_HARNESS_ADAPTER = createHarnessAdapter({
       },
     ),
   ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod("claude-hooks-json", ".claude/settings.json", {
+      supportStatus: "stable",
+      provenWith: "Claude Code 2.1.332 on macOS",
+      afterSetup: null,
+    }),
+  ]),
 });
 
-/** The app may consume this CLI entry. Its own installed entries remain user-owned. */
+/**
+ * The app may consume this CLI entry. Its own installed entries remain user-owned.
+ *
+ * W35 R0 P7: the hook method of this adapter. The real run of 2026-11-30 (GitHub Copilot CLI 1.0.117 on macOS)
+ * proved the file form, the two events, and the input of each event, with a hook file of a project. A second real
+ * run of the same day proved the place of the machine file, `.copilot/hooks/`, also in a folder that is not
+ * trusted. Both runs showed that the output of the hook at a session start does not reach the model.
+ */
+/** The file name of the hook file that Make Docs owns alone. */
+export const GITHUB_COPILOT_HOOK_FILE = "make-docs-checkpoint.json";
+
 export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
   id: "make-docs.github-copilot",
   version: 1,
@@ -103,6 +162,24 @@ export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
     method("mcp", "copilot-mcp-json", () => ".copilot/mcp-config.json", {
       ownedEntry: "mcpServers.make-docs",
     }),
+  ]),
+  hookMethods: Object.freeze([
+    checkpointHookMethod(
+      "copilot-hooks-file-json",
+      scope => (scope === "machine" ? `.copilot/hooks/${GITHUB_COPILOT_HOOK_FILE}` : `.github/hooks/${GITHUB_COPILOT_HOOK_FILE}`),
+      {
+        supportStatus: "preview",
+        provenWith: "GitHub Copilot CLI 1.0.117 on macOS",
+        afterSetup: null,
+        ownsFile: true,
+        events: Object.freeze([
+          Object.freeze({ event: "session-start" as const, nativeEvent: "sessionStart", when: "when a session starts" }),
+          Object.freeze({ event: "turn-end" as const, nativeEvent: "agentStop", when: "when a turn ends" }),
+        ]),
+        unproven: "Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
+        outputNote: "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
+      },
+    ),
   ]),
 });
 
