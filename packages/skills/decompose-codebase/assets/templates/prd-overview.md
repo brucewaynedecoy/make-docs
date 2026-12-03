@@ -38,9 +38,9 @@ Code anchors:
 
 ## Source Anchors
 
-- `README.md`
-- `{{PRIMARY_MANIFESTS}}`
-- `{{ENTRYPOINTS}}`
+List the repo-relative paths of files that support this overview. Verify each path exists in the target repository.
+
+- `{{SOURCE_PATH}}`
 
 ## Requirement History
 

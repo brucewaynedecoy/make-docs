@@ -10,7 +10,7 @@ Explain what this PRD set covers, who it is for, and why it exists.
 2. {{ARCHITECTURE_OVERVIEW_LINK}}
 3. {{RISK_REGISTER_LINK}}
 4. {{GLOSSARY_LINK}}
-5. Add the adaptive baseline docs and change docs here in the order that best rebuilds understanding.
+5. Add current capability, subsystem, and reference PRDs in reading order. Keep editorial plans outside the active PRD set.
 
 ## Document Map
 
@@ -25,10 +25,9 @@ Explain what this PRD set covers, who it is for, and why it exists.
 
 ## Source Anchors
 
-- `README.md`
-- `package.json`
-- `{{PRIMARY_ENTRYPOINT}}`
-- `{{PRIMARY_DOCS}}`
+List the repo-relative paths of files you used to build this index. Verify each path exists in the target repository.
+
+- `{{SOURCE_PATH}}`
 
 ## Audience Paths
 
