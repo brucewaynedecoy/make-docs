@@ -659,7 +659,8 @@ function runLocalPackedSmoke() {
   execFileSync(process.execPath, [
     path.join(scriptDir, "tests/decomposition-prd-templates.test.mjs"),
     path.join(targetDir, ".agents/skills/decompose-codebase/assets/templates"),
-  ], { stdio: "inherit" });
+    packedMakeDocs,
+  ], { stdio: "inherit", env: packedCliEnv });
   assertMissing(
     path.join(targetDir, ".claude/skill-assets"),
     "Smoke pack install should not produce legacy .claude/skill-assets directory.",
