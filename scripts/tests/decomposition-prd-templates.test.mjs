@@ -32,33 +32,55 @@ function section(template, heading) {
   return start.slice(heading.length).trim();
 }
 
-test("the document map offers the core and adaptive kinds and covers the reading links", () => {
-  const [header, , ...rows] = section("index", "Document Map").split("\n")
+function mapCells(line) {
+  // Keep raw cells so expanding a row preserves padding and escaped pipes.
+  return Array.from(line.trim().slice(0, -1).matchAll(/\|((?:\\.|[^\\|])*)/g), (match) => match[1]);
+}
+
+function mapTable(body) {
+  const [header, , ...rows] = body.split("\n")
     .filter((line) => line.trimStart().startsWith("|"))
-    .map((line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim()));
+    .map((line) => mapCells(line).map((cell) => cell.trim()));
   const doc = header.indexOf("Document");
   const kind = header.indexOf("Kind");
   assert.ok(doc >= 0 && kind >= 0, "Missing Document or Kind column");
+  return { doc, kind, rows };
+}
 
+function references(body) {
+  body = body.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, " ");
+  for (const [slot, link] of Object.entries(coreLinks)) body = body.replaceAll(`{{${slot}}}`, link);
+  return [...body.matchAll(/\{\{\w+\}\}|\[[^\]\n]*\]\(([^)]+)\)/g)]
+    .map((match) => match[1]?.replace(/^\.\//, "") ?? match[0]);
+}
+
+function mapKinds(cell) {
+  return cell.replaceAll("`", "").split(/[,/]|\bor\b|\band\b/).map((v) => v.trim()).filter(Boolean);
+}
+
+function concreteKind(cell) {
+  const role = cell.replace(/^`([^`]+)`$/, "$1");
+  assert.ok(Object.values(productFiles).some(([, kind]) => kind === role), `Expected one concrete kind: ${cell}`);
+  return role;
+}
+
+test("the document map offers the core and adaptive kinds and covers the reading links", () => {
+  const { doc, kind, rows } = mapTable(section("index", "Document Map"));
   const core = [];
   const adaptive = new Set();
   const documents = new Set();
-  function references(body) {
-    for (const [slot, link] of Object.entries(coreLinks)) body = body.replaceAll(`{{${slot}}}`, link);
-    return [...body.matchAll(/\{\{\w+\}\}|\[[^\]\n]*\]\(([^)]+)\)/g)]
-      .map((match) => match[1]?.replace(/^\.\//, "") ?? match[0]);
-  }
   for (const row of rows) {
     const refs = references(row[doc]);
     assert.ok(refs.length, `Missing document in ${row[doc]}`);
-    const kinds = row[kind].replaceAll("`", "").split(/[,/]|\bor\b|\band\b/).map((v) => v.trim()).filter(Boolean);
+    const kinds = mapKinds(row[kind]);
     const coreRow = kinds.length === 1 && kinds[0] === "core";
     for (const ref of refs) {
       if (!ref.startsWith("{{")) {
         if (coreRow) assert.equal(productFiles[ref]?.[1], "core", `Unexpected core document: ${ref}`);
         else {
+          const role = concreteKind(row[kind]);
           const fixtureKind = productFiles[ref]?.[1];
-          if (fixtureKind) assert.ok(kinds.includes(fixtureKind), `Expected ${fixtureKind} for ${ref}`);
+          if (fixtureKind) assert.equal(role, fixtureKind, `Expected ${fixtureKind} for ${ref}`);
           const number = Number(ref.slice(0, 2));
           assert.match(ref, /^(?:\d{2}-[a-z0-9][a-z0-9-]*\/)?\d{2}-[a-z0-9][a-z0-9-]*\.md$/);
           assert.ok(number >= 5 && number <= 97, `Unexpected adaptive document number: ${ref}`);
@@ -152,10 +174,50 @@ test("packed validators accept product outputs and reject an editorial PRD", {
   write("sensor.go", "package sensor\n");
   const files = Object.keys(productFiles);
   const link = (file) => `[${file}](${file})`;
-  const mapRows = files.map((file) => `| ${link(file)} | ${productFiles[file][1]} |`);
+  let map = section("index", "Document Map");
+  for (const [slot, value] of Object.entries(coreLinks)) map = map.replaceAll(`{{${slot}}}`, value);
+  for (const [file, [, role]] of Object.entries(productFiles)) {
+    if (role !== "core") map = map.replaceAll(`{{${role.toUpperCase()}_LINK}}`, link(file));
+  }
+  const { doc, kind, rows } = mapTable(map);
+  const coreRefs = rows.filter((row) => mapKinds(row[kind]).includes("core")).flatMap((row) => references(row[doc]));
+  const missingCore = files.filter((file) => productFiles[file][1] === "core" && !coreRefs.includes(file));
+  const adaptiveSlot = "{{ADAPTIVE_DOC_LINKS}}";
+  const aliases = [...new Set(coreRefs.filter((ref) => ref !== adaptiveSlot && /^\{\{\w+\}\}$/.test(ref)))].sort();
+  assert.equal(aliases.length, missingCore.length, "Unbound core document slots");
+  // Assign distinct fixture links to opaque handles for coverage; their meaning still requires review.
+  aliases.forEach((slot, i) => { map = map.replaceAll(slot, link(missingCore[i])); });
+  map = map.split("\n").flatMap((line) => {
+    if (!line.trimStart().startsWith("|")) return line;
+    const cells = mapCells(line);
+    if (!cells[doc]?.includes(adaptiveSlot)) return line;
+    const roles = mapKinds(cells[kind]);
+    assert.ok(roles.length, "Missing adaptive kind");
+    return roles.map((role) => {
+      const file = files.find((file) => productFiles[file][1] === role);
+      assert.ok(file && role !== "core", `Unbound adaptive kind: ${role}`);
+      const rendered = [...cells];
+      rendered[doc] = cells[doc].replaceAll(adaptiveSlot, link(file));
+      rendered[kind] = ` ${role} `;
+      return `|${rendered.join("|")}|`;
+    });
+  }).join("\n");
+  assert.doesNotMatch(map, /\{\{\w+_LINKS?\}\}/, "Unbound link slot in Document Map");
+  const coverage = new Set();
+  for (const row of mapTable(map).rows) {
+    assert.doesNotMatch(row[doc], /\{\{|\}\}/, `Unbound document: ${row[doc]}`);
+    const role = concreteKind(row[kind]);
+    for (const file of references(row[doc])) {
+      if (productFiles[file]) {
+        assert.equal(role, productFiles[file][1], `Wrong rendered kind for ${file}`);
+        coverage.add(file);
+      }
+    }
+  }
+  assert.deepEqual(coverage, new Set(files), "Missing rendered fixture documents");
   // The fixture author supplies section contents. The installed template supplies each file's section structure.
   const contents = {
-    "## Document Map": ["| Document | Kind |", "| --- | --- |", ...mapRows].join("\n"),
+    "## Document Map": map,
     "## Reading Order": files.filter((file) => file !== "00-index.md").map(link).join("\n"),
   };
   for (const [heading, id] of Object.entries(itemIds)) {
@@ -174,19 +236,27 @@ test("packed validators accept product outputs and reject an editorial PRD", {
   const work = "docs/work/2026-01-01-w1-r0-sensor";
   write(`${work}/00-index.md`, "## Purpose\nCalibration.\n## Phase Map\nSensor.\n## Usage Notes\nRead the overview.\n");
   write(`${work}/01-calibration.md`, "## Purpose\nCalibrate.\n## Overview\nSensor.\n## Source PRD Docs\n- [Sensor](../../prd/05-sensor.md)\n## Stage 1 - Calibration\n### Tasks\n- [ ] T1: Check sensor.\n### Acceptance criteria\n- Stable reading.\n### Dependencies\n- None.\n");
-  assert.equal(check("decomposition", 0).status, "passed");
-  assert.equal(check("prd", 0).prdFilesScanned, files.length);
+  const product = check("prd", 0);
+  assert.equal(product.status, "passed");
+  assert.equal(product.prdFilesScanned, files.length);
 
   const index = "docs/prd/00-index.md";
   const body = readFileSync(path.join(root, index), "utf8");
-  // Check concrete authority links in the shipped map, including adaptive subjects outside the fixture.
-  write(index, body.replace(contents["## Document Map"], section("index", "Document Map")));
-  assert.equal(check("prd", 0).status, "passed");
+  // Decomposition also checks file existence; only fixture documents were written above.
+  const fixtureMap = map.split("\n").filter((line) => !line.trimStart().startsWith("|")
+    || references(mapCells(line)[doc]).every((file) => coverage.has(file))).join("\n");
+  write(index, body.replace(map, () => fixtureMap));
+  assert.equal(check("decomposition", 0).status, "passed");
 
   const editorial = "docs/prd/08-revise-calibration.md";
   copyFileSync(path.join(root, plan), path.join(root, editorial));
-  write(index, body.replace(contents["## Document Map"], `${contents["## Document Map"]}\n| ${link(path.basename(editorial))} | revision |`));
+  const editorialRow = Array(rows[0].length).fill("");
+  editorialRow[doc] = link(path.basename(editorial));
+  editorialRow[kind] = "revision";
+  const editorialMap = map.replace(/^([ \t]*\|[ :|\t-]+\|[ \t]*)$/m, `$1\n| ${editorialRow.join(" | ")} |`);
+  write(index, body.replace(map, () => editorialMap));
   const { diagnostics } = check("prd", 1);
   assert.ok(diagnostics.some((d) => d.code === "PRD-AUTH-001" && d.path === editorial));
   assert.ok(diagnostics.some((d) => d.code === "PRD-AUTH-003" && d.path === index));
+  assert.ok(diagnostics.some((d) => d.code === "PRD-AUTH-005" && d.path === index));
 });
