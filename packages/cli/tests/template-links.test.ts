@@ -200,6 +200,33 @@ function diagnosticCodes(document: TemplateLinkDocument): string[] {
   }).map((diagnostic) => diagnostic.code);
 }
 
+function readBacklogGuidance(file: string) {
+  const paths: string[] = [];
+  const commands: string[][] = [];
+  const markdown = readFileSync(file, "utf8");
+
+  // Keep each link destination and code span separate from the surrounding prose.
+  const prose = markdown.replace(/\[[^\]\n]*\]\(([^)\n]+)\)|`([^`\n]+)`/g,
+    (_match, href: string | undefined, code: string) => {
+      if (href !== undefined) {
+        paths.push(href.trim().replace(/^<|>$/g, ""));
+      } else {
+        const args = code.trim().split(/[ \t]+/);
+        if (args[0] === "make-docs") commands.push(args);
+        else paths.push(code.trim());
+      }
+      return "\n";
+    });
+
+  for (const clause of prose.split(/\n|[.,;:!?](?=\s|$)/)) {
+    const words = clause.trim().split(/[ \t]+/).map(word => word.replace(/^\(|\)$/g, ""));
+    const start = words.indexOf("make-docs");
+    if (start >= 0) commands.push(words.slice(start));
+    paths.push(...words);
+  }
+  return { paths: paths.map(value => value.replace(/^\.\//, "")), commands };
+}
+
 describe("template link validation", () => {
   test("installed rebuild backlog templates point to the wave model and bundled phase", async () => {
     const target = createTempDir();
@@ -210,16 +237,16 @@ describe("template link validation", () => {
         selections.resourceProjection = [];
       });
       const templates = path.join(target, ".agents/skills/decompose-codebase/assets/templates");
-      const index = readFileSync(path.join(templates, "rebuild-backlog-index.md"), "utf8");
-      const phase = readFileSync(path.join(templates, "rebuild-backlog-phase.md"), "utf8");
+      const index = readBacklogGuidance(path.join(templates, "rebuild-backlog-index.md"));
+      const phase = readBacklogGuidance(path.join(templates, "rebuild-backlog-phase.md"));
 
-      for (const body of [index, phase]) {
-        expect(body).toMatch(/(?<![\w.-])\.make-docs\/system\/references\/wave-model\.md(?![\w/-]|\.\w)/);
-        expect(body).toMatch(/(?<![\w-])make-docs resource read make-docs:\/\/system\/reference\/wave-model\.md(?![\w/-]|\.\w)/);
-        expect(body).not.toContain("docs/assets/references/wave-model.md");
+      for (const { paths, commands } of [index, phase]) {
+        expect(paths).toContain(".make-docs/system/references/wave-model.md");
+        expect(commands).toContainEqual(["make-docs", "resource", "read", "make-docs://system/reference/wave-model.md"]);
+        expect(paths).not.toContain("docs/assets/references/wave-model.md");
       }
-      expect(index).toMatch(/(?<![\w.-])rebuild-backlog-phase\.md(?![\w/-]|\.\w)/);
-      expect(index).not.toMatch(/(?<![\w.-])work-phase\.md(?![\w/-]|\.\w)/);
+      expect(index.paths).toContain("rebuild-backlog-phase.md");
+      expect(index.paths).not.toContain("work-phase.md");
     } finally {
       cleanupTempDir(target);
     }
