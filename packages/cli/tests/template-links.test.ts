@@ -205,24 +205,36 @@ function readBacklogGuidance(file: string) {
   const commands: string[][] = [];
   const markdown = readFileSync(file, "utf8");
 
-  // Keep each link destination and code span separate from the surrounding prose.
-  const prose = markdown.replace(/\[[^\]\n]*\]\(([^)\n]+)\)|`([^`\n]+)`/g,
-    (_match, href: string | undefined, code: string) => {
-      if (href !== undefined) {
-        paths.push(href.trim().replace(/^<|>$/g, ""));
-      } else {
-        const args = code.trim().split(/[ \t]+/);
-        if (args[0] === "make-docs") commands.push(args);
-        else paths.push(code.trim());
-      }
-      return "\n";
-    });
+  // Collect command words across inline formatting, keeping punctuation inside code spans literal.
+  const clauses: string[][] = [[]];
+  function addProse(text: string) {
+    for (const [i, clause] of text.split(/\n|[.,;:!?](?=\s|$)/).entries()) {
+      if (i > 0) clauses.push([]);
+      const words = (clause.match(/\S+/g) ?? []).map(word => word.replace(/^\(|\)$/g, ""));
+      paths.push(...words);
+      clauses.at(-1)!.push(...words);
+    }
+  }
 
-  for (const clause of prose.split(/\n|[.,;:!?](?=\s|$)/)) {
-    const words = clause.trim().split(/[ \t]+/).map(word => word.replace(/^\(|\)$/g, ""));
+  let offset = 0;
+  for (const match of markdown.matchAll(/\[[^\]\n]*\]\(([^)\n]+)\)|`([^`]+)`/g)) {
+    addProse(markdown.slice(offset, match.index));
+    const [, href, code] = match;
+    if (href !== undefined) {
+      paths.push(href.trim().replace(/^<|>$/g, ""));
+      clauses.push([]);
+    } else {
+      const value = code.replace(/\r?\n(?:[ \t]*>[ \t]?)?/g, " ").trim();
+      paths.push(value);
+      clauses.at(-1)!.push(...value.split(/[ \t]+/));
+    }
+    offset = match.index! + match[0].length;
+  }
+  addProse(markdown.slice(offset));
+
+  for (const words of clauses) {
     const start = words.indexOf("make-docs");
     if (start >= 0) commands.push(words.slice(start));
-    paths.push(...words);
   }
   return { paths: paths.map(value => value.replace(/^\.\//, "")), commands };
 }
@@ -243,7 +255,7 @@ describe("template link validation", () => {
       for (const { paths, commands } of [index, phase]) {
         expect(paths).toContain(".make-docs/system/references/wave-model.md");
         expect(commands).toContainEqual(["make-docs", "resource", "read", "make-docs://system/reference/wave-model.md"]);
-        expect(paths).not.toContain("docs/assets/references/wave-model.md");
+        expect(paths.map(target => target.split("#", 1)[0])).not.toContain("docs/assets/references/wave-model.md");
       }
       expect(index.paths).toContain("rebuild-backlog-phase.md");
       expect(index.paths).not.toContain("work-phase.md");
