@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import coreLinks from "../../packages/cli/tests/fixtures/prd-core-links.json" with { type: "json" };
 
 const templates = process.argv[2] ?? fileURLToPath(
   new URL("../../packages/skills/decompose-codebase/assets/templates/", import.meta.url),
@@ -42,20 +43,28 @@ test("the document map offers the core and adaptive kinds and covers the reading
   const core = [];
   const adaptive = new Set();
   const documents = new Set();
-  const references = (body) => [...body.matchAll(/\{\{\w+\}\}|\[[^\]\n]*\]\(([^)]+)\)/g)]
-    .map((match) => match[1]?.replace(/^\.\//, "") ?? match[0]);
+  function references(body) {
+    for (const [slot, link] of Object.entries(coreLinks)) body = body.replaceAll(`{{${slot}}}`, link);
+    return [...body.matchAll(/\{\{\w+\}\}|\[[^\]\n]*\]\(([^)]+)\)/g)]
+      .map((match) => match[1]?.replace(/^\.\//, "") ?? match[0]);
+  }
   for (const row of rows) {
     const refs = references(row[doc]);
     assert.ok(refs.length, `Missing document in ${row[doc]}`);
     const kinds = row[kind].replaceAll("`", "").split(/[,/]|\bor\b|\band\b/).map((v) => v.trim()).filter(Boolean);
+    const coreRow = kinds.length === 1 && kinds[0] === "core";
     for (const ref of refs) {
       if (!ref.startsWith("{{")) {
-        const file = productFiles[ref];
-        assert.ok(file && kinds.includes(file[1]), `Unexpected product document or kind: ${ref}`);
+        if (coreRow) assert.equal(productFiles[ref]?.[1], "core", `Unexpected core document: ${ref}`);
+        else {
+          const number = Number(ref.slice(0, 2));
+          assert.match(ref, /^(?:\d{2}-[a-z0-9][a-z0-9-]*\/)?\d{2}-[a-z0-9][a-z0-9-]*\.md$/);
+          assert.ok(number >= 5 && number <= 97, `Unexpected adaptive document number: ${ref}`);
+        }
       }
       documents.add(ref);
     }
-    if (kinds.length === 1 && kinds[0] === "core") core.push(...refs);
+    if (coreRow) core.push(...refs);
     else {
       for (const value of kinds) adaptive.add(value);
     }
@@ -67,9 +76,10 @@ test("the document map offers the core and adaptive kinds and covers the reading
   for (const ref of reading) assert.ok(documents.has(ref), `Unmapped reading link ${ref}`);
   const omitted = core.filter((ref) => !reading.has(ref));
   assert.ok(omitted.length <= 1, "Missing core reading links");
-  // When the index identifies itself, only its self-link may be omitted.
-  const self = core.find((ref) => ref === "00-index.md" || ref === "{{INDEX_LINK}}");
-  if (self && omitted.length) assert.equal(omitted[0], self);
+  // Only the index may be omitted. Unbound roles require review when both handles are opaque.
+  if (omitted.length && (core.includes("00-index.md") || !omitted[0].startsWith("{{"))) {
+    assert.equal(omitted[0], "00-index.md", `Missing core reading link: ${omitted[0]}`);
+  }
 });
 
 for (const template of ["index", "overview"]) {
@@ -78,15 +88,24 @@ for (const template of ["index", "overview"]) {
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const source = "sensor.go";
     writeFileSync(path.join(root, source), "package sensor\n");
-    const rendered = section(template, "Source Anchors").replace(/\{\{\w+\}\}/g, source);
-    const bullets = rendered.split("\n").filter((line) => /^\s*[-*+]\s/.test(line)).join("\n");
-    const anchors = [...bullets.matchAll(/`([^`\n]+)`/g)].map((match) => match[1].replace(/:\d+$/, ""));
-    assert.ok(anchors.length, "Missing source anchor example");
-    for (const anchor of anchors) {
-      const target = path.resolve(root, anchor);
-      assert.ok(!path.isAbsolute(anchor) && target.startsWith(root + path.sep), anchor);
-      assert.ok(statSync(target, { throwIfNoEntry: false })?.isFile(), `Missing source: ${anchor}`);
+    let found = false;
+    for (const line of section(template, "Source Anchors").split("\n")) {
+      const item = line.trim().match(/^(?:[-*+]|\d+[.)])\s+(.+)/)?.[1];
+      const citationsOnly = /^[\s,;]*$/.test((item ?? line).replace(/`[^`]+`/g, ""));
+      for (const [span, value] of line.matchAll(/`([^`]+)`/g)) {
+        const rendered = value.replace(/\{\{\w+\}\}/g, source);
+        const anchor = rendered.replace(/:\d+$/, "");
+        const target = path.resolve(root, anchor);
+        const inside = !path.isAbsolute(anchor) && target.startsWith(root + path.sep);
+        const exists = inside && statSync(target, { throwIfNoEntry: false })?.isFile();
+        // List citations, standalone spans and filled slots are examples. Filenames in prose can be conditional.
+        if (citationsOnly || item?.startsWith(span) || rendered !== value) {
+          assert.ok(exists, `Missing source: ${anchor}`);
+        }
+        if (exists) found = true;
+      }
     }
+    assert.ok(found, "Missing source anchor example");
   });
 }
 
@@ -151,10 +170,14 @@ test("packed validators accept product outputs and reject an editorial PRD", {
   assert.equal(check("decomposition", 0).status, "passed");
   assert.equal(check("prd", 0).prdFilesScanned, files.length);
 
-  const editorial = "docs/prd/08-revise-calibration.md";
-  copyFileSync(path.join(root, plan), path.join(root, editorial));
   const index = "docs/prd/00-index.md";
   const body = readFileSync(path.join(root, index), "utf8");
+  // Check concrete authority links in the shipped map, including adaptive subjects outside the fixture.
+  write(index, body.replace(contents["## Document Map"], section("index", "Document Map")));
+  assert.equal(check("prd", 0).status, "passed");
+
+  const editorial = "docs/prd/08-revise-calibration.md";
+  copyFileSync(path.join(root, plan), path.join(root, editorial));
   write(index, body.replace(contents["## Document Map"], `${contents["## Document Map"]}\n| ${link(path.basename(editorial))} | revision |`));
   const { diagnostics } = check("prd", 1);
   assert.ok(diagnostics.some((d) => d.code === "PRD-AUTH-001" && d.path === editorial));

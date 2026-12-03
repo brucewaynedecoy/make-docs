@@ -8,6 +8,7 @@ import {
 } from "../src/template-links";
 import { loadSystemResourceProvider } from "../src/operations/resource";
 import { TEMPLATE_ROOT } from "../src/utils";
+import prdCoreLinks from "./fixtures/prd-core-links.json";
 
 const REPO_ROOT = path.resolve(TEMPLATE_ROOT, "..", "..", "..");
 const REPRESENTATIVE_WORK_ROOT =
@@ -71,21 +72,11 @@ function templateDocument(templatePath: string): TemplateLinkDocument {
       ...base,
       renderedPath: "docs/prd/00-index.md",
       allowedWholeLinkTokens: [
-        "INDEX_LINK",
-        "PRODUCT_OVERVIEW_LINK",
-        "ARCHITECTURE_OVERVIEW_LINK",
-        "RISK_REGISTER_LINK",
-        "GLOSSARY_LINK",
+        ...Object.keys(prdCoreLinks),
         "ADAPTIVE_DOC_LINKS",
       ],
       representativeReplacements: {
-        INDEX_LINK: "[PRD Index](00-index.md)",
-        PRODUCT_OVERVIEW_LINK: "[Product Overview](01-product-overview.md)",
-        ARCHITECTURE_OVERVIEW_LINK:
-          "[Architecture Overview](02-architecture-overview.md)",
-        RISK_REGISTER_LINK:
-          "[Open Questions and Risk Register](03-open-questions-and-risk-register.md)",
-        GLOSSARY_LINK: "[Glossary](04-glossary.md)",
+        ...prdCoreLinks,
         ADAPTIVE_DOC_LINKS:
           "[Installation Profile](05-installation-profile-and-manifest-lifecycle.md)",
       },
