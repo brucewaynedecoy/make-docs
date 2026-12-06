@@ -7,7 +7,7 @@ status: "draft"
 
 # Work Tracker Gaps Wave Proposal
 
-**Proposal only. Not scheduled, not decided, not committed.** Nothing here changes a PRD, a plan, a work backlog, the register, or any code. This file is seed material for Tyler to approve, reshape, or drop. It follows the pattern of [the W35 roadmap seed](https://github.com/brucewaynedecoy/make-docs/blob/docs/w35-store-authority-and-agent-reminders/docs/assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md) (on the W35 PR #69 branch, not yet on `main`): a dated, non-authoritative asset that becomes authority only when it lands in a design, a plan, a PRD, and a work backlog.
+**Proposal only. Not scheduled, not decided, not committed.** Nothing here changes a PRD, a plan, a work backlog, the register, or any code. This file is seed material for Tyler to approve, reshape, or drop. It follows the pattern of the W35 roadmap seed, `docs/assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md` (in PR #69, not yet on `main`; link it by relative path once it merges): a dated, non-authoritative asset that becomes authority only when it lands in a design, a plan, a PRD, and a work backlog.
 
 **Wave number caveat.** The `W36` number below holds only while PR #69 stays W35 and no other Wave opens first. Recheck it at plan time.
 
@@ -56,9 +56,9 @@ Make the Work Store a good **shared, local tracker for Tyler and his AI agents**
 - Not a hosted or multi-user SaaS tracker. Local first. Any network listener binds to loopback by default.
 - Not a replacement for W/R/P. Phases, dependencies, gates, and the ready queue stay the base. New fields are additive.
 - Not connections to other trackers. The `work.tracker` contract from W29 stays as is. This proposal does not add a Backlog.md, Flux, or IssueDeck adapter.
-- Not the "server" or "gateway" of the [W35 roadmap](https://github.com/brucewaynedecoy/make-docs/blob/docs/w35-store-authority-and-agent-reminders/docs/assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md) as a whole. Gap 1 needs a local HTTP surface. This proposal asks whether that is the same server (Q1 below) and does not design the wider server.
+- Not the "server" or "gateway" of the W35 roadmap (`docs/assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md`, in PR #69) as a whole. Gap 1 needs a local HTTP surface. This proposal asks whether that is the same server (Q1 below) and does not design the wider server.
 - Not Store-first designs, plans, and archives. Work records only.
-- Not a change to the claim lease rules (30 minute default, takeover handle check). Assignees are a separate, standing concept next to claims.
+- Not a change to the claim lease rules (30-minute default, takeover handle check). Assignees are a separate, standing concept next to claims. The one possible exception is the person override in Q3. Today the Store refuses it (R-WORK-QUEUE-8, R-WORK-QUEUE-10), so it is in scope only if Tyler chooses it.
 - No code, no migration, no PRD edit now.
 
 ## What Exists Today (Base to Keep)
@@ -93,13 +93,15 @@ Takeaway used below: all three put a loopback web UI, a type or kind or label fi
 
 - Reading is by CLI, MCP, and URI. The `backlog review` command and the live MCP App (design [Live Backlog Review MCP App](../../designs/2026-09-24-live-backlog-review-mcp-app.md), W25 R0; widget code in `packages/cli/src/mcp/widget/`) show a review of the backlog. The static report is a single HTML file ([2026-09-18-w23-r0-backlog-review-report-prototype.html](2026-09-18-w23-r0-backlog-review-report-prototype.html)). The widget refreshes and sends bounded requests to the connected agent. It does not edit work records.
 - The MCP server is stdio only (`packages/cli/src/mcp/server.ts` uses `StdioServerTransport`). Make Docs has no long-running process today.
-- Writes exist as operations: `work report`, `work add`, `work claim`, `work close`, each with an `expectedVersion` check.
+- Writes exist as operations. `work report`, `work claim`, `work release`, and `work close` change an existing unit, each with an `expectedVersion` check. `work add` creates a quick item and has no version check, because no unit exists yet.
 
 **Proposed approach.**
 
 - A command that starts a **loopback-only** HTTP server over the same operation registry, for example `make-docs work serve` (name to settle in the W33 command tree; MCP twin: a `work_serve_status` read tool that reports the address and state, since a stdio tool cannot host the listener itself). No second implementation path: the web view calls the same typed operations as CLI and MCP, the way W24 and W25 shared one tool path.
 - Views: a list view and a Kanban view with a toggle. Kanban columns are the work statuses already in the schema (`draft`, `open`, `in-progress`, `blocked`, `closed`). Filters by project, category (gap 2), assignee (gap 3), and readiness.
-- Edits go through existing writes, with the unit's expected version. Dragging a card calls `work report` for the status. Edits to file-backed units flow to `docs/work/` through the existing two-way sync, so the file format and conflict stop stay as W29 defined them.
+- Edits go through existing writes. Edits to an existing unit send its expected version. Creating a quick item calls `work add`, which has no version check.
+- Card moves map to operations. A move to `open`, `in-progress`, or `blocked` calls `work report`. A move to `closed` calls `work close` and asks for the outcome (`done`, `cancelled`, or `superseded`). No operation sets `draft` today, so the `draft` column is read-only.
+- Edits to file-backed units flow to `docs/work/` through the existing two-way sync, but only for fields the file format can show. A status the file cannot show (such as a task's `in-progress`), progress notes, blocker and gate changes stay in the Store only (R-WORK-QUEUE-8). The view must show which edits are Store-only. The file format and conflict stop stay as W29 defined them.
 - Claims: R-WORK-QUEUE-8 says a unit with a live claim changes only through its holder. The web view must show the claim and refuse or route the edit. See Q3.
 - Safety: bind `127.0.0.1` only, a per-run token, Host and Origin checks against DNS rebinding, no CORS, CSRF protection on writes, and the existing Store write permission model. Never serve claim IDs (R-WORK-QUEUE-19).
 - Live updates for the open page come from the change log (gap 4), through SSE.
@@ -240,7 +242,7 @@ Each question has a recommended default. Tyler said earlier to go with recommend
 
 1. **Same server or separate?** The W35 roadmap plans a server that serves interactive apps and dashboards from Store data. Should the editable web view, SSE, and webhook delivery be that server (design it first or together), or a small standalone `work serve` now that the roadmap server may later absorb? *Recommended: a small standalone, loopback-only `work serve` now, with an interface the roadmap server can adopt, so gap 1 does not wait.*
 2. **One event system or two?** W35 adds six checkpoint events and the roadmap proposes a config registry. Should work-change events (the new change log) use the same event names and registry, or stay a separate Store log with its own names? *Recommended: a separate append-only Store log now, with names chosen to be mappable to the roadmap registry later.*
-3. **Who may edit a claimed item in the web view?** R-WORK-QUEUE-8 lets only the claim holder change a claimed unit. Should a person in the web view be able to force-release or edit a claimed item (with a visible override record), or must they wait for expiry? *Recommended: allow an explicit, logged person override that releases the claim, never a silent edit.*
+3. **Who may edit a claimed item in the web view?** R-WORK-QUEUE-8 lets only the claim holder change a claimed unit. Should a person in the web view be able to force-release or edit a claimed item (with a visible override record), or must they wait for expiry? An override changes the claim rules (R-WORK-QUEUE-8, R-WORK-QUEUE-10), so choosing it moves that change into scope. *Recommended: allow an explicit, logged person override that releases the claim, never a silent edit.*
 4. **Which units get categories and assignees?** Quick items only (Store-only, no file format risk), or also waves to tasks (which need a syntax that round-trips in `docs/work/`)? Also one category per item, or several labels? Is priority wanted? *Recommended: quick items first, one category per item, no priority field yet, file-backed units in a later Revision after a syntax is approved.*
 5. **Where does the assignee list live?** Machine-wide (the same `claude` and `codex` everywhere), per project, or machine-wide with per-project overrides? Should it reuse the factory's `factory_machine_tools` registry or be a small separate list? *Recommended: machine-wide list with optional link to a factory tool id, separate from factory so the tracker works without the factory.*
 6. **How do claims and assignees interact?** Should a claim by someone other than the assignee warn, refuse, or pass? Should `work next` prefer the caller's assigned items? *Recommended: warn and show the assignee, refuse only with a setting turned on.*
