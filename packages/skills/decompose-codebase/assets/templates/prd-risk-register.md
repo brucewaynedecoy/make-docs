@@ -11,7 +11,7 @@ Each item under `## Confirmed Drift`, `## Open Questions`, and `## Rebuild Risks
 Do not use `## Requirement History` as a substitute for unresolved register state. This register tracks lineage through item IDs, `Decision`, `Follow-Up`, `Recommendation`, `To close`, and optional `Resolution`.
 
 ```markdown
-### D-001 <Gap, Question, Drift, or Risk Title>
+### {{SECTION_ITEM_ID}} <Title>
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
