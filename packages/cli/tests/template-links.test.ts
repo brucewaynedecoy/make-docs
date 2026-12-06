@@ -8,6 +8,7 @@ import {
 } from "../src/template-links";
 import { loadSystemResourceProvider } from "../src/operations/resource";
 import { TEMPLATE_ROOT } from "../src/utils";
+import { cleanupTempDir, createTempDir, installMakeDocsTarget } from "./helpers";
 import prdCoreLinks from "./fixtures/prd-core-links.json";
 
 const REPO_ROOT = path.resolve(TEMPLATE_ROOT, "..", "..", "..");
@@ -190,7 +191,70 @@ function diagnosticCodes(document: TemplateLinkDocument): string[] {
   }).map((diagnostic) => diagnostic.code);
 }
 
+function readBacklogGuidance(file: string) {
+  const paths: string[] = [];
+  const commands: string[][] = [];
+  const markdown = readFileSync(file, "utf8");
+
+  // Collect command words across inline formatting, keeping punctuation inside code spans literal.
+  const clauses: string[][] = [[]];
+  function addProse(text: string) {
+    for (const [i, clause] of text.split(/\n|[.,;:!?](?=\s|$)/).entries()) {
+      if (i > 0) clauses.push([]);
+      const words = (clause.match(/\S+/g) ?? []).map(word => word.replace(/^\(|\)$/g, ""));
+      paths.push(...words);
+      clauses.at(-1)!.push(...words);
+    }
+  }
+
+  let offset = 0;
+  for (const match of markdown.matchAll(/\[[^\]\n]*\]\(([^)\n]+)\)|`([^`]+)`/g)) {
+    addProse(markdown.slice(offset, match.index));
+    const [, href, code] = match;
+    if (href !== undefined) {
+      paths.push(href.trim().replace(/^<|>$/g, ""));
+      clauses.push([]);
+    } else {
+      const value = code.replace(/\r?\n(?:[ \t]*>[ \t]?)?/g, " ").trim();
+      paths.push(value);
+      clauses.at(-1)!.push(...value.split(/[ \t]+/));
+    }
+    offset = match.index! + match[0].length;
+  }
+  addProse(markdown.slice(offset));
+
+  for (const words of clauses) {
+    const start = words.indexOf("make-docs");
+    if (start >= 0) commands.push(words.slice(start));
+  }
+  return { paths: paths.map(value => value.replace(/^\.\//, "")), commands };
+}
+
 describe("template link validation", () => {
+  test("installed rebuild backlog templates point to the wave model and bundled phase", async () => {
+    const target = createTempDir();
+    try {
+      await installMakeDocsTarget(target, (selections) => {
+        selections.skills = true;
+        selections.selectedSkills = ["decompose-codebase"];
+        selections.resourceProjection = [];
+      });
+      const templates = path.join(target, ".agents/skills/decompose-codebase/assets/templates");
+      const index = readBacklogGuidance(path.join(templates, "rebuild-backlog-index.md"));
+      const phase = readBacklogGuidance(path.join(templates, "rebuild-backlog-phase.md"));
+
+      for (const { paths, commands } of [index, phase]) {
+        expect(paths).toContain(".make-docs/system/references/wave-model.md");
+        expect(commands).toContainEqual(["make-docs", "resource", "read", "make-docs://system/reference/wave-model.md"]);
+        expect(paths.map(target => target.split("#", 1)[0])).not.toContain("docs/assets/references/wave-model.md");
+      }
+      expect(index.paths).toContain("rebuild-backlog-phase.md");
+      expect(index.paths).not.toContain("work-phase.md");
+    } finally {
+      cleanupTempDir(target);
+    }
+  });
+
   test("all shipped and skill templates pass raw and representative-render checks", () => {
     const upstreamTemplates = collectMarkdownFiles(
       path.join(REPO_ROOT, "packages/docs/template/.make-docs/system/templates"),
