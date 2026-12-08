@@ -23,4 +23,4 @@ Before working on implementing or updating any Make Docs business logic (either 
 
 # Package Version and Release Digest
 
-Do not change the version in `packages/cli/package.json` or a file in `.github/release-candidates/` in an ordinary pull request. Only a release pull request changes them, as `RELEASING.md` says. The **Platform safety** workflow compares the package with the reviewed digest only in such a pull request.
+Do not change the version in `packages/cli/package.json` or a file in `.github/release-candidates/` in an ordinary pull request. Only a release pull request changes them, as `RELEASING.md` says. The **Platform safety** workflow compares the package with the reviewed digest only in such a pull request. A manual run of that workflow also compares it when the input `check_release_digest` is on.
