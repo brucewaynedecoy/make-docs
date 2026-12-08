@@ -20,3 +20,7 @@ Project artifacts this repo authors as a Make Docs *consumer* — designs, plans
 # Deterministic and Agentic Business Logic
 
 Before working on implementing or updating any Make Docs business logic (either deterministic or agentic), please review the guidelines in `docs/assets/project/developing-deterministic-agentic-twins.md`.
+
+# Package Version and Release Digest
+
+Do not change the version in `packages/cli/package.json` or a file in `.github/release-candidates/` in an ordinary pull request. Only a release pull request changes them, as `RELEASING.md` says. The **Platform safety** workflow compares the package with the reviewed digest only in such a pull request.
