@@ -127,3 +127,24 @@ The session event file held `hook.end` with `output.additionalContext`. The tool
 This proves that a machine-level `postToolUse` command hook can give the model JSON `additionalContext` after a shell call in this non-interactive macOS run. Runs E and F proved that `userPromptSubmitted` command-hook output did not reach the model. The vendor's hooks reference states that command-hook output of `userPromptSubmitted` is dropped. `sessionStart` output likewise did not reach the model in runs A, B, and C.
 
 The run does not prove a real session with the built Make Docs hook, an interactive session, Windows, an exit code other than 0, the time limit, a custom home folder of the tool, or Store access by the hook shell. The method's support status remains `preview`.
+
+## Built three-entry hook on a second macOS computer (requested 2026-12-07)
+
+The owner asked to "run the Air proof" on 2026-12-07. Run H took place on 2026-12-08 UTC on a second macOS computer. GitHub Copilot CLI was 1.0.122, macOS was 27.2.1, Node was v26.13.1, and Make Docs was built from commit `66058279` in a fresh temporary clone. `MAKE_DOCS_HOME` selected a temporary Store. The real Store was not read.
+
+Setup generated the built three-entry file with `setup system --github-copilot-hook checkpoint` in an isolated tool-home folder. The file was copied byte for byte to the machine hook folder for the run. After the run it was removed, the hook folder was verified empty, and the temporary clone and Store were removed.
+
+The first attempt gave no `postToolUse` result. The agent tool denied the shell call in non-interactive mode with `"code":"denied"`. `sessionStart` ran with `success: true` in 181 ms, and `agentStop` ran with `success: true` in 53 ms. The inputs `--session-id` and `--trust-folder` could not be used together. This attempt proves nothing about `postToolUse`.
+
+A dry session with no hook file showed that `--allow-all-tools` permitted one `bash` command with `>>` redirection. Then one session ran with the built three-entry file:
+
+- `sessionStart` ended with `success: true` in 178 ms.
+- The model ran one `bash` command that appended a task line to a work phase file. The shell command exited 0.
+- `postToolUse` received `toolName: bash` and ended with `success: true` in 123 ms. Its recorded output was `{"additionalContext":"Work files wait for sync. Run: make-docs project checkpoint"}`.
+- The model saw `Tool "bash" succeeded. Additional guidance from postToolUse hooks:` followed by `Work files wait for sync. Run: make-docs project checkpoint`.
+- The model's final reply was exactly `Work files wait for sync. Run: make-docs project checkpoint`.
+- `agentStop` ended with `success: true` in 178 ms. Immediately afterward, `work status` said the files and the Store matched, with no file waiting. The Store held the appended task line: the phase unit was at revision 2, and the ledger digest equaled the file digest.
+
+Result: the built hook ran all three entries in one non-interactive macOS session. The `postToolUse` reminder reached the model after a `bash` call and was repeated in its final reply. The importing hook could use the temporary Store and imported the changed work file by the end of the session. No hook printed text directly to the user. This is one run on one tool version and one platform; the method remains `preview`.
+
+Run H does not prove a numeric exit code for the inner checkpoint: the agent tool records a success flag, and each hook command ends with `exit 0`. It does not prove Windows, a Linux real session, an interactive session, time-limit behavior in a real session, a tool name other than `bash`, or a file-edit tool call. It does not prove how the tool uses output at the end of a turn, what it does with an exit code other than 0, a custom tool home, or whether a background process started by the hook survives.

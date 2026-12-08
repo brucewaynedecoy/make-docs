@@ -411,11 +411,11 @@ Owner gate OG-2 did not open. `PERF-006` ran on 2026-11-27, and the reminder che
 - Human Experience Review: prepared, not done. The real lines of the built CLI, with a temporary Store, are in the [evidence](evidence.md#the-lines-for-the-owner-a29) for the owner's review.
 - T2: `backlog.review.refresh` is the only operation of the set with a fixed MCP result schema. It carries no reminder field. The [evidence](evidence.md#t2-finding-the-mcp-path-of-each-changed-tool-a22) holds the list.
 - T3: `backlog snapshot --work-store` gives its sync check to the reminder, and no second check runs. The reuse was possible, and `PERF-006` shows it.
-- New behavior that the documents did not state: 22 points, listed in the [evidence](evidence.md#p2-new-behavior-that-the-documents-did-not-state). Each point waits for the owner's review at the phase report. None is recorded as an owner decision. The first one departs from the letter of A26: the fixed sentence is on `backlog` reads by project URI only, and not on `tasks` and `factory` reads.
+- New behavior that the documents did not state: 22 points, listed in the [evidence](evidence.md#p2-new-behavior-that-the-documents-did-not-state). The owner accepted the built choices on 2026-12-07. The first one departs from the letter of A26: the fixed sentence is on `backlog` reads by project URI only, and not on `tasks` and `factory` reads.
 - Recorded limit of A16: 40 commands ran through the real operation runner with a handler that does nothing. Real handlers ran for 15 commands of the set, in the tests and in `PERF-006`.
 - Known limits: the [evidence](evidence.md#p2-known-limits) lists them. Each one can only miss a line.
 - Package digest: not recorded in this pass. This phase changed package bytes, so the orchestrator records the digest again after the review, under [standing rule 10](00-index.md#standing-rules).
 - Optional experience handoff: none.
-- Explicit human acceptance gate: Pending. The owner reviews the lines (A29) and the points of new behavior.
+- Explicit human acceptance gate: The owner accepted the 22 points of new behavior on 2026-12-07. The separate reading of the lines (A29) remains pending.
 - Evidence report: [P2 Reminder and Read Commands](evidence.md#p2-reminder-and-read-commands).
-- Phase / capability status: implementation complete, reviewed one time, corrected in the fix pass of 2026-11-27, and not committed. The fix pass waits for its own review. T1 to T15 are done. A16 to A28 have automated or recorded evidence, with the limits above. A29 waits for the owner. The phase is not marked complete.
+- Phase / capability status: implementation complete, reviewed one time, corrected in the fix pass of 2026-11-27, and not committed. The fix pass waits for its own review. T1 to T15 are done. A16 to A28 have automated or recorded evidence, with the limits above. A29 waits for the owner to read the lines. The phase is not marked complete.

@@ -444,6 +444,8 @@ Limit of A26: the sentence is on `backlog` reads only. A `tasks` read and a `fac
 
 ### The Lines For The Owner (A29)
 
+The owner accepted the numbered P2 builder choices on 2026-12-07. This answer did not separately review these output lines. A29 remains open.
+
 These are real outputs of the built CLI, `node packages/cli/dist/index.js`, in a project folder with a temporary Store at a fixed path. The project was set up with `make-docs setup --target <temp>/aurora --yes --no-codex --no-claude-code --no-skills`. The owner has not reviewed these lines. The fix pass of 2026-11-27 ran each `work next` and `work status` case again with the final code, because their sync check line changed.
 
 The reminder line, on standard error, after `make-docs project state status --json` with one changed work file and one new work file. The exit code was 0, and standard output held only the JSON result:
@@ -597,6 +599,8 @@ Each of the first three limits can only miss a line. None can show a false line 
 
 ### P2 New Behavior That The Documents Did Not State
 
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the 22 numbered choices below as built.
+
 The design, the plan, and the phase file do not state these 22 points. Each one waits for the owner's review. None is an owner decision. The fix pass of 2026-11-27 changed points 3, 7, 9, and 19 and added point 22. Each of those points says so.
 
 Three points need the owner's eyes first:
@@ -680,7 +684,9 @@ This phase did not change the sync core, any work file of the template, any file
 
 ### The Lines For The Owner (A38)
 
-The exact wording of these texts is a proposal, with one exception: the owner chose the words of the `docs/work/` note on 2026-11-28. The owner did not decide the other wordings, and each of them waits for the owner's review. The counts are bytes and words of the text as shown, with no line end.
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the final words of the root line, the trigger text, and the MCP text as built. The `docs/work/` note was decided earlier. A38 is satisfied.
+
+At the time of the build, the exact wording of these texts was a proposal, with one exception: the owner chose the words of the `docs/work/` note on 2026-11-28. The owner accepted the other wordings on 2026-12-07. The counts are bytes and words of the text as shown, with no line end.
 
 The root router line, in the managed block of `AGENTS.md` and `CLAUDE.md` at the project root (349 bytes, 58 words). Every agent in every project reads it in every session:
 
@@ -828,6 +834,8 @@ The test function `nameProblems` reads the code spans of a text. It fails when a
 - An agent decides for itself whether its task "may change this project's files". No code checks that choice.
 
 ### P3 New Behavior That The Documents Did Not State
+
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the numbered choices below as built. Point 3, the work-folder note, was decided earlier.
 
 The design, the plan, and the phase file do not state these 15 points. Each one waits for the owner's review. None is an owner decision.
 
@@ -1417,6 +1425,8 @@ The finding for owner gate OG-6: no platform gap found in the run of commit `965
 
 ### P4 New Behavior That The Documents Did Not State
 
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the numbered choices below as built.
+
 The builder chose each point. No point is an owner decision. The owner has not reviewed this list.
 
 1. The detection rule of T5 has a check that no document names: a hook file that is a symbolic link is refused.
@@ -1625,6 +1635,8 @@ These are the owner's decisions, built as decided. This phase records no other d
 
 ### The List For The Owner
 
+Owner answer, 2026-12-07: "I accept all your recommendations" confirms the built choices in this list. Earlier P5 decisions remain as recorded.
+
 Nothing in this list is an owner decision. The builder built each point as the plan or the phase file writes it, or named another form with the reason. The owner can change any of them.
 
 #### The Proposed Names
@@ -1781,6 +1793,8 @@ This phase edited no W22 file. It changed shared setup code in these places, eac
 - PRD 07 gained R-SETUP-CLI-15 to R-SETUP-CLI-24 after R-SETUP-CLI-14, and PRD 38 gained R-HOOK-STATE after R-HARNESS-STATE and one changed row of the R-MIN register. Both PRDs append a Requirement History entry at the end.
 
 ### P5 New Behavior That The Documents Did Not State
+
+Owner answer, 2026-12-07: "I accept all your recommendations" confirms the built choices listed here. Earlier P5 decisions remain as recorded.
 
 The builder chose each point. No point is an owner decision. The owner has not reviewed this list. The recommendations and the proposals above are not repeated here.
 
@@ -3624,6 +3638,8 @@ A third round ran in the fix pass, on 2026-11-28, one session for each tool, wit
 
 ### The List For The Owner Of P6
 
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts RF-37 to RF-59 as built, apart from the earlier decision on RF-36. This includes RF-43 (Linux allowed without a real run), RF-48 (undo before review), and RF-55 (exit code 0 with the result state carrying failure).
+
 Nothing in this list is an owner decision. The builder built each point as a proposal. The owner can change any of them. The labels continue after RF-35.
 
 The first point for the owner is RF-48, because it is the one place where setup writes a settings file of the person with no hook input and before its review. When an earlier run wrote the hook entry and did not finish its record, the next run of machine setup takes that entry out again, also a run with no hook input, and also an interactive run that the person then answers with "No". The owner's rule says that a hook of an agent tool always needs an explicit input. The fix pass kept the step for this reason: it installs nothing, and it removes only a write of setup that no completed run confirmed, so the file goes back to the state that the last completed run left. The other choice leaves an entry in the file that runs at each session with no receipt, and that no input of setup can remove. The line of the step says exactly what was removed, from which file, and why, in the review and in `notices` of the result, and a dry run never does it. The owner can choose option B of RF-48 in place of it.
@@ -3672,6 +3688,8 @@ More facts for the owner, from the notes of the review:
 - A removal of a file that setup made leaves the folder of the file, also when setup made that folder.
 
 ### P6 New Behavior That The Documents Did Not State
+
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the built choices listed here.
 
 The design and the plan say that a hook method fires the session start, the turn end, or both, and runs the checkpoint as a trigger run. Each point below is more than that, and each is new.
 
@@ -4324,11 +4342,13 @@ The tests, in `packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts`, 22 tests, 
 
 Three earlier tests of P6 changed, because they said that the third tool has no hook method.
 
-What is not done for this tool:
+What was not done for this tool on 2026-11-30:
 
-- P6 T2: the access finding. No run shows whether the shell of the hook may use the Store.
-- P6 T8 and A68: no real session ran the built method.
+- P6 T2: the access finding. No run showed whether the shell of the hook could use the Store.
+- P6 T8 and A68: no real session had run the built method.
 - A real session with the built method, and the parts that run C left open.
+
+[Run H](evidence/p6/third-tool-real-run.md#built-three-entry-hook-on-a-second-macos-computer-requested-2026-12-07) on 2026-12-08 UTC supplied the real session and Store access finding. P6 T2, T8, and A68 are now met for the third tool. The remaining contract limits are recorded below.
 
 ### The Platform Runs Of P5 And P6
 
@@ -4407,6 +4427,8 @@ A missing answer of the owner does not block the phase.
 
 ### The List For The Owner Of P7
 
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the built choices below, except those decided earlier. RF-73 and RF-78 keep the `preview` method and its stated gaps. RF-65 keeps the undo before review. RF-91 keeps direct CLI authority. Run H supplied the requested Air proof on 2026-12-08 UTC.
+
 Nothing in this list is an owner decision. The builder built each point as a proposal. The owner can change any of them. The labels continue after RF-59. RF-72 to RF-78 are for the hook method of the third agent tool, and they stand before RF-71 in the table.
 
 | Label | The question | Option A, built and recommended | Option B |
@@ -4423,12 +4445,12 @@ Nothing in this list is an owner decision. The builder built each point as a pro
 | RF-69 | What does a run do after the settle step? | It goes on with its own inputs. One exception is from before the fix: a run that finished the change ends there with `configured`, and a hook input of that run did not run and says so. | A run that finished the change also goes on in the same run. |
 | RF-70 | The rule for an unknown option. | Each write command refuses it, with exit code 1 and one message that names the command, the option, and the `--help` of the command. The option list of the help is the one source of the known options. A read command is not checked. | Check each command of the shared parser, also the read commands. Then a script that gives a read command an option that it never used ends with an error. |
 | RF-72 | The name of the setup input for the third agent tool. | `--github-copilot-hook <none\|checkpoint>`, from the harness ID `github-copilot`, in the form of `--github-copilot-method`. | Another name, which the owner gives. |
-| RF-73 | Is the hook method offered with parts of its place and its run not proven? Runs C and G proved the machine place and model-visible `postToolUse` output on macOS with probe hooks. What remains includes Windows, a custom home folder of the tool, and an interactive session. | Yes. The file is `.copilot/hooks/make-docs-checkpoint.json` in the home folder. The setup review and PRD 28 name the parts that no run proved. The support status is `preview`. Setup refuses the method on Windows and with a custom home folder of the tool. | Do not offer the method until a real session with the built hook is recorded. |
+| RF-73 | Is the hook method offered with parts of its place and its run not proven? Runs C and G proved the machine place and model-visible `postToolUse` output on macOS with probe hooks. What remains includes Windows, a custom home folder of the tool, and an interactive session. | Yes. The file is `.copilot/hooks/make-docs-checkpoint.json` in the home folder. The setup review and PRD 28 name the parts that no run proved. The support status is `preview`. Setup refuses the method on Windows and with a custom home folder of the tool. Owner accepted this choice on 2026-12-07. Result: run H on 2026-12-08 UTC proved the built three-entry hook, model-visible `postToolUse` output after `bash`, and Store access for the importing hook on macOS. The method remains `preview`. | Do not offer the method until a real session with the built hook is recorded. |
 | RF-74 | Where does the hook entry live? | In one file that Make Docs owns alone. An install creates it, and a removal deletes it. No byte of a file of the person changes. | An entry under the `hooks` key of a settings file of the tool, as for the two other tools. No run proved that form. Run C proved a file of its own in the hook folder. |
 | RF-75 | What does the hook print? | Nothing, at both events. The run showed that the output of a session start does not reach the model, and no run shows what the tool does with output at the end of a turn. The hook still imports. | Print the short form at the end of a turn, as for the two other tools, with no proof of where it goes. |
 | RF-76 | What does a removal do with the folders? | It deletes the file, and then each folder that the install made, when the folder is empty. The receipt entry holds the list of those folders in a new optional field, `createdFolders`. It is a field of the JSON of an existing record, so no Store table, column, version, or migration changed. | Leave each folder, as the two other tools do (register entry R-052). |
 | RF-77 | Where does setup refuse the method? | On Windows, as for the two other tools: the entry has `bash` and no `powershell`. With a custom home folder of the tool (`COPILOT_HOME`), because the tool would not read the file. | Write a `powershell` entry too, with no proof. Follow `COPILOT_HOME`, with no proof. |
-| RF-78 | The hook contract of this tool is recorded in part. Is that enough to admit the method? | Yes, with each part that no run proved named in PRD 28 R-HARNESS-23 and in register entry R-048. Run G proved that `postToolUse` JSON `additionalContext` reaches the model after a shell call; it did not run the built hook. Still unproven: exit code other than 0, time limit, interactive session, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home folder, Store access of the hook shell, and a real session with the built hook. The entry has no proven matcher, so the command filters `toolName`. | Hold the method back until each part is proven. |
+| RF-78 | The hook contract of this tool is recorded in part. Is that enough to admit the method? | Yes, with each part that no run proved named in PRD 28 R-HARNESS-23 and in register entry R-048. Run G proved that `postToolUse` JSON `additionalContext` reaches the model after a shell call; it did not run the built hook. Run H proved a real built-hook session and Store access of the importing hook on macOS after `bash`. Still unproven: the numeric exit code of the inner checkpoint, what the tool does with an exit code other than 0, time-limit behavior in a real session, an interactive session, what the tool does with output at the end of a turn, whether a background process survives, Windows, a Linux real session, a custom home folder, a tool name other than `bash`, and a file-edit tool call. The entry has no proven matcher, so the command filters `toolName`. | Hold the method back until each part is proven. |
 | RF-79, an owner decision since 2026-11-30: the owner chose option A | An unfinished change replaced an older `mcp` entry, and the next run does not select `mcp`. What is the end state? | Setup takes the Make Docs entry out of the file whole, keeps each other entry of the file, and says that the tool has no Make Docs `mcp` entry now, with the one command that installs it again. The record holds no connection key, so the older entry cannot be made again, and the new entry has a key that no completed run confirmed. | The written entry stays, and the line reports it as an entry that the person did not select, with the command that removes it. Then a file holds a key that the saved selection does not name. |
 | RF-80 | Which project folder may settle a pending record of a connection method? | Each one. The native file is a file of the computer. The line names the folder of the run that did not finish. | Only the folder of the first run. A run in another folder then stops with a line that names that folder. |
 | RF-81 | When does the settle step run in a run with an input error? | Never. The input checks come first: an included tool with no method, and a key replacement with no `mcp` method. Such a run changes nothing. When a later step of a run stops after the settle step, its error holds the line of the settled change. | Settle first, and add the line of the settled change to the error. |
@@ -4447,6 +4469,8 @@ Nothing in this list is an owner decision. The builder built each point as a pro
 | RF-71 | The words for three hooks. | The review says "each of three git hook files". Its limits name "a branch change" first in the list of the git actions that reach no checkpoint, and say "Make Docs installs no hook after a branch change." The work store reference, rule `WORK-RULE-072`, says that the reminder line says when files wait. | Other words, which the owner gives. |
 
 ### P7 New Behavior That The Documents Did Not State
+
+Owner answer, 2026-12-07: "I accept all your recommendations" accepts the built choices listed here, including RF-87 to RF-93.
 
 Each point is new behavior that no owner decision covers in its detail. The list above holds the question for each one.
 
@@ -4629,11 +4653,11 @@ Evidence date: 2026-12-07. The tested source is the uncommitted working tree on 
 
 - A79z: `w35-r0-p7-third-tool-hook.test.ts` checks the three entries in the exact Make Docs-owned file. It replaces a temporary receipt and file with the older two-entry form, reruns the explicit checkpoint selection, observes the third entry, and removes the file with `none`.
 - A79aa: the same test runs the generated post-tool command with a temporary project and Store. After a changed work file, stdout is exactly `{"additionalContext":"Work files wait for sync. Run: make-docs project checkpoint"}` and one line end. A matching project, a missing Store, an unknown tool name, malformed input, and oversized input give no line. The check reuses the sync preview decision and `workReminderOf` text on an immutable SQLite read. It opens no Store session and makes no lease, lock file, sidecar, run record, or project write. The test makes every Store and project directory read-only during a successful reminder, then compares every file and folder's bytes and mtime. A maintenance lock or nonempty WAL makes the check quiet in well under the native 30-second limit. The generated command carries no caller identity, so it uses direct CLI authority even when the project's harness integration is disabled. A supplied caller identity is quiet. These are builder proposals RF-91 to RF-93.
-- A79ab: [run G](evidence/p6/third-tool-real-run.md#run-g-model-visible-posttooluse-output-2026-11-30) proved that a probe `postToolUse` entry can give the model JSON `additionalContext` after one shell call. It did not run the built Make Docs hook. T35 and P6 T2 and T8 remain open for that real session and its Store access finding. The method remains `preview`.
+- A79ab: [run G](evidence/p6/third-tool-real-run.md#run-g-model-visible-posttooluse-output-2026-11-30) proved the probe output path. [Run H](evidence/p6/third-tool-real-run.md#built-three-entry-hook-on-a-second-macos-computer-requested-2026-12-07) proved that the built three-entry hook ran in one non-interactive macOS session, the `postToolUse` reminder reached the model after `bash`, and the importing hook used the temporary Store. T35 and P6 T2 and T8 are met. The method remains `preview`.
 
 Human Experience Review by the builder: the setup review shows all three events, the third entry's read-only role, the private command, the removal step, and the evidence limit. The user guide names the action the agent will see. The temporary run shows that a changed work file causes one clear next action and that no-wait and error paths stay quiet. This supports the observable reminder wording and no-write promise in the local test. It does not support a claim that the built hook works in a real Copilot session. Next: standing rule 11 assigns that run to the orchestrator or owner.
 
-The new builder choices are proposals RF-87 to RF-93 in [the owner list](#the-list-for-the-owner-of-p7): known tool names, a 1 MiB buffer limit, receipt-proven upgrade, the private check dispatch, direct CLI authority, an immutable no-write snapshot, and a two-second internal deadline. The native entry still has its 30-second time limit. The owner decided the post-tool check and event, not those details. RF-73 and RF-78 still wait for owner review. RF-86 is now the owner's decision to keep P5 T10 unchecked until their Store holds the Wave, then close it as `superseded`.
+The new builder choices were proposals RF-87 to RF-93 in [the owner list](#the-list-for-the-owner-of-p7): known tool names, a 1 MiB buffer limit, receipt-proven upgrade, the private check dispatch, direct CLI authority, an immutable no-write snapshot, and a two-second internal deadline. The native entry still has its 30-second time limit. The owner decided the post-tool check and event, and accepted these built details and RF-73 and RF-78 on 2026-12-07. RF-86 is now the owner's decision to keep P5 T10 unchecked until their Store holds the Wave, then close it as `superseded`.
 
 Before independent review, `npm run build -w packages/cli` passed. The focused hook file passed 25 of 25 tests. `npm exec -- tsc --noEmit -p packages/cli/tsconfig.json` passed. `make-docs check prd` passed with no diagnostics. `make-docs project paths validate` passed with no findings. `make-docs project markdown validate` checked the 13 changed Markdown files and found 28 findings on lines outside this addition; the changed lines have no finding. `git diff --check` passed. The temporary `make-docs work status` said `mode: files`, `storeState: not-configured`, so no project checkpoint was run against a Store for this repository.
 
@@ -4653,3 +4677,23 @@ The independent review returned NOT PASS on the first P7 addition. The builder f
 After the fix pass, `npm run build -w packages/cli` passed. The focused third-tool hook file passed 26 of 26 tests. `npm exec -- tsc --noEmit -p packages/cli/tsconfig.json`, `make-docs check prd`, and `make-docs project paths validate` passed. Markdown validation of the 13 changed documents found 28 findings in four files, with none on an added line. `git diff --check` passed. The full `npm test -w packages/cli -- --testTimeout=120000` run finished in 1338.15 seconds: 4,567 passed, 12 skipped, and 2 failed across 181 files (179 passed, 1 skipped, 1 failed). Both failures are the same Node 26 DEP0205 stderr warning cases in `tests/mcp-app-contract.test.ts` recorded before the review. No W35 test failed.
 
 After the fix pass, the local `npm run prepack -w packages/cli`, followed by `npm pack --json --ignore-scripts --pack-destination <temp>` in `packages/cli`, produced a 193-file tarball. Its SHA-256 is `f7f734963e593e6d1991ddd6aa4c69050d29f5814453fd6e8f1cc394dca84bf7`, now the one line in `.github/release-candidates/v2.1.1.sha256`. The independent reviewer confirmed that this local method reproduced the earlier pinned value after the merge of `main`. The builder used it because Docker had no running daemon and Colima was stopped; the linux/amd64 container method was unavailable here.
+
+### Owner Acceptance of 2026-12-07
+
+The owner read the 109-choice acceptance list and said: "I accept all your recommendations". This accepts the built RF-37 to RF-93 choices that were not decided earlier, the numbered P2, P3, and P4 choices, and A38: the final words of the root line, trigger text, and MCP text. Earlier owner decisions remain as recorded.
+
+The seven named choices keep what was built: RF-73 offers the third hook as `preview` with its stated limits; RF-78 accepts the stated contract gaps; RF-48 and RF-65 allow undo of an unfinished entry before review; RF-91 uses direct CLI authority for the post-tool check; RF-43 allows Linux without a real session proof; RF-55 may return exit code 0 for a failed hook setup, so scripts read the result state.
+
+The owner also asked on 2026-12-07 for one real session with the built three-entry hook on a second macOS computer. Its [result](evidence/p6/third-tool-real-run.md#built-three-entry-hook-on-a-second-macos-computer-requested-2026-12-07) was recorded separately on 2026-12-08 UTC as run H. The built hook ran all three entries in one non-interactive macOS session, the reminder reached the model after `bash`, and the importing hook used the temporary Store.
+
+OG-9 is only partly answered: the owner accepted all builder proposals, but did not expressly accept the Wave as a whole. Leaving the pull request in draft and merging it remain the owner's acts. The owner did not authorize a merge or release. P5 T10 stays unchecked under RF-86-a until the owner closes it as `superseded` after the Store holds the Wave.
+
+### Run H: built three-entry hook on a second macOS computer
+
+The owner asked to "run the Air proof" on 2026-12-07. [Run H](evidence/p6/third-tool-real-run.md#built-three-entry-hook-on-a-second-macos-computer-requested-2026-12-07) was made on 2026-12-08 UTC with the built three-entry file from Make Docs commit `66058279`, GitHub Copilot CLI 1.0.122, and a temporary Store. The file was copied byte for byte into the machine hook folder for the session and removed afterward. The real Store was not read.
+
+All three hook entries reported `success: true`. A model-run `bash` command appended a task line to a work phase file. The `postToolUse` event gave the model the JSON `additionalContext` reminder, and the model repeated that line in its final reply. The importing hook could use the temporary Store: after `agentStop`, the files and Store matched, with the appended line at phase revision 2 and matching ledger and file digests. No hook printed text directly to the user. This meets P6 T2, T8, and A68 and P7 T35 and A79ab. R-048 closes on this recorded session and access finding.
+
+The agent tool records a success flag, not a numeric exit code for the inner checkpoint. Run H does not prove Windows, a Linux real session, an interactive session, time-limit behavior in a real session, a tool name other than `bash`, or a file-edit tool call. It also leaves end-of-turn output behavior, a nonzero exit code, a custom tool home, and background-process survival unproven. The third method remains `preview`. OG-9 and release remain open.
+
+After run H, the orchestrator changed the `unproven` text of the hook method in `packages/cli/src/harness-access/registry.ts` on 2026-12-08. It now says that one real session on macOS ran the built hook, and it names the parts that no run proved: an interactive session, an exit code other than 0, the time limit, the output at the end of a turn, a background process, Windows, a custom home folder of the tool, and a file-editing tool call. This changed the package. The local `prepack` and `npm pack` method gave the SHA-256 `e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7`, which is now the one line in `.github/release-candidates/v2.1.1.sha256`. The value `f7f734963e593e6d1991ddd6aa4c69050d29f5814453fd6e8f1cc394dca84bf7` above is historical.

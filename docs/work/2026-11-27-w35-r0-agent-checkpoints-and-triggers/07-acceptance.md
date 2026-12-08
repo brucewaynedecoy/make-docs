@@ -115,7 +115,7 @@ Authority: [Human Experience Contract](../../../.make-docs/system/contracts/huma
 - A76: The register shows each closed and each open item of the Wave, with its evidence.
 - A77: The digest file `.github/release-candidates/v2.1.1.sha256` holds the digest of the final tarball, the package candidate check passes in the pull request run, and no digest file of a released version changed.
 - A78: `evidence.md` has a P7 section, and each of the seven phases has a history record under `.make-docs/archive/history/`.
-- A79: The owner answered OG-9, and the evidence records the answer and its date.
+- A79: The owner answers OG-9 for the Wave as a whole, and the evidence records the answer and its date. The 2026-12-07 acceptance of builder proposals answers part of the gate; this case remains open.
 
 ### Dependencies
 
@@ -228,20 +228,20 @@ The run files are files in the Store folder: a run folder `git-hook-runs/<digest
 
 ## Stage 9 - Post tool reminder for the third agent tool
 
-The owner chose a `postToolUse` check after run G proved that its JSON `additionalContext` reaches the model. This stage is a P7 addition on 2026-12-07. It leaves the existing `sessionStart` and `agentStop` entries in place. The seven builder choices in RF-87 to RF-93 still await owner review.
+The owner chose a `postToolUse` check after run G proved that its JSON `additionalContext` reaches the model. This stage is a P7 addition on 2026-12-07. It leaves the existing `sessionStart` and `agentStop` entries in place. The owner accepted the seven built choices in RF-87 to RF-93 on 2026-12-07. Run H on 2026-12-08 UTC proved the built three-entry hook in one non-interactive macOS session.
 
 ### Tasks
 
 - [x] T32: Add the third entry to the Make Docs-owned hook file. Make it check the existing read-only reminder path after a known file-editing or shell tool call, without a sync or write.
 - [x] T33: Test installation, upgrade of a receipt-proven two-entry file, removal with `none`, waiting and non-waiting output, absent Store, unknown tool names, and the no-write boundary.
 - [x] T34: Reconcile PRD 28 and PRD 38, guides, roadmap, release notes, run-G evidence, and the owner proposal register.
-- [ ] T35: Record a real session with the built three-entry hook and its Store access finding under standing rule 11.
+- [x] T35: Record a real session with the built three-entry hook and its Store access finding under standing rule 11.
 
 ### Acceptance criteria
 
 - A79z: Setup writes three native entries in one receipt-owned file. An explicit repeat upgrades an older two-entry file and `none` removes it.
 - A79aa: After a covered tool call, the check emits one JSON `additionalContext` line naming `make-docs project checkpoint` when work files wait. It emits nothing when none wait, the Store is absent or busy, input is invalid or too large, or the tool name is unknown. It opens no Store session, creates no lease or other file, removes nothing, and writes no project or Store file. It uses direct CLI authority and a two-second internal deadline.
-- A79ab: Run G proves model-visible probe output through `postToolUse`. A session with the built hook remains unproven and the support status stays `preview`. PRD 28 and PRD 38, the guides, the release notes, and RF-87 to RF-93 say so.
+- A79ab: Run G proves model-visible probe output through `postToolUse`. Run H proves that the built three-entry hook ran in one non-interactive macOS session, the reminder reached the model after `bash`, and the importing hook used the temporary Store. The support status stays `preview`. PRD 28 and PRD 38, the guides, the release notes, and RF-87 to RF-93 retain the unproven limits.
 
 ### Dependencies
 
@@ -257,12 +257,12 @@ Evidence: [P7 Stage 9](evidence.md#p7-stage-9-the-post-tool-reminder-a79z-to-a79
 - Performance evidence: none. `PERF-006` and `PERF-007` were not run again. `make-docs check performance-evidence` gives the same 128 diagnostics as on the commit before this phase.
 - Human Experience Review: written by the builder on the real output of the installed package, for each of the six promises. The [evidence](evidence.md#the-human-experience-review-of-p7) holds it with its limits. No person looked at a terminal.
 - Optional experience handoff: three steps, each run as written with the installed package. The [evidence](evidence.md#the-optional-experience-handoff) holds them.
-- What blocks a release: owner gate OG-9, and with it the proposals RF-73 and RF-78 for the hook method of the third agent tool, until the owner decides them. The independent review of this phase judged that an offer of a method whose one write goes to a place that no run proved is against PRD 30 R-ADMIT-1. A second real run of 2026-11-30, which the owner approved, then proved that place on macOS. The two proposals still block, for the parts that no run proved: an interactive session, an exit code other than 0, the time limit, Windows, a custom home folder of the tool, and the Store access of the hook shell. No owner decision is recorded for either proposal.
+- What blocks a release: OG-9 remains open. The owner accepted RF-73 and RF-78 on 2026-12-07, keeping the third hook as `preview` with its stated gaps. The requested [run H](evidence/p6/third-tool-real-run.md#built-three-entry-hook-on-a-second-macos-computer-requested-2026-12-07) was recorded on 2026-12-08 UTC. The final digest and pull request checks remain open. Leaving the pull request in draft, merging it, and releasing are still the owner's acts.
 - Second set of owner answers of 2026-11-30: RF-79 is an owner decision, and Stage 8 holds the answer to P5-3. The [index](00-index.md#owner-answers-of-2026-11-30) holds each one.
 - The independent review of 2026-11-30 gave "pass after the listed fixes". The [evidence](evidence.md#the-fixes-after-the-independent-review-of-p7) holds each finding and its fix.
-- Explicit human acceptance gate: not done. The owner decided RF-79 and has not reviewed the other proposals of RF-60 to RF-85 and RF-87 to RF-93 of the [evidence](evidence.md#the-list-for-the-owner-of-p7), and owner gate OG-9 is not brought.
+- Explicit human acceptance gate: the owner accepted all remaining builder proposals on 2026-12-07. OG-9 remains open because the owner did not expressly accept the Wave as a whole. Case A79 and T13 stay open. The [evidence](evidence.md#owner-acceptance-of-2026-12-07) records the exact answer.
 - Evidence report: [P7 Acceptance](evidence.md#p7-acceptance).
 - Phase / capability status: Stage 4, Stage 5, and Stage 6 are built and tested on macOS. Stage 2 is done. Stage 1 and Stage 3 are done in part. A79a to A79f: done, with the independent review still to come for A79f. A79g to A79y: done on macOS. A70, A71, A76 to A79: not done in full, as the open tasks above say. A72 to A75: done.
-- The hook method of the third agent tool: built in this phase on 2026-11-30, after the real run for question RF-36, as the open work of [P6](06-agent-tool-hooks.md) T1, T5, T6, and T7 for that tool. The [evidence](evidence.md#the-hook-method-of-the-third-agent-tool) holds what the runs proved, what no run proved, and the proposals RF-72 to RF-78. P6 T2 and T8 stay open for that tool.
-- The 2026-12-07 addition: run G proved that a probe `postToolUse` hook gives the model JSON `additionalContext`. Stage 9 added the read-only entry and tests. P6 T2 and T8 and P7 T35 stay open until a real session runs the built hook. RF-87 to RF-93 are new builder proposals. The support status remains `preview`.
+- The hook method of the third agent tool: built in this phase on 2026-11-30, after the real run for question RF-36, as the work of [P6](06-agent-tool-hooks.md) T1, T5, T6, and T7 for that tool. The [evidence](evidence.md#the-hook-method-of-the-third-agent-tool) holds what was built. Run H later met P6 T2 and T8 for that tool; the method remains `preview`.
+- The 2026-12-07 addition: run G proved that a probe `postToolUse` hook gives the model JSON `additionalContext`. Stage 9 added the read-only entry and tests. Run H on 2026-12-08 UTC met P6 T2 and T8, P7 T35, and A79ab. RF-87 to RF-93 were accepted by the owner on 2026-12-07. The support status remains `preview` because other contract limits remain unproven.
 - Owner answers of 2026-11-30: the [index](00-index.md#owner-answers-of-2026-11-30) holds them. Question P5-3 is answered, and Stage 8 holds its work. P5 T10: The owner wrote "close T10" on 2026-11-30, as approval of the command `make-docs work close "W35 R0 P5 T10" --outcome superseded` on the real Store. The orchestrator ran it. It changed nothing, because the Store held no unit of this project (`"units": 0`), and the command needs `--expected-version`. T10 stays open in the work file. RF-86 was decided by the owner on 2026-12-07: leave the box open until their Store holds this Wave, then close it as `superseded`. The [evidence](evidence.md#the-close-of-p5-t10) holds the finding that a work file has no form for that outcome.

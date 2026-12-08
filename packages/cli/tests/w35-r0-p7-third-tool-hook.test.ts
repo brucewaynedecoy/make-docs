@@ -125,7 +125,8 @@ describe("W35 R0 P7 the hook contract of the third agent tool, as the adapter st
   it("the method says plainly what no run proved, and what the tool does with the output", () => {
     // Run C of 2026-11-30 proved the machine place. The text names the parts that no run proved yet.
     expect(definition.unproven).toContain("No run proved these parts yet: an interactive session");
-    expect(definition.unproven).toContain("a real session with the built hook");
+    expect(definition.unproven).toContain("One real session on macOS ran the built hook");
+    expect(definition.unproven).toContain("a file-editing tool call");
     expect(definition.outputNote).toContain("lease-free check gives the model one reminder");
     expect(AGENT_HOOK_QUIET_HARNESSES).toEqual([HARNESS]);
   });
@@ -169,7 +170,7 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
       "After a covered tool call, a lease-free check gives the model one reminder when work files wait for sync.",
       "It uses direct CLI authority without a separate project harness Store grant and has a two-second internal deadline.",
       "At the end of a turn it does nothing when no work file changed. To see what waits, run `make-docs work status`.",
-      "No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
+      "One real session on macOS ran the built hook: the reminder reached the model after a shell tool call, and the importing hooks used the Store. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home folder of the tool, and a file-editing tool call.",
       "- Removal: `make-docs setup system --github-copilot-hook none` takes out only this file.",
     ]) expect(prepared.review, line).toContain(line);
     expect(readdirSync(fixed.home)).toEqual([]);
