@@ -225,6 +225,18 @@ P2 keeps the existing SDK registry, core, and native handlers. The generic valid
 
 Production live tools, UI delivery, and refresh remain later work. If live support or transport is unavailable, explain the exact effect and complete the available review in chat. A saved report still needs an explicit request. Do not claim a displayed app or a created task from a selected route alone.
 
+## The Checkpoint, the Reminder Set, and the Server Instructions
+
+`make-docs project checkpoint` and the MCP tool `project_checkpoint` are one registry operation, `project.checkpoint.run`. It is a write operation that checks its write access inside its handler. A caller with read access only, and an MCP call without `allowWrite: true`, gets the read steps, one line that says that the sync did not run, and no error. Do not add a second operation or a second tool for the read form.
+
+The reminder set comes from the registry, never from a hand list. `listReminderOperationIds()` in `packages/cli/src/operations/registry.ts` returns each active operation that runs in a project and has Store read access, without the four operations that say or do the same themselves. `invokeOperation` runs the read-only sync check after the handler returns. The CLI prints the reminder line on standard error. An MCP tool result carries it as one field, in the form that also names the tool. A new operation with Store read access joins the set with no extra code.
+
+The GitHub Copilot CLI `postToolUse` hook uses this same sync preview decision and reminder line through an immutable, lease-free Store read. It uses direct CLI authority without a project harness Store grant, as the importing hook entries do. It adds no MCP tool or write operation. After a known file-editing or shell tool call, it gives the model one JSON `additionalContext` reminder when work files wait. Run H on 2026-12-08 UTC proved model-visible output from the built hook after `bash` and Store access for its importing hook in one non-interactive macOS session. The method remains `preview` for the unproven modes and tool names. See [the setup guide](cli-maintaining-setup-and-harness-access.md) for the owned file and the tool-name filter.
+
+The MCP server sends instructions to the host at the start of a connection. `packages/cli/src/mcp/instructions.ts` builds them from the tools that the connection lists. They tell an agent to call `project_checkpoint` when it starts work on the backlog, and after it changes a file under `docs/work/` or closes a phase. The instructions are advice. When the name catalog holds no current name for a tool of the rule, the server sends no instructions and still starts.
+
+A write command refuses an option that its help does not list. For a command of the shared option parser, `refuseUnknownWriteOptions` in `packages/cli/src/run/cli.ts` checks the argument list against the option list of `packages/cli/src/operations/leaf-help-table.ts`, before the parser runs. So a new option of a write command must be in its help entry, or the command refuses it. A read command is not checked. An MCP tool input is checked by the schema of its tool.
+
 ## Change Checklist
 
 Before implementing an MCP tool or CLI operation:
@@ -237,6 +249,7 @@ Before implementing an MCP tool or CLI operation:
 6. Update package validation only when shipped package files change.
 7. Run direct installed-product checks for each declared static method before changing public support language.
 8. Keep docs explicit about which MCP surfaces are shipped and which remain planned.
+9. List each option of a write command in its help entry in `packages/cli/src/operations/leaf-help-table.ts`. A write command refuses an option that its help does not list.
 
 ## Related Resources
 

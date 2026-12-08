@@ -6,7 +6,7 @@ import { parseDocument } from "yaml";
 
 import { platform } from "../../../platform.js";
 import type { StoreDatabase } from "../../../store/database.js";
-import { canonicalInstallationPath, getExistingInstallationCheckoutId, readDeclarativeProjectId } from "../../../store/installation-state.js";
+import { canonicalInstallationPath, getExistingInstallationCheckoutId, getExistingInstallationCheckoutIdFromDatabase, readDeclarativeProjectId } from "../../../store/installation-state.js";
 import { resolveStoreRoot } from "../../../store/paths.js";
 import {
   WorkStoreRefusalError,
@@ -652,11 +652,12 @@ export function syncWorkFiles(projectRoot: string, options: WorkSyncOptions = {}
       WORK_SYNC_CHECKOUT_NOT_BOUND_NEXT_ACTION,
     );
   }
-  const disk = scanWorkFiles(root);
   const holdWrites = workSyncHolds(root, options);
+  // W35 R0 P4 (risk register R-041): the scan of the work files runs inside the Store write session. A second
+  // sync of this checkout waits for the Store, so it reads the files only after the first sync wrote them.
   return writeWorkStore(
     root,
-    (db, project) => runSync({ db, root, projectId: project.projectId, checkoutId, projection, now, disk, holdWrites, settle: options.settle ?? null }),
+    (db, project) => runSync({ db, root, projectId: project.projectId, checkoutId, projection, now, disk: scanWorkFiles(root), holdWrites, settle: options.settle ?? null }),
     { storeRoot, now },
   );
 }
@@ -780,7 +781,25 @@ export function previewWorkSync(projectRoot: string, options: Pick<WorkSyncOptio
     throw new WorkStoreRefusalError("checkout-not-bound", "This checkout is not bound to the Store, so it has no sync ledger.", WORK_SYNC_CHECKOUT_NOT_BOUND_NEXT_ACTION);
   }
   const disk = scanWorkFiles(root);
-  return readWorkStore(root, (db) => {
+  return readWorkStore(root, (db) => previewWorkSyncFromDatabase(root, db, checkoutId, projection, holds, disk, options.now), { storeRoot });
+}
+
+/** The same sync preview on an already open Store connection. The caller owns the connection and its no-write guarantee. */
+export function previewWorkSyncWithDatabase(projectRoot: string, db: StoreDatabase, options: Pick<WorkSyncOptions, "projection" | "holdWrites" | "now"> = {}): WorkSyncPreview {
+  const root = canonicalInstallationPath(projectRoot);
+  const projection = options.projection ?? readWorkProjection(root);
+  const holds = workSyncHolds(root, options);
+  const checkoutId = getExistingInstallationCheckoutIdFromDatabase(root, db);
+  if (!checkoutId) {
+    throw new WorkStoreRefusalError("checkout-not-bound", "This checkout is not bound to the Store, so it has no sync ledger.", WORK_SYNC_CHECKOUT_NOT_BOUND_NEXT_ACTION);
+  }
+  return previewWorkSyncFromDatabase(root, db, checkoutId, projection, holds, scanWorkFiles(root), options.now);
+}
+
+function previewWorkSyncFromDatabase(
+  root: string, db: StoreDatabase, checkoutId: string, projection: WorkProjection,
+  holds: ReturnType<typeof workSyncHolds>, disk: ReturnType<typeof scanWorkFiles>, now?: Date,
+): WorkSyncPreview {
     const projectId = readDeclarativeProjectId(root) ?? "";
     const built = buildSyncViews(db, projectId, checkoutId, disk);
     const pending: WorkSyncPreviewFile[] = [];
@@ -793,7 +812,7 @@ export function previewWorkSync(projectRoot: string, options: Pick<WorkSyncOptio
           continue;
         }
         pending.push({ path: view.path, fileState: view.fileState, storeState: view.storeState, decision: "conflict", conflictKind: view.conflict.conflict.kind, recorded: true, held });
-        conflicts.push(previewConflictReport(view, projection, view.conflict.conflict.kind, conflictClaimsOf(db, view.units, options.now ?? new Date())));
+        conflicts.push(previewConflictReport(view, projection, view.conflict.conflict.kind, conflictClaimsOf(db, view.units, now ?? new Date())));
         continue;
       }
       const row = decideWorkSync(view.fileState, view.storeState, projection);
@@ -808,7 +827,6 @@ export function previewWorkSync(projectRoot: string, options: Pick<WorkSyncOptio
     const preview: WorkSyncPreview = { projectId, checkoutId, projection, firstImport: built.firstImport, pending, conflicts, summary: "" };
     preview.summary = summarizePreview(preview);
     return preview;
-  }, { storeRoot });
 }
 
 /** The claims that hold units of a file, for the release choices of a `claimed` conflict. Never the claim ID. */
