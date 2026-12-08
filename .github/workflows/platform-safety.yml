@@ -3,6 +3,11 @@ name: Platform safety
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      check_release_digest:
+        description: Compare the package with the reviewed release digest
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       package: ${{ steps.detect.outputs.package }}
+      release: ${{ steps.detect.outputs.release }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -25,7 +31,24 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "package=true" >> "$GITHUB_OUTPUT"
+            echo "release=${{ inputs.check_release_digest == true }}" >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+
+          # A release pull request changes the package version or a reviewed
+          # digest file. Only such a pull request must match the digest.
+          base_version="$(git show HEAD^1:packages/cli/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          head_version="$(node -p 'require("./packages/cli/package.json").version')"
+          if [ "$base_version" != "$head_version" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet HEAD^1 HEAD -- .github/release-candidates; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            result=$?
+            if [ "$result" -ne 1 ]; then
+              exit "$result"
+            fi
+            echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
           if git diff --quiet HEAD^1 HEAD -- \
@@ -163,7 +186,16 @@ jobs:
           --source-revision ${{ github.sha }}
           --output .p6-candidate/candidate.json
 
+      - name: Report the candidate digest
+        if: needs.changes.outputs.release != 'true'
+        env:
+          TARBALL: ${{ steps.package.outputs.tarball_path }}
+        run: |
+          echo "This is not a release pull request. The digest is not compared."
+          echo "Candidate SHA-256: $(sha256sum "$TARBALL" | cut -d ' ' -f 1)"
+
       - name: Match the reviewed candidate digest
+        if: needs.changes.outputs.release == 'true'
         env:
           TARBALL: ${{ steps.package.outputs.tarball_path }}
         run: |
