@@ -179,8 +179,8 @@ Use the value `none` to remove what Make Docs installed. No preference installs 
 The hook of GitHub Copilot CLI has the support status `preview`, and it differs in three ways.
 
 - Make Docs writes one file of its own, `~/.copilot/hooks/make-docs-checkpoint.json`. The value `none` deletes that file, and each folder that setup made for it when the folder is empty.
-- The hook prints nothing. A real run showed that the tool does not give the output of a hook at a session start to the model. The hook still imports changed work files. Run `make-docs work status` to see what waits.
-- Real runs on macOS proved the hook file of a project and the hook file for the whole computer. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, and whether the shell of the hook may use the Store. The setup review says so.
+- The session-start and turn-end hooks import and print nothing. After a file-editing or shell tool call, a third hook checks whether work files wait for sync. If they do, it gives the agent one line naming `make-docs project checkpoint`. The check opens no Store session or lease, changes no files, and does not run the checkpoint. It uses direct CLI authority, as the two importing hook entries do; it does not require a separate project harness Store grant. A busy or uncertain Store is quiet, and the check ends within two seconds. A real probe showed that this `postToolUse` message reaches the agent. Run `make-docs work status` to see what waits yourself.
+- Real runs on macOS proved the hook file of a project and the hook file for the whole computer. The `postToolUse` proof used a probe hook, not the built Make Docs hook. No run proved a session with the built hook, an interactive session, Windows, an exit code other than 0, the time limit, or whether the hook shell may use the Store. The setup review says so.
 
 ## Machine Trust and Project Limits
 

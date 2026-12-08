@@ -175,9 +175,10 @@ export const GITHUB_COPILOT_HARNESS_ADAPTER = createHarnessAdapter({
         events: Object.freeze([
           Object.freeze({ event: "session-start" as const, nativeEvent: "sessionStart", when: "when a session starts" }),
           Object.freeze({ event: "turn-end" as const, nativeEvent: "agentStop", when: "when a turn ends" }),
+          Object.freeze({ event: "post-tool-use" as const, nativeEvent: "postToolUse", when: "after a file-changing or shell tool call" }),
         ]),
-        unproven: "Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
-        outputNote: "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
+        unproven: "Real runs on macOS proved the project and machine hook file places, and a probe proved that postToolUse additionalContext reaches the model. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
+        outputNote: "The session-start and turn-end hooks import work files and print nothing. After a covered tool call, a lease-free check gives the model one reminder when work files wait for sync. It uses direct CLI authority without a separate project harness Store grant and has a two-second internal deadline. A real probe proved that postToolUse additionalContext reaches the model.",
       },
     ),
   ]),

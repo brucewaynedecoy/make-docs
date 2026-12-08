@@ -63,7 +63,7 @@ Session: exit code 0, about 7 seconds. The reply of the model: `NONE`.
 
 - Events: `sessionStart`, `sessionEnd`, `userPromptSubmitted`, `preToolUse`, `postToolUse`, `agentStop`, and others. Names of another tool's events (`SessionStart`, `Stop`) also work and then get that tool's field names.
 - Entry form: `{ "type": "command", "bash": "...", "powershell": "...", "timeoutSec": N }`; `command` sets both shells; `cwd` and `env` are optional.
-- Only `userPromptSubmitted` and `postToolUse` hooks can add `additionalContext` for the model.
+- The help lists `userPromptSubmitted` and `postToolUse` for `additionalContext`. Runs E and F below did not deliver command-hook output at `userPromptSubmitted`; the vendor's hooks reference says that this command-hook output is dropped. Run G below proved delivery through `postToolUse`.
 
 ## Run C: the machine-level hook place (2026-11-30, second real run, approved by the owner)
 
@@ -117,3 +117,13 @@ The owner asked for a hook entry on this event so that hook text can reach the a
 
 - A `userPromptSubmitted` hook at the machine-level place runs one time for a prompt in a non-interactive session, with the input fields above.
 - In these two runs the output of the hook did NOT reach the model, as JSON `{"additionalContext": ...}` or as plain text. The program's help says that such a hook "can add `additionalContext` for the model". The runs do not show why the text did not arrive.
+
+## Run G: model-visible `postToolUse` output (2026-11-30)
+
+The orchestrator ran one more probe in GitHub Copilot CLI 1.0.117 on macOS. A machine-level file in `~/.copilot/hooks/` had one `postToolUse` command entry. Its stdout was exactly `{"additionalContext":"MDPROBE-CONTEXT-7391"}`. The hook ran once after one shell tool call. The model then replied `MDPROBE-CONTEXT-7391` exactly.
+
+The session event file held `hook.end` with `output.additionalContext`. The tool result text read by the model said `Tool "bash" succeeded. Additional guidance from postToolUse hooks: MDPROBE-CONTEXT-73…`. The hook input fields observed were `sessionId`, `timestamp`, `cwd`, `toolCallId`, `toolName`, `toolArgs`, and `toolResult` with `resultType` and `textResultForLlm`. The probe file and folder were removed after the run.
+
+This proves that a machine-level `postToolUse` command hook can give the model JSON `additionalContext` after a shell call in this non-interactive macOS run. Runs E and F proved that `userPromptSubmitted` command-hook output did not reach the model. The vendor's hooks reference states that command-hook output of `userPromptSubmitted` is dropped. `sessionStart` output likewise did not reach the model in runs A, B, and C.
+
+The run does not prove a real session with the built Make Docs hook, an interactive session, Windows, an exit code other than 0, the time limit, a custom home folder of the tool, or Store access by the hook shell. The method's support status remains `preview`.

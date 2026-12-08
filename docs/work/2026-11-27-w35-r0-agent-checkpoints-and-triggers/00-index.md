@@ -106,6 +106,12 @@ The owner answered these points on 2026-11-30. They are not owner gates, so they
 | P5 T10 | 2026-11-30, second set | The owner wrote "close T10" on 2026-11-30, as approval of the command `make-docs work close "W35 R0 P5 T10" --outcome superseded` on the real Store. The orchestrator ran it. It changed nothing, because the Store held no unit of this project (`"units": 0`), and the command needs `--expected-version`. T10 stays open in the work file. Proposal RF-86 holds the choice, and it is not answered. | [P5](05-git-hooks-in-setup.md) T10, and the [evidence](evidence.md#the-close-of-p5-t10). |
 | An extra hook entry of the third tool | 2026-11-30 | The owner asked for an extra hook entry of the third tool on `userPromptSubmitted` in this Wave, one that only checks and prints one line when files wait, so that hook text can reach the agent, and approved a real run for it. Runs E and F showed that the hook runs, but its output did not reach the model in either form. Nothing is built for it. The owner then approved one more real run with other forms, in at most three sessions. If no form works, the matter needs research and is not only a roadmap entry. That run and research are in progress. | The [evidence](evidence.md#the-runs-for-an-extra-hook-entry-of-the-third-agent-tool), and the [roadmap](../../assets/project/2026-11-27-checkpoint-events-and-store-first-roadmap.md). |
 
+### Owner Answers of 2026-12-07
+
+- The owner chose `postToolUse` for the third tool after run G proved that JSON `additionalContext` reaches the model. [P7 Stage 9](07-acceptance.md#stage-9---post-tool-reminder-for-the-third-agent-tool) adds the read-only entry. RF-87 to RF-93 are builder proposals, not owner decisions. A real session with the built hook remains open.
+- RF-86: keep P5 T10 unchecked. The owner will close it as `superseded` with `make-docs work close "W35 R0 P5 T10" --outcome superseded` after their Store holds this Wave. This supersedes the open-choice wording of the 2026-11-30 row; no Store operation is authorized for this builder.
+- W35 ships in 2.1.1 with the template fixes already on `main`. The [release notes](../../assets/project/2026-12-03-v2.1.1-release-notes.md) now include W35.
+
 Open gates:
 
 | Gate | Found or brought by | Opens | The owner chooses | Recommended | Blocks |
@@ -140,6 +146,8 @@ The phase files repeat a merge risk as one plain paragraph under the stage headi
 - P1 T1 to T3 are the name gate. The catalog entry lands in T1, the PRD lines that name the command and the tool land in T2, and the test check lands in T3. No later phase names `make-docs project checkpoint` in shipped text before P1 turns the entry `current`.
 - Every phase file includes `## Source PRD Docs`. It lists the requirements that exist today. Each phase names the requirements that it adds in its tasks.
 - Acceptance case IDs run from A1 to A79 across this backlog. Nineteen more cases with a letter stand in P7: A79g to A79l in [Stage 5](07-acceptance.md#stage-5---the-removal-of-the-branch-change-hook), A79m to A79u in [Stage 6](07-acceptance.md#stage-6---the-fix-for-a-failed-connection-method), and A79v to A79y in [Stage 8](07-acceptance.md#stage-8---the-hook-run-files-in-store-check-and-store-clean), with the tasks T20 to T31. Stage 8 of P7 holds T29 to T31 and A79v to A79y, for the owner's answer to P5-3. They hold the owner's answers of 2026-11-30 to P5-4 and to register entry R-051, and were added on that day, so that no earlier task or case number changed. With them the backlog has 150 tasks: 18 in P1, 15 in P2, 9 in P3, 23 in P4, 45 in P5, 9 in P6, and 31 in P7. The count of 131 in this note is from before the tasks T39 to T45 of P5. Seven cases with a letter, A53a to A53g, stand in P5 Stage 2. They hold the owner's answer to OG-5 and were added on 2026-11-27, so that no earlier case number changed. A53g holds the owner's decision on the scope of the preference. Six more cases with a letter, A47a to A47f, stand in [P4 Stage 5](04-git-hook-proofs.md#stage-5---the-fix-for-two-syncs-at-the-same-time). They hold the fix for register entry R-041 and were added on 2026-11-27, so that no earlier case number changed. P4 Stage 5 also added the tasks T18 to T23 at the end of P4. Six more cases with a letter, A79a to A79f, stand in [P7 Stage 4](07-acceptance.md#stage-4---the-fix-for-an-unknown-option-on-a-write-command). They hold the fix for register entry R-042 and were added on 2026-11-27, so that no earlier case number changed. P7 Stage 4 also added the tasks T14 to T19 at the end of P7. Sixteen more cases with a letter, A62a to A62p, stand in [P5 Stage 5](05-git-hooks-in-setup.md#stage-5---proposals-from-phase-4). They hold the proposals from P4 and were added on 2026-11-27, so that no earlier case number changed. P5 Stage 5 also added the tasks T20 to T34 at the end of P5. Six more cases with a letter, A62q to A62v, stand in [P5 Stage 6](05-git-hooks-in-setup.md#stage-6---the-foreground-run-and-the-wait-limit). They hold the owner's answer to OG-4 and were added on 2026-11-28, so that no earlier case number changed. P5 Stage 6 also added the tasks T35 to T38 at the end of P5. The backlog has 131 tasks.
+
+- P7 Stage 9 adds T32 to T35 and A79z to A79ab on 2026-12-07. It changes no prior identifier. The current backlog has 154 tasks, with 35 in P7.
 - Each item that the design marks "the plan proves", "the plan finds out", or "the plan measures" has its own named task, or three tasks for the git facts. P1 T4 and T5, P2 T2 and T9 to T11, and P4 T1 to T7 and T9 to T15 hold them. P4 T18 to T23 are not such items: they hold the fix for register entry R-041. P7 T14 to T19 are not such items: they hold the fix for register entry R-042. P7 T20 to T28 are not such items either: they hold the removal of the branch change hook and the fix for register entry R-051.
 - Nine more cases with a letter, A62w to A62ae, stand in [P5 Stage 6](05-git-hooks-in-setup.md#stage-6---the-foreground-run-and-the-wait-limit), with the tasks T39 to T45. They hold the background mode of the git hooks, which the owner decided on 2026-11-28, and were added on that day, so that no earlier task or case number changed. After A62z the letters go on with two letters: A62aa to A62ae. The heading of Stage 6 keeps its first words, so that each link to it holds. The stage text says what the stage holds now.
 - Performance: `PERF-006` is owned by [P2](02-reminder-and-read-commands.md) and `PERF-007` by [P4](04-git-hook-proofs.md). Each phase writes its profile before any measurement and reuses the method of [`PERF-004`](../2026-11-21-w29-r0-work-store/06-package-parity-and-acceptance.md#perf-004-automatic-sync-on-a-project-with-many-backlogs).
@@ -157,6 +165,17 @@ This handoff is advisory-default-but-overridable.
 - Coordinate Handoff: Carry W35 R0 into phase history records and commits, adding the active P number.
 
 ## Change History
+
+### 2026-12-07 — W35 R0 P7 Post Tool Reminder
+
+- Kind: `edit`
+- Affected scope: P7 Stage 9, A79z to A79ab, the third-tool evidence and owner answers.
+- Previous scope: The third tool had two silent importing hook entries; the extra reminder was open research.
+- Replacement scope: Run G proved model-visible `postToolUse` probe output. The owner chose this event, and P7 adds a read-only reminder entry. RF-86 is decided; P5 T10 stays open until the owner's Store holds this Wave. W35 joins the 2.1.1 release notes.
+- Rationale: the owner's 2026-12-07 decisions and the run-G evidence. RF-87 to RF-93 are builder proposals only.
+- PRD decision: `update-existing` — PRD 28 and PRD 38 hold the current behavior and its no-write boundary.
+- Owner approval: the three decisions stated above; no approval of RF-87 to RF-93 or OG-9.
+- Source: [Phase 7](07-acceptance.md#stage-9---post-tool-reminder-for-the-third-agent-tool) and [run G](evidence/p6/third-tool-real-run.md#run-g-model-visible-posttooluse-output-2026-11-30).
 
 ### 2026-11-27 — W35 R0 P4
 

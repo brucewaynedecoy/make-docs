@@ -218,6 +218,7 @@ These W19 R5 requirements record accepted direction. The owner accepted the R5 b
 - R-HARNESS-STATE-6 (MUST): this capability uses the current Store schema when its records fit existing installation and operation data. W19 R6 must not add a database migration solely for setup state. If implementation proves that safe records cannot fit, it must stop for new authority before changing the schema.
 - R-HARNESS-STATE-7 (MUST): direct machine setup can safely initialize a missing Store and record its own intent and receipt without prior harness or MCP access. Project access remains absent until separate project intent is reviewed. Failure to create safe Store evidence stops only the managed machine change before native mutation; it does not block Store-free work or CLI remediation.
 - R-HARNESS-STATE-8 (MUST): a bounded generic MCP profile retains a validated client label, reviewed machine ceiling, separate project intent, non-secret identity metadata, one-way secret proof when required, rotation state, configuration output digest, and lifecycle result. Current Store-backed MCP admission checks the active connection key, current machine and project grants, target, profile, and requested operation at call time. Normal status never returns secret proof. Unknown client files remain user-owned and untouched.
+- R-HARNESS-STATE-9 (MUST): the GitHub Copilot CLI `postToolUse` reminder reads the bound checkout and the work Store through the existing sync preview decision and reminder line on an immutable SQLite snapshot. It opens no Store session and creates no folder, lease, lock file, run record, Store row, or project file; it removes nothing and does not sync. A lease, maintenance lock, nonempty WAL, unexpected schema, absent Store, or any other doubt yields no output. The generated command has no caller identity and therefore uses direct CLI authority, regardless of a project harness Store grant. Its child check has a total two-second deadline. The hook file remains one receipt-owned native file in the existing Store schema.
 
 ### Git Hook State (R-HOOK-STATE)
 
@@ -643,6 +644,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: `setup store check` lists each hook run file, and `setup store clean` removes the run files of a project whose folder is proven to be gone.
 - Rationale: The owner chose on 2026-11-30 to add the hook run files to `make-docs setup store check` and `make-docs setup store clean` in Phase 7 (question P5-3). How "gone" is proven for each kind, what stays, and that the removal makes no backup are proposals of the builder (RF-82 to RF-85), which the owner reviews with this phase.
 - Source: [W35 R0 P7](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/07-acceptance.md#stage-8---the-hook-run-files-in-store-check-and-store-clean) and its [evidence report](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#the-hook-run-files-in-store-check-and-store-clean).
+
+### 2026-12-07 — W35 R0 P7 Post Tool Reminder
+
+- Date: 2026-12-07
+- Coordinate: W35 R0 P7
+- Affected requirement or section: New R-HARNESS-STATE-9.
+- Previous contract: The Copilot hook had only importing events and printed nothing.
+- Replacement contract: The third entry checks the existing read-only sync preview and can give the agent one reminder without changing the Store or project.
+- Rationale: The owner selected `postToolUse` after a real probe proved model-visible `additionalContext`. RF-87 to RF-93 record the builder's narrower choices.
+- Source: [Phase 7 acceptance](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/07-acceptance.md) and the [real-run record](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence/p6/third-tool-real-run.md).
 
 ## Source Anchors
 

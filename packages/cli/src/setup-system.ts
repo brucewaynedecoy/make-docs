@@ -1162,7 +1162,9 @@ function supportLine(definition: HarnessHookMethodDefinition): string {
 function hookRuns(definition: HarnessHookMethodDefinition, value: import("./harness-access/index.js").NativeEntryValue | null = null): SystemHookPlan["runs"] {
   const commands = readHarnessHookCommands(value);
   return definition.events.map(event => {
-    const checkpoint = `make-docs project checkpoint --event ${event.event}`;
+    const checkpoint = event.event === "post-tool-use"
+      ? "make-docs project checkpoint --post-tool-use (read-only check)"
+      : `make-docs project checkpoint --event ${event.event}`;
     return { event: event.event, nativeEvent: event.nativeEvent, command: commands[event.nativeEvent] ?? checkpoint, checkpoint, when: event.when };
   });
 }
@@ -1623,7 +1625,7 @@ function renderHookReview(options: RunSystemSetupOptions, plans: readonly System
       ] : []),
       ...(definition ? [
         definition.outputNote
-          ? `- What a run does: it imports changed work files into the work store, and it writes no project file. ${definition.outputNote} Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed. To see what waits, run \`make-docs work status\`.`
+          ? `- What a run does: ${definition.outputNote} Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed. To see what waits, run \`make-docs work status\`.`
           : "- What a run does: it imports changed work files into the work store, and it writes no project file. It prints at most two lines, and only when something is due. Each error ends with no output and exit code 0, so it never fails or blocks the agent tool. At the end of a turn it does nothing when no work file changed.",
         `- Time limit: ${definition.timeoutSeconds} seconds for each run.`,
         `- Support status: ${supportLine(definition)}`,

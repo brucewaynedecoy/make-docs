@@ -670,7 +670,7 @@ function desiredEntry(
       return { path: nativePath, entryId: definition.ownedEntries[0]!, value };
     }
     case "copilot-hooks-file-json": {
-      // W35 R0 P7: the whole file is the entry, and Make Docs owns it alone. The file form, the two event names,
+      // W35 R0 P7: the whole file is the entry, and Make Docs owns it alone. The file form and event names,
       // and the entry fields are from the real run of 2026-11-30. An entry has `bash` and no `powershell`,
       // because setup refuses the method on Windows.
       const definition = method as HarnessHookMethodDefinition;
@@ -794,7 +794,8 @@ const HOOK_COMMAND_PATTERN = new RegExp(`^${HARNESS_HOOK_SHELL} -c '[^']*' ${HAR
  * no quote and no path. The `node` program and the Make Docs command file are the arguments `$1` and `$2`.
  *
  * The text runs the recorded `node` program with the recorded command file. It uses no `make-docs` command from
- * PATH. When one of the two is gone, it does nothing. It sends no error text to the agent tool, and it always
+ * PATH. When one of the two is gone, it does nothing. The post-tool entry preserves hook input for its read-only
+ * check; the importing entries discard input. It sends no error text to the agent tool, and it always
  * ends with exit code 0, the code that each proven agent tool takes as "go on". So it never fails or blocks the
  * tool.
  */
@@ -809,7 +810,7 @@ export function renderHarnessHookCommand(
   }
   const script = [
     `if [ -x "$1" ] && [ -f "$2" ]; then`,
-    `${HARNESS_HOOK_RUN_ENV}=${harnessId} "$1" "$2" project checkpoint --event ${event} </dev/null 2>/dev/null;`,
+    `${HARNESS_HOOK_RUN_ENV}=${harnessId} "$1" "$2" project checkpoint ${event === "post-tool-use" ? "--post-tool-use" : `--event ${event}`} ${event === "post-tool-use" ? "" : "</dev/null "}2>/dev/null;`,
     "fi; exit 0",
   ].join(" ");
   return `${HARNESS_HOOK_SHELL} -c '${script}' ${HARNESS_HOOK_ARG0} ${shellQuote(nodePath)} ${shellQuote(commandFile)}`;

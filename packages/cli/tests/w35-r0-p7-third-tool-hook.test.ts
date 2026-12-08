@@ -1,18 +1,20 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HARNESS_CALLER_IDENTITY_ENV, HARNESS_HOOK_METHOD, verifyMakeDocsExecutable } from "../src/harness-access/index.js";
+import { HARNESS_CALLER_IDENTITY_ENV, HARNESS_HOOK_METHOD, fingerprintEntry, sha256, verifyMakeDocsExecutable } from "../src/harness-access/index.js";
 import { renderHarnessHookCommand } from "../src/harness-access/native.js";
 import { GITHUB_COPILOT_HARNESS_ADAPTER, GITHUB_COPILOT_HOOK_FILE } from "../src/harness-access/registry.js";
+import { COPILOT_CHECK_TOOL_NAMES } from "../src/store/copilot-post-tool-use.js";
 import type { WorkCheckpointResult } from "../src/operations/work/work-queue/checkpoint";
 import { platform } from "../src/platform";
 import { HARNESS_HOOK_FLAGS, prepareSystemSetupCommand, runSystemSetupCommand, type RunSystemSetupOptions } from "../src/setup-system.js";
 import { AGENT_HOOK_QUIET_HARNESSES, AGENT_HOOK_RUN_ENV, renderAgentHookOutput } from "../src/store/agent-hook-runs";
-import { readCurrentHarnessIntegrationReceipt } from "../src/store/harness-integration-receipts.js";
+import { readCurrentHarnessIntegrationReceipt, recordHarnessIntegrationReceipt } from "../src/store/harness-integration-receipts.js";
 import { readPendingHarnessSystemOperation } from "../src/store/harness-system-operations.js";
 import { getInstallationCheckoutId } from "../src/store/installation-state";
 import { getStoreDatabasePath } from "../src/store/paths.js";
@@ -82,14 +84,39 @@ function tree(root: string): Record<string, string> {
   return seen;
 }
 
+/** Bytes and mtimes of every file and folder, including the Store's lease directory when present. */
+function treeWithMtimes(root: string): Record<string, string> {
+  const seen: Record<string, string> = {};
+  const walk = (relative: string) => {
+    const file = path.join(root, relative);
+    const stat = statSync(file, { bigint: true });
+    seen[relative || "."] = `${stat.mode}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}:${stat.isFile() ? readFileSync(file).toString("base64") : ""}`;
+    if (stat.isDirectory()) for (const name of readdirSync(file).sort()) walk(relative ? `${relative}/${name}` : name);
+  };
+  walk("");
+  return seen;
+}
+
+/** A successful reminder with these permissions shows that no lease or SQLite sidecar is written during the check. The root user can write in spite of these permissions, so this is no proof in a root container. */
+function makeReadOnly(root: string): () => void {
+  const modes: Array<[string, number]> = [];
+  const walk = (file: string) => {
+    const stat = statSync(file);
+    modes.push([file, stat.mode & 0o777]);
+    if (stat.isDirectory()) for (const name of readdirSync(file)) walk(path.join(file, name));
+    chmodSync(file, stat.isDirectory() ? 0o500 : 0o400);
+  };
+  walk(root);
+  return () => { for (const [file, mode] of modes) chmodSync(file, mode); };
+}
+
 describe("W35 R0 P7 the hook contract of the third agent tool, as the adapter states it (P6 T1, T3)", () => {
   const definition = GITHUB_COPILOT_HARNESS_ADAPTER.hookMethods[0]!;
 
   it("the adapter has one hook method, with the facts of the real run and the facts that no run proved", () => {
     expect(GITHUB_COPILOT_HARNESS_ADAPTER.hookMethods).toHaveLength(1);
     expect(definition).toMatchObject({ id: "checkpoint-hook", nativeFormat: "copilot-hooks-file-json", ownsFile: true, supportStatus: "preview", provenWith: "GitHub Copilot CLI 1.0.117 on macOS", timeoutSeconds: 30, afterSetup: null });
-    // The two events of the real run. No matcher: the run proved none.
-    expect(definition.events.map((event) => [event.event, event.nativeEvent, event.matcher])).toEqual([["session-start", "sessionStart", undefined], ["turn-end", "agentStop", undefined]]);
+    expect(definition.events.map((event) => [event.event, event.nativeEvent, event.matcher])).toEqual([["session-start", "sessionStart", undefined], ["turn-end", "agentStop", undefined], ["post-tool-use", "postToolUse", undefined]]);
     // Real runs proved both places: the file of a project, and the file of the computer.
     expect([definition.nativeFile("project"), definition.nativeFile("machine")]).toEqual([".github/hooks/make-docs-checkpoint.json", ".copilot/hooks/make-docs-checkpoint.json"]);
     expect(HARNESS_HOOK_FLAGS[HARNESS]).toBe("--github-copilot-hook");
@@ -97,8 +124,9 @@ describe("W35 R0 P7 the hook contract of the third agent tool, as the adapter st
 
   it("the method says plainly what no run proved, and what the tool does with the output", () => {
     // Run C of 2026-11-30 proved the machine place. The text names the parts that no run proved yet.
-    expect(definition.unproven).toBe("Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.");
-    expect(definition.outputNote).toContain("does not give the output of the hook at a session start to the model");
+    expect(definition.unproven).toContain("No run proved these parts yet: an interactive session");
+    expect(definition.unproven).toContain("a real session with the built hook");
+    expect(definition.outputNote).toContain("lease-free check gives the model one reminder");
     expect(AGENT_HOOK_QUIET_HARNESSES).toEqual([HARNESS]);
   });
 
@@ -117,7 +145,8 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     const fixed = fixture();
     const prepared = await prepareSystemSetupCommand({ ...fixed.base, dryRun: true, gitHooksPreference: true });
     expect(prepared.hookPlans).toEqual([]);
-    expect(prepared.review).toContain(`GitHub Copilot CLI checkpoint-hook: off. \`make-docs setup system --github-copilot-hook checkpoint\` installs it in ${fixed.file}. Support status: preview in the agent tool. Proven with GitHub Copilot CLI 1.0.117 on macOS. No proof on Linux or Windows. Real runs on macOS proved a hook file of a project, in \`.github/hooks/\`, and a hook file for the whole computer, in \`.copilot/hooks/\` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.`);
+    expect(prepared.review).toContain(`GitHub Copilot CLI checkpoint-hook: off. \`make-docs setup system --github-copilot-hook checkpoint\` installs it in ${fixed.file}. Support status: preview in the agent tool.`);
+    expect(prepared.review).toContain("a probe proved that postToolUse additionalContext reaches the model");
     for (const options of [fixed.base, { ...fixed.base, gitHooksPreference: true }, { ...fixed.base, methods: { [HARNESS]: "mcp" as const } }]) {
       const result = await runSystemSetupCommand(options);
       expect(result.hooks).toBeUndefined();
@@ -125,7 +154,7 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     }
   });
 
-  it("a dry run shows the file, the two events, the exact command, that the hook prints nothing, and what is not proven, and it writes nothing", async () => {
+  it("a dry run shows the three events, the exact commands, and the limits without writing", async () => {
     const fixed = fixture();
     const prepared = await prepareSystemSetupCommand({ ...fixed.install, dryRun: true });
     expect(prepared.hookPlans).toHaveLength(1);
@@ -133,12 +162,14 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     for (const line of [
       "GitHub Copilot CLI hook — checkpoint-hook",
       `- Native file: ${fixed.file}`,
-      "- Owned native entry: hooks.make-docs-checkpoint (the whole file, which Make Docs owns alone, with one hook for each event: sessionStart, agentStop)",
+      "- Owned native entry: hooks.make-docs-checkpoint (the whole file, which Make Docs owns alone, with one hook for each event: sessionStart, agentStop, postToolUse)",
       `- Runs \`make-docs project checkpoint --event session-start\` when a session starts. The entry command: \`${renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "session-start")}\``,
       `- Runs \`make-docs project checkpoint --event turn-end\` when a turn ends. The entry command: \`${renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "turn-end")}\``,
-      "The agent tool does not give the output of the hook at a session start to the model: the real run showed that. So this hook prints nothing. It still imports the changed work files.",
+      `- Runs \`make-docs project checkpoint --post-tool-use (read-only check)\` after a file-changing or shell tool call. The entry command: \`${renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "post-tool-use")}\``,
+      "After a covered tool call, a lease-free check gives the model one reminder when work files wait for sync.",
+      "It uses direct CLI authority without a separate project harness Store grant and has a two-second internal deadline.",
       "At the end of a turn it does nothing when no work file changed. To see what waits, run `make-docs work status`.",
-      "No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
+      "No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.",
       "- Removal: `make-docs setup system --github-copilot-hook none` takes out only this file.",
     ]) expect(prepared.review, line).toContain(line);
     expect(readdirSync(fixed.home)).toEqual([]);
@@ -149,16 +180,19 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     const result = await runSystemSetupCommand(fixed.install);
     expect([result.status, result.hooks!.map((item) => item.status)]).toEqual(["configured", ["installed"]]);
     // Review finding S4: the result does not read as "the agent tool runs it". It says what real runs proved and what no run proved.
-    expect(result.hooks![0]!.detail).toBe("The hook file is installed, and setup checked the bytes that it wrote. Real runs on macOS proved a hook file of a project, in `.github/hooks/`, and a hook file for the whole computer, in `.copilot/hooks/` in the home folder, also in a folder that is not trusted. No run proved these parts yet: an interactive session, an exit code other than 0, the time limit, what the tool does with output at the end of a turn, Windows, a custom home folder of the tool, whether the shell of the hook may use the Store, and a real session with the built hook.");
+    expect(result.hooks![0]!.detail).toContain("a probe proved that postToolUse additionalContext reaches the model");
     const text = readFileSync(fixed.file, "utf8");
     // The form of the real run: `version`, `hooks`, the two event names, and one entry with `type`, `bash`, and `timeoutSec`.
     expect(JSON.parse(text)).toEqual({ version: 1, hooks: {
       sessionStart: [{ type: "command", bash: renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "session-start"), timeoutSec: 30 }],
       agentStop: [{ type: "command", bash: renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "turn-end"), timeoutSec: 30 }],
+      postToolUse: [{ type: "command", bash: renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "post-tool-use"), timeoutSec: 30 }],
     } });
     expect(text.endsWith("}\n")).toBe(true);
     expect(text).toContain(`${AGENT_HOOK_RUN_ENV}=github-copilot`);
     expect(text).not.toContain("powershell");
+    expect(COPILOT_CHECK_TOOL_NAMES.has("bash")).toBe(true);
+    expect(COPILOT_CHECK_TOOL_NAMES.has("unknown_tool")).toBe(false);
     expect(Object.keys(tree(fixed.home))).toEqual([".copilot/", ".copilot/hooks/", RELATIVE]);
     const receipt = receiptOf(fixed)!;
     expect(receipt).toMatchObject({ harnessId: HARNESS, connectionMethod: "checkpoint-hook", verificationResult: "passed" });
@@ -172,6 +206,25 @@ describe.skipIf(!BUILT)(needsBuild("W35 R0 P7 the hook method of the third agent
     // A later run with no hook input reports the hook and changes nothing.
     const plain = await prepareSystemSetupCommand({ ...fixed.base, dryRun: true });
     expect(plain.review).toContain(`GitHub Copilot CLI checkpoint-hook: installed in ${fixed.file}.`);
+  });
+
+  it("upgrades a receipt-proven older two-entry file and removes the upgraded file with none", async () => {
+    const fixed = fixture();
+    await runSystemSetupCommand(fixed.install);
+    const receipt = receiptOf(fixed)!;
+    const older = JSON.parse(readFileSync(fixed.file, "utf8")) as { version: number; hooks: Record<string, unknown> };
+    delete older.hooks.postToolUse;
+    const oldText = `${JSON.stringify(older, null, 2)}\n`;
+    writeFileSync(fixed.file, oldText);
+    recordHarnessIntegrationReceipt(fixed.project, fixed.store, {
+      ...receipt, result: "verified", verificationResult: "passed", driftState: "current", recoveryStatus: "complete",
+      entries: [{ ...receipt.entries[0]!, value: oldText, entryFingerprint: fingerprintEntry(oldText), fileFingerprint: sha256(oldText) }],
+    });
+    const upgraded = await runSystemSetupCommand(fixed.install);
+    expect(upgraded.hooks![0]!.status).toBe("installed");
+    expect(Object.keys((JSON.parse(readFileSync(fixed.file, "utf8")) as { hooks: object }).hooks)).toEqual(["sessionStart", "agentStop", "postToolUse"]);
+    expect((await runSystemSetupCommand(fixed.remove)).hooks![0]!.status).toBe("removed");
+    expect(tree(fixed.home)).toEqual({});
   });
 
   const BEFORE: Array<{ name: string; make(home: string): void; left: string[] }> = [
@@ -360,11 +413,13 @@ describe.skipIf(!BUILT || process.platform === "win32")(needsBuild("W35 R0 P7 wh
     const root = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "make-docs-w35-p7-third-run-")));
     roots.push(root);
     const store = path.join(root, "store");
-    const env: NodeJS.ProcessEnv = { ...process.env, MAKE_DOCS_HOME: store, [HARNESS_CALLER_IDENTITY_ENV]: "" };
+    const home = path.join(root, "home");
+    mkdirSync(home);
+    const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, MAKE_DOCS_HOME: store, [HARNESS_CALLER_IDENTITY_ENV]: "" };
     delete env[AGENT_HOOK_RUN_ENV];
     const folder = path.join(root, "aurora");
     const write = (relative: string, text: string) => { mkdirSync(path.dirname(path.join(folder, relative)), { recursive: true }); writeFileSync(path.join(folder, relative), text); };
-    write(".make-docs/config.yaml", "projectId: aurora-w35-p7-third\nprojectName: aurora\n");
+    write(".make-docs/config.yaml", "projectId: aurora-w35-p7-third\nprojectName: aurora\nharnessIntegrations:\n  - harness: github-copilot\n    mode: disable\n");
     write(`${RECORD}/00-index.md`, `---\ntitle: "W1 R0 Aurora"\nkind: "work"\nstatus: "active"\ncoordinate: "W1 R0"\n---\n\n# W1 R0 Aurora\n`);
     write(P1, P1_TEXT);
     const project = platform.describePath(folder).canonicalPath;
@@ -385,7 +440,13 @@ describe.skipIf(!BUILT || process.platform === "win32")(needsBuild("W35 R0 P7 wh
       const result = spawnSync("bash", ["-c", renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, event)], { cwd: project, env, input: JSON.stringify(input), encoding: "utf8" });
       return `${result.status}:${result.stdout}${result.stderr}`;
     };
-    return { root, store, project, direct, hook, edit: (text: string) => write(P1, P1_TEXT.replace("Build the parser.", text)) };
+    const postTool = (toolName: string, storeRoot = store) => {
+      const input = { sessionId: "s", timestamp: 3, cwd: project, toolCallId: "c", toolName, toolArgs: {}, toolResult: { resultType: "success", textResultForLlm: "done" } };
+      return spawnSync("bash", ["-c", renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "post-tool-use")], {
+        cwd: project, env: { ...env, MAKE_DOCS_HOME: storeRoot }, input: JSON.stringify(input), encoding: "utf8",
+      });
+    };
+    return { root, store, project, direct, hook, postTool, edit: (text: string) => write(P1, P1_TEXT.replace("Build the parser.", text)) };
   }
 
   it("a session start and a turn end import a changed work file, print nothing, and end with exit code 0", () => {
@@ -417,5 +478,65 @@ describe.skipIf(!BUILT || process.platform === "win32")(needsBuild("W35 R0 P7 wh
     const without = spawnSync("bash", ["-c", renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "session-start")], { cwd: fixed.project, env: { ...process.env, MAKE_DOCS_HOME: noStore }, encoding: "utf8" });
     expect(`${without.status}:${without.stdout}${without.stderr}`).toBe("0:");
     expect(existsSync(noStore)).toBe(false);
+  });
+
+  it("postToolUse uses direct CLI authority, prints one JSON line when files wait, and cannot write during the check", () => {
+    const fixed = runFixture();
+    const before = tree(fixed.root);
+    expect(fixed.postTool("bash").stdout).toBe("");
+    fixed.edit("Build the new parser.");
+    const changed = tree(fixed.root);
+    const restoreStore = makeReadOnly(fixed.store);
+    const restoreProject = makeReadOnly(fixed.project);
+    const expectedLine = `${JSON.stringify({ additionalContext: "Work files wait for sync. Run: make-docs project checkpoint" })}\n`;
+    try {
+      const protectedTree = treeWithMtimes(fixed.root);
+      const due = fixed.postTool("bash");
+      expect(due.status).toBe(0);
+      expect(due.stdout).toBe(expectedLine);
+      // All Store and project directories deny creation, including a lease that might later be removed.
+      expect(treeWithMtimes(fixed.root)).toEqual(protectedTree);
+    } finally {
+      restoreProject();
+      restoreStore();
+    }
+    expect(tree(fixed.root)).toEqual(changed);
+    expect(fixed.postTool("edit").stdout).toBe(expectedLine);
+    expect(fixed.postTool("unknown_tool").stdout).toBe("");
+    const command = renderHarnessHookCommand(HARNESS, NODE, CLI_REAL, "post-tool-use");
+    const env = { ...process.env, HOME: path.join(fixed.root, "home"), MAKE_DOCS_HOME: fixed.store };
+    expect(spawnSync("bash", ["-c", command], { cwd: fixed.project, env, input: "not JSON", encoding: "utf8" }).stdout).toBe("");
+    expect(spawnSync("bash", ["-c", command], { cwd: fixed.project, env, input: JSON.stringify({ toolName: "bash", cwd: fixed.project, toolResult: "x".repeat(1024 * 1024) }), encoding: "utf8" }).stdout).toBe("");
+    expect(spawnSync("bash", ["-c", command], { cwd: fixed.project, env: { ...env, [HARNESS_CALLER_IDENTITY_ENV]: "invalid" }, input: JSON.stringify({ toolName: "bash", cwd: fixed.project }), encoding: "utf8" }).stdout).toBe("");
+    const noStore = path.join(fixed.root, "no-store");
+    expect(fixed.postTool("bash", noStore).stdout).toBe("");
+    expect(existsSync(noStore)).toBe(false);
+    expect(tree(fixed.root)).toEqual(changed);
+    fixed.direct();
+    expect(fixed.postTool("bash").stdout).toBe("");
+    expect(before).not.toEqual(changed);
+  });
+
+  it("a locked or uncheckpointed Store is quiet and exits well before the native hook limit", () => {
+    const fixed = runFixture();
+    fixed.edit("Build the new parser.");
+    const lock = path.join(fixed.store, "removal.lock");
+    writeFileSync(lock, "maintenance in progress");
+    const lockedTree = treeWithMtimes(fixed.root);
+    const started = performance.now();
+    const locked = fixed.postTool("bash");
+    const elapsed = performance.now() - started;
+    expect(`${locked.status}:${locked.stdout}${locked.stderr}`).toBe("0:");
+    // The bound is the 30-second limit of the native entry, with room; a slow runner can need seconds to start Node.
+    expect(elapsed).toBeLessThan(25000);
+    expect(treeWithMtimes(fixed.root)).toEqual(lockedTree);
+    rmSync(lock);
+
+    const wal = path.join(fixed.store, "store.db-wal");
+    writeFileSync(wal, "uncheckpointed frame");
+    const pendingTree = treeWithMtimes(fixed.root);
+    const pending = fixed.postTool("bash");
+    expect(`${pending.status}:${pending.stdout}${pending.stderr}`).toBe("0:");
+    expect(treeWithMtimes(fixed.root)).toEqual(pendingTree);
   });
 });

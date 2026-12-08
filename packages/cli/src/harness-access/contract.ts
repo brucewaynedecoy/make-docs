@@ -173,7 +173,7 @@ export interface HarnessMethodDefinition {
 
 /** One event of a hook method: the checkpoint event, and the native event of the agent tool that fires it. */
 export interface HarnessHookEvent {
-  event: "session-start" | "turn-end";
+  event: "session-start" | "turn-end" | "post-tool-use";
   nativeEvent: string;
   /** The native matcher of the entry, when the event has one. */
   matcher?: string;
