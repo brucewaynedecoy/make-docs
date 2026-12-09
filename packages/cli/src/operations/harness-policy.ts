@@ -25,7 +25,7 @@ import {
 import { loadGlobalConfig } from "../store/global-config";
 import { matchMcpConnection } from "../mcp-connection";
 import { readCurrentHarnessIntegrationReceipt } from "../store/harness-integration-receipts";
-import { validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
+import { canonicalInstallationPath, validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
 import { NO_ACCESS, type OperationAccess } from "./access";
 import type { OperationRoute } from "./context";
 import { OperationError } from "./types";
@@ -179,7 +179,8 @@ export function resolveHarnessOperationPolicy(input: {
 }): HarnessOperationPolicyResult {
   const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
   if (machine && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
-  const loadedProject = loadMakeDocsConfigOrThrow(input.targetRoot);
+  const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
+  const loadedProject = loadMakeDocsConfigOrThrow(physicalTargetRoot);
   const records = loadedProject.config.harnessIntegrations;
   const hasCaller = Boolean(input.callerIdentityRaw || input.callerReference);
   if (input.route === "direct-cli") {
@@ -194,7 +195,7 @@ export function resolveHarnessOperationPolicy(input: {
   }
 
   if (input.route === "mcp") {
-    const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(input.targetRoot, input.storeRoot));
+    const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(physicalTargetRoot, input.storeRoot));
     const global = loadGlobalConfig(storeRoot).config;
     const match = matchMcpConnection(
       global.settings.harnesses,
@@ -247,7 +248,7 @@ export function resolveHarnessOperationPolicy(input: {
     };
   }
 
-  const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(input.targetRoot, input.storeRoot));
+  const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(physicalTargetRoot, input.storeRoot));
   const global = loadGlobalConfig(storeRoot).config;
   let identity: ParsedHarnessCallerIdentity;
   try {
@@ -300,9 +301,11 @@ export function assertHarnessOperationAllowed(input: {
   runtimeExecutablePath?: string;
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
+  const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
+  const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
   if (
     input.route !== "direct-cli" &&
-    loadMakeDocsConfigOrThrow(input.targetRoot).config.harnessIntegrations.length === 0
+    loadMakeDocsConfigOrThrow(physicalTargetRoot).config.harnessIntegrations.length === 0
   ) {
     throw new HarnessOperationAccessDeniedError(
       input.operation,

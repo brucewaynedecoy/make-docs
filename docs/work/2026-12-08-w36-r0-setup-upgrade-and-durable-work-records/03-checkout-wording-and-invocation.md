@@ -171,3 +171,7 @@ Human Experience Review is separate and recorded in P14.
 
 - Mechanical integration: fast-forwarded to P6 `999e7b28`; import-only conflicts retained both migration and P3 imports. T6 remains with the orchestrator.
 - Mechanical integration validation: the requested five-file run was executed once with `--testTimeout=60000`: 147 passed, 2 failed, 2 skipped (151 cases, 102.62 seconds). The three updated old files and schema-ten file passed. Both P3 failures invoked the pre-merge schema-9 built CLI against source-created schema-10 fixtures (`schema version 10 is newer than supported version 9`); the CLI was not rebuilt before that run. No suite was rerun. CLI typecheck and `git diff --check` passed. Source conflicts were only imports, resolved retaining both sides; no additional behavior change was made.
+
+## Change History
+
+- P3 correction found in P14: harness policy resolves the physical path before the path-claim lookup (MD10-D11).
