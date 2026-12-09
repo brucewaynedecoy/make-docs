@@ -1,7 +1,7 @@
 ---
 title: "Phase 7: Typed Checkpoint, Findings, Aliases, and History"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P7"
 source:
   type: "prd"
