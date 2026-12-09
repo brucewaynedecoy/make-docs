@@ -1,7 +1,7 @@
 ---
 title: "Phase 10: Model Routing, Observation, and Store Access Causes"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P10"
 source:
   type: "prd"
