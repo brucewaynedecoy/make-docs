@@ -223,6 +223,7 @@ interface ParsedArgs {
   genericMcpClient?: string;
   genericMcpAction?: GenericMcpAction;
   rotateMcp?: boolean;
+  replaceMcpEntry?: import("./types").Harness[];
   mcpProfile?: McpServerProfile;
   json: boolean;
   noSkills: boolean;
@@ -518,6 +519,7 @@ async function runResolvedCli(
       dryRun: parsed.dryRun,
       yes: parsed.yes,
       rotateMcp: parsed.rotateMcp,
+      replaceMcpEntry: parsed.replaceMcpEntry,
       promptForMethods: !parsed.yes && !parsed.dryRun && !parsed.json && Boolean(input.isTTY && output.isTTY),
       ...(parsed.gitHooksPreference !== undefined ? { gitHooksPreference: parsed.gitHooksPreference } : {}),
       ...(!parsed.yes && !parsed.dryRun && !parsed.json && input.isTTY && output.isTTY ? { promptForGitHooksPreference: "always" as const } : {}),
@@ -1159,9 +1161,12 @@ async function runResolvedCli(
       .map(record => [record.harness, record.method]),
   ) as Partial<Record<"codex" | "claude-code" | "github-copilot", HarnessMethodSelection>>;
   const systemOptions = {
+    rotateMcp: parsed.rotateMcp,
+    replaceMcpEntry: parsed.replaceMcpEntry,
     dryRun: parsed.dryRun,
     yes: parsed.yes,
     promptForMethods: interactive && Object.keys(interactiveMethodSelections).length === 0,
+    promptForMcpReplacement: interactive,
     methods: {
       ...savedMethods,
       ...interactiveMethodSelections,
@@ -2804,6 +2809,12 @@ function parseArgs(argv: string[]): ParsedArgs {
         parsed.genericMcpAction = value;
         break;
       }
+      case "--replace-mcp-entry": {
+        const harness = args.shift();
+        if (!['codex', 'claude-code', 'github-copilot'].includes(harness ?? '')) throw new Error('--replace-mcp-entry needs a supported harness.');
+        (parsed.replaceMcpEntry ??= []).push(harness as import("./types").Harness);
+        break;
+      }
       case "--rotate-mcp":
         parsed.rotateMcp = true;
         break;
@@ -3168,6 +3179,9 @@ function writeCanonicalSetupResult(input: {
           harness: plan.harness,
           method: plan.method,
           state,
+          entryState: state === 'current' ? 'current' : plan.entryState ?? (state === 'update' ? 'update' : 'missing'),
+          file: plan.entryFile ?? plan.machineFiles[0] ?? null, line: plan.entryLine ?? null,
+          ...(plan.codexOwnership ? { ...plan.codexOwnership } : {}),
           keyDecision: plan.keyDecision ?? "none",
           keyReason: plan.keyReason ?? null,
           fieldChanges: plan.fieldChanges ?? [],
@@ -3266,8 +3280,11 @@ function validateParsedArgs(parsed: ParsedArgs): void {
   if (parsed.claudeCodeHook === "checkpoint" && parsed.noClaudeCode) {
     throw new Error("`--claude-code-hook checkpoint` cannot be combined with `--no-claude-code`.");
   }
-  if (parsed.rotateMcp && (parsed.command !== "setup" || parsed.setupSubcommand !== "system")) {
-    throw new Error("`--rotate-mcp` is valid only with `make-docs setup system`.");
+  if (parsed.replaceMcpEntry?.length && (parsed.command !== 'setup' || (parsed.setupSubcommand !== undefined && parsed.setupSubcommand !== 'system'))) {
+    throw new Error('`--replace-mcp-entry` is valid only with `make-docs setup` or `make-docs setup system`.');
+  }
+  if (parsed.rotateMcp && (parsed.command !== "setup" || (parsed.setupSubcommand !== undefined && parsed.setupSubcommand !== "system"))) {
+    throw new Error("`--rotate-mcp` is valid only with `make-docs setup` or `make-docs setup system`.");
   }
   if (parsed.codexMethod !== undefined && parsed.noCodex) {
     throw new Error("`--codex-method` cannot be combined with `--no-codex`.");
@@ -4013,6 +4030,7 @@ Options:
                                 is no hook: only this explicit input installs one, and
                                 no preference does. With none, setup removes only the
                                 hook entry that Make Docs installed.
+  --replace-mcp-entry <harness>  Authorize replacement of one MCP entry; repeatable.
   --rotate-mcp                   Replace keys for selected first-party MCP methods.
   --help, -h                     Show help for this command.
 

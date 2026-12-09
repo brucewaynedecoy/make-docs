@@ -273,7 +273,7 @@ describe.skipIf(!BUILT).each(MCP_TOOLS)(needsBuild("W35 R0 P7 a change of $label
     expect(newKey).not.toBe(oldKey);
     expect(pendingOf(fixed)).toMatchObject({ harnessId: harness, connectionMethod: "mcp" });
     // The pending record holds no key: the value of the older entry has the placeholder in its place.
-    expect(JSON.stringify(pendingOf(fixed))).toContain(REDACTED_MCP_CONNECTION_KEY);
+    expect(JSON.stringify(pendingOf(fixed))).toContain(harness === "codex" ? "codex-mcp-semantic-v1" : REDACTED_MCP_CONNECTION_KEY);
     expect(JSON.stringify(pendingOf(fixed))).not.toContain(oldKey);
     return { oldKey, newKey };
   }

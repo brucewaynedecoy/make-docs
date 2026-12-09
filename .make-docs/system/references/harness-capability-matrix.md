@@ -21,7 +21,7 @@ Use this matrix to translate environment signals into safe defaults. The capabil
 
 ## Harness Access Without the CLI
 
-Never write or copy an MCP key without the CLI. Never add a second `make_docs` definition or Make Docs server entry when one exists in any form. Report the entry state and one safe next step in plain words, naming the native file and line when known, then ask the person to run `make-docs setup system`. A normal path update keeps a valid key for this Store and harness. A key change must say why and say to restart the client. Review this guidance whenever the shared CLI/MCP key rules, entry states, or messages change, and review the deterministic rules when this guidance changes.
+Never write or copy an MCP key without the CLI. Never add a `make_docs` table or definition or Make Docs server entry when one exists in any form. Report the entry state and one safe next step in plain words, naming the native file and line when known, then ask the person to run `make-docs setup system`. A normal path update keeps a valid key for this Store and harness. A key change must say why and say to restart the client. Review this guidance whenever the shared CLI/MCP key rules, entry states, or messages change, and review the deterministic rules when this guidance changes.
 
 ## Planning Default
 

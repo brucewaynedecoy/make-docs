@@ -369,3 +369,13 @@ function uniqueStoredReceipts(
   }
   return [...unique.values()];
 }
+
+/** Codex setup must distinguish an unreadable current receipt from no receipt, without trusting its contents. */
+export function inspectCurrentCodexReceipt(targetRoot: string, storeRoot: string): { receipt: HarnessAccessReceipt | null; unreadable: boolean; legacyUnreadable?: boolean } {
+  const current = withInstallationDatabase(targetRoot, db => db.prepare(
+    "SELECT metadata_json FROM tool_operations WHERE operation_id=? AND operation='setup.system.receipt-current' AND status='completed'",
+  ).get(currentReceiptRecordId('machine', 'codex', 'mcp')) as { metadata_json: string } | undefined, { storeRoot, readOnly: true });
+  if (!current) return { receipt: readCurrentHarnessIntegrationReceipt(targetRoot, storeRoot, 'machine', 'codex', 'mcp'), unreadable: false };
+  const value = parseJson(current.metadata_json);
+  return isHarnessIntegrationReceipt(value) ? { receipt: value, unreadable: false } : { receipt: null, unreadable: true, legacyUnreadable: isRecord(value) && Array.isArray(value.entries) && isRecord(value.entries[0]) && typeof value.entries[0].value === "string" };
+}

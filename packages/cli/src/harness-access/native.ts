@@ -1,3 +1,6 @@
+import { codexSetupInvocation } from './setup-invocation';
+import { proveCodexOwnership, semantic } from './codex-ownership';
+import { CodexInspectionError, inspectCodex, editCodex } from './codex-mcp';
 import {
   chmodSync,
   closeSync,
@@ -30,7 +33,7 @@ import {
   canonicalJson,
   encodeHarnessCallerIdentityArgument,
   encodeHarnessCallerReference,
-  fingerprintEntry,
+  fingerprintEntry as rawFingerprintEntry,
   reverifyMakeDocsExecutableIdentity,
   sha256,
   validateHarnessCommandRules,
@@ -60,6 +63,11 @@ import {
   type NativeEntryValue,
   type VerifiedExecutableIdentity,
 } from "./contract";
+
+function fingerprintEntry(value: NativeEntryValue): string {
+  if (typeof value === "string" && value.startsWith("# make-docs:begin harness-access codex mcp\n")) return rawFingerprintEntry(inspectCodex(value).value);
+  return rawFingerprintEntry(value);
+}
 
 export interface HarnessAdapterDefinition {
   id: string;
@@ -204,6 +212,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     input.hookNodePath,
   );
   assertNativePath(input.root, desired.path);
+  if (method.nativeFormat === 'codex-mcp-toml') return planCodexAccess(adapter, input, desired, beforeContent);
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
 
   let change: HarnessNativeChange;
@@ -216,7 +225,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
       ? fingerprintEntry(inspected.value)
       : null;
 
-    if (inspected.exists && !receiptEntry) {
+    if (inspected.exists && !receiptEntry && !input.replaceMcpEntry) {
       change = blockedChange(
         desired,
         beforeContent,
@@ -228,6 +237,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
       inspected.exists &&
       receiptEntry &&
       beforeEntryFingerprint !== receiptEntry.entryFingerprint &&
+      !input.replaceMcpEntry &&
       !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value))
     ) {
       change = blockedChange(
@@ -293,6 +303,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
   return sealPlan({
     schemaVersion: 1,
     kind: "apply",
+    ...(input.replaceMcpEntry ? { replaceMcpEntry: true } : {}),
     adapterId: adapter.id,
     adapterVersion: adapter.version,
     harnessId: adapter.harnessId,
@@ -556,7 +567,7 @@ function planHarnessAccessRemoval(
       change.blockedReason ??
       (change.action === "none"
         ? "The exact Make Docs entry is already absent."
-        : "Review and approve removal of this exact Make Docs-owned entry."),
+        : method.nativeFormat === "codex-mcp-toml" ? "Review and approve removal of the owned statements. Unowned settings and their table headers stay in the file." : "Review and approve removal of this exact Make Docs-owned entry."),
   });
 }
 
@@ -616,7 +627,7 @@ function verifyRemovalPlan(
       if (change.beforeEntryValue === null) continue;
       const content = readNativeContent(plan.root, change.path);
       const inspected = inspectEntry(method.nativeFormat, content, change.beforeEntryValue);
-      if (inspected.exists) {
+      if (inspected.exists && !(method.nativeFormat === "codex-mcp-toml" && inspectCodex(content ?? "").spans.length === 0)) {
         return verification(
           adapter,
           plan.connectionMethod,
@@ -985,13 +996,14 @@ export function undoPendingNativeConnectionChange(adapter: HarnessAdapter, plan:
   const content = readNativeContent(plan.root, change.path);
   const entryOf = (text: string | null): string | null => {
     const inspected = inspectEntry(method.nativeFormat, text, change.afterEntryValue!);
+    if (method.nativeFormat === 'codex-mcp-toml' && inspectCodex(text ?? '').spans.length === 0) return null;
     return inspected.exists && inspected.value !== null ? fingerprintEntry(inspected.value) : null;
   };
   const createdAndUnchanged = change.beforeFileFingerprint === null && fingerprintFile(content) === change.afterFileFingerprint;
   let next: string | null;
   let outcome: "restored" | "removed" = "restored";
   if (createdAndUnchanged) next = null;
-  else if (change.beforeEntryValue === null) next = removeEntry(method.nativeFormat, content, change.afterEntryValue!);
+  else if (change.beforeEntryValue === null) next = removeEntry(method.nativeFormat, content, change.afterEntryValue!, change.beforeFileFingerprint);
   else {
     let candidate: string | null = null;
     try { candidate = applyEntry(method.nativeFormat, content, change.beforeEntryValue); } catch { candidate = null; }
@@ -1090,17 +1102,7 @@ function parseNativeMcpConnection(
   if (!content) return null;
   let env: Record<string, unknown> | null = null;
   if (format === "codex-mcp-toml") {
-    const start = content.indexOf(CODEX_MCP_BEGIN);
-    const end = content.indexOf(CODEX_MCP_END, start + CODEX_MCP_BEGIN.length);
-    if (start < 0 || end < 0) return null;
-    const block = content.slice(start, end);
-    const values: Record<string, unknown> = {};
-    for (const line of block.split("\n")) {
-      const match = line.match(/^([A-Z_]+)\s*=\s*("(?:[^"\\]|\\.)*")\s*$/);
-      if (!match) continue;
-      try { values[match[1]!] = JSON.parse(match[2]!); } catch { return null; }
-    }
-    env = values;
+    try { env = inspectCodex(content).table?.env ?? null; } catch { return null; }
   } else if (format === "claude-mcp-json" || format === "copilot-mcp-json") {
     try {
       const parsed = JSON.parse(content) as Record<string, unknown>;
@@ -1343,11 +1345,8 @@ function inspectEntry(
       return value === null ? { exists: false, value: null } : { exists: true, value };
     }
     case "codex-mcp-toml": {
-      const block = locateCodexMcpBlock(content);
-      if (!block && /\[\s*mcp_servers\.make_docs\s*\]/.test(content)) {
-        throw new Error("A user-owned Codex MCP entry already uses mcp_servers.make_docs.");
-      }
-      return block ? { exists: true, value: block.content } : { exists: false, value: null };
+      const entry = inspectCodex(content);
+      return { exists: entry.exists, value: entry.value };
     }
     case "copilot-hooks-file-json":
       // A file at this path is the entry, also an empty one. So a file of another owner is never written over.
@@ -1396,10 +1395,7 @@ function applyEntry(
       return applyHookEntry(content, value);
     case "codex-mcp-toml": {
       if (typeof value !== "string") throw new Error("The Codex MCP entry is malformed.");
-      const source = content ?? "";
-      const block = locateCodexMcpBlock(source);
-      if (block) return source.slice(0, block.start) + value + source.slice(block.end);
-      return source.trimEnd() ? `${source.trimEnd()}\n\n${value}\n` : `${value}\n`;
+      return editCodex(content, value);
     }
     case "copilot-hooks-file-json":
       if (typeof value !== "string") throw new Error("The hook file entry is malformed.");
@@ -1448,12 +1444,11 @@ function removeEntry(
     case "codex-hooks-json":
       return removeHookEntry(content, targetFileFingerprint);
     case "codex-mcp-toml": {
-      const block = locateCodexMcpBlock(content);
-      if (!block) return content;
-      const remaining = `${content.slice(0, block.start)}${content.slice(block.end)}`
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
-      return remaining ? `${remaining}\n` : null;
+      const result = editCodex(content, "[mcp_servers.make_docs]", true);
+      // Remove our insert separator only when doing so reproduces the recorded original bytes.
+      const withoutSeparator = result.endsWith('\r\n') ? result.slice(0, -2) : result.endsWith('\n') ? result.slice(0, -1) : result;
+      if (targetFileFingerprint && sha256(withoutSeparator) === targetFileFingerprint) return withoutSeparator;
+      return result.trim() ? result : null;
     }
     case "copilot-hooks-file-json":
     case "codex-command-rules":
@@ -2007,13 +2002,26 @@ function receiptEntryFor(
   entryId: string,
 ): HarnessReceiptEntry | undefined {
   if (!input.receipt) return undefined;
-  validateReceiptIdentity(adapter, input, input.receipt);
+  try { validateReceiptIdentity(adapter, input, input.receipt); }
+  catch (error) { if (entryId === 'mcp_servers.make_docs') return undefined; throw error; }
   if (input.receipt.entries.length !== 1) {
     throw new Error("This adapter expects one exact native entry receipt.");
   }
   const entry = input.receipt.entries[0];
   if (entry.path !== nativePath || entry.entryId !== entryId) {
     throw new Error("The harness receipt does not identify this exact native entry.");
+  }
+  if (entryId === "mcp_servers.make_docs" && typeof entry.value === "string") {
+    try {
+      const current = inspectCodex(readNativeContent(input.root, nativePath) ?? '');
+      if (!current.value) return undefined;
+      const proof = proveCodexOwnership(entry, current, semantic(current.value), input.mcpKeyValid === true, input.mcpRecord);
+      if (!proof.recorded) return undefined;
+      const value = { ...proof.recorded, env: { ...proof.recorded.env, keySha256: proof.report.legacyProof === 'reconstructed'
+        ? semantic(current.value).env.keySha256
+        : input.mcpRecord?.id === proof.recorded.env.id ? input.mcpRecord.keySha256 : null } } as unknown as NativeEntryValue;
+      return { ...entry, value, entryFingerprint: rawFingerprintEntry(value) };
+    } catch { return undefined; }
   }
   return entry;
 }
@@ -2039,7 +2047,7 @@ function validateReceiptIdentity(
     receipt.entries.some(
       entry =>
         entry.ownership !== "make-docs" ||
-        (fingerprintEntry(entry.value) !== entry.entryFingerprint &&
+        (rawFingerprintEntry(entry.value) !== entry.entryFingerprint &&
           !(receipt.connectionMethod === "mcp" && isRedactedMcpNativeValue(entry.value))) ||
         !/^[0-9a-f]{64}$/.test(entry.fileFingerprint),
     )
@@ -2106,6 +2114,8 @@ function makeReceiptEntry(
     "beforeEntryFingerprint" | "beforeFileFingerprint" | "beforeValue" | "originFileFingerprint" | "createdFolders"
   >,
 ): HarnessReceiptEntry {
+  if (entryId === "mcp_servers.make_docs" && typeof value === "string") value = inspectCodex(value).value;
+
   if (content === null) throw new Error(`Cannot record an absent native file: ${nativePath}.`);
   return {
     path: nativePath,
@@ -2766,4 +2776,61 @@ export function nativeMcpEntryBlockReason(
   } catch (error) {
     return /malformed/i.test(toMessage(error)) ? "malformed" : null;
   }
+}
+
+function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desired: DesiredEntry, before: string | null): HarnessAccessPlan {
+  const file = path.resolve(input.root, desired.path);
+  const invocation = codexSetupInvocation(input.executable);
+  let entryState: NonNullable<HarnessAccessPlan['entryState']> = 'missing';
+  let entryLine: number | null = null;
+  let report: HarnessAccessPlan['codexOwnership'];
+  let change: HarnessNativeChange;
+  let state: HarnessAccessPlan['state'] = 'blocked';
+  let nextAction = '';
+  try {
+    const current = inspectCodex(before ?? ''); entryLine = current.line;
+    let entry: HarnessReceiptEntry | undefined;
+    if (input.receipt) {
+      try {
+        validateReceiptIdentity(adapter, input, input.receipt);
+        const candidate = input.receipt.entries[0];
+        if (input.receipt.entries.length === 1 && candidate.path === desired.path && candidate.entryId === desired.entryId) entry = candidate;
+      } catch { /* No receipt identity: use the independent key proof only. */ }
+    }
+    const proof = proveCodexOwnership(entry, current, semantic(desired.value), input.mcpKeyValid === true, input.mcpRecord);
+    report = proof.report;
+    if (input.receipt && !entry || input.receiptUnreadable) report = { ...report, receiptState: 'receipt-unreadable', ...(typeof input.receipt?.entries[0]?.value === 'string' || input.legacyReceiptUnreadable ? { legacyProof: 'unreadable' as const } : {}) };
+    const trusted = report.receiptIdentity || input.mcpKeyValid === true;
+    const protectedLaunch = !report.fieldPermission.command || !report.fieldPermission.args;
+    const replace = input.replaceMcpEntry === true;
+    if (current.exists && ((!trusted && !replace) || (trusted && protectedLaunch && !replace))) {
+      entryState = trusted ? 'owned-user-changed' : 'untrusted';
+      state = trusted ? 'drifted' : 'blocked';
+      const location = `${file}${entryLine ? ` (line ${entryLine})` : ''}`;
+      nextAction = entryState === 'untrusted'
+        ? `The Make Docs entry in ${location} was not made by this Make Docs Store. Setup did not change it. Run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex to replace it with a new key.`
+        : input.mcpKeyValid
+          ? `The Make Docs entry in ${location} runs a different command than setup expects. Setup left it as is. To let setup replace that command, run ${invocation} setup system --replace-mcp-entry codex and approve the change.`
+          : `The Make Docs entry in ${location} runs a different command than setup expects, and its key does not work with this Make Docs Store (${({ "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool\'s entry", inactive: "it was turned off", unreadable: "it is missing or not readable" } as Record<string,string>)[input.mcpKeyReason ?? "unreadable"] ?? "it is missing or not readable"}). Setup did not write a key into a command it does not control, and changed nothing. To replace the command and get a new key, run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex and approve the change.`;
+      change = blockedChange(desired, before, current.exists ? fingerprintEntry(current.value) : null, nextAction);
+    } else if (current.exists && report.receiptIdentity && report.fieldIntegrity.key === 'changed' && !input.mcpKeyValid && !input.mcpConnection) {
+      state = 'drifted'; entryState = 'update'; nextAction = `The key in ${file} differs from its receipt. Run ${invocation} setup system to review its current Store key.`;
+      change = blockedChange(desired, before, fingerprintEntry(current.value), nextAction);
+    } else {
+      const equal = current.exists && fingerprintEntry(current.value) === fingerprintEntry(desired.value);
+      const after = equal ? before! : editCodex(before, String(desired.value));
+      state = equal ? 'current' : current.exists ? 'drifted' : 'missing';
+      entryState = equal ? 'current' : current.exists ? 'update' : 'missing';
+      change = { path: desired.path, entryId: desired.entryId, action: equal ? 'none' : before === null ? 'create' : 'update', ownership: current.exists ? 'make-docs-owned' : 'missing', beforeFileFingerprint: fingerprintFile(before), afterFileFingerprint: fingerprintFile(after), beforeEntryValue: current.value, beforeEntryFingerprint: current.exists ? fingerprintEntry(current.value) : null, afterEntryValue: desired.value, afterEntryFingerprint: fingerprintEntry(desired.value) };
+      nextAction = equal ? `Codex rewrote the Make Docs entry in ${file}. It still works. No change is needed.` : 'Review and approve this exact native-file change.';
+    }
+  } catch (error) {
+    const e = error as CodexInspectionError;
+    entryState = e instanceof CodexInspectionError ? e.state : 'unsupported'; entryLine = e instanceof CodexInspectionError ? e.line : null;
+    nextAction = entryState === 'malformed'
+      ? `${file} is not valid TOML (line ${entryLine}: ${e.problem}). Setup did not change it. Fix the file, then run setup again.`
+      : `The Make Docs entry in ${file} uses a form setup cannot edit safely (line ${entryLine ?? 'unknown'}: ${e.problem ?? 'source span could not be verified'}). Setup did not change it. Rewrite it as a [mcp_servers.make_docs] table, then run setup again.`;
+    change = blockedChange(desired, before, null, nextAction);
+  }
+  return sealPlan({ schemaVersion: 1, kind: 'apply', adapterId: adapter.id, adapterVersion: adapter.version, harnessId: adapter.harnessId, connectionMethod: input.method, scope: input.scope, root: path.normalize(input.root), executable: input.executable, state, changes: [change], entryState, entryLine, ...(report ? { codexOwnership: report } : {}), ...(input.replaceMcpEntry ? { replaceMcpEntry: true } : {}), reviewFingerprint: '', nextAction });
 }

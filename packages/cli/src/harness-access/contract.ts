@@ -306,6 +306,10 @@ export interface HarnessNativeChange {
 }
 
 export interface HarnessAccessPlan {
+  codexOwnership?: import("./codex-ownership").CodexOwnershipReport;
+  entryState?: "current" | "update" | "missing" | "owned-user-changed" | "untrusted" | "malformed" | "unsupported" | "changed-since-plan";
+  entryLine?: number | null;
+  replaceMcpEntry?: boolean;
   schemaVersion: 1;
   kind: "apply" | "remove";
   adapterId: string;
@@ -322,6 +326,12 @@ export interface HarnessAccessPlan {
 }
 
 export interface HarnessPlanInput {
+  mcpKeyValid?: boolean;
+  receiptUnreadable?: boolean;
+  legacyReceiptUnreadable?: boolean;
+  mcpKeyReason?: string;
+  mcpRecord?: { id: string; keySha256: string };
+  replaceMcpEntry?: boolean;
   method: HarnessMethodId;
   scope: HarnessScope;
   root: string;

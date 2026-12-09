@@ -66,8 +66,8 @@ Human Experience Review is separate. The agent records it on the real output in 
 
 ### Tasks
 
-- [ ] T1: Check `smol-toml` against the plan criteria (PD-12): a maintained release in the last year, pure JavaScript with no native build, an MIT-compatible license, no runtime dependencies, Node 24 on Windows, macOS, and Linux, and one exact pinned version. Record each check with its source. If a check fails, stop and report; do not pick another library silently.
-- [ ] T2: Inventory the existing overwrite and adoption inputs (`--conflicts`, `--adopt`, and others) in CLI, interactive setup, and MCP `setup_plan`. Record whether one already carries the per-harness replace meaning of D4.4.
+- [x] T1: Check `smol-toml` against the plan criteria (PD-12): a maintained release in the last year, pure JavaScript with no native build, an MIT-compatible license, no runtime dependencies, Node 24 on Windows, macOS, and Linux, and one exact pinned version. Record each check with its source. If a check fails, stop and report; do not pick another library silently.
+- [x] T2: Inventory the existing overwrite and adoption inputs (`--conflicts`, `--adopt`, and others) in CLI, interactive setup, and MCP `setup_plan`. Record whether one already carries the per-harness replace meaning of D4.4.
 
 ### Acceptance criteria
 
@@ -81,11 +81,11 @@ Human Experience Review is separate. The agent records it on the real output in 
 
 ### Tasks
 
-- [ ] T3: Add the pinned `smol-toml` dependency for whole-file TOML 1.0 validation and semantic values, with its 1-based line and column on parse errors.
-- [ ] T4: Build a small in-house scanner for the bounded grammar of D3.1 only. It returns the byte span of each owned statement. Its semantic result must equal the `smol-toml` value of the same table; any difference is `unsupported`, never a guess.
-- [ ] T5: Return inspection results `absent`, `present`, `malformed`, `unsupported`, and the classes of D3.3. Implement receipt identity, field integrity, and field permission as three separate checks (DL-8).
-- [ ] T6: Write only exact spans: validate after write, compare-and-swap the file, and treat a formatting-only difference as a no-op (D3.4).
-- [ ] T7: Store the semantic receipt value `codex-mcp-semantic-v1` inside the existing receipt shape (D5.4). Prove MD12-R38 first: the redactor leaves the value unchanged.
+- [x] T3: Add the pinned `smol-toml` dependency for whole-file TOML 1.0 validation and semantic values, with its 1-based line and column on parse errors.
+- [x] T4: Build a small in-house scanner for the bounded grammar of D3.1 only. It returns the byte span of each owned statement. Its semantic result must equal the `smol-toml` value of the same table; any difference is `unsupported`, never a guess.
+- [x] T5: Return inspection results `absent`, `present`, `malformed`, `unsupported`, and the classes of D3.3. Implement receipt identity, field integrity, and field permission as three separate checks (DL-8).
+- [x] T6: Write only exact spans: validate after write, compare-and-swap the file, and treat a formatting-only difference as a no-op (D3.4).
+- [x] T7: Store the semantic receipt value `codex-mcp-semantic-v1` inside the existing receipt shape (D5.4). Prove MD12-R38 first: the redactor leaves the value unchanged.
 
 ### Acceptance criteria
 
@@ -100,11 +100,11 @@ Human Experience Review is separate. The agent records it on the real output in 
 
 ### Tasks
 
-- [ ] T8: Implement the six ordered steps of legacy proof of D5.2, with MA-1 (rotation only for an invalid key; a valid key with a different ID is `identity-only` and kept) and MA-2 (the older caller-identity block goes through U1, not the key-block structure check) as the controlling reading.
-- [ ] T9: Add `--replace-mcp-entry <harness>` to CLI, interactive setup, and the MCP `setup_plan` and apply path, reusing an existing input only when T2 showed it already carries the same per-harness meaning.
-- [ ] T10: Run MD12-R31 at EB3: an older published CLI (2.1.1) against a Store that holds a semantic receipt. If it blocks or reports drift, keep receipt `schemaVersion` 2. If it would overwrite, use `schemaVersion` 3 and run MD12-R31 again. Record the result as a release notes input.
-- [ ] T11: Write the messages of D4.1 and the `entryState` codes of D4.2: each blocked entry names the file, the line, the problem, and one safe step, and never asks for a duplicate-table paste.
-- [ ] T12: Extend the P1 agentic twin upstream first with "never add a `make_docs` table when one exists in any form", then copy it into the installed instance.
+- [x] T8: Implement the six ordered steps of legacy proof of D5.2, with MA-1 (rotation only for an invalid key; a valid key with a different ID is `identity-only` and kept) and MA-2 (the older caller-identity block goes through U1, not the key-block structure check) as the controlling reading.
+- [x] T9: Add `--replace-mcp-entry <harness>` to CLI, interactive setup, and the MCP `setup_plan` and apply path, reusing an existing input only when T2 showed it already carries the same per-harness meaning.
+- [x] T10: Run MD12-R31 at EB3: an older published CLI (2.1.1) against a Store that holds a semantic receipt. If it blocks or reports drift, keep receipt `schemaVersion` 2. If it would overwrite, use `schemaVersion` 3 and run MD12-R31 again. Record the result as a release notes input.
+- [x] T11: Write the messages of D4.1 and the `entryState` codes of D4.2: each blocked entry names the file, the line, the problem, and one safe step, and never asks for a duplicate-table paste.
+- [x] T12: Extend the P1 agentic twin upstream first with "never add a `make_docs` table when one exists in any form", then copy it into the installed instance.
 
 ### Acceptance criteria
 
@@ -120,9 +120,9 @@ Human Experience Review is separate. The agent records it on the real output in 
 
 ### Tasks
 
-- [ ] T13: Write and run every owned case: MD12-R7 to MD12-R15, MD12-R21 to MD12-R23, MD12-R25 to MD12-R31, MD12-R33 to MD12-R38, plus the Codex reruns of MD12-R3 and MD12-R6, at the boundaries of [plan 08](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/08-validation-traceability.md#md-12-r1-to-r38), through CLI and MCP.
-- [ ] T14: Record results, the parser checks, and the twin review in the P2 section of [evidence.md](evidence.md). Run `make-docs project checkpoint`.
-- [ ] T15: Get the cross-provider phase review, fix findings within the attempt limit, write the history record, and close P2.
+- [x] T13: Write and run every owned case: MD12-R7 to MD12-R15, MD12-R21 to MD12-R23, MD12-R25 to MD12-R31, MD12-R33 to MD12-R38, plus the Codex reruns of MD12-R3 and MD12-R6, at the boundaries of [plan 08](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/08-validation-traceability.md#md-12-r1-to-r38), through CLI and MCP.
+- [x] T14: Record results, the parser checks, and the twin review in the P2 section of [evidence.md](evidence.md). Run `make-docs project checkpoint`.
+- [x] T15: Get the cross-provider phase review, fix findings within the attempt limit, write the history record, and close P2.
 
 ### Acceptance criteria
 
@@ -136,8 +136,8 @@ Human Experience Review is separate. The agent records it on the real output in 
 
 - Four testing decisions: Automated `required`; the other three `not-needed-now`.
 - Performance evidence: none.
-- Human Experience Review: recorded in P14.
+- Human Experience Review: scheduled in P14; P2 message/projection and twin checks are recorded in the evidence report.
 - Optional experience handoff: given in the P14 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P2 section](evidence.md#p2-codex-semantic-ownership-and-legacy-receipts).
-- Phase / capability status: not started.
+- Phase / capability status: complete; the orchestrator closed P2 on 2026-12-09 on `w36/track-a`. The cross-provider review (Claude Opus 5.5) passed with no blockers; its three minor findings (the `cli.test.ts` Codex-drift flow for semantic receipts, the R31 receipt and global-config checks, and the 2.1.1 "verified" wording in the R31 row and release-notes input) were fixed. On the Track A base the requested run passed 225 with 3 failures: 2 passed on a focused rerun and 1 is the known 15-second timeout in the Skills-scope reconfigure flow.

@@ -54,14 +54,23 @@ for (const harness of ['codex', 'claude-code', 'github-copilot'] as const) {
       expect(plan.plans[0]).toMatchObject({ status: 'blocked', keyDecision: 'mint', keyReason: 'first-install', manualMcpEligible: true });
     } finally { chmodSync(file, 0o644); }
   });
+  it.skipIf(harness !== 'codex' || process.platform === 'win32' || process.getuid?.() === 0)('Codex writable file in a read-only parent offers manual entry', async () => {
+    const f = fixture(); const folder = path.join(f.home, '.codex'); mkdirSync(folder);
+    const file = path.join(folder, 'config.toml'); writeFileSync(file, '# no entry\n'); chmodSync(file, 0o644); chmodSync(folder, 0o555);
+    try {
+      const plan = await prepareSystemSetupCommand({ ...f.options, projectHarnessIntegrations: [], manualMcpOutput: true });
+      expect(plan.plans[0]).toMatchObject({ status: 'blocked', manualMcpEligible: true });
+      expect(plan.plans[0]?.detail).not.toContain('EACCES');
+    } finally { chmodSync(folder, 0o755); }
+  });
   it(`${harness}: a malformed owned native file reports malformed rather than launch-changed`, async () => {
     const f = fixture(); await runSystemSetupCommand(f.options);
     const file = path.join(f.home, f.adapter.methods.find(method => method.id === 'mcp')!.nativeFile('machine'));
-    const malformed = harness === 'codex' ? '# make-docs:begin harness-access codex mcp\n' : '{';
+    const malformed = harness === 'codex' ? '[mcp_servers.make_docs\n' : '{';
     writeFileSync(file, malformed);
     const plan = await prepareSystemSetupCommand(f.options);
     expect(plan.plans[0]).toMatchObject({ status: 'blocked', keyDecision: 'none', keyReason: 'malformed' });
-    expect(plan.plans[0]?.detail).toContain('malformed');
+    expect(plan.plans[0]?.detail).toContain(harness === 'codex' ? 'not valid TOML' : 'malformed');
     expect(readFileSync(file, 'utf8')).toBe(malformed);
   });
   it(`${harness}: an invalid key with a changed launch reports launch-changed`, async () => {
