@@ -1,7 +1,7 @@
 ---
 title: "Phase 6: Store Schema 10 Migration and Evidence Event Core"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P6"
 source:
   type: "prd"
