@@ -1,7 +1,7 @@
 ---
 title: "Phase 12: Decision Scopes and Decision Log"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P12"
 source:
   type: "prd"
