@@ -1,7 +1,7 @@
 ---
 title: "Phase 13: Operating Modes"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P13"
 source:
   type: "prd"
