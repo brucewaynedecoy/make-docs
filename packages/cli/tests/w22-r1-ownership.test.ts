@@ -438,7 +438,13 @@ describe('W22 R1 P2 reviewed checkout move', () => {
       .run('other-checkout', 'other-project', canonicalInstallationPath(moved), new Date().toISOString(), canonicalInstallationPath(moved), null, null), {storeRoot: f.store});
     const preview = previewInstallationCheckoutMove(moved, f.checkoutId, f.store);
     expect(preview.status).toBe('blocked');
-    expect(preview.candidates[0].blockers.join(' ')).toMatch(/claims the target/i);
+    expect(preview.candidates).toEqual([]);
+    expect(preview.pathClaim).toMatchObject({
+      holder: {projectId: 'other-project', checkoutId: 'other-checkout', claimedRoot: canonicalInstallationPath(moved)},
+      occupant: {projectId: f.manifest.projectId},
+      release: {supported: false, blocker: 'release-unavailable-in-this-version'},
+    });
+    expect(preview.nextAction).toBe(preview.pathClaim!.nextAction);
     expect(savedRows(f)).toEqual(before);
   });
 

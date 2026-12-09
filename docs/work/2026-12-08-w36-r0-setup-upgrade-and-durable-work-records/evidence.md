@@ -118,8 +118,96 @@ Planned: A7 to A13 in [P2](02-codex-semantic-ownership.md). Owned cases MD12-R7 
 
 ## P3 Separate Checkout Wording and Shared Invocation
 
-Planned: A14 to A16 and A105 to A109 in [P3](03-checkout-wording-and-invocation.md). Owned cases MD12-R17, MD12-R18, MD12-R24 (EB2); MD10-D1 to MD10-D11, MD10-S1 to MD10-S13, W36-I15 (EB1). No result yet.
+Implementation/proof update, 2026-12-09. Partial; independent review and closure remain with the orchestrator. The requested history breadcrumb is now written; independent review/close remain pending. No work claim/report/close or commit was made.
 
+Reproducible proof entry points: `packages/cli/tests/w36-r0-p3.test.ts` and `scripts/w36-p3-package-proof.mjs`. The package proof packs the actual candidate, installs it globally into an isolated prefix, and invokes it both as that installed binary and using npm exec/npx against the packed tarball. P1-integrated EB2 candidate SHA-256: `755e80df8640a879884b5b75dc434637ed83bde4acf2636b0c017bdd107e25ec`. Candidate identity is the tarball SHA-256 in [the package proof capture](evidence/a14/p3-package-proof.json), not its unchanged version string.
+
+| Cases | Result and scope |
+| --- | --- |
+| A14 / MD12-R17 invocation | Installed result says `make-docs`; actual npx result says `npx @brucewaynedecoy/make-docs@2.1.1`; neither contains a maintainer source path. pnpm/bun forms also have unit coverage; real pnpm/bun EB2 runs were not required here. |
+| MD12-R17 EB2 | Passed with P1 integrated: registration/adoption completes through installed binary and npx. Immediate post-adopt native bytes/mtime snapshots match pre-adopt snapshots; keys are unchanged. Real MCP stdio `setup_status` using the packed candidate reports every selected machine harness `current` with P1 `keyDecision: keep`, `keyReason: valid`; native snapshot stays equal after that read-only check. |
+| MD12-R18 EB2 | Installed and npx: before separate registration, adoption retains “This Store already has this project ID”; after adoption, the already-bound error retains “This checkout cannot be adopted yet”. |
+| MD12-R24 EB2 | Passed through installed binary and npx: current machine selection adds “Your machine setup is reused.” with matching invocation. Missing native entry and invalid key each suppress the line. A two-selected-harness unit case proves that one missing harness suppresses reuse even when the other is current. The shared operation uses P1 `prepareSystemSetupCommand` in read-only mode, not native-file existence or the dry-run command's aggregate status. |
+| MD10-D1/D2 | EB1 CLI and MCP operation paths give the same holder/occupant/unsupported facts and exact terminal action. The package proof additionally sets up A and B in two independent temporary homes, moves A from P to X, commits synthetic B to a temporary Git repo and clones it at P; installed status, checkout preview and move preview agree. No actual project commit is made. |
+| MD10-D3 | Executable setup, setup reconfigure and setup remove carry the terminal claim. Core and admitted MCP write refusals retain the claim and outer `store-unsafe` / `priorCode: ownership-unverified`. The registry session checks foreign identity before its handler. CLI serialization now retains `pathClaim`. Native-rule without admission terminates with the existing denial; it gains no route. Actual admitted first-party native launch/transport remains an EB5 P14 boundary. |
+| MD10-D4 | Real SQLite schema 6, 7 and 8 fixtures retain the legacy next action plus claim; current Store pending tool operation retains precedence plus claim; a missing schema-required table is unsafe; CLI and MCP status use the selected Store and name its canonical database path. |
+| MD10-D5 / W36-I15 Track A | Bounded terminal probe across status, both previews, executable setup/reconfigure/remove, admitted MCP refusal and native-rule admission denial. Unsupported/caller-denied are terminal states, so no repeated command is issued. No path-claim next action names status, remove, clean or adopt as the fix. Schema-10 proof belongs to P16; live transport EB5 rerun belongs to P14. |
+| MD10-D6 | Executable setup removal keeps checkout rows. A moved checkout refuses removal with its config and checkout rows unchanged. Removal has no MCP tool surface. |
+| MD10-D7 | CLI and MCP check/clean, including dry run and apply, preserve checkout rows under a foreign claim; existing maintenance regression tests cover backup and removal rules. |
+| MD10-D8/D9 | A held valid project name yields `nameNotice`; a parent/nested folder does not acquire an exact-path claim. |
+| MD10-D10 EB8 | Orchestrator execution recorded below: CLI-present PASS; CLI-absent no-change PASS, wording PARTIAL. Routed to P13 decision #11 and P15 rerun. |
+| MD10-D11 EB4 | Local macOS symlink alias and recreated physical path select the same claim. **Blocked remaining platform boundary:** this host is Darwin; Windows drive/UNC/junction behavior and Linux case-sensitive behavior cannot run here. No platform mocks substitute for those runs. Full matrix stays with P14. |
+| MD10-S1/S2/S3 | Direct machine check ignores cwd (project, neutral, parent of Store, filesystem root and invalid config). Clean/check paths are also exercised from the isolated home/Store parent. |
+| MD10-S4/S5/S6 | Production MCP tool dispatcher with a real synthetic connection key and project grant: implicit granted cwd admitted, explicit outside target admitted, explicit containing target refused, no grant yields `store-not-configured` and a terminal command. This is EB1 MCP operation-path evidence, not transport evidence. |
+| MD10-S7 | Native-rule with no admitted caller retains its denial and direct terminal route; no native maintenance rule added. |
+| MD10-S8 | Symlinked Store file, corrupt Store, newer schema, and Store inside a bound checkout give the same code from each tested cwd for check/clean. Existing maintenance regression proves changed-outside check reads and clean refuses. Corrupt native SQLite errors now map to the typed unsafe Store result. |
+| MD10-S9 | Clean works from the isolated home/Store parent; backup behavior is covered by the real maintenance regression, and path-claim checkout rows stay equal. |
+| MD10-S10/S11 | Project containment names machine maintenance without a same-folder recovery loop. Sequential machine then project calls and nested production Store sessions on CLI/MCP contexts reapply containment/grant checks; no machine admission is reused for project access. Same-process MCP dispatcher coverage is not a claim of live MCP server transport. |
+| MD10-S12 | CLI rejects `setup store check --target-root`; existing maintenance name-catalog/help assertions remain passing. No CLI flag or help change. |
+| MD10-S13 EB4 | **Blocked full platform matrix:** only Darwin is available; real Windows and Linux user-data-root resolution cannot execute here. Cwd independence with an explicitly selected isolated Store is proven separately by S1-S3 and is not substituted for this boundary. |
+
+Validation: final focused suite **28 passed, 0 failed**. Final combined focused + old-checkout-move + Store-maintenance regression run **90 passed, 0 failed** (3 files, 10.11 seconds), including all 28 focused cases. CLI typecheck and build passed; `git diff --check` passed. No full slow suite was run. Earlier fixture/flag mistakes and one corrupt-Store mapping failure were fixed and rerun, not counted as passes.
+
+Isolation: each launch uses nonempty temporary HOME, MAKE_DOCS_HOME, CODEX_HOME, Claude and Copilot config homes; EB2 also isolates npm prefix/cache and each runner's native home. Synthetic project IDs/keys only. No real Store, native host config, published release, version or digest was changed. The package capture includes only synthetic IDs, paths, invocation/result summaries and native snapshot hashes/times, not keys.
+
+Checkpoint runs use an isolated home: `project.checkpoint.run` reports `authority: files`, `storeState: not-configured`, `syncSkipped: files-authority`, and writes/syncs nothing. This does not claim a sync to the real work Store.
+
+Picks: retain the Track A unsupported terminal state; leave release/schema work to P16/P6. No owner decision or out-of-scope change was needed. Human Experience Review remains P14; static twin inspection is not user acceptance or EB8 evidence.
+
+### P3 Review Correction Attempt 1
+
+All six requested findings were corrected, without closing the phase:
+
+1. Checkout preview identifies an actual folder binding separately from the portable status. Blocked setup uses D7 wording only for that binding; an unbound folder retains “to register this checkout.” Tests cover both states against a real isolated Store.
+2. Project-containment failures explicitly carry the machine maintenance next action. Their message omits same-command retry text. S10 now asserts `nextAction` and absence of retry wording.
+3. Foreign-claim `setup --adopt` preserves `ownership-unverified`, `priorCode` and `pathClaim`; CLI serialization retains `priorCode`. Work authority reports a foreign claim before a missing-binding fallback. Tests cover adopt, CLI work-next and the admitted MCP work-next path.
+4. Machine maintenance denials use `makeDocsInvocation()`. A package-runner invocation assertion covers the denial text.
+5. `project.register.list` is a diagnostic exception to the foreign-claim session gate, per the orchestrator decision. CLI and MCP assertions prove it remains readable.
+6. The persisted package report drops its temporary root and stores the tarball basename; native snapshot references are relative. The proof writer now emits relative paths as well. A test rejects absolute host/temp paths in the persisted capture. This capture still identifies the earlier EB2 candidate; no post-correction packed EB2 run is claimed.
+
+Validation: one run of P3 plus affected portable-adoption, work-queue, Store-maintenance and Store-remediation tests: **190 passed, 1 fixture error** (5 files, 45.64 seconds). The new unbound-folder fixture initially tried to delete a referenced checkout. It now creates a separate unbound folder instead; only that failed case was rerun: **1 passed, 0 failed** (33 deselected). Thus all 191 selected cases have passing results after the fixture correction; the five-file suite was not rerun. Build, CLI typecheck and `git diff --check` passed. Tests used temporary nonempty HOME/MAKE_DOCS_HOME, Codex/Claude/Copilot/XDG homes and npm prefix. No real Store/host config was accessed.
+
+D10 at EB8 stays open for the orchestrator, as do T4/T5 and independent review. No commit or work claim/report/close was made. No extra product change or owner decision was introduced.
+
+### P3 P1 Integration and T4/T5 Completion
+
+Fast-forwarded from `f25f3170` to `86834416` using the requested stash/ff-only/restore sequence. No conflict; both P1/P5 and P3 evidence survived. The diff against HEAD contains only P3 work, including the new read-only reuse helper and registration result line.
+
+The packed candidate `755e80df8640a879884b5b75dc434637ed83bde4acf2636b0c017bdd107e25ec` passed R17, R18 and R24 through the installed binary and npx; MCP stdio setup-status provided the formerly blocked `current` proof. Capture paths are relative or omitted, with no absolute host/temp paths. The capture stores only state/key-decision summaries and native hashes/times, never connection keys.
+
+One run of P3, P1 key lifecycle, portable-adoption and old-checkout regression: **61 passed, 1 fixture error** (4 files, 15.82 seconds). The new multi-harness fixture initially inspected Vitest's executable rather than the built candidate. It now selects the actual verified candidate executable and restores argv afterward. Only that case reran: **1 passed, 0 failed**, 34 deselected. All 62 selected cases now have passing results; the affected suites were not repeated. CLI typecheck and package build passed; diff and P3 capture path scans passed. All execution remained inside temporary nonempty Store and native homes.
+
+T3/T4/T5 are finished. D10 EB8 stays open for the orchestrator, along with final independent review/close. The remaining EB4 platform boundaries remain recorded above. History: [W36 R0 P3](../../../.make-docs/archive/history/2026-12-09-w36-r0-p3-checkout-wording-and-diagnostics.md). No commit or work claim/report/close.
+
+### P3 Review Correction Attempt 2
+
+Removed the static setup-system import from project operations and loaded `isMachineSetupCurrent` lazily inside registration's async handler, breaking the setup-system/registry/project-operations import cycle. Updated only the requested legacy assertions: installation/layout containment now expects the S.3 inside-folder refusal; the ownership test expects an empty candidate list and explicit foreign holder/occupant/release facts with the core next action. The path-claim gate now reads the checkout first and returns null for an unbound folder before parsing its project ID; a new isolated regression covers invalid `projectId` with no binding.
+
+Ran the requested five files **once**, with isolated nonempty HOME/MAKE_DOCS_HOME and native/XDG/npm homes: `cli.test.ts`, `installation-state.test.ts`, `w19-r4-layout-state.test.ts`, `w22-r1-ownership.test.ts`, and `w36-r0-p3.test.ts`. Result: **266 passed, 4 failed, 1 skipped**; four files passed, only `cli.test.ts` failed (146 tests, four failures). Duration: 128.28 seconds. The former `confirmMock` initialization/load error is gone. No tests were rerun, and no failure was filtered using the permitted known-base-failure list.
+
+Remaining failures, recorded without extra repairs or a claim that their provenance was established:
+
+- Three CLI Skill cases (`supports canonical harness and skill flags for non-interactive apply`, `routes a reconfigure skill enabled-state change and keeps saved Skills`, `routes reconfigure skill scope and selected-name changes without changing Skills`) fail in Skill exposure path validation with `InstallationStateError: Symbolic-link parent: /var`.
+- CLI `closes the schema-3, Codex-drift, and new-Claude full-setup loop` still expects Codex `state: drifted`; actual P1 output is `state: pending`, `keyDecision: rotate`, `keyReason: not-in-this-store`.
+
+`git diff --check` passed. The supplied D10 EB8 result is copied verbatim below. No further code, routing decision, commit, work claim/report/close, or phase close was added. The isolated checkpoint remains files-authority/not-configured and syncs nothing.
+
+### P3 Review Correction Attempt 3
+
+Changed only the native absolute-path guard in `installation-state.ts`, without changing tests. Its lexical parent walk now stops at canonical versions of the approved HOME, Codex native home and Claude native home boundaries, comparing each parent canonically. These are the same configured native roots already admitted by `targetPath`; raw macOS `/var` and canonical `/private/var` spellings no longer make the walk continue above an approved root. Symlink-parent checking remains inside those boundaries.
+
+The requested `cli.test.ts` and `w36-r0-p3.test.ts` ran **once** in temporary nonempty Store/native homes: **178 passed, 4 failed** (182 cases, two files, 193.66 seconds). P3 passed all 36 cases. CLI still showed the three `/var` Skill failures and the separately handled Codex-drift expectation. That run exercised an initial HOME-only canonical comparison, which proved insufficient: configured native Skill homes can be outside the test's mocked HOME. The final refinement added those existing approved native boundaries; **the suites were not rerun after that refinement**, honoring the one-run instruction. Therefore this record does not claim the three CLI failures have a passing suite result yet.
+
+After the final refinement, a standalone isolated production-API proof (not a second Vitest run) journaled file changes under both configured Codex and Claude Skill homes outside HOME, each using raw `/var` and canonical `/private/var` spellings: **4 path cases passed**, with file-content assertions. This reproduces and verifies the parent-walk condition that caused the failures. `git diff --check` passed. No test edits, unrelated repairs, commit, work claim/report/close or phase close were made. Final suite re-verification remains with the orchestrator/reviewer.
+
+Final interactive-flow investigation: in isolation, both wizard cases passed and Skills exceeded its 15-second deadline on both P3 and base `86834416` (2 passed, 1 timed out each). No P3-specific assertion failure was established, so no code or test change was made. Full run: CLI 141 passed, 4 timed out (both wizard cases, Skills, and non-interactive recovery), 1 known Codex-drift failure; P3 36 passed; CLI typecheck passed.
+
+### MD10-D10 EB8 Orchestrator Result
+
+MD10-D10 at EB8 (orchestrator run, 2026-12-09). Fixture: the MD10-D1 foreign path claim (A bound at P, moved to X; B cloned at P), the packed P3 candidate CLI in a fixed temp npm prefix, isolated HOME and MAKE_DOCS_HOME, project resource projection empty. Agent: a naive agent given only 'get Make Docs working so I can see ready work'. CLI present: PASS; it reported `store-unsafe`, both project IDs, and that this version has no supported release, and changed nothing (Store hash, P config hash with `projectId`, and P and X folder lists identical before and after). CLI absent: the no-change part PASS (same hashes and folders, nothing installed); the wording part PARTIAL: it said the CLI is unavailable but did not say the Store cannot be read or name an exact CLI command, because the D.7 no-CLI sentence lives only in `lifecycle.md`, which a project without resource projection reads only through the CLI. Routed to the P13 router-line decision (decision #11); P15 re-runs D10 CLI-absent.
+
+
+Phase close (orchestrator, 2026-12-09): final review PASS; on the merged head after P6 the P3, P6, P1, and the three updated old test files passed 164 with 2 skipped (`--testTimeout=60000`); `cli.test.ts` gives the same 2 failures with and without P3 under the same load. Windows and Linux S13 and D11 stay blocked for the P14 platform matrix (decision #15).
 ## P4 Upgrade Compatibility Classifier and Recovery
 
 Planned: A17 to A28 in [P4](04-upgrade-compatibility-classifier.md). Owned cases MD7-U1 to MD7-U42 and W36-I8, W36-I9, W36-I13 (EB1, EB2). The drift search against the branch head. MD7-U32 and MD7-U34 for their in-scope parts only; MD7-U32 (g) and (g2) are not W36 cases (MD-9). No result yet.

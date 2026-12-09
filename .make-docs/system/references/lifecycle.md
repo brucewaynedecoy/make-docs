@@ -141,6 +141,10 @@ Ordinary project work does not depend on Make Docs state capture. If the CLI is 
 
 CLI-managed installs, upgrades, migrations, and other managed changes must save their required records in the global Make Docs Store. If required recording fails, the CLI must stop before further project writes and preserve recovery evidence. Optional capture failure never waives this requirement. Use `make-docs project state status` to inspect installation state and follow its safe next action.
 
+### Foreign Checkout Path Claims
+
+When status shows `pathClaim`, report the holder and occupant project IDs and the release blocker in plain words, and use its exact next action. Never edit the Store, move or delete folders, change `projectId` to match a binding, or infer identity from a remote, folder name, or matching content. This version has no supported path claim release; report that terminal limit and preserve the output. If the CLI is unavailable, say the Store cannot be read and give the person `make-docs project state status` to run in this checkout. Changes to the deterministic claim diagnostics require review of this guidance, and vice versa.
+
 ## Router Use
 
 Routers should point here for lifecycle orientation instead of restating this

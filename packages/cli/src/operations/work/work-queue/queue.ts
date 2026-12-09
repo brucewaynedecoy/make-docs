@@ -6,6 +6,8 @@ import {
   canonicalInstallationPath,
   getExistingInstallationCheckoutId,
   readDeclarativeProjectId,
+  readInstallationStatus,
+  InstallationStateError,
 } from "../../../store/installation-state.js";
 import {
   WorkStoreRefusalError,
@@ -350,6 +352,10 @@ export function workAuthority(root: string, storeRoot: string, denied: { reason:
       nextAction: `Run make-docs project state status and review the Store. ${FILES_NEXT}`,
       detail: { storeRoot, classification: classification.state },
     };
+  }
+  const installation = readInstallationStatus(root, storeRoot);
+  if ("pathClaim" in installation && installation.pathClaim) {
+    throw Object.assign(new InstallationStateError("ownership-unverified", installation.pathClaim.nextAction, undefined, installation.pathClaim.nextAction), {pathClaim: installation.pathClaim});
   }
   const checkoutId = getExistingInstallationCheckoutId(root, storeRoot);
   if (!checkoutId) {

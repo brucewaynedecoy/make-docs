@@ -1,3 +1,4 @@
+import { makeDocsInvocation } from "./self/invocation";
 import { importLegacyInstallationState, previewLegacyInstallationState } from "./store/legacy-installation";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -662,7 +663,7 @@ async function runResolvedCli(
   if (parsed.command === "setup" && parsed.setupSubcommand === undefined &&
       !parsed.adopt && checkoutMove.status === "portable-unregistered" &&
       !existsSync(path.join(targetDir, ".make-docs/manifest.json"))) {
-    const nextAction = "Run `make-docs setup --adopt --yes` to register this checkout, or run interactive `make-docs setup` to choose a path.";
+    const nextAction = checkoutMove.checkoutId ? `This checkout is registered but Make Docs is not installed in it yet. Run \`${makeDocsInvocation()} setup --adopt --yes\` to complete the install, or run interactive \`${makeDocsInvocation()} setup\` to choose a path.` : `Run \`${makeDocsInvocation()} setup --adopt --yes\` to register this checkout, or run interactive \`${makeDocsInvocation()} setup\` to choose a path.`;
     if (!interactive) {
       if (jsonOutput) writeCanonicalSetupResult({
         status: "blocked", dryRun: parsed.dryRun, targetRoot: targetDir,
@@ -687,6 +688,12 @@ async function runResolvedCli(
       return;
     }
     if (choice === "adopt") parsed.adopt = true;
+  }
+  if (parsed.adopt && checkoutMove.pathClaim) {
+    throw Object.assign(new Error(checkoutMove.pathClaim.nextAction), {
+      code: "ownership-unverified", priorCode: "ownership-unverified",
+      pathClaim: checkoutMove.pathClaim, nextAction: checkoutMove.pathClaim.nextAction,
+    });
   }
   if (parsed.adopt && checkoutMove.candidates.length > 0) {
     throw new Error("This Store already has this project ID. Review checkout move or separate checkout registration before setup.");

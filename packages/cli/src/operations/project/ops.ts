@@ -113,10 +113,14 @@ export const projectOperations: OperationDefinition[] = [{
   access: STORE_WRITE_PROJECT_WRITE_ACCESS,
   status: "active",
   inputSchema: checkoutRegisterApplyInput,
-  handler(rawInput, context) {
+  async handler(rawInput, context) {
     const input = checkoutRegisterApplyInput.parse(rawInput);
     if (context.dryRun) return previewInstallationCheckoutMove(path.resolve(input.targetRoot ?? context.cwd), undefined, context.storeRoot);
-    return registerSeparateInstallationCheckout(path.resolve(input.targetRoot ?? context.cwd), input.reviewDigest, context.storeRoot);
+    const root = path.resolve(input.targetRoot ?? context.cwd);
+    const result = registerSeparateInstallationCheckout(root, input.reviewDigest, context.storeRoot);
+    const { isMachineSetupCurrent } = await import("../../setup-system");
+    if (await isMachineSetupCurrent(root, context.storeRoot)) result.nextAction += " Your machine setup is reused.";
+    return result;
   },
 }, {
   id: "project.checkout-move.preview",
@@ -154,7 +158,7 @@ export const projectOperations: OperationDefinition[] = [{
   handler(rawInput, context) {
     const input = stateStatusInput.parse(rawInput);
     registerSkillAdoptionRecovery();
-    return readInstallationStatus(path.resolve(input.targetRoot ?? context.cwd));
+    return readInstallationStatus(path.resolve(input.targetRoot ?? context.cwd), context.storeRoot);
   },
 }, {
   id: "project.register.list",
