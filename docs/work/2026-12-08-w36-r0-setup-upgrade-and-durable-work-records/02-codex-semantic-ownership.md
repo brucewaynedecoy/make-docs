@@ -1,7 +1,7 @@
 ---
 title: "Phase 2: Codex Semantic Ownership and Legacy Receipts"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P2"
 source:
   type: "prd"
