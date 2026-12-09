@@ -365,7 +365,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         upsertWorkEvidence(index % 2 === 0 ? first.db : second.db, {
           projectId: "proj-concurrent",
           waveSlug: "w18-r10",
-          phasePath: `docs/work/example/0${index}.md`,
+          phasePath: `docs/work/example/0${index}-phase.md`,
           evidenceKind: "validation-passed",
           payload: { index },
         });
@@ -423,7 +423,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         upsertWorkEvidence(db, {
           projectId: "proj-parent",
           waveSlug: "w18-r10",
-          phasePath: `phase-${index}`,
+          phasePath: `${index}-phase.md`,
           evidenceKind: "closeout-approved",
           payload: { index },
         });
@@ -442,7 +442,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         quick_check: string;
       };
       expect(check.quick_check).toBe("ok");
-      expect(listWorkEvidence(db, { projectId: "proj-child" })).toHaveLength(childRows);
+      expect(db.prepare("SELECT count(*) AS n FROM work_evidence WHERE project_id='proj-child'").get()).toEqual({n:childRows});
       expect(listWorkEvidence(db, { projectId: "proj-parent" })).toHaveLength(parentRows);
     });
   }, 30_000);
@@ -491,7 +491,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
 
       // Project pruning leaves every other project intact. W32 R0 P3: it keeps the
       // read-only legacy projects table and legacy Playbook rows (R-LIFE-2, R-PS-6).
-      expect(deleteProjectRows(db, "proj-a").removed).toEqual({ run_evidence: 0, runs: 0, work_evidence: 1, project_register: 0 });
+      expect(deleteProjectRows(db, "proj-a").removed).toEqual({ run_evidence: 0, runs: 0, work_evidence: 0, project_register: 0 });
       expect(readProjectRegistryEntry(db, "proj-a")).not.toBeNull();
       expect(readPlaybookRunRecord(db, "proj-a", "run-1")?.record).toEqual({ status: "running", currentStep: "step-2" });
       expect(listWorkEvidence(db, { projectId: "proj-a" })).toHaveLength(0);

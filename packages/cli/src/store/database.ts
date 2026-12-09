@@ -1,3 +1,5 @@
+import { SCHEMA_TEN_TABLE_NAMES, SCHEMA_TEN_STATEMENTS } from './schema-ten';
+import { convertSchemaTenRows, SCHEMA_TEN_MINIMUM_VERSION, type SchemaTenSummary } from './schema-ten-conversion';
 import {
   chmodSync,
   closeSync,
@@ -45,7 +47,7 @@ import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9
  */
 
 /** Current schema version of the operational database (recorded in `PRAGMA user_version`). */
-export const CURRENT_STORE_SCHEMA_VERSION = 9;
+export const CURRENT_STORE_SCHEMA_VERSION = 10;
 
 /**
  * Store write guard (PRD 38 R-WRITE-GUARD). Every Store table has
@@ -160,6 +162,7 @@ export function storeWriteGuardStatements(tables: readonly string[]): string[] {
  */
 export function registerStoreWriteGuard(db: StoreDatabase): void {
   db.function(STORE_WRITE_GUARD_FUNCTION, () => null);
+  db.function("make_docs_project_delete", () => 0);
 }
 
 /**
@@ -196,6 +199,7 @@ const STORE_ROLLBACK_MARKER_TABLES: ReadonlyArray<{ table: string; sinceSchema: 
   { table: "project_register", sinceSchema: STORE_WRITE_GUARD_SINCE_SCHEMA },
   ...WORK_STORE_TABLE_NAMES.map((table) => ({ table, sinceSchema: WORK_STORE_SINCE_SCHEMA })),
   ...FACTORY_STORE_TABLE_NAMES.map((table) => ({ table, sinceSchema: FACTORY_STORE_SINCE_SCHEMA })),
+  ...SCHEMA_TEN_TABLE_NAMES.map(table => ({table,sinceSchema:10})),
 ]);
 
 /**
@@ -243,7 +247,12 @@ export function inspectStoreVersionRollback(db: StoreDatabase): string[] {
  */
 export function inspectStoreGuardAndVersion(db: StoreDatabase): string[] {
   const guard = readUserVersion(db) >= STORE_WRITE_GUARD_SINCE_SCHEMA ? inspectStoreWriteGuard(db) : [];
-  return [...guard, ...inspectStoreVersionRollback(db)];
+  const claims:string[]=[];
+  if(readUserVersion(db)>=10) {
+    const forged=db.prepare("SELECT c.checkout_id FROM installation_checkouts c WHERE c.claim_state='released' AND NOT EXISTS (SELECT 1 FROM installation_checkout_releases r WHERE r.checkout_id=c.checkout_id AND r.generation=c.claim_generation AND r.ended_at IS NULL) LIMIT 1").get() as {checkout_id:string}|undefined;
+    if(forged) claims.push(`store-unsafe: released checkout ${forged.checkout_id} has no open release record.`);
+  }
+  return [...guard, ...inspectStoreVersionRollback(db),...claims];
 }
 
 /** The name of a finished `setup store clean` backup in `<store>/backup/` (W32 R0 P4). */
@@ -815,6 +824,11 @@ export const STORE_MIGRATIONS: StoreMigration[] = [
       ...storeWriteGuardStatements(FACTORY_STORE_TABLE_NAMES),
     ],
   },
+  {version:10, rebuildsTables:true, description:`W36 R0 P6 schema 10; minimum package ${SCHEMA_TEN_MINIMUM_VERSION}`, statements:[
+    ...SCHEMA_TEN_STATEMENTS,
+    ...storeWriteGuardStatements([...SCHEMA_TEN_TABLE_NAMES,'installation_checkouts']),
+    `INSERT INTO store_schema_journal VALUES (10,'W36 R0 P6 schema 10; minimum package ${SCHEMA_TEN_MINIMUM_VERSION}',strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
+  ]},
 ];
 
 /** The v7 statement after which the terminal operation receipt columns are backfilled. */
@@ -859,6 +873,20 @@ function backfillTerminalOperationReceipts(db: StoreDatabase): void {
   for (const row of rows) fillInstallationOperationReceipt(db, row.operation_id);
 }
 
+/** Unknown future schemas may record their minimum reader in the journal. */
+function newestStoreMinimumVersion(databasePath:string):string {
+  let db:StoreDatabase|null=null;
+  try {
+    const driver=loadSqliteDriver();
+    if(!driver.available) return '';
+    db=openSqliteWithRetry(driver.sqlite,databasePath,{readOnly:true},'read minimum Store reader',undefined,false);
+    const row=db.prepare('SELECT schema_version,description FROM store_schema_journal ORDER BY schema_version DESC LIMIT 1').get() as {schema_version:number;description:string}|undefined;
+    const version=row?.description.match(/minimum package ([0-9]+\.[0-9]+\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?)/)?.[1];
+    return version ? ` Schema ${row!.schema_version} requires make-docs ${version} or later.` : '';
+  } catch { return ''; }
+  finally { closeQuietly(db); }
+}
+
 /** Thrown when the database was written by a newer CLI schema (R-DB-2). */
 export class StoreSchemaNewerError extends Error {
   readonly code = "store-unavailable";
@@ -867,7 +895,7 @@ export class StoreSchemaNewerError extends Error {
   readonly issue: StoreIssue;
 
   constructor(databaseSchemaVersion: number, cliSchemaVersion: number, databasePath: string) {
-    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.` };
+    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.${newestStoreMinimumVersion(databasePath)} Install a release that explicitly supports schema ${databaseSchemaVersion}.` };
     super(formatStoreIssue(issue));
     this.name = "StoreSchemaNewerError";
     this.databaseSchemaVersion = databaseSchemaVersion;
@@ -995,8 +1023,8 @@ export class StoreMigrationRequiredError extends Error {
 
 export type StoreCheckpoint9Classification =
   | { state: "absent"; databasePath: string; schemaVersion: null }
-  | { state: "supported-current"; databasePath: string; schemaVersion: 9 }
-  | { state: "supported-legacy"; databasePath: string; schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }
+  | { state: "supported-current"; databasePath: string; schemaVersion: 10 }
+  | { state: "supported-legacy"; databasePath: string; schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }
   | { state: "newer-unknown"; databasePath: string; schemaVersion: number; reason: string; issue?: StoreIssue }
   | { state: "corrupt"; databasePath: string; schemaVersion: null; reason: string; issue?: StoreIssue }
   | { state: "unknown"; databasePath: string; schemaVersion: number; reason: string; issue?: StoreIssue }
@@ -1008,7 +1036,7 @@ export type UnsafeStoreCheckpoint9Classification = Extract<
 >;
 
 export class StoreCheckpoint9StateError extends Error {
-  readonly code = "store-unavailable";
+  readonly code: "store-unavailable" | "store-unsafe";
   readonly issue: StoreIssue;
 
   constructor(readonly classification: UnsafeStoreCheckpoint9Classification) {
@@ -1019,6 +1047,7 @@ export class StoreCheckpoint9StateError extends Error {
       new Error(classification.reason),
     );
     super(formatStoreIssue(issue));
+    this.code = classification.reason.includes("store-unsafe:") ? "store-unsafe" : "store-unavailable";
     this.name = "StoreCheckpoint9StateError";
     this.issue = issue;
   }
@@ -1747,6 +1776,8 @@ export interface StoreCheckpoint9MigrationResult {
   journal: StoreCheckpoint9JournalEntry | null;
   /** Verified pre-conversion Store backup. Null for a fresh or current Store. */
   backupPath: string | null;
+  backupDigest?: string | null;
+  conversion?: SchemaTenSummary;
 }
 
 export type StoreCheckpoint9Requirement =
@@ -1782,6 +1813,7 @@ function expectedTablesForVersion(version: number): readonly string[] | null {
     case 7: return VERSION_SEVEN_TABLES;
     case 8: return VERSION_EIGHT_TABLES;
     case 9: return VERSION_NINE_TABLES;
+    case 10: return [...VERSION_NINE_TABLES,...SCHEMA_TEN_TABLE_NAMES];
     default: return null;
   }
 }
@@ -1902,8 +1934,8 @@ export function classifyStoreCheckpoint9State(
       }
     }
     return schemaVersion < CURRENT_STORE_SCHEMA_VERSION
-      ? { state: "supported-legacy", databasePath, schemaVersion: schemaVersion as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 }
-      : { state: "supported-current", databasePath, schemaVersion: 9 };
+      ? { state: "supported-legacy", databasePath, schemaVersion: schemaVersion as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }
+      : { state: "supported-current", databasePath, schemaVersion: 10 };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     const corrupt = isCorruptDatabaseMessage(reason);
@@ -1984,7 +2016,13 @@ export function migrateStoreDatabaseAtCheckpoint9(
     const pending = STORE_MIGRATIONS.filter((migration) => migration.version > sourceVersion);
     // The state check, every migration, the receipt, and the version bump share one transaction.
     runStoreMigrationTransaction(db, pending, {
-      before: () => assertCheckpoint9StateInsideTransaction(db, databasePath, sourceVersion),
+      before: () => {
+        assertCheckpoint9StateInsideTransaction(db, databasePath, sourceVersion); assertStoreBridgeInputSafe(db,sourceVersion);
+        if(sourceVersion===9) for(const statement of [...WORK_STORE_V8_STATEMENTS,...FACTORY_STORE_V9_STATEMENTS]) {
+          const object=statement.match(/^CREATE (?:UNIQUE )?(INDEX|TRIGGER) ([a-z0-9_]+)/i);
+          if(object && !db.prepare('SELECT 1 FROM sqlite_schema WHERE type=? AND name=?').get(object[1]!.toLowerCase(),object[2]!)) throw new Error(`Schema 9 required object ${object[2]} is missing.`);
+        }
+      },
       finish: () => {
         db.prepare(
           `INSERT INTO store_migration_receipts
@@ -2006,6 +2044,8 @@ export function migrateStoreDatabaseAtCheckpoint9(
     applyStoreFileModes(storeRoot);
     return {
       databasePath,
+      backupDigest: backupPath ? `sha256:${createHash("sha256").update(readFileSync(backupPath)).digest("hex")}` : null,
+      conversion: schemaTenSummaries.get(db),
       previousSchemaVersion: classification.state === "absent" ? null : startingVersion,
       schemaVersion: CURRENT_STORE_SCHEMA_VERSION,
       migrated: true,
@@ -2168,6 +2208,12 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number): v
   // Only the W22 P5 bridge (schema 3 or 4 to 5) converts ledgers and needs a
   // quiet Store. Schema 5 and later migrations keep every row as it is, so a
   // stale lock or pending row stays recoverable after the upgrade.
+  if(sourceVersion===9) {
+    const claims=db.prepare("SELECT count(*) AS n FROM work_claims WHERE expires_at>?").get(new Date().toISOString()) as {n:number};
+    const running=db.prepare("SELECT count(*) AS n FROM factory_assignments WHERE status='running'").get() as {n:number};
+    const locks=db.prepare("SELECT count(*) AS n FROM installation_locks").get() as {n:number};
+    if(Number(claims.n)||Number(running.n)||Number(locks.n)) throw new Error('Store migration requires quiescence: finish live claims, running factory assignments and installation writers.');
+  }
   if (sourceVersion < 3 || sourceVersion >= 5) return;
   const activeLocks = Number((db.prepare("SELECT COUNT(*) AS count FROM installation_locks").get() as { count: number | bigint }).count);
   if (activeLocks > 0) {
@@ -2197,13 +2243,23 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number): v
   }
 }
 
+const schemaTenSummaries = new WeakMap<StoreDatabase,SchemaTenSummary>();
 function executeStoreMigrationStatements(db: StoreDatabase, migration: StoreMigration): void {
+  const checkouts = migration.version===10 ? db.prepare('SELECT * FROM installation_checkouts ORDER BY checkout_id').all() as Array<Record<string,unknown>> : [];
   for (const [index, statement] of migration.statements.entries()) {
     db.exec(statement);
     // The first schema-5 statement records intent. Conversion follows it and
     // stays inside the same SQLite transaction as verification and cutover.
     if (migration.version === 5 && index === 0) convertLegacyProjectionLedgerRows(db);
     if (migration.version === 7 && statement === V7_RECEIPT_BACKFILL_AFTER) backfillTerminalOperationReceipts(db);
+  }
+  if(migration.version===10) {
+    schemaTenSummaries.set(db,convertSchemaTenRows(db));
+    const after=db.prepare('SELECT * FROM installation_checkouts ORDER BY checkout_id').all() as Array<Record<string,unknown>>;
+    const expected=checkouts.map(r=>({...r,root_path_key:r.root_path_key??r.root_path,claim_state:'bound',claim_generation:0}));
+    const stable=(value:unknown):string=>JSON.stringify(value, Object.keys((value as object)??{}).sort());
+    if(after.length!==expected.length || after.some((r,i)=>stable(r)!==stable(expected[i]))) throw new Error('Schema 10 checkout equality failed.');
+    if(db.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Schema 10 foreign key check failed.');
   }
   // The first guard migration guards every table that exists, also one that an
   // older process added, so the upgraded Store passes its own open check.

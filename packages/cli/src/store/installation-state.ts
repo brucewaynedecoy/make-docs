@@ -4,7 +4,7 @@ import path from 'node:path';
 import { parseDocument } from 'yaml';
 import { recoverDeadStoreLeases } from './lease-recovery';
 import { acquireGlobalAssetLock, assertGlobalAssetLockActive, releaseGlobalAssetLock, type GlobalAssetLock } from './global-asset-lock';
-import { acquireStoreAccess, applyStoreMigrations, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
+import { acquireStoreAccess, applyStoreMigrations, migrateStoreDatabaseAtCheckpoint9, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
 import { resolveStoreRoot, getStoreDatabasePath } from './paths';
 import { validateAndMigrateManifest } from '../manifest';
 import { parseManagedBlock } from '../managed-block';
@@ -576,6 +576,22 @@ catch (e) {
     catch { }
     throw e;
 } }
+export interface StoreMigrationReport {
+  summary:string;
+  backupPath:string|null;
+  backupDigest:string|null;
+  subjectsAtLimit:import('./schema-ten-conversion').SchemaTenSummary['atLimit'];
+}
+const preparedStoreMigrations=new Map<string,StoreMigrationReport>();
+export function takePreparedStoreMigration(storeRoot:string):StoreMigrationReport|null {
+  const key=canonicalInstallationPath(storeRoot);
+  const report=preparedStoreMigrations.get(key)??null;
+  preparedStoreMigrations.delete(key);
+  return report;
+}
+export function storeMigrationReport(result:import('./database').StoreCheckpoint9MigrationResult):StoreMigrationReport {
+  return {summary:result.conversion?.message??'Store conversion completed.',backupPath:result.backupPath,backupDigest:result.backupDigest??null,subjectsAtLimit:result.conversion?.atLimit??[]};
+}
 function prepareStore(projectRoot: string, storeRoot: string): void {
     validateInstallationStoreRoot(projectRoot, storeRoot);
     try {
@@ -666,7 +682,12 @@ function prepareStore(projectRoot: string, storeRoot: string): void {
                     }
             }
             // Preparation is distinct from project migration checkpoint receipts.
-            applyStoreMigrations(db, c.schemaVersion ?? 0);
+            if(c.state==='supported-legacy' && c.schemaVersion===9) {
+                // The bootstrap lock and drain above also cover the Store-only receipt.
+                const now=new Date().toISOString(), id=`sha256:${createHash('sha256').update(`${storeRoot}:9:10:${now}`).digest('hex')}`;
+                const migrated=migrateStoreDatabaseAtCheckpoint9(storeRoot,{receiptId:id,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:id,committedAt:now,receiptJson:JSON.stringify({scope:'Store',operation:'store.schema.migrate',from:9,to:10})});
+                preparedStoreMigrations.set(storeRoot,storeMigrationReport(migrated));
+            } else applyStoreMigrations(db, c.schemaVersion ?? 0);
             db.exec('PRAGMA journal_mode=WAL');
             const rows = db.prepare('SELECT root_path FROM installation_checkouts').all() as {
                 root_path: string;
@@ -2485,3 +2506,13 @@ function subsumedByAncestor(root: string, step: Step, last: Map<string, Step>): 
     if ((after.kind === 'missing' || after.kind === 'symlink') && matches(root, candidate.relative_path, after))
         return true;
 } return false; }
+
+/** Store-scoped conversion coordination: never binds a project checkout. */
+export function withStoreSchemaMigrationCoordination<T>(storeRoot:string, action:()=>T):T {
+  const lockPath=path.join(storeRoot,'installation-bootstrap.lock');
+  const token=randomUUID();
+  const stat=acquireStorePreparationLease(storeRoot,lockPath,token);
+  const guard=platform.captureFileGuard(stat,'file');
+  try { waitForStoreAccessToDrain(storeRoot); return action(); }
+  finally { const current=lstatSync(lockPath,{throwIfNoEntry:false}); if(current?.isFile()&&platform.matchesFileGuard(current,guard)&&JSON.parse(readFileSync(lockPath,'utf8')).token===token) unlinkSync(lockPath); }
+}

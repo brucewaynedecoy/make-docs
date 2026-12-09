@@ -1,0 +1,14 @@
+{
+  "command": "node <fixture>/package/dist/index.js setup store check --json",
+  "env": {
+    "HOME": "<run>/home",
+    "MAKE_DOCS_HOME": "<case-store>",
+    "CODEX_HOME": "<run>/codex",
+    "CLAUDE_CONFIG_DIR": "<run>/claude",
+    "XDG_CONFIG_HOME": "<run>/copilot",
+    "npm_config_prefix": "<run>/npm"
+  },
+  "exitCode": 1,
+  "stdout": "",
+  "stderr": "{\"ok\":false,\"code\":\"store-unsafe\",\"message\":\"The Store at <case-store>/store.db cannot be used safely: schema version 10 is newer than supported version 9 Nothing was changed. Only operation 'setup.store.check' stopped. Independent Store-free work can continue. Next: Run make-docs project state status and review the Store state.\",\"operation\":\"setup.store.check\",\"reason\":\"The Store at <case-store>/store.db cannot be used safely: schema version 10 is newer than supported version 9 Nothing was changed.\",\"nextAction\":\"Run make-docs project state status and review the Store state.\",\"scope\":\"operation\",\"taskCanContinue\":true,\"details\":{\"maintenanceCode\":\"store-unsafe\",\"retryable\":false,\"state\":\"newer-unknown\"}}\n"
+}

@@ -1,0 +1,118 @@
+Full P6 run (exit 1)
+
+ RUN  v5.0.5 <repo-root>/packages/cli
+
+{"schemaVersion":2,"operation":"setup","status":"complete","dryRun":false,"targetRoot":"<temp>/make-docs-target-a-iRMCZA","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[]},"store":{"state":"supported-current","sourceSchemaVersion":null,"targetSchemaVersion":10,"disposition":"rebuild","mutationState":"applied","changes":["Create a fresh schema-10 Store."],"blockers":[],"nextAction":"No compatibility conversion is required."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":"make-docs-target-a-irmcza","nameProposal":null,"nameWrite":{"state":"written","name":"make-docs-target-a-irmcza"},"changed":true,"mutationState":"applied","actions":[{"path":".make-docs/AGENTS.md","action":"create"},{"path":".make-docs/CLAUDE.md","action":"create"},{"path":".make-docs/system/AGENTS.md","action":"create"},{"path":".make-docs/system/CLAUDE.md","action":"create"},{"path":".make-docs/system/contracts/AGENTS.md","action":"create"},{"path":".make-docs/system/contracts/CLAUDE.md","action":"create"},{"path":".make-docs/system/prompts/AGENTS.md","action":"create"},{"path":".make-docs/system/prompts/CLAUDE.md","action":"create"},{"path":".make-docs/system/references/AGENTS.md","action":"create"},{"path":".make-docs/system/references/CLAUDE.md","action":"create"},{"path":".make-docs/system/templates/AGENTS.md","action":"create"},{"path":".make-docs/system/templates/CLAUDE.md","action":"create"},{"path":"AGENTS.md","action":"create"},{"path":"CLAUDE.md","action":"create"},{"path":"docs/AGENTS.md","action":"create"},{"path":"docs/CLAUDE.md","action":"create"},{"path":"docs/designs/AGENTS.md","action":"create"},{"path":"docs/designs/CLAUDE.md","action":"create"},{"path":"docs/plans/AGENTS.md","action":"create"},{"path":"docs/plans/CLAUDE.md","action":"create"},{"path":"docs/prd/AGENTS.md","action":"create"},{"path":"docs/prd/CLAUDE.md","action":"create"},{"path":"docs/work/AGENTS.md","action":"create"},{"path":"docs/work/CLAUDE.md","action":"create"}]},"gitHooks":{"selection":"none","preferenceOn":false,"newProject":true,"status":"unavailable","message":"Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`.","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<node-v26.13.1>","commandFile":"<repo-root>/node_modules/vitest/dist/workers/forks.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<temp>/make-docs-store-a-0w5rVf/store/git-hook-runs/11458fdf4f9761e49ab92a1933f6906fbb18967922878bfac700e60a09443c54"},"failedCondition":null,"nextAction":null}
+ ❯ tests/w36-schema-ten.test.ts (19 tests | 3 failed) 1185ms
+   ❯ W36 P6 schema 10 (19)
+     × MD4-T7/T25: preserves every legacy value and checkout, creates catalogued guarded tables 55ms
+     × prepareStore retains its conversion report 51ms
+     × declining setup prints a clear no-change line 18ms
+{"schemaVersion":2,"operation":"setup","status":"complete","dryRun":false,"targetRoot":"<temp>/make-docs-target-b-3LlaET","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[]},"store":{"state":"supported-current","sourceSchemaVersion":10,"targetSchemaVersion":10,"disposition":"retain-history","mutationState":"none","changes":[],"blockers":[],"nextAction":"No compatibility conversion is required."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":"make-docs-target-b-3llaet","nameProposal":null,"nameWrite":{"state":"written","name":"make-docs-target-b-3llaet"},"changed":true,"mutationState":"applied","actions":[{"path":".make-docs/AGENTS.md","action":"create"},{"path":".make-docs/CLAUDE.md","action":"create"},{"path":".make-docs/system/AGENTS.md","action":"create"},{"path":".make-docs/system/CLAUDE.md","action":"create"},{"path":".make-docs/system/contracts/AGENTS.md","action":"create"},{"path":".make-docs/system/contracts/CLAUDE.md","action":"create"},{"path":".make-docs/system/prompts/AGENTS.md","action":"create"},{"path":".make-docs/system/prompts/CLAUDE.md","action":"create"},{"path":".make-docs/system/references/AGENTS.md","action":"create"},{"path":".make-docs/system/references/CLAUDE.md","action":"create"},{"path":".make-docs/system/templates/AGENTS.md","action":"create"},{"path":".make-docs/system/templates/CLAUDE.md","action":"create"},{"path":"AGENTS.md","action":"create"},{"path":"CLAUDE.md","action":"create"},{"path":"docs/AGENTS.md","action":"create"},{"path":"docs/CLAUDE.md","action":"create"},{"path":"docs/designs/AGENTS.md","action":"create"},{"path":"docs/designs/CLAUDE.md","action":"create"},{"path":"docs/plans/AGENTS.md","action":"create"},{"path":"docs/plans/CLAUDE.md","action":"create"},{"path":"docs/prd/AGENTS.md","action":"create"},{"path":"docs/prd/CLAUDE.md","action":"create"},{"path":"docs/work/AGENTS.md","action":"create"},{"path":"docs/work/CLAUDE.md","action":"create"}]},"gitHooks":{"selection":"none","preferenceOn":false,"newProject":true,"status":"unavailable","message":"Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`.","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<node-v26.13.1>","commandFile":"<repo-root>/node_modules/vitest/dist/workers/forks.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<temp>/make-docs-store-b-lN0cFj/store/git-hook-runs/438684bc9db8500da432fb8cbd22aa3882504f27fe69717421accf2b2cbeb1ed"},"failedCondition":null,"nextAction":null}
+{"schemaVersion":2,"operation":"setup","status":"complete","dryRun":false,"targetRoot":"<temp>/make-docs-target-sfQHfL","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[]},"store":{"state":"supported-current","sourceSchemaVersion":null,"targetSchemaVersion":10,"disposition":"rebuild","mutationState":"applied","changes":["Create a fresh schema-10 Store."],"blockers":[],"nextAction":"No compatibility conversion is required."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":"make-docs-target-sfqhfl","nameProposal":null,"nameWrite":{"state":"written","name":"make-docs-target-sfqhfl"},"changed":true,"mutationState":"applied","actions":[{"path":".make-docs/AGENTS.md","action":"create"},{"path":".make-docs/CLAUDE.md","action":"create"},{"path":".make-docs/system/AGENTS.md","action":"create"},{"path":".make-docs/system/CLAUDE.md","action":"create"},{"path":".make-docs/system/contracts/AGENTS.md","action":"create"},{"path":".make-docs/system/contracts/CLAUDE.md","action":"create"},{"path":".make-docs/system/prompts/AGENTS.md","action":"create"},{"path":".make-docs/system/prompts/CLAUDE.md","action":"create"},{"path":".make-docs/system/references/AGENTS.md","action":"create"},{"path":".make-docs/system/references/CLAUDE.md","action":"create"},{"path":".make-docs/system/templates/AGENTS.md","action":"create"},{"path":".make-docs/system/templates/CLAUDE.md","action":"create"},{"path":"AGENTS.md","action":"create"},{"path":"CLAUDE.md","action":"create"},{"path":"docs/AGENTS.md","action":"create"},{"path":"docs/CLAUDE.md","action":"create"},{"path":"docs/designs/AGENTS.md","action":"create"},{"path":"docs/designs/CLAUDE.md","action":"create"},{"path":"docs/plans/AGENTS.md","action":"create"},{"path":"docs/plans/CLAUDE.md","action":"create"},{"path":"docs/prd/AGENTS.md","action":"create"},{"path":"docs/prd/CLAUDE.md","action":"create"},{"path":"docs/work/AGENTS.md","action":"create"},{"path":"docs/work/CLAUDE.md","action":"create"}]},"gitHooks":{"selection":"none","preferenceOn":false,"newProject":true,"status":"unavailable","message":"Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`.","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<node-v26.13.1>","commandFile":"<repo-root>/node_modules/vitest/dist/workers/forks.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<temp>/make-docs-store-0M5T8Y/store/git-hook-runs/bc353145b548ba7a5ba40d7888b0f78ab8acbad85898c85a66417a620a9ca4a3"},"failedCondition":null,"nextAction":null}
+{"schemaVersion":2,"operation":"setup","status":"complete","dryRun":false,"targetRoot":"<temp>/make-docs-target-1vOARQ","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[]},"store":{"state":"supported-current","sourceSchemaVersion":null,"targetSchemaVersion":10,"disposition":"rebuild","mutationState":"applied","changes":["Create a fresh schema-10 Store."],"blockers":[],"nextAction":"No compatibility conversion is required."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":"make-docs-target-1voarq","nameProposal":null,"nameWrite":{"state":"written","name":"make-docs-target-1voarq"},"changed":true,"mutationState":"applied","actions":[{"path":".make-docs/AGENTS.md","action":"create"},{"path":".make-docs/CLAUDE.md","action":"create"},{"path":".make-docs/system/AGENTS.md","action":"create"},{"path":".make-docs/system/CLAUDE.md","action":"create"},{"path":".make-docs/system/contracts/AGENTS.md","action":"create"},{"path":".make-docs/system/contracts/CLAUDE.md","action":"create"},{"path":".make-docs/system/prompts/AGENTS.md","action":"create"},{"path":".make-docs/system/prompts/CLAUDE.md","action":"create"},{"path":".make-docs/system/references/AGENTS.md","action":"create"},{"path":".make-docs/system/references/CLAUDE.md","action":"create"},{"path":".make-docs/system/templates/AGENTS.md","action":"create"},{"path":".make-docs/system/templates/CLAUDE.md","action":"create"},{"path":"AGENTS.md","action":"create"},{"path":"CLAUDE.md","action":"create"},{"path":"docs/AGENTS.md","action":"create"},{"path":"docs/CLAUDE.md","action":"create"},{"path":"docs/designs/AGENTS.md","action":"create"},{"path":"docs/designs/CLAUDE.md","action":"create"},{"path":"docs/plans/AGENTS.md","action":"create"},{"path":"docs/plans/CLAUDE.md","action":"create"},{"path":"docs/prd/AGENTS.md","action":"create"},{"path":"docs/prd/CLAUDE.md","action":"create"},{"path":"docs/work/AGENTS.md","action":"create"},{"path":"docs/work/CLAUDE.md","action":"create"}]},"gitHooks":{"selection":"none","preferenceOn":false,"newProject":true,"status":"unavailable","message":"Git hooks: none installed. The machine preference for git hooks is off. To install them for this project, run `make-docs setup --git-hooks`.","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<node-v26.13.1>","commandFile":"<repo-root>/node_modules/vitest/dist/workers/forks.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<temp>/make-docs-store-recovery-sgl4rg/store/git-hook-runs/68b7b9149da064b5964a357cb70fc3fa7a186eaffd2bce880b41a4a7d3cc0c92"},"failedCondition":null,"nextAction":null}
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  3 failed | 79 passed (82)
+   Start at  00:51:52
+   Duration  5.52s (tests 84%, import 8%, transform 7%)
+
+
+STDERR
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (packages/cli/vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (packages/cli/scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (packages/cli/scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (packages/cli/src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/w36-schema-ten.test.ts > W36 P6 schema 10 > MD4-T7/T25: preserves every legacy value and checkout, creates catalogued guarded tables
+AssertionError: expected [ { projectId: 'p', …(6) }, …(4) ] to deeply equal [ { projectId: 'p', …(6) }, …(4) ]
+
+- Expected
++ Received
+
+@@ -20,11 +20,11 @@
+        "status": "old-shape",
+      },
+      "phasePath": "docs/work/test/06-test.md",
+      "projectId": "p",
+      "recordedAt": "old",
+-     "repoRoot": null,
++     "repoRoot": "/old",
+      "waveSlug": "2026-12-08-w36-r0-test",
+    },
+    {
+      "evidenceKind": "custom",
+      "payload": {
+
+ ❯ tests/w36-schema-ten.test.ts:46:49
+     44|    expect(()=>openStoreDatabase(root)).toThrow(/explicit checkpoint-9 …
+     45|    const result=migrate();
+     46|    expect(listWorkEvidence(db,{projectId:'p'})).toEqual(before);
+       |                                                 ^
+     47|    expect(result.conversion?.rowsConverted).toBe(5);
+     48|    expect(result.conversion?.message).toContain('Records that were ove…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  tests/w36-schema-ten.test.ts > W36 P6 schema 10 > prepareStore retains its conversion report
+AssertionError: expected null to match object { summary: StringContaining{…}, …(3) }
+
+- Expected:
+{
+  "backupDigest": StringMatching /^sha256:/,
+  "backupPath": Any<String>,
+  "subjectsAtLimit": [],
+  "summary": StringContaining "cannot be recovered",
+}
+
++ Received:
+null
+
+ ❯ tests/w36-schema-ten.test.ts:116:65
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  tests/w36-schema-ten.test.ts > W36 P6 schema 10 > declining setup prints a clear no-change line
+AssertionError: expected '{"schemaVersion":2,"operation":"setup…' to contain 'Store migration was declined. No Stor…'
+
+- Expected
++ Received
+
+- Store migration was declined. No Store or project files changed.
++ {"schemaVersion":2,"operation":"setup","status":"blocked","dryRun":false,"targetRoot":"<temp>/w36-schema-ten-isX21V/project","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":null,"states":[],"configured":[]},"store":{"state":"supported-legacy","sourceSchemaVersion":9,"targetSchemaVersion":10,"disposition":"convert","mutationState":"none","changes":["Create and verify one Store backup before converting schema 9 to schema 10."],"blockers":[],"nextAction":"Review this exact Store plan, then run setup to apply it."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"blocked","name":null,"nameProposal":{"name":"project","source":"checkout-folder"},"nameWrite":null,"changed":false,"mutationState":"none","actions":[]},"gitHooks":null,"failedCondition":"Store migration was not approved.","nextAction":"Run make-docs setup --yes after reviewing the Store migration."}
++
+
+ ❯ tests/w36-schema-ten.test.ts:133:67
+    131|    const previous=process.env.MAKE_DOCS_HOME;process.env.MAKE_DOCS_HOM…
+    132|    let output='';const spy=vi.spyOn(process.stdout,'write').mockImplem…
+    133|    try {await runCli(['setup','--target',project]);expect(output).toCo…
+       |                                                                   ^
+    134|    finally {spy.mockRestore();process.env.MAKE_DOCS_HOME=previous;db=c…
+    135|    expect(readUserVersion(db)).toBe(9);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+Targeted three-case recheck (exit 0)
+
+ RUN  v5.0.5 <repo-root>/packages/cli
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed | 16 skipped (19)
+   Start at  00:53:26
+   Duration  814ms (transform 41%, import 34%, tests 24%, setup 1%)
+
+
+STDERR
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (packages/cli/vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (packages/cli/scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (packages/cli/scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (packages/cli/src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.

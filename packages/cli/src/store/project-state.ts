@@ -1,3 +1,4 @@
+import { recordCompatEvidence } from './evidence-events';
 import type { JsonValue } from "../operations/types";
 import type { StoreDatabase } from "./database";
 import { recordProjectInRegister } from "./project-register";
@@ -88,6 +89,10 @@ export function recordWorkEvidence(
     now?: string;
   },
 ): void {
+  if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10) {
+    recordCompatEvidence(db,{projectId:input.projectId,waveSlug:input.identity.waveSlug,phasePath:input.identity.phasePath,evidenceKind:input.evidenceKind,payload:input.payload,now:input.now,repoRoot:input.identity.repoRoot},()=>recordProjectInRegister(db,{projectId:input.projectId,projectRoot:input.identity.repoRoot,now:input.now}));
+    return;
+  }
   // R-REGISTER-1: a work evidence write records its project first, so a refused
   // project name leaves no evidence row.
   recordProjectInRegister(db, { projectId: input.projectId, projectRoot: input.identity.repoRoot, now: input.now });
@@ -105,22 +110,24 @@ export function recordWorkEvidence(
 /** Reads every evidence row recorded against one canonical work-item identity. */
 export function readWorkItemEvidence(
   db: StoreDatabase,
-  input: { projectId: string; identity: Pick<WorkItemIdentity, "waveSlug" | "phasePath"> },
+  input: { projectId: string; identity: Pick<WorkItemIdentity, "waveSlug" | "phasePath"> & Partial<Pick<WorkItemIdentity,"repoRoot">> },
 ): WorkEvidenceRow[] {
   return listWorkEvidence(db, {
     projectId: input.projectId,
     waveSlug: input.identity.waveSlug,
     phasePath: input.identity.phasePath,
+    repoRoot: input.identity.repoRoot,
   });
 }
 
 /** Reads every evidence row recorded for one wave of a project. */
 export function listWaveEvidence(
   db: StoreDatabase,
-  input: { projectId: string; waveSlug: string },
+  input: { projectId: string; waveSlug: string; repoRoot?:string },
 ): WorkEvidenceRow[] {
   return listWorkEvidence(db, {
     projectId: input.projectId,
     waveSlug: input.waveSlug,
+    repoRoot: input.repoRoot,
   });
 }

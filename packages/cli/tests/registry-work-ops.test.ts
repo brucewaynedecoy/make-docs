@@ -158,7 +158,7 @@ describe("registry work operations (W18 R11, R-RUN-1)", () => {
         {
           target: "W18 R11 P1",
           storeRoot,
-          evidenceKind: "review",
+          evidenceKind: "custom-review",
           payload: { status: "waived", by: "coordinator" },
         },
         writeContext,
@@ -170,9 +170,12 @@ describe("registry work operations (W18 R11, R-RUN-1)", () => {
         waveSlug: WAVE_SLUG,
         phasePath: phaseRelative,
       });
-      expect(ack.evidenceKind).toBe("review");
+      expect(ack.evidenceKind).toBe("custom-review");
       expect(typeof ack.recordedAt).toBe("string");
 
+      await expect(invokeOperation('work.evidence.record',{target:'W18 R11 P1',storeRoot,evidenceKind:'review',payload:{status:'passed',by:'old-field'}},writeContext)).rejects.toThrow(/reserved-evidence-kind/);
+      const typed=await invokeOperation('work.evidence.record',{target:'W18 R11 P2',storeRoot,evidenceKind:'review',payload:{status:'passed',required:true}},writeContext);
+      expect((typed.value as Record<string,unknown>).notice).toContain('work evidence checkpoint');
       // Phase-level read returns the rows keyed to the canonical identity.
       const phaseRead = await invokeOperation(
         "work.evidence.read",
@@ -189,9 +192,10 @@ describe("registry work operations (W18 R11, R-RUN-1)", () => {
       expect(phaseValue.evidence).toEqual([
         expect.objectContaining({
           projectId: fixture.projectId,
+          repoRoot: fixture.root,
           waveSlug: WAVE_SLUG,
           phasePath: phaseRelative,
-          evidenceKind: "review",
+          evidenceKind: "custom-review",
           payload: { status: "waived", by: "coordinator" },
         }),
       ]);
@@ -206,9 +210,9 @@ describe("registry work operations (W18 R11, R-RUN-1)", () => {
       expect(waveValue.projectId).toBe(fixture.projectId);
       expect(waveValue.waveSlug).toBe(WAVE_SLUG);
       expect(waveValue.identity).toBeUndefined();
-      expect(waveValue.evidence).toEqual([
-        expect.objectContaining({ evidenceKind: "review", phasePath: phaseRelative }),
-      ]);
+      expect(waveValue.evidence).toEqual(expect.arrayContaining([
+        expect.objectContaining({ evidenceKind: "custom-review", phasePath: phaseRelative }),
+      ]));
     },
   );
 

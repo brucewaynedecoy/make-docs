@@ -147,8 +147,78 @@ Independent cross-provider phase review (A33): Claude Opus 5.5, medium effort. R
 
 ## P6 Store Schema 10 Migration and Evidence Event Core
 
-Planned: A34 to A41 and A110 in [P6](06-store-schema-10-migration.md). The digest recipe fixtures (handoff H1) and the PRD clauses that carry or link them. Owned cases MD4-T7, MD4-T8, MD4-T10, MD4-T25, MD4-T26, MD3-C9, W36-I12 (f), and the runner cases (EB1). The MA-7 minimum version note. The MD-10 claim state and the Store-only conversion order. No result yet.
+Implementation complete; independent cross-provider review and phase close remain orchestrator-owned. T13 is unchecked. This is EB1 evidence, not EB3 installed-candidate acceptance or P15 Human Experience Review.
 
+### Fixture and invocation
+
+Published source: `@brucewaynedecoy/make-docs@2.1.1`, tarball SHA-256 `e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7`. The unscoped `make-docs@2.1.1` lookup returned npm E404; the correct scoped package was available and used, so no proof is blocked by that first lookup.
+
+The published CLI created a schema 9 Store using `setup --yes --no-codex --no-claude-code --no-github-copilot --no-skills --project-resources none --no-git-hooks` in a temporary project. Tests copy that Store and add only isolated evidence rows. `W36_PUBLISHED_STORE` selects its database; `W36_PUBLISHED_CLI` selects the published entry point for the older-client refusal proof. Every run has a nonempty temporary HOME and MAKE_DOCS_HOME; harness and npm homes are isolated. No real Store is read or written. The default local schema fixture is supplemental only; it does not replace the published-package run recorded here.
+
+### Results
+
+| Case or obligation | Result and proof |
+| --- | --- |
+| H1 / A34 | Four fixed-vector tests pass in `w36-evidence-identity.test.ts`. The fixture module exports the one shared canonical recipe. PRD 52 R-WORK-EVIDENCE-2 and R-WORK-EVIDENCE-4 and PRD 38 R-XFER-10 now link to MD-4 Digest, with link-only requirement history. |
+| MD4-T7, MD4-T25 / A35 | Published schema 9 fixture converts with field-by-field default-read equality, exact legacy notes and untyped payload preservation, matching baseline counts, and checkout identity equality except the specified NULL-key backfill. Summary reports counts, subjects at or past the limit, and that overwritten history cannot be recovered. |
+| MD4-T8 / A37 | New ordinary open refuses schema 9 with explicit migration-required text. The actual published 2.1.1 CLI refuses the migrated schema 10 Store with its own schema-newer message, distinct from upgrade-required. |
+| MD4-T10 / A40 | Compat writes append events and receipts and leave the obsolete v9 table untouched. Notes append in event order. The public operation accepts typed reserved fields with the typed-command notice, refuses old unknown reserved fields, and retains free-form round-trip behavior. Register and evidence writes share the composite transaction. |
+| MD4-T26 / A36 | Conversion failure and a late receipt-insert fault both roll back version, journal, receipt, objects and checkout rebuild. Retry succeeds. A retained backup opens at schema 9 with quick_check=ok. |
+| MD3-C9 | Independent legacy jobs retain rounds 2, 3 and 27 without summing or capping. Subjects at or past 3 are named. Each subject has one free-form legacy-baseline event and opens no finding. |
+| W36-I12 (f) / A38 | All 14 new tables and the 11 factory columns in the exhaustive inventory exist. Every new table carries Store guards. The three decision tables begin empty; entry and end-condition update/delete immutability triggers exist. Catalog drift against physical schema and PRD 38 is empty. |
+| T7 | Router ledger strings, harness receipt JSON and global mcpConnection config bytes compare equal before/after conversion. |
+| Runner / A39 | Same request digest and resolved subject replay the original ordered IDs before mutable checks. Changed digest or subject refuses; promotion still replays. Callback refusal and fault leave no rows or receipt. |
+| Event projection core | Findings remain open through a later generic passed review; a named resolution changes their projection. Events refuse update and can be removed only by scoped project deletion. |
+| MD10-K15 schema part / A110 | Checkouts remain bound at generation 0 with exact paths, IDs and verification; release table starts empty with unique and open-release keys. A forged released row refuses with typed store-unsafe. The release end-once trigger refuses evidence mutation and a second end. |
+| Store-only conversion order | The coordinated migration succeeds with a foreign path claim, preserves it, and writes no project register or project quiescence/receipt record. Setup invokes this reviewed prerequisite before target identity discovery. Full setup-to-release-preview EB3 proof remains P16/P15. |
+
+Latest required validation (correction attempt 3): **all five P6 files passed in one run, 89 tests passed, 0 failed, 0 skipped**, with W36_PUBLISHED_STORE and W36_PUBLISHED_CLI set to a freshly recreated published 2.1.1 fixture and CLI. [Exact command and explicit environment](evidence/a38/p6-correction3-test-command.sh), [complete test output](evidence/a38/p6-correction3-tests-output.txt), and [project path validation output](evidence/a38/p6-correction3-paths-output.txt) are retained with portable path placeholders. CLI typecheck passed (exit 0, no output); project paths validate passed (1,199 checked files, no findings or I/O errors); diff check passed. No whole-suite or performance run was made.
+
+### Implementation notes and limits
+
+- The one version-10 migration owns the complete schema inventory. SQLite whole-Store backups automatically include every table; the compatibility expected-table list, rollback markers, table catalog and scoped deletion explicitly include the new records.
+- The exhaustive inventory lists 11 added factory columns despite T4's nominal “ten”; all listed columns are implemented. The inventory is the authority, so none was dropped to match that count.
+- MA-7 pick: planned minimum package 2.2.0, rather than 2.1.2, to identify the joint schema 10 release. The package version and release-candidate digest remain untouched. See [release input](../../assets/project/2026-12-09-w36-r0-p6-schema-ten-release-input.md).
+- Baseline phase coordinates retain their immutable first-write keys. Where the Store already holds the phase, conversion adds the promoted alias to its existing work-unit ID, allowing subsequent writes to share the projection without rewriting history. Correction attempt 1 replaces the earlier refusal with decision log #7: prefer the target work-unit coordinate (else its Store ID), then the existing coordinateForPath helper, then legacy-target plus SHA-256 of the normalized project-relative target path. Same-coordinate paths receive distinct fallback keys; missing coordinate conventions never block migration.
+- Four testing decisions remain Automated required; Performance, Guided Progress Review and Unassisted Goal Testing not-needed-now. PERF-008 remains P8. Human Experience Review of the installed migration summary remains P15. This builder makes no lived-human, MCP transport, EB3 or standalone release claim.
+- Project checkpoint was invoked using isolated HOME and MAKE_DOCS_HOME. It exited 0 and reported that no Store is configured in that temporary home, docs/work files remain authoritative, and nothing synced. No real work-store synchronization is claimed.
+- Independent review and phase close are left to the orchestrator. No work claim/report/close command and no commit were made.
+
+### Correction attempt 1 — six review findings
+
+The initial review was FAIL. This attempt changes only its six findings and their tests; independent review remains required and T13 is unchecked.
+
+1. Decision log #7 is implemented by the shared resolver used by conversion and compat writes, including lifecycle notes. A missing slug/number no longer stops conversion. Tests cover non-matching names, two existing same-number files, a held phase and its promoted alias, and a typed target-lookup failure with a next action. The original regex recipe has been removed; coordinateForPath is reused. A self-alias is never inserted when the fallback identity is already a Store ID.
+2. Legacy correction subject events remain historical and do not create a default current-view row. The mixed subject/evidence case verifies default-read equality. Baseline repoRoot values, including null, stay exact. Compat reads retain the checkout/legacy metadata or the supplied read context, preserving the public field without adding paths to IDs or digests.
+3. Newer-schema errors read the minimum reader from the newest readable journal row. Tests use a future journal row with minimum 3.4.5 and a missing journal; no hard-coded schema 10 minimum is printed when unreadable.
+4. JSON setup results carry storeMigration with summary, backupPath, backupDigest and subjectsAtLimit. prepareStore retains the same report under its canonical Store path; human setup consumes it, and a declined human setup prints that no Store or project files changed. Tests cover JSON, preparation report retrieval and a simulated non-interactive human-output decline.
+5. Published-package proof is now inspectable: [fixture creation command](evidence/a38/p6-correction-fixture-command.sh), [fixture creation output](evidence/a38/p6-correction-fixture-output.txt), [test command and explicit environment values](evidence/a38/p6-correction-test-command.sh), [test output including the initial failures and targeted recheck](evidence/a38/p6-correction-tests-output.txt), and [MD4-T8 command, environment, exit code, stdout and stderr](evidence/a38/md4-t8.json). Temporary paths use `<fixture>`, `<run>`, `<case-store>` or `<temp>` placeholders. The source tarball SHA-256 remains e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7. The fixture was recreated with the published package and isolated homes; no real Store was opened.
+6. MD4-T7 now compares several phases, includes held-phase alias resolution and a subsequent compat write, and W36-I12 (f) checks every named inventory index against sqlite_schema.
+
+Attempt 1 validation is historical: its 79/82 run and targeted three-case recheck remain inspectable in their original captures. They are superseded by correction attempt 2's single all-green five-file run below. Existing Vite warnings remain out of scope.
+
+### Correction attempt 2 — permanent target keys and complete rerun
+
+The re-review found that target keys could change with file existence or the arrival of another target. The resolver now checks the work-unit identity first and then reuses the earliest stored event key for the exact project, wave and phase target. It computes a coordinate or fallback only when there is no assigned event key. Collision checks for a new target also respect other targets' stored keys. The migration builds one target-key map before baseline insertion and uses that same map for equality verification. Coordinate observations occur once per target, and root selection is deterministic when legacy kinds carry different roots. Without an identity root, the resolver goes directly to the path-hash fallback rather than interpreting a relative path in cwd.
+
+Regression proof covers both reported probes: writing a later same-coordinate target cannot change the first target's key; a file appearing after migration cannot replace the assigned fallback. Both cases assert one default row per target and kind, the newest payload, and one immutable unit key across that target's events. An additional case verifies equal key assignments under opposite legacy row orders and fallback behavior for an existing cwd-relative file when repoRoot is null.
+
+The five P6 files were run **once after the fix**, with both published-package variables set: **85 passed, 0 failed, 0 skipped; 5 files passed**, exit 0. This run replaces the partial-rerun result. The [command](evidence/a38/p6-correction2-test-command.sh) names each explicit environment value using `<run>`, `<fixture>` and project-relative paths; [output](evidence/a38/p6-correction2-tests-output.txt) preserves stdout and stderr with temporary paths replaced by placeholders. [MD4-T8](evidence/a38/md4-t8.json) was captured again in this full run. The fixture remains the published package with SHA-256 e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7. Typecheck passed with isolated homes. No real Store access, commit, work claim/report/close or additional P6 test run occurred. T13 remains unchecked for independent review and phase close.
+
+### Correction attempt 3 — decision log #10 and serialized key selection
+
+The third review confirmed attempt 2's fixes and 85-test run, but amended the identity priority in decision log #10. The resolver now checks (1) the exact target's earliest event key, then (2) its work-unit identity, then (3) coordinateForPath with an identity root, then (4) the legacy-target path-hash fallback. Collision checks also prefer another target's assigned key over its later work-unit identity. Migration's frozen held keys remain unchanged.
+
+Compat subject selection and checkout lookup now execute through a subject callback after BEGIN IMMEDIATE and receipt lookup in the shared composite runner. The receipt stores that same computed subject. Two new targets therefore cannot both choose a coordinate key based on observations made before acquiring the writer lock.
+
+Four added cases cover coordinate and fallback keys followed by a later work unit, a held coordinate different from the file coordinate, and a two-connection interleaving where writer B commits immediately before writer A acquires its lock. Each asserts a single default row per target and kind; the interleaving also checks distinct target keys and matching receipt subjects.
+
+All five P6 files ran **once** after the fix with both published-package variables set: **89 passed, 0 failed, 0 skipped; five files passed**, exit 0. The [command/environment record](evidence/a38/p6-correction3-test-command.sh) and [complete output](evidence/a38/p6-correction3-tests-output.txt) supersede the previous run as current validation. The published fixture was recreated with the existing fixture command; source package and tarball SHA-256 are unchanged. MD4-T8 was captured again in [its output record](evidence/a38/md4-t8.json).
+
+All correction command scripts now use TMPDIR for scratch and pointer paths. `make-docs project paths validate --target "$PWD"`, with isolated nonempty HOME and MAKE_DOCS_HOME, returned exit 0, valid=true, 1,199 checked files, no findings and no I/O errors ([output](evidence/a38/p6-correction3-paths-output.txt)). Typecheck and diff check passed. T13 remains unchecked. No commit, work claim/report/close command, real Store access or unrelated implementation change was made. Existing Vite warnings remain unchanged.
+
+
+Independent cross-provider phase review (A38 and the P6 close): Claude Opus 5.5, medium effort, four rounds, three corrections (one issue, within the limit of three). Review 4 PASS with no findings; probes for a unit that appears after a coordinate key, after a fallback key, and with a different coordinate all kept one key and one row per target and kind; migration-held and clean coordinate keys did not change; the five P6 files passed 89 of 89 with `W36_PUBLISHED_STORE` and `W36_PUBLISHED_CLI` on the published 2.1.1 fixture. The orchestrator closed P6 on 2026-12-09.
 ## P7 Typed Checkpoint, Findings, Aliases, and History
 
 Planned: A42 to A48 in [P7](07-typed-checkpoint-and-history.md). Owned cases MD4-T1 to MD4-T6, MD4-T11 to MD4-T15, MD4-T17 to MD4-T21, MD4-T27, MD4-T33, MD4-T35 (EB1). No result yet.

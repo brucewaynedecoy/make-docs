@@ -183,7 +183,7 @@ export function buildCheckpoint(options: {
         ? [...(existingByKind.notes as JsonValue[])]
         : [];
       notes.push({ at: utcNow(), text: options.note });
-      recordWorkEvidence(db, { projectId, identity, evidenceKind: "notes", payload: notes });
+      recordWorkEvidence(db, { projectId, identity, evidenceKind: "notes", payload: Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 ? {text:options.note} : notes });
     }
 
     return {

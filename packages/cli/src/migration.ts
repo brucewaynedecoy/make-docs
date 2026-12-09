@@ -1,3 +1,4 @@
+import { withStoreSchemaMigrationCoordination } from './store/installation-state';
 import { validateUatCheckpoint10 } from "./operations/uat/ops";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -319,6 +320,7 @@ export type StoreCheckpoint9ExecutionResult =
       projectionAttempts: 1 | 2;
       receipt: MigrationCheckpointReceipt;
     }
+  | {status:"store-completed";checkpoint:9;storeCommitted:true;setupMayContinue:true; storeOnly:true; migration:import("./store/database").StoreCheckpoint9MigrationResult}
   | Checkpoint9ReceiptProjectionFailure;
 
 interface BackupEntry {
@@ -1447,6 +1449,15 @@ export function executeStoreCheckpoint9Migration(input: {
   storeRoot: string;
 }): StoreCheckpoint9ExecutionResult {
   const storeClassification = assertStoreCheckpoint9SetupSafe(input.storeRoot);
+  if(storeClassification.state==='supported-legacy' && storeClassification.schemaVersion===9) {
+    return withStoreSchemaMigrationCoordination(input.storeRoot,()=>{
+      const committedAt=new Date().toISOString();
+      const subject=`sha256:${digest(stableJson({operation:'store.schema.migrate',storeRoot:input.storeRoot,from:9,to:10,committedAt}))}`;
+      const journal:StoreCheckpoint9JournalEntry={receiptId:subject,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:subject,committedAt,receiptJson:JSON.stringify({operation:'store.schema.migrate',scope:'Store',from:9,to:10,committedAt})};
+      const migration=migrateStoreDatabaseAtCheckpoint9(input.storeRoot,journal);
+      return {status:'store-completed',checkpoint:9,storeCommitted:true,setupMayContinue:true,storeOnly:true,migration};
+    });
+  }
   const projectRoot = realpathSync(path.resolve(input.projectRoot));
   return withReviewedStoreCompatibilityBridge(() => {
     const lock = acquireProjectMigrationLock({ projectRoot, storeRoot: input.storeRoot });

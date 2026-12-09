@@ -388,7 +388,8 @@ export function buildWorkEvidenceRecord(input: {
     validateInstallationStoreRoot(resolution.repoRoot, resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
     (db) => {
       // The register row and the evidence row commit together (R-REGISTER-1).
-      db.exec("BEGIN IMMEDIATE");
+      const legacy=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)<10;
+      if(legacy) db.exec("BEGIN IMMEDIATE");
       try {
         recordWorkEvidence(db, {
           projectId,
@@ -396,10 +397,10 @@ export function buildWorkEvidenceRecord(input: {
           evidenceKind: input.evidenceKind,
           payload: input.payload,
         });
-        db.exec("COMMIT");
+        if(legacy) db.exec("COMMIT");
       } catch (error) {
         try {
-          db.exec("ROLLBACK");
+          if(legacy) db.exec("ROLLBACK");
         } catch {
           // SQLite can roll back the transaction before this handler runs.
         }
@@ -414,6 +415,7 @@ export function buildWorkEvidenceRecord(input: {
         identity: identity as unknown as JsonValue,
         evidenceKind: input.evidenceKind,
         recordedAt: row?.recordedAt ?? null,
+        ...(["review","validation","closeout","commit","push","commit-policy","notes","finding-resolution"].includes(input.evidenceKind) ? {notice:"Saved as typed evidence. Use make-docs work evidence checkpoint for typed checkpoints."} : {}),
       };
     },
   );
@@ -453,6 +455,7 @@ export function buildWorkEvidenceRead(input: {
         evidence: listWaveEvidence(db, {
           projectId,
           waveSlug: resolution.waveSlug,
+          repoRoot: resolution.repoRoot,
         }) as unknown as JsonValue,
       };
     },
@@ -814,7 +817,7 @@ function phaseNumber(value: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-function coordinateForPath(value: string): Coordinate {
+export function coordinateForPath(value: string): Coordinate {
   const wr = WR_DIR_RE.exec(normalizePath(value));
   return {
     w: wr ? Number(wr[1]) : null,

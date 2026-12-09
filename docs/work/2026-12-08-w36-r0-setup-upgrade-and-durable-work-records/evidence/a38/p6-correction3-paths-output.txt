@@ -1,0 +1,17 @@
+Exit code: 0
+
+STDOUT
+{
+  "schemaVersion": 1,
+  "targetRoot": "<repo-root>",
+  "inventorySource": "content",
+  "inventoryNotice": "Checked local content only. This is not installation evidence.",
+  "checkedFiles": 1199,
+  "changedFiles": [],
+  "findings": [],
+  "ioErrors": [],
+  "valid": true,
+  "failingFindings": 0
+}
+
+STDERR

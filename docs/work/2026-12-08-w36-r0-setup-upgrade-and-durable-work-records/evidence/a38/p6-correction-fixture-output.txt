@@ -1,0 +1,14 @@
+pack.stdout (exit 0):
+brucewaynedecoy-make-docs-2.1.1.tgz
+
+
+sha256.stdout (exit 0):
+e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7  <fixture>/brucewaynedecoy-make-docs-2.1.1.tgz
+
+
+setup.stdout (exit 0):
+{"schemaVersion":2,"operation":"setup","status":"complete","dryRun":false,"targetRoot":"<fixture>/project","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[]},"store":{"state":"supported-current","sourceSchemaVersion":null,"targetSchemaVersion":9,"disposition":"rebuild","mutationState":"applied","changes":["Create a fresh schema-9 Store."],"blockers":[],"nextAction":"No compatibility conversion is required."},"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":"project","nameProposal":null,"nameWrite":{"state":"written","name":"project"},"changed":true,"mutationState":"applied","actions":[]},"gitHooks":{"selection":"no-hook-input","preferenceOn":false,"newProject":true,"status":"none","message":"Git hooks: none installed in this run (--no-git-hooks).","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<node-v26.13.1>","commandFile":"<fixture>/package/dist/index.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<fixture>/store/git-hook-runs/6784145732b93f6d657c57d97e706ea09f9254a0c3b4c71ea2434c2e505f8d51"},"failedCondition":null,"nextAction":null}
+
+
+setup.stderr (exit 0):
+
