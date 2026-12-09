@@ -338,9 +338,26 @@ Requested five-file batch: 89 passed and one fixture failure (temporary HOME did
 
 ### Re-review 2 PASS: final small items
 
-The owner reported PASS for the two setup exits, the I9 upgrade, the U42 boundary, and protection of tampered, failed, manual, staged and applied layouts. Final follow-ups now report `retiredLayoutOperationIds` in setup JSON and print the retired IDs plus `Preview and prepare a new layout.` in human output. The blocked human path prints its reason once and a single next-action line. Decision #37 is recorded as PRD 03 R-054: deferred MD-9 owns the tampered/deleted-file prepared-layout dead end; restoring changed files by hand is the interim.
+The owner reported PASS for the two setup exits, the I9 upgrade, the U42 boundary, and protection of tampered, failed, manual, staged and applied layouts. Final follow-ups now report `retiredLayoutOperationIds` in setup JSON and print the retired IDs plus `Preview and prepare a new layout.` in human output. The blocked human path prints its reason once and a single next-action line. Decision #37 is recorded as PRD 03 R-053: deferred MD-9 owns the tampered/deleted-file prepared-layout dead end; restoring changed files by hand is the interim.
 
 Requested four P4 files plus P3: 89 passed and one test-mode failure (non-TTY setup emitted JSON). The focused test now marks stdout as a TTY and keeps stdin noninteractive: 1 passed, 0 failed. Latest outcomes are **90 passed, 0 failed**. Tests cover retired IDs and notice on the actual published v2.1.0 recovery, the human retirement notice, and one reason/next action on the blocked path. Published binary env was set, and every run used `--testTimeout=60000`. Build/typecheck and diff checks pass. No full suite, commit, push or real work lifecycle commands. [Final small-item outcomes](../../assets/project/2026-12-09-w36-r0-p4-upgrade-proof/boundary-corrections.json).
+
+### Platform validation follow-up on `69155d1d`
+
+1. Risk routing: the consistency test pins an exact list ending at R-052; it is not a generic 52-item ceiling or gap calculator. The shipped risk template says to assign the next available number. Restored this Track A entry and its references to R-053 and extended the strict expected-title list; retained IDs R-001 through R-052 are unchanged. The owner will renumber at integration, where PERF-008 already uses R-053.
+2. Cross-interface refusal: the grantless authenticated status-read denial was superseded by decision #32. It now asserts the own-folder unregistered result, still compares Store/project bytes, and explicitly refuses the write; all key/revocation/grant checks remain.
+3. Copilot transport: the same read admission is intentional. Real stdio now asserts the own-folder diagnostic result and explicitly verifies `store-not-configured` on the grantless write, retaining the other transport checks.
+4. Registry checkpoint pin: the exact outer-session expression now includes the separate identity-diagnostic exception. The three step skips, guard ordering and other checks remain pinned. No runtime code changed.
+
+All four reported checks pass in the full run. Preflight returned 96 passed and one stale generated CLI `design.md` copy after reset; normal template-copy/build refreshed it before the full run. The **single full CLI run** used `--testTimeout=60000`, the original Vitest configuration plus temporary per-file HOME/USERPROFILE, cleared auxiliary host-home overrides, private npm prefixes and isolated Store setup. It returned **4,752 total: 4,731 passed, 3 failed, 18 skipped** on local macOS/Node v26.13.1. No warnings were suppressed in the full run.
+
+Every full-run failure:
+
+- `mcp-app-contract.test.ts`, “opens the same factory and resource over real stdio”: local Node 26 DEP0205 (`module.register()` in the tsx fixture loader) violates the empty-stderr assertion after the protocol checks pass.
+- `mcp-app-contract.test.ts`, “gives a typed chat fallback for an unproved transport”: the valid fallback JSON is followed by that same local warning, so whole-stderr JSON parsing fails. A diagnostic child run with DEP0205 suppressed passes this case.
+- `w36-r0-p4-boundary-corrections.test.ts`, published W36-I9: the full-run wrapper supplied an expired temporary v2.1.0 binary path. This is a local runner fixture error (`MODULE_NOT_FOUND`). A new isolated actual published v2.1.0 prefix restores the fixture, and the targeted case passes.
+
+Targeted diagnostics after the full run: 2 passed, 1 failed. The remaining stdio warning persists because that SDK transport's default child environment does not forward the parent NODE_OPTIONS warning filter. No MCP App stderr assertion or warning contract was weakened. No macOS temporary-path alias or overlapping-home failure was observed. The full suite was not repeated. [Sanitized full results and causes](../../assets/project/2026-12-09-w36-r0-p4-upgrade-proof/boundary-corrections.json). No commit, push, workflow run or real work lifecycle command.
 
 ## P5 Release Guards
 

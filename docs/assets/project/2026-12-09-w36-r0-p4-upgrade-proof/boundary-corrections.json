@@ -2014,7 +2014,7 @@
     "changes": [
       "Setup JSON reports retiredLayoutOperationIds and the next action Preview and prepare a new layout.; human output names retired IDs and prints that notice.",
       "Blocked human output prints the reason once and one Next line.",
-      "R-054 records the tampered/deleted-file prepared-layout dead end, owned by deferred MD-9, with manual restore as the interim."
+      "R-053 records the tampered/deleted-file prepared-layout dead end, owned by deferred MD-9, with manual restore as the interim."
     ],
     "runs": [
       {
@@ -2486,6 +2486,90 @@
     "build": "passed",
     "cliTypecheck": "passed",
     "testTimeout": 60000,
+    "pathsValidation": {
+      "checkedFiles": 1194,
+      "valid": true,
+      "failingFindings": 0,
+      "ioErrors": []
+    }
+  },
+  "platformPinCorrection": {
+    "baseCommit": "69155d1d",
+    "changes": [
+      {
+        "file": "packages/cli/tests/consistency.test.ts",
+        "name": "active risk register uses section-prefixed item IDs",
+        "status": "passed",
+        "explanation": "Exact risk inventory pin ended at R-052; retained the strict list and added R-053 under the template next-available-number rule."
+      },
+      {
+        "file": "packages/cli/tests/w26-p3-cross-interface.test.ts",
+        "name": "grant changes and refusals preserve Store and project bytes",
+        "status": "passed",
+        "explanation": "Decision #32 intentionally admits the authenticated identity read; Store/project byte snapshots and all write/key/grant refusal checks remain."
+      },
+      {
+        "file": "packages/cli/tests/w27-r0-copilot-adapter.test.ts",
+        "name": "uses the built package for Store-free and grant-bound MCP calls",
+        "status": "passed",
+        "explanation": "Decision #32 intentionally admits the real-transport identity read; added an explicit grantless write refusal and kept the other checks."
+      },
+      {
+        "file": "packages/cli/tests/w35-r0-p1-checkpoint-surfaces.test.ts",
+        "name": "the registry skips exactly three checks for a step operation, and runs each other check before the handler",
+        "status": "passed",
+        "explanation": "Updated the exact Store-session expression for the separate identity-diagnostic exception; retained the three step skips, guard ordering, and all other assertions."
+      }
+    ],
+    "runtimeCodeChanged": false,
+    "riskId": "R-053 on Track A; integration renumbering remains with the owner",
+    "preflight": {
+      "passed": 96,
+      "failed": 1,
+      "cause": "Stale generated CLI design.md template after reset; refreshed with normal copy-template-to-cli before the full run."
+    },
+    "fullSuite": {
+      "runs": 1,
+      "total": 4752,
+      "passed": 4731,
+      "failed": 3,
+      "skipped": 18,
+      "testTimeout": 60000,
+      "node": "v26.13.1",
+      "platform": "darwin",
+      "warningFilter": "none",
+      "isolation": "Temporary base config adds per-file HOME/USERPROFILE and temporary npm prefix; base plugins, setup files, two-worker limit and checks retained. Auxiliary host config overrides cleared. Store setup remains isolated by the existing test setup.",
+      "failures": [
+        {
+          "file": "packages/cli/tests/mcp-app-contract.test.ts",
+          "name": "opens the same factory and resource over real stdio",
+          "classification": "local Node 26 environment",
+          "cause": "Node v26.13.1 emits DEP0205 for module.register() through the tsx fixture loader; protocol/resource assertions pass, but the quiet-stderr assertion fails.",
+          "recheck": "Still fails with the same warning; the SDK default child environment does not forward the parent NODE_OPTIONS warning filter."
+        },
+        {
+          "file": "packages/cli/tests/mcp-app-contract.test.ts",
+          "name": "gives a typed chat fallback for an unproved transport",
+          "classification": "local Node 26 environment",
+          "cause": "The valid fallback JSON is followed by the same DEP0205 warning on stderr, so parsing the entire stderr stream as JSON fails.",
+          "recheck": "Passes when DEP0205 is suppressed for this diagnostic child run."
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+          "name": "W36-I9: published 2.1.0 prepared layout permits printed upgrade recovery and then requires fresh byte proof",
+          "classification": "local runner fixture configuration",
+          "cause": "The full-run wrapper supplied an expired temporary v2.1.0 binary path; Node reported MODULE_NOT_FOUND.",
+          "recheck": "Restored actual published 2.1.0 into a fresh isolated prefix; targeted case passes."
+        }
+      ]
+    },
+    "diagnosticRecheck": {
+      "passed": 2,
+      "failed": 1,
+      "parentWarningFilter": "--disable-warning=DEP0205; only used for the targeted diagnostic run, never the full suite"
+    },
+    "otherEnvironmentFailures": "No macOS temporary-path alias or overlapping-home failure observed.",
+    "diffCheck": "passed",
     "pathsValidation": {
       "checkedFiles": 1194,
       "valid": true,

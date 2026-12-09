@@ -3501,7 +3501,7 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **What W35 R0 does not remove**: Each limit above.
 
-### R-054 A Changed Prepared Layout Has No Recovery Command
+### R-053 A Changed Prepared Layout Has No Recovery Command
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |

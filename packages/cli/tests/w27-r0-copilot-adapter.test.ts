@@ -362,8 +362,15 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
       expect(resource.isError, JSON.stringify(resource)).not.toBe(true);
       const status = await client.callTool({ name: "project_state_status", arguments: { targetRoot: project } });
       expect(status.isError, JSON.stringify(status)).not.toBe(true);
-      const denied = await client.callTool({ name: "project_state_status", arguments: { targetRoot: path.join(root, "other") } });
+      const other = path.join(root, "other");
+      mkdirSync(other);
+      // Decision #32 admits this identity read, while the write remains grant-bound.
+      const diagnostic = await client.callTool({ name: "project_state_status", arguments: { targetRoot: other } });
+      expect(diagnostic.isError, JSON.stringify(diagnostic)).not.toBe(true);
+      expect(diagnostic.structuredContent).toMatchObject({ result: { status: "unregistered", projectId: null, storeAvailable: true } });
+      const denied = await client.callTool({ name: "project_surface_ensure", arguments: { targetRoot: other, surface: "assets", allowWrite: true } });
       expect(denied.isError).toBe(true);
+      expect(JSON.stringify(denied)).toContain("store-not-configured");
     } finally {
       await client.close();
     }
