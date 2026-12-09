@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "targetRoot": "<worktree>",
+  "inventorySource": "content",
+  "inventoryNotice": "Checked local content only. This is not installation evidence.",
+  "checkedFiles": 1194,
+  "changedFiles": [],
+  "findings": [],
+  "ioErrors": [],
+  "valid": true,
+  "failingFindings": 0
+}

@@ -1,0 +1,29 @@
+{
+  "case": "MD10-D11",
+  "candidateSha256": "3954224b3fbc9d98c68721de60d497e860e3766da06ded9c796569b9cd98fcef",
+  "platform": "darwin",
+  "expected": "same foreign pathClaim as physical path",
+  "observed": {
+    "status": 1,
+    "value": {
+      "ok": false,
+      "code": "store-denied",
+      "message": "Managed path uses a symbolic link at .: .make-docs/config.yaml. Only operation 'project.checkout-register.preview' stopped. Independent Store-free work can continue. Next: Run `make-docs setup --target \"<fixture>/claim/alias\"` to review machine and project access.",
+      "operation": "project.checkout-register.preview",
+      "reason": "Managed path uses a symbolic link at .: .make-docs/config.yaml.",
+      "nextAction": "Run `make-docs setup --target \"<fixture>/claim/alias\"` to review machine and project access.",
+      "scope": "operation",
+      "taskCanContinue": true,
+      "details": {
+        "projectRoot": "<fixture>/claim/alias"
+      }
+    }
+  },
+  "cause": {
+    "registry": "packages/cli/src/operations/registry.ts:733",
+    "policy": "packages/cli/src/operations/harness-policy.ts:182",
+    "config": "packages/cli/src/config.ts:333",
+    "pathGuard": "packages/cli/src/utils.ts:207"
+  },
+  "productSourceChanged": false
+}

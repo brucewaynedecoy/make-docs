@@ -1,0 +1,1997 @@
+{
+  "candidateSha256": "09e6e5da2fe73eaa6c7a182e2edb9deb7a53decf2ee693e73b5324ba03368a57",
+  "commit": "5c35b96914fa233f9a92275f62f0b2b79720200a",
+  "sourceDelta": [
+    "packages/docs/template/.make-docs/system/templates/design.md"
+  ],
+  "status": "not-ready",
+  "U42": {
+    "status": "failed-required",
+    "capture": {
+      "case": "MD7-U42",
+      "childId": "b35ef86a-5ada-4c32-8e83-aee03068a0ae",
+      "cli": {
+        "schemaVersion": 1,
+        "projectRoot": "<fixture>/nested/project/child",
+        "projectName": "child",
+        "toolOperations": [],
+        "store": {
+          "databasePath": "<fixture>/nested/home/.make-docs/store.db"
+        },
+        "projectId": "b35ef86a-5ada-4c32-8e83-aee03068a0ae",
+        "checkoutId": "ac2edb59-9462-421a-843a-3a8ed0fbb87c",
+        "storeAvailable": true,
+        "storeSchema": {
+          "schemaVersion": 9,
+          "journalVersions": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "missingVersions": [],
+          "warning": null
+        },
+        "storeIntegrity": {
+          "brokenReferences": [],
+          "brokenReferencesWarning": null,
+          "unguardableTables": [],
+          "unguardableWarning": null,
+          "writeGuard": {
+            "state": "intact",
+            "limit": "The write guard stops accidental and casual direct writes to the Store. A program that runs as you and sets out to remove the guard is not blocked; Make Docs detects it at the next Store open. Agents write the Store only through Make Docs commands or MCP tools."
+          }
+        },
+        "status": "ownership-unverified",
+        "missingLocalInstallationFiles": true,
+        "nextAction": "This checkout belongs to project b35ef86a-5ada-4c32-8e83-aee03068a0ae, but its local installation files are missing. Restore this checkout's .make-docs/config.yaml and installation files, then inspect project state status again. No parent project configuration was used."
+      },
+      "transported": {
+        "status": {
+          "code": "store-not-configured",
+          "message": "This project has no Store access configuration for an agent harness. Only operation 'project.state.status' stopped. Independent Store-free work can continue. Next: Run `make-docs setup --generic-mcp-client <label> --target \"<fixture>/nested/project/child\"` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.",
+          "operation": "project.state.status",
+          "reason": "This project has no Store access configuration for an agent harness.",
+          "nextAction": "Run `make-docs setup --generic-mcp-client <label> --target \"<fixture>/nested/project/child\"` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.",
+          "scope": "operation",
+          "taskCanContinue": true,
+          "details": {
+            "projectRoot": "<fixture>/nested/project/child"
+          }
+        },
+        "compatibility": {
+          "state": "partial-install",
+          "disposition": "migrate-with-review",
+          "targetDir": "<fixture>/nested/project/child",
+          "manifestPath": "<fixture>/nested/project/child/.make-docs/manifest.json",
+          "auditReport": {
+            "mode": "manifest-present",
+            "targetDir": "<fixture>/nested/project/child",
+            "manifestPath": "<fixture>/nested/project/child/.make-docs/manifest.json",
+            "skillSelectionReview": {
+              "skillsEnabled": false,
+              "skillScope": "project",
+              "selectedSkills": [],
+              "skillSelectionProvenance": []
+            },
+            "pluginSelectionReview": {
+              "pluginsEnabled": false,
+              "pluginScope": "project",
+              "selectedPlugins": [],
+              "pluginSelectionProvenance": []
+            },
+            "removableFiles": [
+              {
+                "path": "AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 1,
+                  "sortKey": "0:AGENTS.md",
+                  "pruneSortKey": "0:09999:AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:AGENTS.md",
+                "manifestHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd",
+                "expectedHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd"
+              },
+              {
+                "path": "CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 1,
+                  "sortKey": "0:CLAUDE.md",
+                  "pruneSortKey": "0:09999:CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:CLAUDE.md",
+                "manifestHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd",
+                "expectedHash": "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd"
+              },
+              {
+                "path": "docs/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/AGENTS.md",
+                  "pruneSortKey": "0:09998:docs/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:docs/AGENTS.md",
+                "manifestHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c",
+                "expectedHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c"
+              },
+              {
+                "path": "docs/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/CLAUDE.md",
+                  "pruneSortKey": "0:09998:docs/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:docs/CLAUDE.md",
+                "manifestHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c",
+                "expectedHash": "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c"
+              },
+              {
+                "path": "docs/designs/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/designs/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/designs/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/designs/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/designs/AGENTS.md",
+                  "pruneSortKey": "0:09997:docs/designs/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:docs/designs/AGENTS.md",
+                "manifestHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01",
+                "expectedHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01"
+              },
+              {
+                "path": "docs/designs/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/designs/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/designs/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/designs/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/designs/CLAUDE.md",
+                  "pruneSortKey": "0:09997:docs/designs/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:docs/designs/CLAUDE.md",
+                "manifestHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01",
+                "expectedHash": "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01"
+              },
+              {
+                "path": "docs/plans/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/plans/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/plans/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/plans/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/plans/AGENTS.md",
+                  "pruneSortKey": "0:09997:docs/plans/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:docs/plans/AGENTS.md",
+                "manifestHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54",
+                "expectedHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54"
+              },
+              {
+                "path": "docs/plans/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/plans/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/plans/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/plans/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/plans/CLAUDE.md",
+                  "pruneSortKey": "0:09997:docs/plans/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:docs/plans/CLAUDE.md",
+                "manifestHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54",
+                "expectedHash": "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54"
+              },
+              {
+                "path": "docs/prd/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/prd/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/prd/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/prd/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/prd/AGENTS.md",
+                  "pruneSortKey": "0:09997:docs/prd/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:docs/prd/AGENTS.md",
+                "manifestHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a",
+                "expectedHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a"
+              },
+              {
+                "path": "docs/prd/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/prd/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/prd/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/prd/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/prd/CLAUDE.md",
+                  "pruneSortKey": "0:09997:docs/prd/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:docs/prd/CLAUDE.md",
+                "manifestHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a",
+                "expectedHash": "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a"
+              },
+              {
+                "path": "docs/work/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/work/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/work/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/work/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/work/AGENTS.md",
+                  "pruneSortKey": "0:09997:docs/work/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:docs/work/AGENTS.md",
+                "manifestHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c",
+                "expectedHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c"
+              },
+              {
+                "path": "docs/work/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/docs/work/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/work/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/work/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:docs/work/CLAUDE.md",
+                  "pruneSortKey": "0:09997:docs/work/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:docs/work/CLAUDE.md",
+                "manifestHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c",
+                "ownershipClass": "managed-block",
+                "reason": "The instruction file's managed block matches the manifest and no user content exists outside the block.",
+                "reasonCode": "instruction-content-match",
+                "currentHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c",
+                "expectedHash": "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c"
+              }
+            ],
+            "prunableDirectories": [
+              {
+                "path": "docs/designs",
+                "absolutePath": "<fixture>/nested/project/child/docs/designs",
+                "kind": "directory",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/designs",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/designs"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/designs",
+                  "pruneSortKey": "0:09998:docs/designs"
+                },
+                "reason": "The directory becomes empty after removing audited make-docs-managed descendants.",
+                "reasonCode": "directory-eligible-for-prune",
+                "removableDescendantPaths": [
+                  "docs/designs/AGENTS.md",
+                  "docs/designs/CLAUDE.md"
+                ],
+                "preservedDescendantPaths": []
+              },
+              {
+                "path": "docs/plans",
+                "absolutePath": "<fixture>/nested/project/child/docs/plans",
+                "kind": "directory",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/plans",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/plans"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/plans",
+                  "pruneSortKey": "0:09998:docs/plans"
+                },
+                "reason": "The directory becomes empty after removing audited make-docs-managed descendants.",
+                "reasonCode": "directory-eligible-for-prune",
+                "removableDescendantPaths": [
+                  "docs/plans/AGENTS.md",
+                  "docs/plans/CLAUDE.md"
+                ],
+                "preservedDescendantPaths": []
+              },
+              {
+                "path": "docs/prd",
+                "absolutePath": "<fixture>/nested/project/child/docs/prd",
+                "kind": "directory",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/prd",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/prd"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/prd",
+                  "pruneSortKey": "0:09998:docs/prd"
+                },
+                "reason": "The directory becomes empty after removing audited make-docs-managed descendants.",
+                "reasonCode": "directory-eligible-for-prune",
+                "removableDescendantPaths": [
+                  "docs/prd/AGENTS.md",
+                  "docs/prd/CLAUDE.md"
+                ],
+                "preservedDescendantPaths": []
+              },
+              {
+                "path": "docs/work",
+                "absolutePath": "<fixture>/nested/project/child/docs/work",
+                "kind": "directory",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs/work",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs/work"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:docs/work",
+                  "pruneSortKey": "0:09998:docs/work"
+                },
+                "reason": "The directory becomes empty after removing audited make-docs-managed descendants.",
+                "reasonCode": "directory-eligible-for-prune",
+                "removableDescendantPaths": [
+                  "docs/work/AGENTS.md",
+                  "docs/work/CLAUDE.md"
+                ],
+                "preservedDescendantPaths": []
+              },
+              {
+                "path": "docs",
+                "absolutePath": "<fixture>/nested/project/child/docs",
+                "kind": "directory",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": "docs",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": "docs"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 1,
+                  "sortKey": "0:docs",
+                  "pruneSortKey": "0:09999:docs"
+                },
+                "reason": "The directory becomes empty after removing audited make-docs-managed descendants.",
+                "reasonCode": "directory-eligible-for-prune",
+                "removableDescendantPaths": [
+                  "docs/AGENTS.md",
+                  "docs/CLAUDE.md",
+                  "docs/designs/AGENTS.md",
+                  "docs/designs/CLAUDE.md",
+                  "docs/plans/AGENTS.md",
+                  "docs/plans/CLAUDE.md",
+                  "docs/prd/AGENTS.md",
+                  "docs/prd/CLAUDE.md",
+                  "docs/work/AGENTS.md",
+                  "docs/work/CLAUDE.md"
+                ],
+                "preservedDescendantPaths": []
+              }
+            ],
+            "preservedPaths": [],
+            "skippedPaths": [
+              {
+                "path": ".make-docs/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:.make-docs/AGENTS.md",
+                  "pruneSortKey": "0:09998:.make-docs/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/AGENTS.md",
+                "manifestHash": "0a941a0782623b4c09577c85e7e2b02e8ceb79b6029c6271d36d2f8ad206fa6c",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 2,
+                  "sortKey": "0:.make-docs/CLAUDE.md",
+                  "pruneSortKey": "0:09998:.make-docs/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/CLAUDE.md",
+                "manifestHash": "0a941a0782623b4c09577c85e7e2b02e8ceb79b6029c6271d36d2f8ad206fa6c",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:.make-docs/system/AGENTS.md",
+                  "pruneSortKey": "0:09997:.make-docs/system/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/system/AGENTS.md",
+                "manifestHash": "88293c73a5bc632779051c0cb91dfabdd0cf0b85eee300015e6911fc00cd82db",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 3,
+                  "sortKey": "0:.make-docs/system/CLAUDE.md",
+                  "pruneSortKey": "0:09997:.make-docs/system/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/system/CLAUDE.md",
+                "manifestHash": "88293c73a5bc632779051c0cb91dfabdd0cf0b85eee300015e6911fc00cd82db",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/contracts/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/contracts/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/contracts/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/contracts/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/contracts/AGENTS.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/contracts/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/system/contracts/AGENTS.md",
+                "manifestHash": "6fd757defa7b4b2cb0b8dd09d1e27b1767a29d909f272320d3044c366220fcd2",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/contracts/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/contracts/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/contracts/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/contracts/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/contracts/CLAUDE.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/contracts/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/system/contracts/CLAUDE.md",
+                "manifestHash": "6fd757defa7b4b2cb0b8dd09d1e27b1767a29d909f272320d3044c366220fcd2",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/prompts/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/prompts/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/prompts/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/prompts/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/prompts/AGENTS.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/prompts/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/system/prompts/AGENTS.md",
+                "manifestHash": "d3e7c1c42b1601a516ee8db77bb43e19bac4e6b06d55877c5df7ee979bd36f5e",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/prompts/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/prompts/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/prompts/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/prompts/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/prompts/CLAUDE.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/prompts/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/system/prompts/CLAUDE.md",
+                "manifestHash": "d3e7c1c42b1601a516ee8db77bb43e19bac4e6b06d55877c5df7ee979bd36f5e",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/references/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/references/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/references/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/references/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/references/AGENTS.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/references/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/system/references/AGENTS.md",
+                "manifestHash": "d6e4be2fe0ba65951fa35daee8828b7e691d662d800742155a4df894ad9307b0",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/references/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/references/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/references/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/references/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/references/CLAUDE.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/references/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/system/references/CLAUDE.md",
+                "manifestHash": "d6e4be2fe0ba65951fa35daee8828b7e691d662d800742155a4df894ad9307b0",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/templates/AGENTS.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/templates/AGENTS.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/templates/AGENTS.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/templates/AGENTS.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/templates/AGENTS.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/templates/AGENTS.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:codex:.make-docs/system/templates/AGENTS.md",
+                "manifestHash": "39b53253c01f9488697e98ffd564de9d4614199cdce986380ec06983ad54bdd8",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              },
+              {
+                "path": ".make-docs/system/templates/CLAUDE.md",
+                "absolutePath": "<fixture>/nested/project/child/.make-docs/system/templates/CLAUDE.md",
+                "kind": "file",
+                "scope": "project",
+                "pathScope": "project",
+                "backupRelativePath": ".make-docs/system/templates/CLAUDE.md",
+                "backup": {
+                  "scope": "project",
+                  "relativePath": ".make-docs/system/templates/CLAUDE.md"
+                },
+                "ordering": {
+                  "scopeOrder": 0,
+                  "depth": 4,
+                  "sortKey": "0:.make-docs/system/templates/CLAUDE.md",
+                  "pruneSortKey": "0:09996:.make-docs/system/templates/CLAUDE.md"
+                },
+                "ownershipSource": "manifest-file",
+                "sourceId": "router:claude-code:.make-docs/system/templates/CLAUDE.md",
+                "manifestHash": "39b53253c01f9488697e98ffd564de9d4614199cdce986380ec06983ad54bdd8",
+                "ownershipClass": "managed-block",
+                "reason": "The managed path is already absent on disk.",
+                "reasonCode": "already-absent",
+                "status": "already-absent"
+              }
+            ]
+          },
+          "evidence": {
+            "manifestTrust": {
+              "present": true,
+              "parseable": true,
+              "schemaVersion": 4,
+              "packageIdentityTrusted": true,
+              "selectionsTrusted": true,
+              "managedFileRecordsTrusted": true,
+              "skillRecordsTrusted": true,
+              "materializationProvenanceTrusted": true,
+              "reasons": [
+                "Manifest package identity is present.",
+                "Manifest includes managed-file records.",
+                "System asset provenance is trusted."
+              ]
+            },
+            "filesystemTrust": {
+              "managedFilesMatch": false,
+              "managedBlocksValid": true,
+              "recognizableManagedPaths": [
+                ".make-docs/AGENTS.md",
+                ".make-docs/CLAUDE.md",
+                ".make-docs/system/AGENTS.md",
+                ".make-docs/system/CLAUDE.md",
+                ".make-docs/system/contracts/AGENTS.md",
+                ".make-docs/system/contracts/CLAUDE.md",
+                ".make-docs/system/prompts/AGENTS.md",
+                ".make-docs/system/prompts/CLAUDE.md",
+                ".make-docs/system/references/AGENTS.md",
+                ".make-docs/system/references/CLAUDE.md",
+                ".make-docs/system/templates/AGENTS.md",
+                ".make-docs/system/templates/CLAUDE.md",
+                "AGENTS.md",
+                "CLAUDE.md",
+                "docs/AGENTS.md",
+                "docs/CLAUDE.md",
+                "docs/designs/AGENTS.md",
+                "docs/designs/CLAUDE.md",
+                "docs/plans/AGENTS.md",
+                "docs/plans/CLAUDE.md",
+                "docs/prd/AGENTS.md",
+                "docs/prd/CLAUDE.md",
+                "docs/work/AGENTS.md",
+                "docs/work/CLAUDE.md"
+              ],
+              "modifiedPaths": [],
+              "missingPaths": [
+                ".make-docs/AGENTS.md",
+                ".make-docs/CLAUDE.md",
+                ".make-docs/system/AGENTS.md",
+                ".make-docs/system/CLAUDE.md",
+                ".make-docs/system/contracts/AGENTS.md",
+                ".make-docs/system/contracts/CLAUDE.md",
+                ".make-docs/system/prompts/AGENTS.md",
+                ".make-docs/system/prompts/CLAUDE.md",
+                ".make-docs/system/references/AGENTS.md",
+                ".make-docs/system/references/CLAUDE.md",
+                ".make-docs/system/templates/AGENTS.md",
+                ".make-docs/system/templates/CLAUDE.md"
+              ],
+              "ambiguousFallbackPaths": [],
+              "nonMakeDocsPathCollisions": [],
+              "reasons": [
+                "Missing managed files: .make-docs/AGENTS.md, .make-docs/CLAUDE.md, .make-docs/system/AGENTS.md, .make-docs/system/CLAUDE.md, .make-docs/system/contracts/AGENTS.md, .make-docs/system/contracts/CLAUDE.md, .make-docs/system/prompts/AGENTS.md, .make-docs/system/prompts/CLAUDE.md, .make-docs/system/references/AGENTS.md, .make-docs/system/references/CLAUDE.md, .make-docs/system/templates/AGENTS.md, .make-docs/system/templates/CLAUDE.md.",
+                "Manifest-managed file hashes match.",
+                "Managed instruction blocks are parseable."
+              ]
+            },
+            "bootstrapTrust": {
+              "requiredLocalBootstrapPresent": false,
+              "missingBootstrapPaths": [
+                ".make-docs/AGENTS.md",
+                ".make-docs/CLAUDE.md",
+                ".make-docs/system/AGENTS.md",
+                ".make-docs/system/CLAUDE.md",
+                ".make-docs/system/contracts/AGENTS.md",
+                ".make-docs/system/contracts/CLAUDE.md",
+                ".make-docs/system/prompts/AGENTS.md",
+                ".make-docs/system/prompts/CLAUDE.md",
+                ".make-docs/system/references/AGENTS.md",
+                ".make-docs/system/references/CLAUDE.md",
+                ".make-docs/system/templates/AGENTS.md",
+                ".make-docs/system/templates/CLAUDE.md"
+              ],
+              "reasons": [
+                "Missing local bootstrap files: .make-docs/AGENTS.md, .make-docs/CLAUDE.md, .make-docs/system/AGENTS.md, .make-docs/system/CLAUDE.md, .make-docs/system/contracts/AGENTS.md, .make-docs/system/contracts/CLAUDE.md, .make-docs/system/prompts/AGENTS.md, .make-docs/system/prompts/CLAUDE.md, .make-docs/system/references/AGENTS.md, .make-docs/system/references/CLAUDE.md, .make-docs/system/templates/AGENTS.md, .make-docs/system/templates/CLAUDE.md."
+              ]
+            },
+            "skillTrust": {
+              "selectedSkillsTrusted": true,
+              "missingSkillOutputs": [],
+              "modifiedSkillOutputs": [],
+              "reasons": [
+                "Selected skill outputs are present.",
+                "Selected skill outputs match manifest records."
+              ]
+            },
+            "providerCacheTrust": {
+              "mode": "provider-backed",
+              "trusted": true,
+              "providerAvailable": true,
+              "cacheUsable": true,
+              "staleHashes": [],
+              "reasons": [
+                "Materialization mode is provider-backed.",
+                "Provider evidence is available or not required.",
+                "Pinned cache hashes are current or not required.",
+                "Remote materialization assets include pinned hashes."
+              ]
+            }
+          },
+          "printableEvidence": [
+            "state=partial-install",
+            "disposition=migrate-with-review",
+            "selection: skills disabled",
+            "manifest: Manifest package identity is present.",
+            "manifest: Manifest includes managed-file records.",
+            "manifest: System asset provenance is trusted.",
+            "filesystem: Missing managed files: .make-docs/AGENTS.md, .make-docs/CLAUDE.md, .make-docs/system/AGENTS.md, .make-docs/system/CLAUDE.md, .make-docs/system/contracts/AGENTS.md, .make-docs/system/contracts/CLAUDE.md, .make-docs/system/prompts/AGENTS.md, .make-docs/system/prompts/CLAUDE.md, .make-docs/system/references/AGENTS.md, .make-docs/system/references/CLAUDE.md, .make-docs/system/templates/AGENTS.md, .make-docs/system/templates/CLAUDE.md.",
+            "filesystem: Manifest-managed file hashes match.",
+            "filesystem: Managed instruction blocks are parseable.",
+            "bootstrap: Missing local bootstrap files: .make-docs/AGENTS.md, .make-docs/CLAUDE.md, .make-docs/system/AGENTS.md, .make-docs/system/CLAUDE.md, .make-docs/system/contracts/AGENTS.md, .make-docs/system/contracts/CLAUDE.md, .make-docs/system/prompts/AGENTS.md, .make-docs/system/prompts/CLAUDE.md, .make-docs/system/references/AGENTS.md, .make-docs/system/references/CLAUDE.md, .make-docs/system/templates/AGENTS.md, .make-docs/system/templates/CLAUDE.md.",
+            "skills: Selected skill outputs are present.",
+            "skills: Selected skill outputs match manifest records.",
+            "provider-cache: Materialization mode is provider-backed.",
+            "provider-cache: Provider evidence is available or not required.",
+            "provider-cache: Pinned cache hashes are current or not required.",
+            "provider-cache: Remote materialization assets include pinned hashes."
+          ],
+          "installedAssets": {
+            "state": "conflict",
+            "runningVersion": "2.1.1",
+            "items": [
+              {
+                "path": ".make-docs/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/contracts/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/contracts/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/prompts/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/prompts/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/references/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/references/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/templates/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": ".make-docs/system/templates/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The file is missing.",
+                "trust": "trusted",
+                "integrity": "missing",
+                "freshness": "not-checked",
+                "recordedSourceVersion": "unknown",
+                "missingProof": []
+              },
+              {
+                "path": "AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/designs/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/designs/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/plans/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/plans/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/prd/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/prd/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/work/AGENTS.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              },
+              {
+                "path": "docs/work/CLAUDE.md",
+                "kind": "router-block",
+                "assetClass": "router-block",
+                "runningVersion": "2.1.1",
+                "protected": false,
+                "reason": "The recorded baseline is intact and matches this version.",
+                "trust": "trusted",
+                "integrity": "intact",
+                "freshness": "fresh",
+                "recordedSourceVersion": "2.1.1",
+                "missingProof": []
+              }
+            ]
+          },
+          "installation": {
+            "projectId": "b35ef86a-5ada-4c32-8e83-aee03068a0ae",
+            "projectRoot": "<fixture>/nested/project/child",
+            "storeHome": "<fixture>/nested/home/.make-docs",
+            "missingLocalInstallationFiles": true
+          }
+        }
+      }
+    },
+    "failure": {
+      "name": "AssertionError",
+      "message": "U42 authenticated status must identify the child\n+ actual - expected\n\n+ undefined\n- 'b35ef86a-5ada-4c32-8e83-aee03068a0ae'\n"
+    }
+  },
+  "W36-I9": {
+    "status": "blocked-required",
+    "capture": [
+      {
+        "case": "W36-I9",
+        "preview": {
+          "schemaVersion": 1,
+          "targetRoot": "<fixture>/layout-recovery/project",
+          "status": "ready",
+          "reviewDigest": "d81362c514f2d643c2d6e6f06b72e6f403696ca67d345d4e1b6d9ed70afdb46d",
+          "configDigest": "b9911be2fde993c1d492dd9a9d0b8b7714dd76f280457da28a31fafd703a83f0",
+          "mappings": [],
+          "entries": [
+            {
+              "path": ".make-docs/config.yaml",
+              "state": {
+                "kind": "file",
+                "digest": "dedeba1159d40dd7d67ad8bf9a7f1b3a6e5b2238778b51b830c7efc1d2ebed42",
+                "mode": 420
+              },
+              "disposition": "preserve",
+              "provenance": "Unchanged project material"
+            },
+            {
+              "path": "docs/artifacts",
+              "state": {
+                "kind": "directory",
+                "mode": 493
+              },
+              "disposition": "remove-empty",
+              "provenance": "Recognized legacy cohort docs/artifacts; inventoried bytes and relative paths"
+            },
+            {
+              "path": "docs/artifacts/note.md",
+              "state": {
+                "kind": "file",
+                "digest": "57be65efac4004bdced0afa35dcdc04afc2b1c9f49940447b0c1ebb6c8dde278",
+                "mode": 420
+              },
+              "disposition": "move",
+              "destination": "docs/assets/project/note.md",
+              "provenance": "Recognized legacy cohort docs/artifacts; inventoried bytes and relative paths"
+            }
+          ],
+          "changes": [
+            {
+              "path": "docs/assets",
+              "before": {
+                "kind": "missing"
+              },
+              "after": {
+                "kind": "directory",
+                "mode": 493
+              },
+              "reason": "Create a parent for reviewed content"
+            },
+            {
+              "path": "docs/assets/project",
+              "before": {
+                "kind": "missing"
+              },
+              "after": {
+                "kind": "directory",
+                "mode": 493
+              },
+              "reason": "Create a parent for reviewed content"
+            },
+            {
+              "path": "AGENTS.md",
+              "before": {
+                "kind": "file",
+                "digest": "fc39d1e583531d9a8456a4044532a916aba619a4a82a96d41b8e90bf2a85be71",
+                "mode": 420
+              },
+              "after": {
+                "kind": "file",
+                "digest": "c31ea8d932d67021fd3a0fc046a36781f1aae85906cb67f5c0451c32e7dd629a",
+                "mode": 420
+              },
+              "reason": "Repair reviewed links from AGENTS.md"
+            },
+            {
+              "path": "docs/assets/project/note.md",
+              "before": {
+                "kind": "missing"
+              },
+              "after": {
+                "kind": "file",
+                "digest": "57be65efac4004bdced0afa35dcdc04afc2b1c9f49940447b0c1ebb6c8dde278",
+                "mode": 420
+              },
+              "reason": "Preserve bytes from docs/artifacts/note.md"
+            },
+            {
+              "path": "docs/artifacts/note.md",
+              "before": {
+                "kind": "file",
+                "digest": "57be65efac4004bdced0afa35dcdc04afc2b1c9f49940447b0c1ebb6c8dde278",
+                "mode": 420
+              },
+              "after": {
+                "kind": "missing"
+              },
+              "reason": "Move reviewed source to docs/assets/project/note.md"
+            },
+            {
+              "path": "docs/artifacts",
+              "before": {
+                "kind": "directory",
+                "mode": 493
+              },
+              "after": {
+                "kind": "missing"
+              },
+              "reason": "Remove the exact reviewed empty legacy directory"
+            }
+          ],
+          "linkEdits": [
+            {
+              "source": "AGENTS.md",
+              "destination": "AGENTS.md",
+              "before": "docs/artifacts/note.md",
+              "after": "docs/assets/project/note.md",
+              "target": "docs/assets/project/note.md"
+            }
+          ],
+          "linkChecks": [],
+          "metadataEdits": [],
+          "blockers": [],
+          "exclusions": [
+            {
+              "path": ".make-docs/backup",
+              "reason": "R3 retained rollback payloads; non-active Store-linked backup history, never a source for active layout discovery"
+            },
+            {
+              "path": ".git",
+              "reason": "Version history, not an active project document tree"
+            }
+          ],
+          "nextAction": "make-docs project layout prepare --review d81362c514f2d643c2d6e6f06b72e6f403696ca67d345d4e1b6d9ed70afdb46d --mode cli --target-root \"<fixture>/layout-recovery/project\""
+        },
+        "prepared": {
+          "schemaVersion": 1,
+          "operationId": "2a1d6f2b-70bf-4a49-8bb9-d5c553282ab6",
+          "status": "pending",
+          "mode": "cli",
+          "reviewDigest": "d81362c514f2d643c2d6e6f06b72e6f403696ca67d345d4e1b6d9ed70afdb46d",
+          "nextAction": "make-docs project layout apply 2a1d6f2b-70bf-4a49-8bb9-d5c553282ab6 --target-root \"<fixture>/layout-recovery/project\"",
+          "targetRoot": "<fixture>/layout-recovery/project"
+        },
+        "initial": {
+          "status": 1,
+          "value": {
+            "ok": false,
+            "code": "upgrade-required",
+            "message": "upgrade-required: Make Docs is running 2.1.1. AGENTS.md: instructions differ from this version; CLAUDE.md: instructions differ from this version; docs/work/AGENTS.md: instructions differ from this version; docs/work/CLAUDE.md: instructions differ from this version. Nothing was changed. Run make-docs setup reconfigure --target <fixture>/layout-recovery/project --codex-method none --claude-code-method none --github-copilot-method none --project-resources none --yes and review the plan. This keeps your current tool choices.  Then run your command again.",
+            "recovery": {
+              "argv": [
+                "make-docs",
+                "setup",
+                "reconfigure",
+                "--target",
+                "<fixture>/layout-recovery/project",
+                "--codex-method",
+                "none",
+                "--claude-code-method",
+                "none",
+                "--github-copilot-method",
+                "none",
+                "--project-resources",
+                "none",
+                "--yes"
+              ],
+              "command": "make-docs setup reconfigure --target <fixture>/layout-recovery/project --codex-method none --claude-code-method none --github-copilot-method none --project-resources none --yes",
+              "interactive": false,
+              "methodDisagreements": [],
+              "keeps": {
+                "codex": "none",
+                "claude-code": "none",
+                "github-copilot": "none",
+                "resources": [],
+                "resourcesSource": "config"
+              },
+              "writes": [
+                "AGENTS.md",
+                "CLAUDE.md",
+                "docs/work/AGENTS.md",
+                "docs/work/CLAUDE.md"
+              ]
+            },
+            "compatibility": {
+              "state": "upgrade-required",
+              "runningVersion": "2.1.1",
+              "items": [
+                {
+                  "path": ".make-docs/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/contracts/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/contracts/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/prompts/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/prompts/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/references/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/references/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/templates/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": ".make-docs/system/templates/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/designs/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/designs/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/plans/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/plans/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/prd/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/prd/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The recorded baseline is intact and matches this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "fresh",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/work/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/work/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                }
+              ],
+              "assets": [
+                {
+                  "path": "AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/work/AGENTS.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                },
+                {
+                  "path": "docs/work/CLAUDE.md",
+                  "kind": "router-block",
+                  "assetClass": "router-block",
+                  "runningVersion": "2.1.1",
+                  "protected": false,
+                  "reason": "The installed instructions differ from this version.",
+                  "trust": "trusted",
+                  "integrity": "intact",
+                  "freshness": "stale",
+                  "recordedSourceVersion": "unknown",
+                  "missingProof": []
+                }
+              ],
+              "recordedSourceVersions": [
+                "unknown"
+              ]
+            }
+          }
+        },
+        "recovery": {
+          "status": 0,
+          "value": {
+            "schemaVersion": 2,
+            "operation": "setup",
+            "ownershipItems": [],
+            "status": "blocked",
+            "dryRun": false,
+            "targetRoot": "<fixture>/layout-recovery/project",
+            "machine": {
+              "selections": {
+                "codex": "none",
+                "claude-code": "none",
+                "github-copilot": "none"
+              },
+              "projectMayProceed": null,
+              "states": [],
+              "configured": []
+            },
+            "store": {
+              "state": "supported-current",
+              "sourceSchemaVersion": 9,
+              "targetSchemaVersion": 9,
+              "disposition": "retain-history",
+              "mutationState": "none",
+              "changes": [],
+              "blockers": [],
+              "nextAction": "No compatibility conversion is required."
+            },
+            "projectRecovery": {
+              "schemaVersion": 1,
+              "targetRoot": "<fixture>/layout-recovery/project",
+              "status": "blocked",
+              "operationId": "2a1d6f2b-70bf-4a49-8bb9-d5c553282ab6",
+              "operation": "project.layout.prepare",
+              "planComplete": true,
+              "choices": [
+                {
+                  "mode": "resume",
+                  "label": "Resume reviewed work",
+                  "available": true,
+                  "status": "ready",
+                  "changes": [
+                    {
+                      "path": "docs/assets",
+                      "to": "directory"
+                    },
+                    {
+                      "path": "docs/assets/project",
+                      "to": "directory"
+                    },
+                    {
+                      "path": "AGENTS.md",
+                      "to": "file"
+                    },
+                    {
+                      "path": "docs/assets/project/note.md",
+                      "to": "file"
+                    },
+                    {
+                      "path": "docs/artifacts/note.md",
+                      "to": "missing"
+                    },
+                    {
+                      "path": "docs/artifacts",
+                      "to": "missing"
+                    }
+                  ],
+                  "conflicts": []
+                },
+                {
+                  "mode": "restore",
+                  "label": "Restore the prior project state",
+                  "available": true,
+                  "status": "ready",
+                  "changes": [
+                    {
+                      "path": "docs/artifacts",
+                      "to": "directory"
+                    },
+                    {
+                      "path": "docs/artifacts/note.md",
+                      "to": "file"
+                    },
+                    {
+                      "path": "docs/assets/project/note.md",
+                      "to": "missing"
+                    },
+                    {
+                      "path": "AGENTS.md",
+                      "to": "file"
+                    },
+                    {
+                      "path": "docs/assets/project",
+                      "to": "missing"
+                    },
+                    {
+                      "path": "docs/assets",
+                      "to": "missing"
+                    }
+                  ],
+                  "conflicts": []
+                }
+              ],
+              "recommendation": "resume",
+              "selectedMode": null,
+              "nextAction": "Run make-docs setup in an interactive terminal and choose one available recovery action."
+            },
+            "checkoutMove": null,
+            "project": {
+              "state": "blocked",
+              "name": "project",
+              "nameProposal": null,
+              "nameWrite": null,
+              "changed": false,
+              "mutationState": "none",
+              "actions": []
+            },
+            "gitHooks": null,
+            "failedCondition": "Unfinished project work requires a recovery choice.",
+            "nextAction": "Run make-docs setup in an interactive terminal and choose one available recovery action."
+          }
+        }
+      }
+    ],
+    "failure": {
+      "name": "AssertionError",
+      "message": "Printed recovery must complete with the prior layout still prepared\n+ actual - expected\n\n+ 'blocked'\n- 'complete'\n"
+    }
+  }
+}

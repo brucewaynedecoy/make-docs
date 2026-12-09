@@ -1622,6 +1622,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: A published older CLI refuses a migrated Store with its newer-schema message (MD-4 T8 and MD-7 U23 real form), the refusal stays distinct from `upgrade-required`, the release notes name the minimum version, and the release ships every schema version 10 feature together.
 
+**P14 acceptance update (2026-12-09)**: Track A remains schema 9 at head 5c35b969; migration/old-client schema-10 acceptance stays P6/P15. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-083 Setup Rotates Working MCP Keys and Blocks Reformatted Codex Entries
 
 | Status | Decision | Follow-Up |
@@ -1636,6 +1638,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: MD-1/2 cases R1 to R38 pass at their required boundaries, including the relocated installed executable with a real MCP client (R32), on the Windows, macOS, and Linux matrix ([D-041](#d-041-core-platform-parity-is-broader-than-current-windows-proof)).
 
+**P14 acceptance update (2026-12-09)**: Final candidate passes real 2.1.0/2.1.1 receipt and R31 tests, exact-entry SDK relocation, all three adapter key checks and cross-Store rejection locally. Windows/Linux EB4 remains unrun. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-084 Upgrade Refuses Intact Older Router Blocks and Its Recovery Refuses Too
 
 | Status | Decision | Follow-Up |
@@ -1649,6 +1653,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Use the shared classifier, refuse only the four guarded operations, and print one complete recovery command that keeps every harness method, including `none`, and the resource selection.
 
 **To close**: MD-7 cases U1 to U26 pass, with U1 to U4 on the published packages at EB3, CLI and MCP parity, and the platform matrix.
+
+**P14 acceptance update (2026-12-09)**: None/configured/resource upgrade recovery and repeat pass. Required W36-I9 is blocked by the existing prepared-layout recovery choice; source injected repair is not its EB3 proof. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### D-085 Work Evidence Overwrites Earlier Records
 
@@ -1677,6 +1683,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Plan all three guards as separate tasks. Drop a guard only by an explicit backlog decision that records the remaining risk here.
 
 **To close**: MD-6 cases V1 to V18 pass on fixture repositories for each shipped guard, and each dropped guard is recorded with its reason.
+
+**P14 acceptance update (2026-12-09)**: Production release-guard cases pass locally at their injected-lookup boundary; version/digest files and publication remain unchanged. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### D-087 Older Clients Cannot Name a Minimum Version for a Newer Store Schema
 
@@ -1720,6 +1728,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: MD-7 U28 to U31 pass, and U43 records each supported route that makes the reported state or names the route it could not find as a limit.
 
+**P14 acceptance update (2026-12-09)**: Finite U43 probe ran ten supported routes across real 2.1.0/2.1.1. Edited adoption makes a fully proved active project-owned router; real headless, interactive and partial-machine review paths are recorded. No U30 writer route was found within this budget; the original owner report is not claimed reproduced. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-090 A Kept Router Is Unreachable by Any CLI Input
 
 | Status | Decision | Follow-Up |
@@ -1733,6 +1743,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Add `--conflict-resolution <path>=<keep|overwrite>` and the interactive per-path disposition.
 
 **To close**: MD-7 U29 passes in its interactive and headless forms, including the duplicate refusal.
+
+**P14 acceptance update (2026-12-09)**: Real published kept-router state returns to management through explicit per-path headless and terminal review, preserves user prefix and reaches no-op repeat. Full P14 still awaits its other required boundaries. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### D-091 Setup Promotes Unresolved Router Records When Bytes Equal the Running Body
 
@@ -1748,6 +1760,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: MD-7 U30 (g) passes, and the record-only changes of a run are exactly RC1 to RC5.
 
+**P14 acceptance update (2026-12-09)**: Edited-to-current-body EB3 comparison remains protected; synthetic untrusted/equal-byte cases pass separately. No historical U30 route was manufactured. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-092 A Kept Router Outside `--adopt` Plans a Ledger That Fails Final Validation After Writes Start
 
 | Status | Decision | Follow-Up |
@@ -1761,6 +1775,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Validate the planned ledger before any project or Store write and never save an invalid pending after-ledger.
 
 **To close**: MD-7 U33 passes with no project or Store write before the refusal.
+
+**P14 acceptance update (2026-12-09)**: Planned-ledger validation and scoped keep/adoption checks pass before publication at the tested boundaries. No false complete result is inferred for a blocked plan. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### D-093 Status Reports Ready for a Ledger That Does Not Load
 
@@ -1776,6 +1792,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: MD-7 U32 (a) to (c) pass for status and every guarded and setup surface.
 
+**P14 acceptance update (2026-12-09)**: Ledger-invalid output is truthful. U42 CLI and compatibility identify the nested child, but authenticated project_state_status returns store-not-configured without its removed project grant. That required diagnostic/authorization gap remains open. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-094 A Direct Recovery Replays Files Before the Commit Rejects Its Ledger
 
 | Status | Decision | Follow-Up |
@@ -1789,6 +1807,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Check the candidate of the requested mode before anything that could change state, for a dry run and an apply, in every caller.
 
 **To close**: MD-7 U32 (d) to (f) and U34 pass for their in-scope parts: admission refusals and dry runs leave project files, Store rows, and the named lock files equal.
+
+**P14 acceptance update (2026-12-09)**: Resume/rollback admission checks leave snapshots unchanged for dry-run and apply. Post-admission cleanup remains explicitly outside W36 as MD-9. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### D-095 No Guarantee Yet for Refusals After Admission of a Recovery Apply
 
@@ -1818,6 +1838,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: The MD10-D cases pass in P14 for the Track A part; the MD10-K cases and W36-I14 pass in P15 for the release part.
 
+**P14 acceptance update (2026-12-09)**: Reviewed P3 correction 5c35b969 passes local installed alias/case/recreated-path proof and real two-home Git clone claim/refusal checks. Windows drive/UNC/junction evidence remains T8; release remains schema-track work. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
 ### D-097 Machine Store Maintenance Inherits Project Containment From the Current Folder
 
 | Status | Decision | Follow-Up |
@@ -1833,6 +1855,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **To close**: The MD10-S cases pass in P14.
 
 ## Open Questions
+
+**P14 acceptance update (2026-12-09)**: Installed local check/clean transport, home denial and explicit grant behavior pass; the source alias containment regression passes. Windows/Linux S13 remains T8. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
 ### Q-001 What Is the Long-Term Skills Delivery Contract?
 
