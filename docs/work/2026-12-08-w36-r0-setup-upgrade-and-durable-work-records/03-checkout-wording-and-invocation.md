@@ -67,7 +67,7 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T1: Build one shared invocation helper on the package-runner detection in `packages/cli/src/self/`. It returns `make-docs` for an installed binary, or the package runner form with the package name and the running version. It never returns a maintainer checkout path. Export it for P4.
+- [x] T1: Build one shared invocation helper on the package-runner detection in `packages/cli/src/self/`. It returns `make-docs` for an installed binary, or the package runner form with the package name and the running version. It never returns a maintainer checkout path. Export it for P4.
 
 ### Acceptance criteria
 
@@ -81,8 +81,8 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T2: Write the registration result text and the blocked setup text of D7 with the helper's command form. Keep `--adopt` as it is, and keep the existing before-registration and already-bound errors.
-- [ ] T3: Write and run MD12-R17 (with a byte and file-time snapshot right after adopt) and MD12-R18 at EB2.
+- [x] T2: Write the registration result text and the blocked setup text of D7 with the helper's command form. Keep `--adopt` as it is, and keep the existing before-registration and already-bound errors.
+- [x] T3: Write and run MD12-R17 (with a byte and file-time snapshot right after adopt) and MD12-R18 at EB2.
 
 ### Acceptance criteria
 
@@ -96,8 +96,8 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T4: Show the "machine setup is reused" line only when a read-only system check shows `current` for every selected harness, using the P1 key decision.
-- [ ] T5: Write and run MD12-R24 at EB2, through the installed binary and the package runner.
+- [x] T4: Show the "machine setup is reused" line only when a read-only system check shows `current` for every selected harness, using the P1 key decision.
+- [x] T5: Write and run MD12-R24 at EB2, through the installed binary and the package runner.
 
 ### Acceptance criteria
 
@@ -112,9 +112,9 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T7: Build the read-only `pathClaim` function of MD-10 D.1 in the deterministic core, with schema-aware reads (schema 6 to 9 tables by version; a missing required table is `store-unsafe`) and the Track A next action of D.3, using the Stage 1 invocation helper.
-- [ ] T8: Apply the D.4 status precedence; pass `context.storeRoot` in the status handler; add `pathClaim` to status, checkout preview, and move preview; name the Store database path in each result.
-- [ ] T9: Pass `pathClaim` through every foreign-claim refusal of D.5 (setup, guarded commands, the registry Store session, the harness policy mapping) with the outer code and `priorCode` kept; write the D.7 twin upstream, then dogfood; write and run MD10-D1 to D11 and W36-I15 at EB1.
+- [x] T7: Build the read-only `pathClaim` function of MD-10 D.1 in the deterministic core, with schema-aware reads (schema 6 to 9 tables by version; a missing required table is `store-unsafe`) and the Track A next action of D.3, using the Stage 1 invocation helper.
+- [x] T8: Apply the D.4 status precedence; pass `context.storeRoot` in the status handler; add `pathClaim` to status, checkout preview, and move preview; name the Store database path in each result.
+- [x] T9: Pass `pathClaim` through every foreign-claim refusal of D.5 (setup, guarded commands, the registry Store session, the harness policy mapping) with the outer code and `priorCode` kept; write the D.7 twin upstream, then dogfood; write and run MD10-D1 to D11 and W36-I15 at EB1.
 
 ### Acceptance criteria
 
@@ -129,9 +129,9 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T10: Carry `targetSource` from `operationTargetRoot` to the harness policy and the Store session; for machine-scoped operations validate the Store itself and against bound checkouts, and apply containment only to an explicit target.
-- [ ] T11: Stop the direct CLI policy from loading cwd config for machine-scoped operations; keep MCP grant checks on the authorization context with the existing denial and the direct CLI route; keep native-rule behavior and command-rule generation unchanged (no new native route); write the S.3 containment refusal text.
-- [ ] T12: Write and run MD10-S1 to S13 at EB1, including the nested no-admission cases (S11).
+- [x] T10: Carry `targetSource` from `operationTargetRoot` to the harness policy and the Store session; for machine-scoped operations validate the Store itself and against bound checkouts, and apply containment only to an explicit target.
+- [x] T11: Stop the direct CLI policy from loading cwd config for machine-scoped operations; keep MCP grant checks on the authorization context with the existing denial and the direct CLI route; keep native-rule behavior and command-rule generation unchanged (no new native route); write the S.3 containment refusal text.
+- [x] T12: Write and run MD10-S1 to S13 at EB1, including the nested no-admission cases (S11). (S13 on Windows and Linux stays blocked and goes to the P14 platform matrix, decision #15.)
 
 ### Acceptance criteria
 
@@ -146,7 +146,7 @@ Human Experience Review is separate and recorded in P14.
 
 ### Tasks
 
-- [ ] T6: Record results in the P3 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P3.
+- [x] T6: Record results in the P3 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P3.
 
 ### Acceptance criteria
 
@@ -166,4 +166,8 @@ Human Experience Review is separate and recorded in P14.
 - Optional experience handoff: given in the P14 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P3 section](evidence.md#p3-separate-checkout-wording-and-shared-invocation).
-- Phase / capability status: not started.
+- Phase / capability status: complete; the orchestrator closed P3 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (two blockers, four minor), correction 1; re-review FAIL (test breakage), correction 2; correction 3 and one authorized final attempt (GPT-6.2 Astra) traced the remaining `cli.test.ts` failures to timeouts under machine load, which the orchestrator confirmed: with `--testTimeout=60000`, `cli.test.ts` gives the same 2 failures with and without P3. Final review of corrections 2 and 3 PASS with no findings. After rebasing on P6, the P3, P6, P1, and three updated old test files pass on the merged head (164 passed, 2 skipped). MD10-D10 at EB8: CLI present PASS; CLI absent no-change PASS, wording PARTIAL (decision #11, to P13 and the P15 rerun). MD10-S13 and D11 on Windows and Linux (EB4) stay blocked on this Mac-only run and go to the P14 platform matrix (decision #15); no fixture stands in.
+- History breadcrumb: [W36 R0 P3](../../../.make-docs/archive/history/2026-12-09-w36-r0-p3-checkout-wording-and-diagnostics.md). No phase close is claimed.
+
+- Mechanical integration: fast-forwarded to P6 `999e7b28`; import-only conflicts retained both migration and P3 imports. T6 remains with the orchestrator.
+- Mechanical integration validation: the requested five-file run was executed once with `--testTimeout=60000`: 147 passed, 2 failed, 2 skipped (151 cases, 102.62 seconds). The three updated old files and schema-ten file passed. Both P3 failures invoked the pre-merge schema-9 built CLI against source-created schema-10 fixtures (`schema version 10 is newer than supported version 9`); the CLI was not rebuilt before that run. No suite was rerun. CLI typecheck and `git diff --check` passed. Source conflicts were only imports, resolved retaining both sides; no additional behavior change was made.

@@ -1,3 +1,4 @@
+import { makeDocsInvocation } from "../self/invocation";
 import path from "node:path";
 import {
   encodeHarnessCallerIdentity,
@@ -24,7 +25,7 @@ import {
 import { loadGlobalConfig } from "../store/global-config";
 import { matchMcpConnection } from "../mcp-connection";
 import { readCurrentHarnessIntegrationReceipt } from "../store/harness-integration-receipts";
-import { validateInstallationStoreRoot } from "../store/installation-state";
+import { validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
 import { NO_ACCESS, type OperationAccess } from "./access";
 import type { OperationRoute } from "./context";
 import { OperationError } from "./types";
@@ -61,7 +62,7 @@ export class HarnessOperationAccessDeniedError extends StoreAccessStateError {
       code,
       operation,
       message,
-      nextAction ?? (code === "store-not-configured"
+      nextAction ?? ((operation === "setup.store.check" || operation === "setup.store.clean") ? `Run \`${makeDocsInvocation()} ${operation.replaceAll(".", " ")}\` in a terminal.` : code === "store-not-configured"
         ? `Run \`make-docs setup --generic-mcp-client <label> --target ${JSON.stringify(targetRoot)}\` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.`
         : `Run \`make-docs setup --target ${JSON.stringify(targetRoot)}\` to review machine and project access.`),
       { projectRoot: targetRoot },
@@ -165,6 +166,7 @@ export function resolveProjectHarnessAccessProjection(
 export function resolveHarnessOperationPolicy(input: {
   operation?: string;
   targetRoot: string;
+  targetSource?: "explicit" | "cwd";
   storeRoot: string;
   route: Exclude<OperationRoute, "test">;
   callerIdentityRaw?: string;
@@ -175,6 +177,8 @@ export function resolveHarnessOperationPolicy(input: {
   runtimeExecutablePath?: string;
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
+  const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
+  if (machine && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
   const loadedProject = loadMakeDocsConfigOrThrow(input.targetRoot);
   const records = loadedProject.config.harnessIntegrations;
   const hasCaller = Boolean(input.callerIdentityRaw || input.callerReference);
@@ -190,7 +194,7 @@ export function resolveHarnessOperationPolicy(input: {
   }
 
   if (input.route === "mcp") {
-    const storeRoot = validateInstallationStoreRoot(input.targetRoot, input.storeRoot);
+    const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(input.targetRoot, input.storeRoot));
     const global = loadGlobalConfig(storeRoot).config;
     const match = matchMcpConnection(
       global.settings.harnesses,
@@ -243,7 +247,7 @@ export function resolveHarnessOperationPolicy(input: {
     };
   }
 
-  const storeRoot = validateInstallationStoreRoot(input.targetRoot, input.storeRoot);
+  const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(input.targetRoot, input.storeRoot));
   const global = loadGlobalConfig(storeRoot).config;
   let identity: ParsedHarnessCallerIdentity;
   try {
@@ -286,6 +290,7 @@ export function assertHarnessOperationAllowed(input: {
   operation: string;
   required: OperationAccess;
   targetRoot: string;
+  targetSource?: "explicit" | "cwd";
   storeRoot: string;
   route: Exclude<OperationRoute, "test">;
   callerIdentityRaw?: string;
@@ -348,8 +353,8 @@ export function assertHarnessOperationAllowed(input: {
         code: "store-unsafe",
         operation: input.operation,
         reason: message(error),
-        nextAction: `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and use its exact recovery action.`,
-        details: { projectRoot: input.targetRoot, priorCode: record.code },
+        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and use its exact recovery action.`,
+        details: { projectRoot: input.targetRoot, priorCode: record.code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
       });
     }
     throw denied(input.operation, message(error), input.targetRoot);

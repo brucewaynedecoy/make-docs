@@ -5,7 +5,7 @@ import { createMcpConnection, hashMcpConnectionKey, matchMcpConnection } from ".
 import { classifyPendingNativeConnectionChange, classifyPendingNativeHookChange, readHarnessHookCommands, readHarnessHookNodePath, readHarnessHookPrograms, readNativeMcpConnection, nativeMcpEntryMissing, nativeMcpEntryBlockReason, renderManualMcpEntry, undoPendingNativeConnectionChange, undoPendingNativeHookChange, verifyManualMcpEntry } from "./harness-access/native";
 import { HARNESS_HOOK_METHOD, HARNESS_HOOK_RUN_ENV, isHarnessHookMethod, type HarnessAdapter, type HarnessHookMethod, type HarnessHookMethodDefinition, type HarnessHookSelection } from "./harness-access/index.js";
 import { ExecutableVerificationError, FIRST_PARTY_HARNESS_ADAPTERS, listBoundedHarnessCommandRules, requireFirstPartyHarnessAdapter, resolveHarnessMethodSupport, verifyMakeDocsExecutable, type HarnessAccessReceipt, type HarnessCommandRule, type HarnessCommandRuleAuthority, type HarnessMethodDefinition, type HarnessMethodSelection, type VerifiedExecutableIdentity } from "./harness-access/index.js";
-import { resolveEffectiveHarnessIntegration, type ProjectHarnessIntegrationRecord } from "./config";
+import { loadMakeDocsConfigOrThrow, resolveEffectiveHarnessIntegration, type ProjectHarnessIntegrationRecord } from "./config";
 import { listHarnessCommandRules, listOperationAccessFacts, validateRegistryHarnessCommandRules } from "./operations/registry";
 import { getStoreDatabasePath, resolveStoreRoot } from "./store/paths";
 import { loadGlobalConfig, readGitHooksPreference, writeGitHooksPreference, writeGlobalConfig, type GlobalConfig, type GlobalHarnessIntent } from "./store/global-config";
@@ -1695,4 +1695,28 @@ export function projectSystemHarnessPlan(plan: SystemHarnessPlan) {
     keyDecision: plan.keyDecision ?? "none", keyReason: plan.keyReason ?? null,
     fieldChanges: plan.fieldChanges ?? [], detail: plan.detail,
     nextAction: plan.detail, manualMcpEligible: plan.manualMcpEligible === true };
+}
+
+/** Registration may promise reuse only after P1's read-only key/adapter plan proves every selection current. */
+export async function isMachineSetupCurrent(targetRoot: string, storeRoot: string): Promise<boolean> {
+  try {
+    const saved = loadGlobalConfig(storeRoot).config.settings.harnesses;
+    const selected = Object.entries(saved).filter(([, intent]) => intent.selected);
+    if (!selected.length || selected.some(([id]) => !['codex', 'claude-code', 'github-copilot'].includes(id))) return false;
+    const harnesses = { codex: false, 'claude-code': false, 'github-copilot': false };
+    const methods: NonNullable<RunSystemSetupOptions['methods']> = {};
+    for (const [id, intent] of selected) {
+      const harness = id as Harness;
+      harnesses[harness] = true;
+      const method = intent.maximumMethod;
+      if (method !== 'mcp' && method !== 'command-rules' && method !== 'permission-rules') return false;
+      methods[harness] = method;
+    }
+    const prepared = await prepareSystemSetupCommand({ targetRoot, storeRoot, dryRun: true, yes: true,
+      harnesses, methods, persistIntent: false,
+      projectHarnessIntegrations: loadMakeDocsConfigOrThrow(targetRoot).config.harnessIntegrations });
+    return prepared.plans.length === selected.length && prepared.plans.every(plan => plan.status === 'current');
+  } catch {
+    return false; // An unreadable or unverified selection cannot justify the reuse promise.
+  }
 }

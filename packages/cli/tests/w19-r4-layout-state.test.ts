@@ -127,7 +127,7 @@ describe('W19 R4 Store-backed layout operations', () => {
     });
     it('stops before changes for a live second-process writer and unsafe Store root', () => {
         const digest = previewProjectLayout(root).digest;
-        expect(() => prepareProjectLayout(root, digest, 'cli', [], file('local-state'))).toThrow(/outside the project/);
+        expect(() => prepareProjectLayout(root, digest, 'cli', [], file('local-state'))).toThrow(/The Store is inside this folder/);
         const lock = acquireInstallationLock(root, store);
         try {
             const script = `import {prepareProjectLayout} from './packages/cli/src/store/layout-state.ts';prepareProjectLayout(${JSON.stringify(root)},${JSON.stringify(digest)},'cli',[],${JSON.stringify(store)});`;

@@ -3,6 +3,9 @@ import type { OperationAccess, StoreAccess } from "./access";
 import { acquireStoreAccess } from "../store/database";
 import {
   validateInstallationStoreRoot,
+  validateMachineStoreRoot,
+  pathClaim,
+  InstallationStateError,
   withInstallationDatabase,
 } from "../store/installation-state";
 import { getStoreDatabasePath, resolveStoreRoot } from "../store/paths";
@@ -61,6 +64,7 @@ export type OperationStoreSession = <T>(
   declaredAccess: OperationAccess,
   targetRoot: string,
   run: () => T | Promise<T>,
+  targetSource?: "explicit" | "cwd",
 ) => Promise<T>;
 
 /**
@@ -143,6 +147,7 @@ export class OperationPendingError extends OperationError {
 }
 
 export interface SerializedOperationError {
+  pathClaim?: unknown;
   [key: string]: unknown;
   code: string;
   message: string;
@@ -216,6 +221,8 @@ export function serializeOperationError(error: unknown): SerializedOperationErro
     ...(typeof record.recovery === "string" ? { recovery: record.recovery } : {}),
     ...(typeof record.reason === "string" ? { reason: record.reason } : {}),
     ...(typeof record.nextAction === "string" ? { nextAction: record.nextAction } : {}),
+    ...(record.pathClaim ? {pathClaim: record.pathClaim} : {}),
+    ...(typeof record.priorCode === "string" ? {priorCode: record.priorCode} : {}),
     ...(typeof record.renamedTo === "string" ? { renamedTo: record.renamedTo } : {}),
     ...(record.scope === "operation" ? { scope: "operation" as const } : {}),
     ...(typeof record.taskCanContinue === "boolean"
@@ -307,11 +314,12 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
     _declaredAccess: OperationAccess,
     targetRoot: string,
     run: () => T | Promise<T>,
+    targetSource: "explicit" | "cwd" = "explicit",
   ): Promise<T> => {
-    const storeRoot = validateInstallationStoreRoot(
-      targetRoot,
-      explicitStoreRoot ?? resolveStoreRoot(),
-    );
+    const machine = _declaredAccess.project === "none" && (operation === "setup.store.check" || operation === "setup.store.clean");
+    const storeRoot = machine
+      ? validateMachineStoreRoot(explicitStoreRoot ?? resolveStoreRoot(), targetSource === "explicit" ? targetRoot : undefined)
+      : validateInstallationStoreRoot(targetRoot, explicitStoreRoot ?? resolveStoreRoot());
 
     if (operation === "setup.store.check") {
       // Store check must also read a Store that was changed outside Make Docs
@@ -360,8 +368,13 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
     // reuses the same process lease.
     withInstallationDatabase(
       targetRoot,
-      (database) => database.prepare("SELECT 1 AS admitted").get(),
-      { storeRoot, readOnly },
+      (database) => {
+        const diagnostic = operation === "project.register.list" || operation === "project.state.status" || operation === "project.checkout-register.preview" || operation === "project.checkout-move.preview";
+        const claim = !machine && !diagnostic ? pathClaim(database, targetRoot) : null;
+        if (claim) throw Object.assign(new InstallationStateError("ownership-unverified", claim.nextAction, undefined, claim.nextAction), {pathClaim: claim});
+        return database.prepare("SELECT 1 AS admitted").get();
+      },
+      { storeRoot, readOnly, machineScope: machine },
     );
     const release = acquireStoreAccess(storeRoot);
     if (operation === "project.state.recover") {
