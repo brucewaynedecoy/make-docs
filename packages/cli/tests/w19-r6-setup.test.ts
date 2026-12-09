@@ -74,8 +74,8 @@ describe("W19 R6 unified setup", () => {
       expect((await runSystemSetupCommand(options)).status).toBe("configured");
       const before = readNativeMcpConnection(CODEX_HARNESS_ADAPTER, machineRoot)!;
       const review = await prepareSystemSetupCommand({ ...options, dryRun: true, rotateMcp: true });
-      expect(review.review).toContain("key replacement");
-      expect(review.review).toContain("Restart the running MCP client");
+      expect(review.review).toContain("You asked for a new key");
+      expect(review.review).toContain("Restart Codex");
       expect(readNativeMcpConnection(CODEX_HARNESS_ADAPTER, machineRoot)).toEqual(before);
       expect((await runSystemSetupCommand({ ...options, rotateMcp: true })).status).toBe("configured");
       const after = readNativeMcpConnection(CODEX_HARNESS_ADAPTER, machineRoot)!;
@@ -87,7 +87,7 @@ describe("W19 R6 unified setup", () => {
       expect((await runSystemSetupCommand({ ...options, methods: { codex: "none" } })).status).toBe("skipped-none");
       const disabled = loadGlobalConfig(storeRoot).config.settings.harnesses;
       expect(disabled.codex?.mcpConnection?.active).toBe(false);
-      expect(matchMcpConnection(disabled, after.id, after.key)).toBeNull();
+      expect(matchMcpConnection(disabled, "codex", after.id, after.key)).toBeNull();
     } finally {
       cleanupTempDir(machineRoot);
       cleanupTempDir(storeContainer);

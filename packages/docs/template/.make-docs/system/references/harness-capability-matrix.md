@@ -19,6 +19,10 @@ Use this matrix to translate environment signals into safe defaults. The capabil
 - Config files show likely local setup, not guaranteed current-session capabilities.
 - When Codex and Claude markers both appear, prefer the active-session evidence over passive config presence.
 
+## Harness Access Without the CLI
+
+Never write or copy an MCP key without the CLI. Never add a second `make_docs` definition or Make Docs server entry when one exists in any form. Report the entry state and one safe next step in plain words, naming the native file and line when known, then ask the person to run `make-docs setup system`. A normal path update keeps a valid key for this Store and harness. A key change must say why and say to restart the client. Review this guidance whenever the shared CLI/MCP key rules, entry states, or messages change, and review the deterministic rules when this guidance changes.
+
 ## Planning Default
 
 Regardless of harness, default to planning mode first unless the user explicitly approves direct execution.

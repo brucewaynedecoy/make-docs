@@ -58,13 +58,14 @@ export function isRedactedMcpNativeValue(value: unknown): boolean {
 
 export function matchMcpConnection(
   harnesses: Record<string, GlobalHarnessIntent>,
+  expectedOwner: string,
   id: string | undefined,
   key: string | undefined,
 ): { owner: string; intent: GlobalHarnessIntent } | null {
   if (!id || !key || !/^[0-9a-f-]{36}$/.test(id) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return null;
   for (const [owner, intent] of Object.entries(harnesses)) {
     const record = intent.mcpConnection;
-    if (!record || !record.active || record.id !== id || record.owner !== owner || record.method !== "mcp") continue;
+    if (owner !== expectedOwner || !record || !record.active || record.id !== id || record.owner !== owner || record.method !== "mcp") continue;
     const actual = Buffer.from(hashMcpConnectionKey(key), "hex");
     const expected = Buffer.from(record.keySha256, "hex");
     if (expected.length === actual.length && timingSafeEqual(actual, expected)) return { owner, intent };

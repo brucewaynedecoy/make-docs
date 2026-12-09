@@ -1,0 +1,2636 @@
+{
+  "coordinate": "W36 R0 P1",
+  "status": "implementation complete; independent review and close not performed",
+  "sourceCommit": "f25f317054d78d15cb0adad5dc252c8d690bd795",
+  "candidate": {
+    "sha256": "6d46fabe5150c2902a0cee15eefa4d4819d61b80011c0409e3d91dddf12d9b44",
+    "artifact": "<proof-runtime>/candidate/brucewaynedecoy-make-docs-2.1.1.tgz",
+    "boundary": "correction attempt 1; built source CLI and actual MCP stdio; all 90 packed dist files byte-equal to tested build"
+  },
+  "published": {
+    "package": "@brucewaynedecoy/make-docs@2.1.0",
+    "sha256": "198e4933ebac03053c09c69c3b08ef1ae4ba9c491236b2a99d7265cdc36bbf18",
+    "boundary": "real npm tarball installed into isolated temporary runtime; actual CLI and MCP processes; candidate reads the durable receipts"
+  },
+  "isolation": "fresh temporary HOME, USERPROFILE, MAKE_DOCS_HOME (nonempty), CODEX_HOME, CLAUDE_CONFIG_DIR, COPILOT_HOME, XDG_CONFIG_HOME, npm prefix and npmrc; project and Store are siblings; fixture keys are never included in captures The final 17-case transport run passes only a whitelist of platform/path/locale variables to child processes, plus fixture homes and fixture credentials; it inherits no caller credentials.",
+  "baseRecovery": {
+    "command": "git archive f25f3170 into temporary checkout; build; vitest run tests/w35-r0-p7-connection-method-recovery.test.ts -t \"case 2: the folder cannot be written\"",
+    "result": "Test Files  1 passed (1)\n      Tests  3 passed | 39 skipped (42)\n   Start at  00:23:09\n   Duration  3.10s (tests 58%, transform 33%, import 8%)"
+  },
+  "results": {
+    "sevenFileRegression": "Test Files  7 passed (7)\n      Tests  126 passed | 2 skipped (128)\n   Start at  00:29:47\n   Duration  82.64s (tests 95%, import 3%, transform 2%)",
+    "finalTransportAndMcp": "Test Files  3 passed (3)\n      Tests  41 passed (41)\n   Start at  00:32:35\n   Duration  62.93s (tests 96%, import 2%, transform 1%)",
+    "earlyBranches": "Test Files  1 passed (1)\n      Tests  13 passed (13)\n   Start at  00:33:18\n   Duration  6.57s (tests 85%, transform 9%, import 6%)",
+    "manualFinalText": "Test Files  1 passed (1)\n      Tests  3 passed | 14 skipped (17)\n   Start at  00:34:38\n   Duration  11.64s (tests 93%, import 3%, transform 3%)",
+    "realMcpKeyAuthentication": "Test Files  1 passed (1)\n      Tests  5 passed | 12 skipped (17)\n   Start at  00:35:28\n   Duration  23.16s (tests 98%, import 1%, transform 1%)",
+    "oldAndNewSecretScan": "Test Files  1 passed (1)\n      Tests  3 passed | 14 skipped (17)\n   Start at  00:38:30\n   Duration  12.56s (tests 96%, import 2%, transform 2%)",
+    "unchangedStoreRepeat": "Test Files  1 passed (1)\n      Tests  3 passed | 14 skipped (17)\n   Start at  00:40:44\n   Duration  20.59s (tests 96%, import 2%, transform 1%)",
+    "finalWhitelistedTransport": "Test Files  1 passed (1)\n      Tests  17 passed (17)\n   Start at  00:41:48\n   Duration  74.86s (tests 98%, transform 1%, import 1%)"
+  },
+  "faultBoundary": "MD12-R19 reviews real CLI/MCP plans, injects the between-plan-and-apply fault in the existing shared apply hook in process, then checks native bytes/mtime and real MCP status. No MCP machine-apply tool exists, so no transported apply or remote fault hook is claimed.",
+  "captures": [
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": true,
+      "extra": [],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": null,
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            },
+            {
+              "field": "args",
+              "before": null,
+              "after": "[\"mcp\"]"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": null,
+              "after": "\"c85e4dff-1e9e-4bf0-87b2-96af37b66e4d\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "applied",
+          "detail": "Review and approve this exact native-file change."
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_status",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": true,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"c85e4dff-1e9e-4bf0-87b2-96af37b66e4d\"",
+              "after": "\"b3d6e9af-d841-4af6-a9d7-6b2eedd0190e\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"d8c8ffc3-2502-4adc-ad98-15b0e7ac0dc1\"",
+              "after": "\"db8ea478-78f6-45ea-8c63-e4148b328aac\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"916744c0-18c2-48fe-8780-f865f9dc2cd4\"",
+              "after": "\"d5b4f82f-376a-439e-a6d3-eaf9ec6d5326\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "nextAction": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"916744c0-18c2-48fe-8780-f865f9dc2cd4\"",
+              "after": "\"3523d4d1-3d8f-4d49-9712-8871d99a0dd6\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "nextAction": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"916744c0-18c2-48fe-8780-f865f9dc2cd4\"",
+              "after": "\"e4176238-3e17-4a01-90a7-2641d01415f1\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "nextAction": "The current key in <fixture>/home/.codex/config.toml does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": true,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "none",
+          "detail": "Setup cannot write <fixture>/home/.codex/config.toml. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry."
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "detail": "Setup cannot write <fixture>/home/.codex/config.toml. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "nextAction": "Setup cannot write <fixture>/home/.codex/config.toml. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "manualMcpEligible": true
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "unreadable",
+          "fieldChanges": [],
+          "detail": "A user-owned Codex MCP entry already uses mcp_servers.make_docs.",
+          "nextAction": "A user-owned Codex MCP entry already uses mcp_servers.make_docs.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "unreadable",
+          "fieldChanges": [],
+          "detail": "A user-owned Codex MCP entry already uses mcp_servers.make_docs.",
+          "nextAction": "A user-owned Codex MCP entry already uses mcp_servers.make_docs.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": true,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": null,
+              "after": "<worktree>/packages/cli/dist/index.js"
+            },
+            {
+              "field": "args",
+              "before": null,
+              "after": [
+                "mcp"
+              ]
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": null,
+              "after": "6c6b17cd-4c6e-420c-9d07-daeaa2c54232"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "applied",
+          "detail": "Review and approve this exact native-file change."
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_status",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": true,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "6c6b17cd-4c6e-420c-9d07-daeaa2c54232",
+              "after": "3d4ef50d-27a2-4308-a505-ff5d3b683b32"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "4d82124c-ae5b-4b10-8e6e-4897dfee4f3d",
+              "after": "16bef1c3-3c99-43ff-93e7-0599ba6f89c9"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "9d99f675-4d8a-45ed-a7fa-8a11ab78556d",
+              "after": "90611703-fc4e-4129-96d0-2442c8bb60e0"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "9d99f675-4d8a-45ed-a7fa-8a11ab78556d",
+              "after": "08980b05-4d7f-4c4c-924a-72589f6aa5c9"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "9d99f675-4d8a-45ed-a7fa-8a11ab78556d",
+              "after": "53de0f9b-b82c-47db-8100-3b37a0acfd7a"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": true,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "none",
+          "detail": "Setup cannot write <fixture>/home/.claude.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry."
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "detail": "Setup cannot write <fixture>/home/.claude.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "nextAction": "Setup cannot write <fixture>/home/.claude.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "manualMcpEligible": true
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "launch-changed",
+          "fieldChanges": [],
+          "detail": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "nextAction": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "launch-changed",
+          "fieldChanges": [],
+          "detail": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "nextAction": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": true,
+      "extra": [],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": null,
+              "after": "<worktree>/packages/cli/dist/index.js"
+            },
+            {
+              "field": "args",
+              "before": null,
+              "after": [
+                "mcp"
+              ]
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": null,
+              "after": "7d715123-ab5b-4920-a549-1a0a089ea948"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "clients": [
+            {
+              "client": "cli",
+              "state": "current"
+            },
+            {
+              "client": "app",
+              "state": "blocked",
+              "nextAction": "Open a real app session and verify the effective Make Docs entry. App-installed entries are user-owned."
+            }
+          ],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "applied",
+          "detail": "Review and approve this exact native-file change."
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_status",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [],
+          "detail": "No change is needed.",
+          "nextAction": "No change is needed.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "untrusted",
+          "fieldChanges": [],
+          "detail": "The matching native entry has no exact Make Docs ownership receipt.",
+          "nextAction": "The matching native entry has no exact Make Docs ownership receipt.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": true,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "8fa6aa15-2c96-48bb-be9c-9f9efe22f91d",
+              "after": "a92dc3de-f45c-454b-9ed1-0155888dbcf0"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.copilot/mcp-config.json. The old key stops working after the new entry is verified. Restart GitHub Copilot CLI.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.copilot/mcp-config.json. The old key stops working after the new entry is verified. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "8fa6aa15-2c96-48bb-be9c-9f9efe22f91d",
+              "after": "e75ff285-a90e-4e4f-853a-10402e0ea011"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.copilot/mcp-config.json. The old key stops working after the new entry is verified. Restart GitHub Copilot CLI.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.copilot/mcp-config.json. The old key stops working after the new entry is verified. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "2b56c34e-654a-4a90-abd0-61ef9458ef0a",
+              "after": "803ae46d-eec9-416a-9ab1-f5047931e750"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "2b56c34e-654a-4a90-abd0-61ef9458ef0a",
+              "after": "d404cc83-f06a-47c2-b8d7-3b7db4c88826"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "inactive",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "2b56c34e-654a-4a90-abd0-61ef9458ef0a",
+              "after": "5ed2aed2-dc7e-4c10-b296-fdee0aedd42d"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it was turned off). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": true,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "clients": [
+            {
+              "client": "cli",
+              "state": "blocked"
+            },
+            {
+              "client": "app",
+              "state": "blocked",
+              "nextAction": "Open a real app session and verify the effective Make Docs entry. App-installed entries are user-owned."
+            }
+          ],
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "project.checkpoint.run",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "none",
+          "detail": "Setup cannot write <fixture>/home/.copilot/mcp-config.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry."
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "mint",
+          "keyReason": "first-install",
+          "fieldChanges": [],
+          "detail": "Setup cannot write <fixture>/home/.copilot/mcp-config.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "nextAction": "Setup cannot write <fixture>/home/.copilot/mcp-config.json. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.",
+          "manualMcpEligible": true
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "launch-changed",
+          "fieldChanges": [],
+          "detail": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "nextAction": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "blocked",
+          "keyDecision": "none",
+          "keyReason": "launch-changed",
+          "fieldChanges": [],
+          "detail": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "nextAction": "The native entry changed after the last verified receipt. Preserve it and review the change.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "cb9e6a6e-838d-4f5b-acfb-7f2f8bf88a65",
+              "after": "181a7cfa-b061-41dd-8207-1850493200ee"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "cb9e6a6e-838d-4f5b-acfb-7f2f8bf88a65",
+              "after": "c4e68552-cf1d-4f0c-ab1b-6bf3182e8b88"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "cb9e6a6e-838d-4f5b-acfb-7f2f8bf88a65",
+              "after": "f28442f5-52fe-4eba-83b8-e558ed6e3b21"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "46c758e0-3a4a-4886-a99b-ed6550676ceb",
+              "after": "5d0cb404-4554-4a0c-9651-45be6fca20d3"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "46c758e0-3a4a-4886-a99b-ed6550676ceb",
+              "after": "51662e07-75a3-4a0c-8f44-33597a000a78"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "46c758e0-3a4a-4886-a99b-ed6550676ceb",
+              "after": "a625894a-af26-45c4-a320-347f1f40f7cb"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "nextAction": "The current key in <fixture>/home/.claude.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "c8ef47f9-661e-47b4-a0d4-c4a21f7e7dc7",
+              "after": "5d99c9d2-88da-444d-88a6-36f571a92a8f"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "c8ef47f9-661e-47b4-a0d4-c4a21f7e7dc7",
+              "after": "ece77fff-9f84-44f0-8ddb-f1545e8e92db"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "unreadable",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "c8ef47f9-661e-47b4-a0d4-c4a21f7e7dc7",
+              "after": "bb028131-cfe3-4c7d-8bcc-6b152d5326bc"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it is missing or not readable). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "a5e6dca2-46a4-4a3c-935a-a5f7741221bc",
+              "after": "7f61e6d2-5a5f-4f00-9903-f507b6040dc7"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "github-copilot",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "a5e6dca2-46a4-4a3c-935a-a5f7741221bc",
+              "after": "7c0e2c54-1aa9-4dcb-a277-3b67896d5099"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "github-copilot",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "github-copilot",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "other-harness",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "a5e6dca2-46a4-4a3c-935a-a5f7741221bc",
+              "after": "beb9f23d-91e6-4247-b233-1623cbed2920"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "nextAction": "The current key in <fixture>/home/.copilot/mcp-config.json does not work with this Make Docs Store (it belongs to another tool's entry). Setup writes a new key. Restart GitHub Copilot CLI.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": true,
+      "extra": [],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "applied",
+          "detail": "Review and approve this exact native-file change."
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": []
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_status",
+      "rotateMcp": false
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "update",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "\"<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js\"",
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "update",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "\"<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js\"",
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "\"<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js\"",
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": false
+    },
+    {
+      "surface": "MCP",
+      "harness": "codex",
+      "tool": "setup_plan",
+      "rotateMcp": true,
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "\"<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js\"",
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"3c45373f-efb3-4064-a6c8-ffb8e0f51661\"",
+              "after": "\"a0f38a88-39fe-4146-874b-b4e076641a97\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "\"<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js\"",
+              "after": "\"<worktree>/packages/cli/dist/index.js\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"3c45373f-efb3-4064-a6c8-ffb8e0f51661\"",
+              "after": "\"b3892e92-a828-4734-b899-5bf915a01098\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": true,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "attemptedWork": [
+            "prd.authority.validate",
+            "performance.evidence.validate",
+            "work.item.resolve",
+            "work.evidence.record",
+            "work.evidence.read",
+            "work.backlog.snapshot",
+            "work.backlog-cache.lookup",
+            "work.backlog-cache.write",
+            "backlog.review.open",
+            "backlog.review.refresh",
+            "resource.list",
+            "resource.read",
+            "resource.ensure",
+            "project.state.status",
+            "project.state.recover",
+            "project.checkout-move.preview",
+            "project.checkout-move.apply",
+            "project.checkout-register.preview",
+            "project.checkout-register.apply",
+            "project.persona.list",
+            "project.register.list",
+            "project.layout.preview",
+            "project.layout.prepare",
+            "project.layout.apply",
+            "project.layout.verify",
+            "project.surface.ensure",
+            "project.path-hygiene.validate",
+            "project.path-hygiene.repair",
+            "project.doctor.check",
+            "project.doctor.fix",
+            "setup.store.check",
+            "setup.store.clean",
+            "lifecycle.start",
+            "lifecycle.show",
+            "lifecycle.list",
+            "lifecycle.checkpoint",
+            "lifecycle.pause",
+            "lifecycle.resume",
+            "lifecycle.attach-evidence",
+            "lifecycle.complete",
+            "lifecycle.fail",
+            "lifecycle.abandon",
+            "uat.scenario.validate",
+            "uat.persona.resolve",
+            "uat.target.validate",
+            "uat.evidence-reference.validate",
+            "uat.finding.validate",
+            "uat.result.validate",
+            "decomposition.output.validate",
+            "project.relations.list",
+            "project.markdown-style.validate",
+            "project.markdown-style.repair",
+            "work.queue.status",
+            "work.queue.sync",
+            "work.queue.next",
+            "work.queue.claim",
+            "work.queue.release",
+            "work.queue.report",
+            "work.queue.close",
+            "work.queue.export",
+            "work.queue.add",
+            "factory.status",
+            "factory.tools.save",
+            "factory.workflow.save",
+            "factory.workflow.show",
+            "factory.workflow.list",
+            "factory.proof.save",
+            "factory.assignment.start",
+            "factory.assignment.save",
+            "factory.assignment.list",
+            "factory.restore",
+            "factory.tools.list",
+            "factory.file-backup.save",
+            "factory.grant-use.record",
+            "factory.workflow.clean"
+          ],
+          "mutationState": "applied",
+          "detail": "Review and approve this exact native-file change."
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": []
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_status",
+      "rotateMcp": false
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "update",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+              "after": "<worktree>/packages/cli/dist/index.js"
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "update",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+              "after": "<worktree>/packages/cli/dist/index.js"
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "keep",
+          "keyReason": "valid",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+              "after": "<worktree>/packages/cli/dist/index.js"
+            }
+          ],
+          "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/home/.claude.json. The key stays the same. Restart Claude Code to use the new path.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run"
+      ]
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": false
+    },
+    {
+      "surface": "MCP",
+      "harness": "claude-code",
+      "tool": "setup_plan",
+      "rotateMcp": true,
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+              "after": "<worktree>/packages/cli/dist/index.js"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "27eaf9ff-2d7b-4d89-997f-c8ae562c641b",
+              "after": "37ee76e8-6b7f-42c8-94c2-c66b0c4ca353"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "current",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "command",
+              "before": "<proof-runtime>/published/runtime/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+              "after": "<worktree>/packages/cli/dist/index.js"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "27eaf9ff-2d7b-4d89-997f-c8ae562c641b",
+              "after": "d29bef49-5dc4-4d01-94cc-b54ba569a849"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "codex",
+      "initial": false,
+      "extra": [
+        "--dry-run",
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "codex",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "\"c85e4dff-1e9e-4bf0-87b2-96af37b66e4d\"",
+              "after": "\"67626b2a-4686-4977-ad52-5d1688bb797b\""
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.codex/config.toml. The old key stops working after the new entry is verified. Restart Codex.",
+          "manualMcpEligible": false
+        }
+      ]
+    },
+    {
+      "surface": "CLI",
+      "harness": "claude-code",
+      "initial": false,
+      "extra": [
+        "--dry-run",
+        "--rotate-mcp"
+      ],
+      "states": [
+        {
+          "harness": "claude-code",
+          "method": "mcp",
+          "state": "pending",
+          "keyDecision": "rotate",
+          "keyReason": "rotate-requested",
+          "fieldChanges": [
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_ID",
+              "before": "6c6b17cd-4c6e-420c-9d07-daeaa2c54232",
+              "after": "7a87e1a0-2456-4de9-9b3b-c16261dc81cf"
+            },
+            {
+              "field": "MAKE_DOCS_MCP_CONNECTION_KEY",
+              "before": "<redacted>",
+              "after": "<redacted>"
+            }
+          ],
+          "detail": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "nextAction": "You asked for a new key. Setup writes a new key to <fixture>/home/.claude.json. The old key stops working after the new entry is verified. Restart Claude Code.",
+          "manualMcpEligible": false
+        }
+      ]
+    }
+  ],
+  "capturePolicy": "Refreshed from correction attempt 1; one representative actual projection per surface/harness/state/reason/field shape and invocation kind. Historical npm 2.1.0 output predates key-decision fields. All host paths use placeholders; key fields are <redacted>.",
+  "previousCandidateSha256": "459799555e5f9051d7b391f56afab77fcdf6b978bf90c630fecd53b07f89b091",
+  "correction1": {
+    "review": "FAIL received; fixes complete; independent recheck not performed by builder",
+    "changes": [
+      "Portable placeholders replace host/worktree/fixture paths throughout this packet; the other three builder-authored evidence/work/history files were checked.",
+      "Non-dry-run configured harness states map to current; dry-run plans retain pending/update.",
+      "launch-changed requires actual launch drift against the receipt; missing/unwritable owned slots retain mint/first-install; malformed entries report malformed.",
+      "Native writability uses accessSync(candidate, constants.W_OK).",
+      "T1 evidence explicitly states that the MCP runtime connection-ID-derived owner check adds no extra identity guard."
+    ],
+    "testCommand": "npm test -w packages/cli -- tests/w36-r0-p1-key-lifecycle.test.ts tests/w36-r0-p1-transport.test.ts",
+    "testRuns": 1,
+    "testResult": "Test Files  2 passed (2)\n      Tests  32 passed (32)\n   Start at  00:55:00\n   Duration  41.97s (tests 98%, import 1%, transform 1%)",
+    "build": "passed",
+    "typecheck": "passed",
+    "pathsValidation": {
+      "command": "make-docs project paths validate --target-root <worktree>",
+      "exitCode": 0,
+      "result": {
+        "schemaVersion": 1,
+        "targetRoot": "<worktree>",
+        "inventorySource": "content",
+        "inventoryNotice": "Checked local content only. This is not installation evidence.",
+        "checkedFiles": 1193,
+        "changedFiles": [],
+        "findings": [],
+        "ioErrors": [],
+        "valid": true,
+        "failingFindings": 0
+      }
+    },
+    "usageCorrection": "An initial invocation with --json exited 2 (unknown option); the successful command omits that flag because this operation emits JSON by default."
+  }
+}
