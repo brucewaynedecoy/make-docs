@@ -11,3 +11,6 @@ Engagement change on 2026-12-09: the orchestrator runs on Claude Opus 5.5, mediu
 | # | Date | Phase | Choice | Picked | Not picked | Reason | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 2026-12-09 | All | Start order | Start P1, P3, P5, P6 together in separate worktrees | Run the roots one at a time | They share no code dependency; P3 Stage 3 waits for P1 and is held back. | |
+| 2 | 2026-12-09 | P5 | How a release pull request is declared | A `release/v<version>` branch name, checked against the package version | A label or a manual workflow input | The branch name is visible in every PR event without extra permissions, and the guard can name the fix in one line. | |
+| 3 | 2026-12-09 | P5 | Which optional guards to build | All three (G1 digest immutability, G2 release intent, G3 no backward `latest`) | Build only the required regression | The design rates all three as cheap and each closes a real release mistake. | |
+| 4 | 2026-12-09 | All | How reviewed builder work reaches the branch | The orchestrator copies the reviewed worktree diff into the main checkout and commits it there | Builders commit in their worktrees | The sandbox does not let the orchestrator write inside builder worktrees, and the main checkout is where the Store binding lives. | |
