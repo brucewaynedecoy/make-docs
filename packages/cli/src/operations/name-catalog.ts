@@ -69,6 +69,8 @@ export const NAME_END_WORDS: readonly NameEndWord[] = [
   { word: "close", form: "verb" },
   { word: "complete", form: "verb" },
   { word: "ensure", form: "verb" },
+  { word: "import", form: "verb" },
+  { word: "remove", form: "verb" },
   { word: "export", form: "verb" },
   { word: "fail", form: "verb" },
   { word: "fix", form: "verb" },
@@ -124,7 +126,7 @@ export const NON_REGISTRY_COMMANDS = [
 
 export type NameCatalogEntryKind = "operation" | "hand-defined-tool";
 export type NameCatalogStatus = "current" | "planned";
-export type NameCatalogPlanner = "W29 R0" | "W30 R0" | "W31 R0" | "W32 R0" | "W34 R0" | "W35 R0";
+export type NameCatalogPlanner = "W36 R0" | "W29 R0" | "W30 R0" | "W31 R0" | "W32 R0" | "W34 R0" | "W35 R0";
 
 export interface NameCatalogEntry {
   /** Registry operation ID, or the current MCP name of a hand-defined tool. */
@@ -502,6 +504,12 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
   // factory
   added("factory.status", W30, "factory", "factory status"),
   added("factory.tools.save", W30, "factory", "factory tools save"),
+  added("factory.pattern.save", "W36 R0", "factory", "factory pattern save"),
+  added("factory.pattern.list", "W36 R0", "factory", "factory pattern list"),
+  added("factory.pattern.show", "W36 R0", "factory", "factory pattern show"),
+  added("factory.pattern.export", "W36 R0", "factory", "factory pattern export"),
+  added("factory.pattern.import", "W36 R0", "factory", "factory pattern import"),
+  added("factory.pattern.remove", "W36 R0", "factory", "factory pattern remove"),
   added("factory.workflow.save", W30, "factory", "factory workflow save"),
   added("factory.workflow.show", W30, "factory", "factory workflow show"),
   added("factory.workflow.list", W30, "factory", "factory workflow list"),

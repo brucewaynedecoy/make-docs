@@ -94,7 +94,7 @@ describe("make-docs MCP runtime", () => {
       "work_export",
       "work_add",
       // W30 R0 P3 factory (PRD 53 R-FACTORY-49).
-      "factory_status",
+      "factory_pattern_save","factory_pattern_list","factory_pattern_show","factory_pattern_export","factory_pattern_import","factory_pattern_remove","factory_status",
       "factory_tools_save",
       "factory_workflow_save",
       "factory_workflow_show",

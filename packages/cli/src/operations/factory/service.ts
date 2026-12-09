@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { parseDocument } from 'yaml';
+import { readPattern, PatternError } from './patterns';
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 
@@ -67,6 +70,7 @@ import {
   factoryWorkflowLiveState,
   readFactoryCheckoutConfig,
   readFactoryType,
+  pinnedFactoryType,
   type FactoryCheckoutConfig,
   type FactoryDriftEntry,
   type FactoryLiveReadiness,
@@ -291,6 +295,8 @@ export interface FactoryGrantAddInput {
 
 export interface FactoryWorkflowSaveInput {
   workflow: string;
+  pattern?:string;
+  review?:string;
   expectedVersion: number | null;
   binding?: FactoryBindingInput;
   /** Ask for `ready`. It is refused unless a passed test task ran under the plan that this save gives (T3, A20). */
@@ -354,7 +360,7 @@ function writeGrants(db: StoreDatabase, project: FactoryProjectResolution, workf
 }
 
 /** The checkout facts that a project write reads: its config entry and its type (T18). */
-function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string) {
+function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string, storeRoot:string) {
   const config = readFactoryCheckoutConfig(checkout.root);
   if (!config.ok) refuse("invalid-record", config.reason, "Fix the config file of the checkout, then save again.");
   const definition = config.workflows[workflow];
@@ -366,7 +372,7 @@ function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string) {
   if (unknown.length > 0) {
     refuse("unknown-capability", `The capability IDs ${unknown.join(", ")} are not in the capability catalog.`, "Use a capability ID from make-docs://system/contract/factory-contract.md.", { capabilityIds: unknown });
   }
-  const type = readFactoryType(checkout.root, definition.type);
+  const type = definition.pattern ? withStoreReadOnlyDatabase(storeRoot,db=>pinnedFactoryType(db,checkout.root,definition)) : readFactoryType(checkout.root, definition.type);
   if (!type.ok) {
     if (type.code === "type-name-clash") refuse("invalid-record", type.reason, `Rename the project type to a new name and name it in the config. Nothing was saved. Drift code: type-name-clash.`, { driftCode: "type-name-clash" });
     refuse(type.code === "type-not-found" ? "record-not-found" : "invalid-record", type.reason, "Name a shipped type or a project type in the config.");
@@ -390,10 +396,30 @@ function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string) {
  * grants, it is a grant-only save: it writes or revokes grants and resolves
  * no plan, saves no revision, and does not change readiness (T17).
  */
-export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectResolution, input: FactoryWorkflowSaveInput) {
+export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectResolution, input: FactoryWorkflowSaveInput): any {
   const operation = "factory.workflow.save" as const;
   const actedOn = factoryProjectActedOn(project);
   const words = factoryProjectWords(project);
+  if(input.pattern!==undefined){
+    const match=/^(.+)@([1-9]\d*)$/.exec(input.pattern);
+    if(!match || !Number.isSafeInteger(Number(match[2])))throw new PatternError('pattern-format-invalid','pattern','Name an explicit pattern as <id>@<revision>.');
+    const [,id,rev]=match;
+    const saved=withStoreReadOnlyDatabase(env.storeRoot,db=>readPattern(db,id!,Number(rev)));
+    const file=path.join(project.checkout!.root,'.make-docs/config.yaml');
+    const doc=parseDocument(readFileSync(file,'utf8'));
+    const before=(doc.toJS() as any)?.factory?.workflows?.[input.workflow];
+    const after={...saved.manifest.definition,pattern:{id:saved.manifest.patternId,revision:saved.manifest.revision,digest:saved.digest}};
+    const reviewDigest=factoryCanonicalDigest({before,after});
+    if(!input.review)return {operation,result:'review',reviewDigest,fields:Object.keys(after).map(field=>({field,before:before?.[field]??null,after:(after as any)[field]})),lines:['Review each portable field, then repeat with --review '+reviewDigest],summary:'Review pattern adoption.'};
+    if(input.review!==reviewDigest)throw new PatternError('review-mismatch','review','Review adoption again.');
+    const original=readFileSync(file,'utf8');
+    doc.setIn(['factory','workflows',input.workflow],after);
+    if(!input.binding){const old=withStoreReadOnlyDatabase(env.storeRoot,db=>readFactoryWorkflowBinding(db,project.projectId,input.workflow));
+    if(old){input={...input,binding:{roles:old.roles,worktreeMethod:old.worktreeMethod,channelRef:old.channelRef,wakeMethod:old.wakeMethod,wakeRef:old.wakeRef,knownLosses:old.knownLosses},expectedVersion:old.version};}}
+    if(!input.binding)throw new PatternError('binding-required','binding','Provide destination bindings to adopt this pattern.');
+    writeFileSync(file,doc.toString());
+    try {const result=factoryWorkflowSave(env,project,{...input,pattern:undefined,review:undefined});if(result.result==='refused')writeFileSync(file,original);return result;}catch(e){writeFileSync(file,original);throw e;}
+  }
   if (!input.binding) {
     return refusable(operation, actedOn, () => {
       const written = withStoreWriteDatabase(env.storeRoot, (db) => writeGrants(db, project, input.workflow, input.grants, env.now));
@@ -409,7 +435,7 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
   const binding = input.binding;
   return refusable(operation, actedOn, () => {
     const checkout = project.checkout!;
-    const { definition, type } = checkoutPlanSources(checkout, input.workflow);
+    const { definition, type } = checkoutPlanSources(checkout, input.workflow, env.storeRoot);
     const unknownRoles = Object.keys(binding.roles).filter((role) => !(role in definition.roles));
     if (unknownRoles.length > 0) {
       refuse("invalid-record", `The binding names the roles ${unknownRoles.join(", ")}, which the config entry of workflow ${input.workflow} does not have.`, "Bind only the roles that the config entry lists.", { roles: unknownRoles });
@@ -980,7 +1006,7 @@ function liveLines(state: FactoryWorkflowLiveState, indent = "", withOtherStep =
   const revisions = `${indent}  Ready revision: ${state.readyRevision ?? "none"}. Latest revision: ${state.latestRevision ?? "none"}.`;
   const drift = state.drift.map((entry) => `${indent}  - ${entry.code}: ${entry.text} Next: ${entry.nextStep}${withOtherStep && entry.otherStep ? ` If that cannot work: ${entry.otherStep}` : ""}`);
   const next = state.drift.length === 0 && state.nextStep ? [`${indent}  Next: ${state.nextStep}`] : [];
-  return [head, revisions, ...drift, ...next];
+  return [head, revisions, ...(state.patternNote?[state.patternNote]:[]), ...drift, ...next];
 }
 
 function proofView(result: FactoryProofResultRecord | null) {

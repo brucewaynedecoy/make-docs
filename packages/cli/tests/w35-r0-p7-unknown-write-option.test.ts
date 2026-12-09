@@ -45,8 +45,8 @@ function treeDigest(root: string): string {
 }
 
 describe("W35 R0 P7 the write commands of the registry (T15; A79b)", () => {
-  it("the registry has 39 write commands: 26 use the shared option parser, and 13 have a parser of their own", () => {
-    expect([WRITE_OPERATIONS.length, SHARED.length, OWN.length]).toEqual([39, 26, 13]);
+  it("the registry has 43 write commands: 30 use the shared option parser, and 13 have a parser of their own", () => {
+    expect([WRITE_OPERATIONS.length, SHARED.length, OWN.length]).toEqual([43, 30, 13]);
     expect(OWN.map(pathOf).sort()).toEqual([
       "project checkout apply", "project checkpoint", "project doctor fix", "project layout apply", "project layout prepare",
       "project layout verify", "project markdown repair", "project move apply", "project paths repair", "project state recover",
@@ -150,7 +150,7 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P7 an unknown option changes nothing (
       expect(treeDigest(fixture.store), `${name}: Store files`).toBe(storeBefore);
       seen[name] = `exit ${run.status}`;
     }
-    expect(Object.keys(seen)).toHaveLength(39);
+    expect(Object.keys(seen)).toHaveLength(43);
   }, 240_000);
 
   it("each write command with a parser of its own still takes each option that its help lists", () => {

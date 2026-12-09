@@ -118,7 +118,7 @@ describe("operation domain modules", () => {
       "uat.result.validate",
       "decomposition.output.validate",
       // W30 R0 P3 factory (PRD 53).
-      "factory.status",
+      "factory.pattern.save","factory.pattern.list","factory.pattern.show","factory.pattern.export","factory.pattern.import","factory.pattern.remove","factory.status",
       "factory.tools.save",
       "factory.workflow.save",
       "factory.workflow.show",
@@ -183,6 +183,7 @@ describe("operation domain modules", () => {
       "lifecycle.complete",
       "lifecycle.fail",
       "lifecycle.abandon",
+      "factory.pattern.save", "factory.pattern.export", "factory.pattern.import", "factory.pattern.remove",
       "factory.tools.save",
       "factory.workflow.save",
       "factory.proof.save",

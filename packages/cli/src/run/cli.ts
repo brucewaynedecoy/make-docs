@@ -389,7 +389,22 @@ function optionalText(options: OperationOptions, key: string, inputKey: string):
   return value === undefined ? {} : { [inputKey]: value };
 }
 
+function patternSelector(options:OperationOptions,id:string,required=false):{selector:string;revision?:number}{
+ const value=factoryPositional(options,id);
+ const match=/^(.+)@([1-9]\d*)$/.exec(value);
+ if(match && Number.isSafeInteger(Number(match[2])))return {selector:match[1]!,revision:Number(match[2])};
+ if(required || value.includes('@'))throw new OperationError('Name an explicit pattern as <id>@<revision>.');
+ return {selector:value};
+}
+
 Object.assign(RUN_CLI_ADAPTERS, {
+  "factory.pattern.save": (options:OperationOptions) => ({input:{...optionalText(options,'from-workflow','fromWorkflow'),...optionalText(options,'name','name'),...optionalText(options,'target-root','targetRoot')}}),
+  "factory.pattern.list": (_options:OperationOptions) => ({input:{}}),
+  "factory.pattern.show": (options:OperationOptions) => ({input:patternSelector(options,'factory.pattern.show')}),
+  "factory.pattern.export": (options:OperationOptions) => ({input:{...optionalText(options,'out','out'),...patternSelector(options,'factory.pattern.export',true)}}),
+  "factory.pattern.import": (options:OperationOptions) => ({input:{file:factoryPositional(options,'factory.pattern.import'),...optionalText(options,'name','name')}}),
+  "factory.pattern.remove": (options:OperationOptions) => ({input:{...patternSelector(options,'factory.pattern.remove'),...optionalText(options,'review','review')}}),
+
   "work.queue.status": (options: OperationOptions) => ({ input: { ...workTargetRoot(options) } }),
   "work.queue.sync": (options: OperationOptions) => {
     const operation = operationPath("work.queue.sync");
@@ -521,6 +536,7 @@ Object.assign(RUN_CLI_ADAPTERS, {
     return {
       input: {
         workflow: factoryPositional(options, "factory.workflow.save"),
+        ...optionalText(options,"pattern","pattern"),...optionalText(options,"review","review"),
         ...factoryOptionalVersion(options, "factory.workflow.save"),
         ...(binding === undefined ? {} : { binding: parseJsonPayload(binding, "binding-json") }),
         ...(grants === undefined ? {} : { grants: parseJsonPayload(grants, "grants-json") }),

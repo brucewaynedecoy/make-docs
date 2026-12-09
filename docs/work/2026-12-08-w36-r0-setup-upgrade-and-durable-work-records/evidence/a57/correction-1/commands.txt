@@ -1,0 +1,23 @@
+Base: git archive b2ee73769c09872166da0509bf7c82ec9f29b7c5 extracted into a new temporary folder; dependency tree reused by link.
+Both trees: node scripts/copy-template-to-cli.mjs; npm run build -w packages/cli.
+Both trees: vitest run --root packages/cli --testTimeout=60000 --maxWorkers=1 with the files below (P9 file absent from base).
+tests/w30-r0-follow-up-commands.test.ts
+tests/w30-r0-store-lifecycle-fixes.test.ts
+tests/w33-r0-p5-leaf-help.test.ts
+tests/w35-r0-p7-unknown-write-option.test.ts
+tests/w30-r0-p4-factory-setup-skill.test.ts
+tests/mcp-profiles.test.ts
+tests/mcp-profile-discovery.test.ts
+tests/mcp-derivation.test.ts
+tests/mcp.test.ts
+tests/operation-domains.test.ts
+tests/p3-operation-surfaces.test.ts
+tests/registry-contract.test.ts
+tests/w35-r0-p2-reminder.test.ts
+tests/w36-patterns.test.ts
+tests/w30-r0-p3-factory-operations.test.ts
+tests/name-catalog.test.ts
+
+Recheck: same flags; w33-r0-p5-leaf-help, w35-r0-p2-reminder, w35-r0-p7-unknown-write-option, w36-patterns, w30-r0-p3-factory-operations.
+Every test process had nonempty temporary HOME and MAKE_DOCS_HOME. Full base/current comparison also set temporary CODEX_HOME, CLAUDE_CONFIG_DIR, XDG_CONFIG_HOME, GITHUB_COPILOT_HOME and npm prefix. No full suite was run.
+CLI typecheck: tsc --noEmit -p packages/cli/tsconfig.json, exit 0, no output.

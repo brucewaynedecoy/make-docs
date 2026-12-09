@@ -488,7 +488,7 @@ export function withStoreReadOnlyDatabase<T>(storeRoot: string, fn: (db: StoreDa
  * refused before any file is made. Lock contention maps to the typed Store
  * outcome, and any error rolls the transaction back.
  */
-export function withStoreWriteDatabase<T>(storeRoot: string, fn: (db: StoreDatabase) => T): T {
+export function withStoreWriteDatabase<T>(storeRoot: string, fn: (db: StoreDatabase) => T, options: { transaction?: boolean } = {}): T {
     const store = validateStoreStatePaths(canonicalInstallationPath(storeRoot));
     const databasePath = getStoreDatabasePath(store);
     if (!lstatSync(databasePath, { throwIfNoEntry: false }))
@@ -509,6 +509,8 @@ export function withStoreWriteDatabase<T>(storeRoot: string, fn: (db: StoreDatab
     }
     try {
         try {
+            // Composite writers own their one transaction after this session validates access.
+            if (options.transaction === false) return fn(db);
             db.exec('BEGIN IMMEDIATE');
             try {
                 const result = fn(db);

@@ -1,3 +1,4 @@
+import { readPattern, PatternError } from './patterns';
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { parseDocument } from "yaml";
@@ -119,7 +120,7 @@ export function factoryTypeRequiredRoles(roles: readonly string[]): string[] {
   return roles.filter((role) => (FACTORY_STANDARD_ROLES as readonly string[]).includes(role));
 }
 
-function shippedTypeBytes(root: string, typeName: string): Uint8Array | null {
+export function shippedTypeBytes(root: string, typeName: string): Uint8Array | null {
   const provider = loadInstalledSystemResourceProvider();
   if (!provider.ok) return null;
   const read = readSystemResource(`make-docs://system/reference/factory/workflows/${typeName}.md`, provider.value, { projectRoot: root, evidence: [], providerOnly: true }, "installed");
@@ -152,6 +153,16 @@ export function readFactoryType(root: string, typeName: string): FactoryTypeRead
     facts: { name: typeName, version, fileDigest: factoryDigest(text) },
     roles: factoryTypeRoles(text),
   };
+}
+
+export function pinnedFactoryType(db:StoreDatabase,root:string,definition:FactoryWorkflowDefinition):FactoryTypeRead {
+ const pin=definition.pattern!;const saved=readPattern(db,pin.id,pin.revision);
+ if(saved.digest!==pin.digest)throw new PatternError('pattern-digest-mismatch','pattern.digest');
+ if(saved.manifest.requires.moveTableVersion>1)throw new PatternError('pattern-needs-newer-make-docs','requires.moveTableVersion','Upgrade Make Docs before using this pattern.');
+ const row=db.prepare('SELECT body FROM factory_pattern_blobs WHERE digest=?').get(saved.manifest.type.digest) as {body:string}|undefined;
+ if(!row)throw new PatternError('pattern-dependency-missing','type');
+ if(factoryDigest(row.body)!==saved.manifest.type.digest)throw new PatternError('pattern-digest-mismatch','type');
+ return {ok:true,source:saved.manifest.type.origin==='shipped'?'shipped':'project',facts:{name:saved.manifest.type.name,version:saved.manifest.type.version,fileDigest:saved.manifest.type.digest},roles:factoryTypeRoles(row.body)};
 }
 
 export type FactoryCheckoutConfig =
@@ -363,6 +374,8 @@ export const FACTORY_REMOVED_WORKFLOW_NEXT_STEP =
 export type FactoryLiveReadiness = FactoryReadiness | "unknown";
 
 export interface FactoryWorkflowLiveState {
+  patternProblem?:string;
+  patternNote?: string | null;
   workflowName: string;
   readiness: FactoryLiveReadiness;
   /** Why the readiness is unknown, or why the workflow is not set up. */
@@ -409,6 +422,7 @@ export function factoryWorkflowLiveState(
     drift: [] as FactoryDriftEntry[],
     plan: null as FactoryResolvedPlan | null,
     typeVersion: null as number | null,
+    patternNote: null as string | null,
   };
   if (!input.config.ok) {
     return { ...base, readiness: "unknown", reason: input.config.reason, nextStep: "Fix the checkout's config file, then check again." };
@@ -424,7 +438,9 @@ export function factoryWorkflowLiveState(
       nextStep: FACTORY_REMOVED_WORKFLOW_NEXT_STEP,
     };
   }
-  const type = readFactoryType(input.root, definition.type);
+  let type:ReturnType<typeof readFactoryType>;
+  try { type=definition.pattern ? pinnedFactoryType(db,input.root,definition) : readFactoryType(input.root,definition.type); }
+  catch(error){if(!(error instanceof PatternError))throw error;return {...base,readiness:'unknown',reason:error.message,patternProblem:error.code,nextStep:error.nextStep};}
   if (!type.ok) {
     if (type.code === "type-name-clash") {
       const entry: FactoryDriftEntry = { code: "type-name-clash", role: null, toolId: null, text: type.reason, nextStep: `Rename ${FACTORY_PROJECT_TYPE_FOLDER}/${definition.type}.md to a new name, and name that type in the config.` };
@@ -435,10 +451,12 @@ export function factoryWorkflowLiveState(
   if (!binding) {
     return { ...base, typeVersion: type.facts.version, readiness: "draft", reason: "The workflow is in the config, but setup has not saved it.", nextStep: "Run factory setup, which binds each role and saves the workflow with make-docs factory workflow save." };
   }
+  let patternNote:string|null=null;
+  if(definition.pattern && type.source==='shipped'){const installed=readFactoryType(input.root,definition.type);if(installed.ok && installed.facts.version!==type.facts.version)patternNote=`This pattern pins ${type.facts.name} version ${type.facts.version}; this Make Docs ships version ${installed.facts.version}.`;}
   const tools = input.tools ?? listFactoryMachineTools(db);
   const plan = resolveFactoryPlan({ workflowName: input.workflowName, definition, type: type.facts, binding: bindingForPlan(binding), tools: factoryToolFacts(tools) });
   const matched = revisions.find((revision) => revision.planDigest === plan.planDigest) ?? null;
-  const live = { ...base, plan, currentPlanDigest: plan.planDigest, typeVersion: type.facts.version, matchedRevision: matched?.revision ?? null };
+  const live = { ...base, patternNote, plan, currentPlanDigest: plan.planDigest, typeVersion: type.facts.version, matchedRevision: matched?.revision ?? null };
   if (ready && matched && matched.revision === ready.revision) {
     return { ...live, readiness: "ready", reason: null, nextStep: null };
   }

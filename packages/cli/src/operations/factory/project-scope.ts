@@ -24,6 +24,13 @@ import type { StoreDatabase } from "../../store/database";
  */
 
 export const FACTORY_OPERATION_IDS = [
+  "factory.pattern.save",
+  "factory.pattern.list",
+  "factory.pattern.show",
+  "factory.pattern.export",
+  "factory.pattern.import",
+  "factory.pattern.remove",
+
   "factory.status",
   "factory.tools.save",
   "factory.workflow.save",
@@ -56,6 +63,13 @@ export interface FactoryOperationScope {
 
 /** T25: the PRD 53 project scope table, once in code. */
 export const FACTORY_OPERATION_SCOPES: Readonly<Record<FactoryOperationId, FactoryOperationScope>> = Object.freeze({
+  "factory.pattern.save": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.list": {scope:"machine",kind:"read",needsCheckout:false},
+  "factory.pattern.show": {scope:"machine",kind:"read",needsCheckout:false},
+  "factory.pattern.export": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.import": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.remove": {scope:"machine",kind:"write",needsCheckout:false},
+
   "factory.tools.save": { scope: "machine", kind: "write", needsCheckout: false },
   "factory.workflow.save": { scope: "project", kind: "write", needsCheckout: true },
   "factory.proof.save": { scope: "project", kind: "write", needsCheckout: true },

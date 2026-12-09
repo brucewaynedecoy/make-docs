@@ -1141,7 +1141,7 @@ function exportForbiddenZones(root: string): Array<{ path: string; why: string }
   return zones;
 }
 
-function assertExportDestination(root: string, destination: string, flag: string): void {
+export function assertExportDestination(root: string, destination: string, flag: string): void {
   const real = realWriteTarget(destination);
   for (const zone of exportForbiddenZones(root)) {
     if (isInside(zone.path, real)) {

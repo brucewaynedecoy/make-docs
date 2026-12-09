@@ -135,6 +135,8 @@ export function normalizeFactoryDefinition(definition: FactoryWorkflowDefinition
   const limits: Record<string, FactoryJsonValue> = { claimSize: definition.limits.claimSize };
   if (definition.limits.parallelWorkers !== undefined) limits.parallelWorkers = definition.limits.parallelWorkers;
   return {
+    ...(definition.finalEscalation ? {finalEscalation:definition.finalEscalation} : {}),
+    ...(definition.pattern ? {pattern:definition.pattern} : {}),
     type: definition.type,
     typeVersion: definition.typeVersion,
     roles,

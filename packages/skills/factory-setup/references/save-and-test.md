@@ -151,3 +151,7 @@ A rerun updates the same workflow and keeps its name (`rerun-same-workflow`).
 5. Prove again each capability and binding that changed. A new tool for a role: prove each capability that the role needs on that tool. A new tool version: prove each capability of that tool again. A new human channel: prove `message-person` and `receive-answer`. A new wake method: prove that wake. Keep the proofs of what did not change.
 6. Save the tools, then save the workflow with its `--expected-version`. A changed plan gets a new revision, and the workflow is `wired` until a new test task passes. When the save gives back the exact plan of the `ready` revision, the workflow is `ready` again with no new test task.
 7. Run the test task under the new revision. Save the proof with the new digest and with `--expected-version` set to the `proofs.passed.version` that `factory workflow show` gives. Close with the summary. The summary lists what changed.
+
+## Reusable patterns
+
+Ask whether to use a saved pattern. List and show it before adoption. Review portable fields with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy source grants, proofs, bindings, or readiness.

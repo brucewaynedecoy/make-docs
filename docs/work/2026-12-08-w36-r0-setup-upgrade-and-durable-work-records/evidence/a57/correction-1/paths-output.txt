@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "targetRoot": "<checkout>",
+  "inventorySource": "content",
+  "inventoryNotice": "Checked local content only. This is not installation evidence.",
+  "checkedFiles": 1207,
+  "changedFiles": [],
+  "findings": [],
+  "ioErrors": [],
+  "valid": true,
+  "failingFindings": 0
+}

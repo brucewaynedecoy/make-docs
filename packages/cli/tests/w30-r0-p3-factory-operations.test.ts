@@ -1,3 +1,4 @@
+import { factoryCanonicalJson, factoryDigest } from '../src/operations/factory/plan';
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -230,7 +231,7 @@ describe("W30 R0 P3 registry, names, MCP profile, and scope", () => {
     // The check that setup runs on the command rules (harness access contract); `update` is a refused word in any rule.
     expect(() => validateHarnessCommandRules(rules, { list: listHarnessCommandRules, validate: validateRegistryHarnessCommandRules })).not.toThrow();
     expect(rules.some((rule) => rule.commandPrefix.includes("update"))).toBe(false);
-    expect(FACTORY_OPERATION_IDS.filter((id) => !rules.some((rule) => rule.operationIds.includes(id)))).toEqual([]);
+    expect(FACTORY_OPERATION_IDS.filter((id) => !rules.some((rule) => rule.operationIds.includes(id)))).toEqual(["factory.pattern.remove"]);
   });
 
   it("tags each operation as machine-level or project-scoped, as the contract's project scope table lists it (T25)", () => {
@@ -1035,6 +1036,29 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
     expect(cli(["factory", "workflow", "list", "--target-root", aurora])).toEqual(await mcp("factory_workflow_list", { targetRoot: aurora }));
     expect(cli(["factory", "workflow", "show", "ship", "--target-root", aurora])).toEqual(await mcp("factory_workflow_show", { targetRoot: aurora, workflow: "ship" }));
     expect(cli(["factory", "assignment", "list", "--project", "aurora"])).toEqual(await mcp("factory_assignment_list", { project: "aurora" }));
+    const patternSaved=await mcp('factory_pattern_save',{fromWorkflow:'ship',name:'Parity pattern',targetRoot:aurora,allowWrite:true});
+    expect(patternSaved.result,JSON.stringify(patternSaved)).toBe('ok');
+    expect(cli(['factory','pattern','list'])).toEqual(await mcp('factory_pattern_list',{}));
+    expect(cli(['factory','pattern','show','Parity pattern'])).toEqual(await mcp('factory_pattern_show',{selector:'Parity pattern'}));
+    const patternFile=path.join(temp,'pattern-transfer.json');
+    expect(await mcp('factory_pattern_export',{selector:'Parity pattern',out:patternFile,allowWrite:true})).toMatchObject({result:'refused',code:'pattern-format-invalid',field:'revision'});
+    expect((await mcp('factory_pattern_export',{selector:'Parity pattern',revision:patternSaved.value.revision,out:patternFile,allowWrite:true})).result).toBe('ok');
+    expect(cli(['factory','pattern','import',patternFile])).toEqual(await mcp('factory_pattern_import',{file:patternFile,allowWrite:true}));
+    expect(cli(['factory','pattern','remove','Parity pattern'])).toEqual(await mcp('factory_pattern_remove',{selector:'Parity pattern',allowWrite:true}));
+    for(const [code,change] of [
+      ['pattern-format-newer',(v:any)=>{v.formatVersion=2;}],
+      ['pattern-format-invalid',(v:any)=>{v.manifest.preauthorized=true;}],
+      ['pattern-revision-conflict',(v:any)=>{v.manifest.description='Changed';}],
+      ['pattern-name-clash',(v:any)=>{v.manifest.patternId='fp-33333333-3333-4333-8333-333333333333';}],
+      ['pattern-dependency-missing',(v:any)=>{v.blobs=[];}],
+      ['pattern-dependency-unsupported',(v:any)=>{v.manifest.dependencies[0].kind='script';}],
+      ['never-log-field',(v:any)=>{v.manifest.description='$PRIVATE_SETTING';}],
+    ] as const){
+      const v=JSON.parse(readFileSync(patternFile,'utf8'));change(v);v.manifestDigest=factoryDigest(factoryCanonicalJson(v.manifest));delete v.exportDigest;v.exportDigest=factoryDigest(factoryCanonicalJson(v));
+      const bad=path.join(temp,'bad-pattern.json');writeFileSync(bad,JSON.stringify(v));
+      const result=cli(['factory','pattern','import',bad]);expect(result.code).toBe(code);expect(result).toEqual(await mcp('factory_pattern_import',{file:bad,allowWrite:true}));
+    }
+
     const badTools = JSON.stringify(TOOLS().map((tool) => ({ ...tool, capabilities: ["teleport"] })));
     const refusals: Array<[string[], string, Record<string, unknown>]> = [
       [["factory", "tools", "save", "--tools-json", badTools], "factory_tools_save", { tools: JSON.parse(badTools) }],
@@ -1050,4 +1074,27 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
       expect(fromCli, name).toEqual(await mcp(name, { ...input, allowWrite: true }));
     }
   });
+});
+
+describe('W36 P9 adoption',()=>{
+  it('MD3-P9/P10: adoption reviews each field, changes plan revision and requires a fresh test',async()=>{
+    const root=project();const before=await readyWorkflow(root);
+    const saved=await call('factory.pattern.save',{fromWorkflow:'ship',name:'Reusable',targetRoot:root});
+    expect(saved.result,JSON.stringify(saved)).toBe('ok');
+    const pin=`${saved.value.patternId}@${saved.value.revision}`;
+    const review=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin});
+    expect(review.result,JSON.stringify(review)).toBe('review');expect(review.fields.some((f:any)=>f.field==='pattern')).toBe(true);
+    const adopted=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin,review:review.reviewDigest});
+    expect(adopted.result,JSON.stringify(adopted)).toBe('saved');expect(adopted.revision.planDigest).not.toBe(before);expect(adopted.readiness).toBe('wired');
+  });
+});
+
+describe('P9 correction attempt 1',()=>{
+ it.each(['fp-id','fp-id@abc','fp-id@0','fp-id@-1'])('refuses unpinned adoption %s without a write',async pattern=>{const root=project();const file=path.join(root,'.make-docs/config.yaml');const before=readFileSync(file,'utf8');expect(await call('factory.workflow.save',{targetRoot:root,workflow:'ship',pattern})).toMatchObject({result:'refused',code:'pattern-format-invalid'});expect(readFileSync(file,'utf8')).toBe(before);});
+ it('keeps a ready workflow available beside a missing pin',async()=>{const root=project();await readyWorkflow(root);const file=path.join(root,'.make-docs/config.yaml');const config=parseYaml(readFileSync(file,'utf8'));config.factory.workflows.broken={...config.factory.workflows.ship,pattern:{id:'fp-11111111-1111-4111-8111-111111111111',revision:1,digest:'a'.repeat(64)}};writeFileSync(file,stringifyYaml(config));const result=await call('factory.workflow.list',{targetRoot:root});expect(result.workflows.find((w:any)=>w.workflowName==='ship').readiness).toBe('ready');expect(result.workflows.find((w:any)=>w.workflowName==='broken')).toMatchObject({patternProblem:'pattern-missing',readiness:'unknown'});const {readyFactoryWorkflowsForCheckout}=await import('../src/operations/factory/handoff');expect(readyFactoryWorkflowsForCheckout(root,store)?.readyWorkflows).toEqual(['ship']);});
+ it('resolves relative transfer paths from the execution cwd and refuses existing output',async()=>{const root=project();await readyWorkflow(root);const saved=await call('factory.pattern.save',{targetRoot:root,fromWorkflow:'ship',name:'Relative'},root);expect(saved.result).toBe('ok');expect((await call('factory.pattern.export',{selector:'Relative',revision:1,out:'pattern.json'},root)).result).toBe('ok');expect((await call('factory.pattern.export',{selector:'Relative',revision:1,out:'pattern.json'},root)).code).toBe('pattern-export-exists');expect((await call('factory.pattern.import',{file:'pattern.json'},root)).value.result).toBe('already-present');});
+});
+
+describe('P9 explicit export revision',()=>{
+ it('refuses an export without revision before selecting the newest pattern or writing a file',async()=>{const root=project();expect(await call('factory.pattern.export',{selector:'Any pattern',out:'missing-revision.json'},root)).toMatchObject({result:'refused',code:'pattern-format-invalid',field:'revision'});expect(existsSync(path.join(root,'missing-revision.json'))).toBe(false);});
 });

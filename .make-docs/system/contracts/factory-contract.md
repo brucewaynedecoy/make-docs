@@ -197,6 +197,14 @@ New on 2026-11-24. A tool can change after setup proved it. So:
 - Before the foreman takes new work, it checks each bound tool again: its version and its state. It saves any change with `make-docs factory tools save`. A changed tool then gives drift, as [How the CLI Finds the State](#how-the-cli-finds-the-state) says.
 - The CLI never does this check. Only an agent can look at a tool.
 
+## Patterns
+
+A pattern stores only a portable workflow definition and bounded texts, never tool bindings, grants, proofs, readiness, or test results. Save with `make-docs factory pattern save --from-workflow <workflow> --name <name> --target-root <checkout>`. List or show patterns before selecting a revision. Export one revision to a new file with `factory pattern export <id>@<revision> --out <new-file>`. Import at the destination with `factory pattern import <file>`; a name clash needs an explicit `--name`.
+
+Every named type text, including shipped types, is pinned by digest. Imports validate strict fields, bounds, hashes, complete dependencies, and credentials before one transaction. Repeating the same import changes nothing. An imported preference grants no permission: prove the destination tools, save destination grants when needed, and run its test task.
+
+Adopt explicitly with `factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>`. Review every before/after field, then repeat with `--review <digest>`. A new pin requires a new test task before ready. A workflow without a pin retains its existing behavior. Removal uses a review digest and preserves revisions named by kept plans.
+
 ## Saved Records
 
 | Record | Where | Why |
@@ -245,6 +253,9 @@ Each recorded use adds one use row to the Store, in the same write as the grant 
 Setup recommends the narrowest scope that does the job. Grants are not part of the resolved plan, so a new or spent grant never needs a new test task. `make-docs factory workflow show` lists the grants beside the plan, never inside it.
 
 ## Resolved Plan
+
+With a pattern pin, resolve type text from the saved blobs. A missing pin needs an import; a digest mismatch needs a corrected pin; a newer move table requirement needs an upgrade. Use the pinned shipped type even when the installed type changes.
+
 
 A workflow has three sources:
 
@@ -629,6 +640,12 @@ New on 2026-11-23. One Store serves every project on a machine. So each factory 
 
 | Command | Scope | Kind | How it finds the project |
 | --- | --- | --- | --- |
+| `make-docs factory pattern save` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern list` | Machine | Read | Store-wide definitions only. |
+| `make-docs factory pattern show` | Machine | Read | Store-wide definitions only. |
+| `make-docs factory pattern export` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern import` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern remove` | Machine | Write | Store-wide definitions only. |
 | `make-docs factory tools save` | Machine | Write | It takes no project. |
 | `make-docs factory tools list` | Machine | Read | It takes no project. |
 | `make-docs factory workflow save` | Project | Write | Named project only, also for a grant-only save. |

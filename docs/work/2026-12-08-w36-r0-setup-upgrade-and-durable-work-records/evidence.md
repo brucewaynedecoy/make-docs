@@ -382,7 +382,69 @@ Planned: A49 to A55 in [P8](08-evidence-export-and-import.md). Owned cases MD4-T
 
 ## P9 Factory Patterns and Transfer
 
-Planned: A56 to A60 in [P9](09-factory-patterns-and-transfer.md). Owned cases MD3-P1 to MD3-P12 (EB1; MD3-P2 at EB2). No result yet.
+Implementation complete for [P9](09-factory-patterns-and-transfer.md). Independent re-review reported PASS; its minor export revision fix and integration are recorded below. Phase close remains orchestrator-owned. This evidence supports EB1 and the explicitly captured EB2 transfer, not P15 Human Experience Review or standalone release.
+
+### Cases and boundaries
+
+| Case | Evidence |
+| --- | --- |
+| MD3-P1 | Pinned type resolves from its blob in an unrelated checkout with no type file; mismatched pin digest refuses. |
+| MD3-P2 (EB2) | The installed-package script installs the packed candidate into two different prefixes with separate homes, Store roots, harness homes and projects. It saves and exports a custom type, removes the source project files, imports at the destination, and asserts imported followed by already-present. [Executable proof](evidence/a57/p9-installed-transfer.py), [result](evidence/a57/installed-transfer-output.txt). |
+| MD3-P3/P4 | Reimport is a no-op; edited same revision refuses atomically with the stored and incoming digests. CLI and in-process MCP compare equal. |
+| MD3-P5 | NFC/case-insensitive display-name clash refuses; explicit rename imports. CLI and in-process MCP exercise the clash. |
+| MD3-P6 | Missing, unsupported and included-pattern-cycle dependencies refuse with the matching code; the late-insert fault rolls back the pattern and blobs. CLI and in-process MCP compare missing and unsupported refusals. |
+| MD3-P7/P8/P12 | Newer format, credential/environment value, and hand-edited permission field refuse. Strict errors name fields, never their values. CLI and in-process MCP compare these refusals. |
+| MD3-P9/P10 | Existing workflow regression tests pass. Explicit adoption returns a field review; applying its digest changes the plan digest and creates a wired revision requiring a new test. |
+| MD3-P11 | Final preference round-trips only enabled and selection. A nested preauthorization field refuses. The export schema has no grant or permission field; grants remain destination records. |
+| Retention, bounds and twins | Ten newest revisions plus older kept-plan pins remain; reviewed removal preserves pins. Export refuses an existing output file. Every text is bounded to 256 KiB and an export to 4 MiB. Upstream factory contract and setup references were copied byte for byte. |
+
+Packed candidate SHA-256: `708f9b18227ba6ae3da3839576af126e4ade9973347f174688be191dbea69d37`. The installed proof uses this tarball identity, not the unchanged version string.
+
+### Validation and limits
+
+Earlier three-file targeted run: **99 passed, 5 failed, 104 total**. Both factory files passed; all five failures are the known catalog expectations for later phases: PRD 52 operations; PRD 25 MCP names; aggregate table-row count; the PRD 52 changed-list fixture; and the PRD 25 changed-name fixture. P9 command names pass, including PRD 39 and PRD 53 matching. The former seven catalog failures have reduced to five. [Sanitized output](evidence/a57/targeted-tests-output.txt).
+
+After the final no-op and shared-digest corrections, the core file was rechecked separately: **18 passed, 0 failed**. Repeated imports also preserve receipt counts; identical bytes under distinct dependency names export correctly. CLI typecheck passed. Project paths validation passed with no findings or I/O errors. The checkpoint was invoked with isolated nonempty HOME and MAKE_DOCS_HOME; it reported that no Store is configured, docs/work files remain authoritative, and nothing synced. No real Store synchronization is claimed. No whole-suite or performance run was made.
+
+These are shared-core CLI and in-process MCP comparisons; no MCP transport claim is made. Cross-platform installed acceptance, Human Experience Review and live runtime final-attempt behavior remain P15/P11 responsibilities.
+
+### Picks and human surface
+
+- Reuse the validated Store session with its outer transaction disabled for composite writers, so the P6 runner owns the one insertion transaction. Existing callers retain the default transaction. No schema changed.
+- Keep manifest definitions on an explicit schema and copy only portable config fields; copying the entire source config was rejected because it could carry machine authority.
+- Import text distinguishes imported from already-present, names the pattern and revision, and gives the destination adoption, tools, grants and test-task steps. Refusals name a recovery step; adoption lists before/after fields. These functional observations support the intended orientation within automated evidence; lived human experience is not claimed.
+- Automated testing remains required. Performance, Guided Progress Review and Unassisted Goal Testing remain not-needed-now. Independent cross-provider review and phase close are intentionally not performed by this builder. No work claim/report/close or commit was made.
+
+
+### Correction attempt 1 — nine review findings
+
+The independent review was FAIL. This correction addresses its nine findings; independent re-review and phase close remain required and T13 stays unchecked.
+
+1. Adoption requires an explicit positive revision; CLI selectors reject malformed revision suffixes and export requires an explicit revision. Missing, nonnumeric, zero, unsafe, or negative adoption revisions never resolve the newest revision. The shared reader also rejects invalid explicit revision numbers.
+2. The forbidden native command word `remove` is restored without an exception. `factory.pattern.remove` is excluded from native command-rule candidates; its reviewed CLI/MCP operation remains available.
+3. Each pattern CLI adapter reads only its own flags and its help matches those reads. Registry, MCP, discovery, reminder and command-count pins include the six operations. The Store README names the pattern writers and external-file export. Upstream adoption twins name the target checkout; the installed system contract is byte-identical. No optional skill was installed.
+4. A missing or invalid pin becomes that workflow's not-ready state with its problem and next step. A separate ready workflow stays ready and stays available to the handoff.
+5. Imports refuse blobs outside the validated dependency closure with pattern-format-invalid before writing.
+6. Non-object JSON refuses at file with pattern-format-invalid.
+7. Transfer paths resolve from the execution context's cwd. Export uses a read-only Store session, the shared destination guard, exclusive creation and a typed existing-file refusal with one next step.
+8. The out-of-scope untracked factory-setup install was deleted.
+9. Import reports exported and retained destination names when they differ. Saving an unchanged latest manifest is a no-op, preserving revision and receipt counts.
+
+Validation used --testTimeout=60000 and --maxWorkers=1 throughout. The base commit b2ee73769c09872166da0509bf7c82ec9f29b7c5 was extracted into a temporary tree. Its named files produced **844 passed, 7 failed, 851 total**; the new P9 file does not exist on that base. All seven base failures were catalog cases. The corrected full named-file run initially produced 918 passed and 12 failed; the additional failures were fixed and the five affected files were rechecked: **709 passed, 0 failed**. Using the latest result for each of the 16 requested files gives **925 passed, 5 failed, 930 total**, with **zero failures absent from the base**. This aggregate is not presented as one run. Two base PRD 53 catalog failures are resolved. The five remaining catalog failures concern later-phase PRD 52 operations, PRD 25 tools, their broken-list fixtures, and aggregate table counts.
+
+[Exact comparison and file list](evidence/a57/correction-1/comparison.json), [base results](evidence/a57/correction-1/base-results.json), [initial corrected results](evidence/a57/correction-1/corrected-results.json), [passing affected-file recheck](evidence/a57/correction-1/recheck-results.json), and [commands and isolation](evidence/a57/correction-1/commands.txt) preserve sanitized evidence. CLI typecheck passed with no output. No full-suite run, schema/package-version/release-digest change, commit, or work claim/report/close was made. The prior installed-package transfer remains evidence for its recorded tarball; this correction makes no new installed-package or MCP transport claim.
+
+Pick: refuse surplus blobs rather than silently discard them, so the accepted export is exactly the checked closure. No new owner decision was needed. Out-of-scope: the five baseline catalog failures remain with their later-phase owners. Human Experience Review and live runtime final-attempt behavior remain with P15/P11.
+
+### Passed re-review — explicit export revision and integrated head
+
+The owner reported the independent P9 re-review as PASS, with one minor fix. MCP factory_pattern_export now refuses a missing revision with pattern-format-invalid at revision, before a lookup or output write. The MCP parity test supplies the saved revision and checks the missing-revision refusal; a separate regression also verifies that no file is created. Existing agentic export text already requires a selected revision, so no twin change was needed for this guard.
+
+Following the requested stash/fast-forward/pop sequence, HEAD is b79a5cf373a9a0537324edf4f086dc7902945450, including P2 and P3. Restoration had no conflicts. The shared Store session, operation registry, work export helper and evidence diff were inspected: integrated changes are preserved and only P9 changes remain in the working diff. No count changes beyond the existing P9 pins were needed.
+
+The 13-file run used --testTimeout=60000 and --maxWorkers=1: **834 passed, 5 failed, 839 total**, in one run. All failures are the same five known catalog cases, with no new failure. This run includes the requested P9/factory and count-pin files, plus the previously changed unknown-write-option count test. Build and CLI typecheck passed. [Results and exact file list](evidence/a57/integrated-head/results.json), [commands/isolation](evidence/a57/integrated-head/commands.txt), [build](evidence/a57/integrated-head/build-output.txt), [typecheck](evidence/a57/integrated-head/type-output.txt).
+
+No new design pick or out-of-scope change was made. Phase close remains orchestrator-owned, T13 is unchecked, and no commit, work claim/report/close, schema, package-version or release-digest change was made. The prior EB2 tarball proof remains historical; this validation makes no new installed-package claim.
 
 ## P10 Model Routing, Observation, and Store Access Causes
 

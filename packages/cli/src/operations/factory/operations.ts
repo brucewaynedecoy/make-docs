@@ -1,3 +1,11 @@
+import { assertExportDestination } from '../work/work-queue/queue';
+import { factoryDigest } from './plan';
+import { loadInstalledSystemResourceProvider } from '../resource/provider';
+import { readSystemResource } from '../resource/resolver';
+import { readFileSync } from 'node:fs';
+import { withStoreReadOnlyDatabase, withStoreWriteDatabase } from '../../store/installation-state';
+import { readPattern, patternFile, savePattern, importPattern, exportPattern, removePattern, PatternError } from './patterns';
+import { readFactoryCheckoutConfig, readFactoryType, shippedTypeBytes, FACTORY_PROJECT_TYPE_FOLDER } from './live-plan';
 import path from "node:path";
 import { z } from "zod";
 
@@ -123,6 +131,7 @@ const grantsInput = z.object({
 }).strict();
 
 const workflowSaveInput = z.object({
+  pattern:z.string().optional(),review:z.string().optional(),
   targetRoot,
   project,
   workflow,
@@ -130,7 +139,7 @@ const workflowSaveInput = z.object({
   binding: bindingInput.optional().describe("The saved choices. Leave it out for a grant-only save."),
   readiness: z.literal("ready").optional().describe("Ask for ready. It is refused unless a passed test task ran under the plan that this save gives."),
   grants: grantsInput.optional().describe("Grants to write or revoke. Grants are never part of the plan."),
-}).strict().refine((input) => input.binding !== undefined || input.grants !== undefined, "Give binding, grants, or both.");
+}).strict().refine((input) => input.binding !== undefined || input.grants !== undefined || input.pattern !== undefined, "Give binding, grants, or both.");
 
 const workflowShowInput = z.object({
   targetRoot: readTargetRoot,
@@ -238,9 +247,9 @@ function accessWords(access: OperationAccess): string {
  */
 function factoryTarget(operation: FactoryOperationId, access: OperationAccess) {
   return (input: unknown, context: OperationExecutionContext): OperationTargetResolution => {
-    if (FACTORY_OPERATION_SCOPES[operation].scope === "machine") return { targetRoot: path.resolve(context.cwd) };
+    if (FACTORY_OPERATION_SCOPES[operation].scope === "machine") return { targetRoot: path.resolve(operation === "factory.pattern.save" ? (input as {targetRoot?:string}).targetRoot ?? context.cwd : context.cwd) };
     const record = input as { targetRoot?: string; project?: string; binding?: unknown };
-    const needsCheckout = operation === "factory.workflow.save" ? record.binding !== undefined : undefined;
+    const needsCheckout = operation === "factory.workflow.save" ? (record.binding !== undefined || (record as any).pattern !== undefined) : undefined;
     const resolution = resolveFactoryProject(record, { operation, cwd: context.cwd, storeRoot: context.storeRoot, needsCheckout });
     if (isFactoryProjectRefusal(resolution)) return { refusal: json(factoryProjectRefusalResult(operation, resolution)) };
     RESOLVED.set(input as object, resolution);
@@ -293,12 +302,66 @@ function definition<T extends z.ZodTypeAny>(
     handler(raw, context) {
       const input = raw as z.infer<T>;
       const resolved = scope.scope === "machine" ? null : resolutionOf(id, input as object, context);
-      return json(run(input, context, resolved));
+      try { return json(run(input, context, resolved)); } catch(error) {
+        if(error instanceof PatternError)return json({operation:id,result:'refused',code:error.code,field:error.field,summary:error.message,lines:[error.message],nextStep:error.nextStep});
+        throw error;
+      }
     },
   };
 }
 
+const patternInput = z.object({selector:z.string().optional(),revision:z.number().int().positive().optional(),fromWorkflow:z.string().optional(),targetRoot:z.string().optional(),name:z.string().optional(),file:z.string().optional(),out:z.string().optional(),review:z.string().optional()}).strict();
+function patternOperation(action:string,input:z.infer<typeof patternInput>,context:OperationExecutionContext) {
+ const operation=`factory.pattern.${action}`;
+ try {
+ if(['show','export','remove'].includes(action)&&!input.selector)throw new PatternError('pattern-format-invalid','selector');
+ if(action==='export'&&input.revision===undefined)throw new PatternError('pattern-format-invalid','revision','Name the explicit revision to export.');
+ if(action==='export'&&!input.out)throw new PatternError('pattern-format-invalid','out');
+ if(action==='import'&&!input.file)throw new PatternError('pattern-format-invalid','file');
+ const writeSession=<T>(storeRoot:string,fn:(db:import('../../store/database').StoreDatabase)=>T)=>withStoreWriteDatabase(storeRoot,fn,{transaction:false});
+ const value=(action==='list'||action==='show'||action==='export'?withStoreReadOnlyDatabase:writeSession)(context.storeRoot,db=>{
+ if(action==='list')return db.prepare('SELECT pattern_id,display_name FROM factory_patterns ORDER BY display_name_key').all();
+ if(action==='show'){const saved=readPattern(db,input.selector??'',input.revision);const pinnedBy=(db.prepare('SELECT project_id,workflow_name,revision,plan_json FROM factory_workflow_plans').all() as any[]).filter(row=>{const pin=JSON.parse(row.plan_json).definition?.pattern;return pin?.id===saved.manifest.patternId&&pin.revision===saved.manifest.revision;}).map(({plan_json,...row})=>row);return {...saved,pinnedBy};}
+ if(action==='import')return importPattern(db,readFileSync(path.resolve(context.cwd,input.file!),'utf8'),input.name);
+ if(action==='export'){const out=path.resolve(context.cwd,input.out!);assertExportDestination(context.cwd,out,'--out');exportPattern(db,input.selector??'',input.revision,out);return {result:'exported'};}
+ if(action==='save'){
+ const root=input.targetRoot; if(!root || !input.fromWorkflow || !input.name)throw new PatternError('pattern-format-invalid','fromWorkflow');
+ const config=readFactoryCheckoutConfig(root);const def=config.ok?config.workflows[input.fromWorkflow]:undefined;
+ if(!def)throw new PatternError('pattern-format-invalid','workflow');
+ if(def.pattern){const pinned=readPattern(db,def.pattern.id,def.pattern.revision);if(pinned.digest!==def.pattern.digest)throw new PatternError('pattern-digest-mismatch','pattern.digest');if(pinned.manifest.requires.moveTableVersion>1)throw new PatternError('pattern-needs-newer-make-docs','requires');const snapshot=JSON.parse(patternFile(db,def.pattern.id,def.pattern.revision));const typeBlob=snapshot.blobs.find((b:any)=>b.digest===pinned.manifest.type.digest);const {pattern,...portable}=def;return savePattern(db,{name:input.name,definition:portable,type:{name:pinned.manifest.type.name,version:pinned.manifest.type.version,origin:pinned.manifest.type.origin,body:typeBlob.body},references:snapshot.blobs.filter((b:any)=>b.digest!==typeBlob.digest)});}
+ const type=readFactoryType(root,def.type);if(!type.ok)throw new PatternError('pattern-dependency-missing','type');
+ const body=type.source==='shipped'?Buffer.from(shippedTypeBytes(root,def.type)!).toString('utf8'):readFileSync(path.join(root,FACTORY_PROJECT_TYPE_FOLDER,`${def.type}.md`),'utf8');
+ const refs: {kind:string;name:string;version:string;digest:string;body:string}[]=[];
+ const seen=new Set<string>();
+ const collect=(text:string,base:string)=>{for(const match of text.matchAll(/\]\(([^)]+\.md)(?:#[^)]*)?\)/g)){
+ const link=match[1]!;if(/^https?:/.test(link)||seen.has(link))continue;seen.add(link);
+ let body:string;
+ if(link.startsWith('make-docs://')){const provider=loadInstalledSystemResourceProvider();if(!provider.ok)throw new PatternError('pattern-dependency-missing','reference');const r=readSystemResource(link,provider.value,{projectRoot:root,evidence:[],providerOnly:true},'installed');if(!r.ok)throw new PatternError('pattern-dependency-missing','reference');body=Buffer.from(r.value.resource.content).toString('utf8');}
+ else{const file=path.resolve(base,link);if(!file.startsWith(path.resolve(root)+path.sep))throw new PatternError('pattern-dependency-unsupported','reference');try{body=readFileSync(file,'utf8');}catch{throw new PatternError('pattern-dependency-missing','reference');}}
+ refs.push({kind:'reference',name:path.basename(link),version:/^(?:Type version|Version): (\d+)/mi.exec(body)?.[1]??'1',digest:factoryDigest(body),body});
+ if(refs.length>1024)throw new PatternError('pattern-format-invalid','dependencies');collect(body,path.resolve(base,path.dirname(link)));
+ }};collect(body,path.join(root,FACTORY_PROJECT_TYPE_FOLDER));
+ const {pattern,...portable}=def;
+ return savePattern(db,{name:input.name,definition:portable,references:refs,type:{name:def.type,version:type.facts.version,origin:type.source==='shipped'?'shipped':'custom',body}});
+ }
+ return removePattern(db,input.selector??'',input.revision,input.review);
+ });
+ const record=value as any;
+ const lines= action==='list' ? (value as any[]).map(row=>`${row.display_name} (${row.pattern_id})`) : action==='show' ? [`${record.manifest.displayName}, revision ${record.manifest.revision}. Digest: ${record.digest}.`] : action==='import' ? [`${record.result==='already-present'?'Already present; nothing changed.':'Imported.'} Pattern ${record.patternId}, revision ${record.revision}.`, `Patterns hold no tools, proofs, grants, final-attempt permission, or test results. To use it here, run make-docs factory workflow save <workflow> --pattern ${record.patternId}@${record.revision}, then prove destination tools, save local grants if needed, and run the test task.`] : [`Pattern ${action}: ${record.result??'completed'}.`, ...(record.patternId?[`${record.patternId}@${record.revision}`]:[]),...(record.reviewDigest?[`Review digest: ${record.reviewDigest}. Repeat with --review ${record.reviewDigest} to remove the listed unpinned revisions.`]:[])];
+ if(record.exportedName)lines.push(`The export names this pattern ${record.exportedName}; kept its destination name ${record.displayName}.`);
+ if(lines.length===0)lines.push('No saved patterns.');
+
+ return {operation,result:'ok',value,lines,summary:lines[0]};
+ }catch(e){if(!(e instanceof PatternError))throw e;return {operation,result:'refused',code:e.code,field:e.field,lines:[e.message],summary:e.message,nextStep:e.nextStep};}
+}
 export const factoryOperations: OperationDefinition[] = [
+  definition('factory.pattern.save', 'Manage reusable factory pattern definitions: save.', STORE_WRITE_PROJECT_READ_ACCESS, patternInput, (input, context) => patternOperation('save', input, context)),
+  definition('factory.pattern.list', 'Manage reusable factory pattern definitions: list.', MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('list', input, context)),
+  definition('factory.pattern.show', 'Manage reusable factory pattern definitions: show.', MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('show', input, context)),
+  definition('factory.pattern.export', 'Manage reusable factory pattern definitions: export.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('export', input, context)),
+  definition('factory.pattern.import', 'Manage reusable factory pattern definitions: import.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('import', input, context)),
+  definition('factory.pattern.remove', 'Manage reusable factory pattern definitions: remove.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('remove', input, context)),
+
   definition(
     "factory.status",
     `Show one project's factory: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks in plain words. ${READ_SUMMARY}`,

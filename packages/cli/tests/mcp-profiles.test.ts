@@ -54,7 +54,7 @@ const EXPECTED_PROFILES: Record<McpProfile, string[]> = {
     "project_checkpoint",
   ],
   // W30 R0 P3 factory tools (PRD 25 R-MCP-PROFILE-8).
-  factory: ["factory_status", "factory_tools_save", "factory_workflow_save", "factory_workflow_show", "factory_workflow_list", "factory_proof_save", "factory_assignment_start", "factory_assignment_save", "factory_assignment_list", "factory_restore", "factory_tools_list", "factory_file_backup_save", "factory_grant_use_record", "factory_workflow_clean"],
+  factory: ["factory_pattern_save","factory_pattern_list","factory_pattern_show","factory_pattern_export","factory_pattern_import","factory_pattern_remove","factory_status", "factory_tools_save", "factory_workflow_save", "factory_workflow_show", "factory_workflow_list", "factory_proof_save", "factory_assignment_start", "factory_assignment_save", "factory_assignment_list", "factory_restore", "factory_tools_list", "factory_file_backup_save", "factory_grant_use_record", "factory_workflow_clean"],
 };
 
 /** W34 R0 P1 tools (PRD 25 R-MCP-PROFILE-11). They landed after W33 R0 and have no former names. */
@@ -64,7 +64,7 @@ const W35_R0_P1_TOOLS = new Set(["project_checkpoint"]);
 /** W29 R0 P4 work queue tools (PRD 25 R-MCP-PROFILE). They landed after W33 R0 and have no former names. */
 const W29_R0_P4_TOOLS = new Set(["work_status", "work_sync", "work_next", "work_claim", "work_release", "work_report", "work_close", "work_export", "work_add"]);
 /** W30 R0 P3 factory tools (PRD 25 R-MCP-PROFILE-8). They landed after W33 R0 and have no former names. */
-const W30_R0_P3_TOOLS = new Set(["factory_status", "factory_tools_save", "factory_workflow_save", "factory_workflow_show", "factory_workflow_list", "factory_proof_save", "factory_assignment_start", "factory_assignment_save", "factory_assignment_list", "factory_restore", "factory_tools_list", "factory_file_backup_save", "factory_grant_use_record", "factory_workflow_clean"]);
+const W30_R0_P3_TOOLS = new Set(["factory_pattern_save","factory_pattern_list","factory_pattern_show","factory_pattern_export","factory_pattern_import","factory_pattern_remove","factory_status", "factory_tools_save", "factory_workflow_save", "factory_workflow_show", "factory_workflow_list", "factory_proof_save", "factory_assignment_start", "factory_assignment_save", "factory_assignment_list", "factory_restore", "factory_tools_list", "factory_file_backup_save", "factory_grant_use_record", "factory_workflow_clean"]);
 
 // The W24 inventory under the names before W33 R0 (evidence for W33 R0 P2 A6).
 const PRE_W33_PROFILES: Record<McpProfile, string[]> = {
@@ -121,12 +121,12 @@ describe("W24 R0 P1 MCP metadata", () => {
     vi.resetModules();
   });
 
-  test("assigns all 82 ready tools, including checkout move, with all equal to the intent union", () => {
+  test("assigns all 88 ready tools, including checkout move, with all equal to the intent union", () => {
     const ready = listMakeDocsMcpTools().filter((tool) => tool.mcpReady !== false);
     const names = ready.map((tool) => tool.name);
     // 54 before W34 R0 P1, which added 4 (PRD 25 R-MCP-PROFILE-11), W29 R0 P4 added 9, W30 R0 P3 added 10, the W30 R0 follow-up added 3, and W35 R0 P1 added 1 (PRD 25 R-MCP-PROFILE-12).
-    expect(names).toHaveLength(82);
-    expect(new Set(names).size).toBe(82);
+    expect(names).toHaveLength(88);
+    expect(new Set(names).size).toBe(88);
     for (const tool of ready) {
       expect(() => assertMcpToolMetadata(tool.name, tool.mcp)).not.toThrow();
     }

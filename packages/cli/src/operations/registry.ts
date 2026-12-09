@@ -259,6 +259,12 @@ export const ADMITTED_OPERATION_IDS = [
   "work.queue.export",
   "work.queue.add",
   // W30 R0 P3: the factory (PRD 53 R-FACTORY-49, PRD 39 R-RUN-4).
+  "factory.pattern.save",
+  "factory.pattern.list",
+  "factory.pattern.show",
+  "factory.pattern.export",
+  "factory.pattern.import",
+  "factory.pattern.remove",
   "factory.status",
   "factory.tools.save",
   "factory.workflow.save",
@@ -347,6 +353,12 @@ const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [Opera
   "work.queue.close": ["work", "close"],
   "work.queue.export": ["work", "export"],
   "work.queue.add": ["work", "add"],
+  "factory.pattern.save": ["factory", "pattern save"],
+  "factory.pattern.list": ["factory", "pattern list"],
+  "factory.pattern.show": ["factory", "pattern show"],
+  "factory.pattern.export": ["factory", "pattern export"],
+  "factory.pattern.import": ["factory", "pattern import"],
+  "factory.pattern.remove": ["factory", "pattern remove"],
   "factory.status": ["factory", "status"],
   "factory.tools.save": ["factory", "tools save"],
   "factory.workflow.save": ["factory", "workflow save"],
@@ -536,7 +548,7 @@ export function listOperationAccessFacts(): OperationAccessFact[] {
       // A native command rule can never approve the `setup` word
       // (harness-access/contract.ts FORBIDDEN_COMMAND_WORDS), so Store
       // maintenance runs from a person's terminal or through MCP.
-      operation.cli.root !== "setup",
+      operation.cli.root !== "setup" && operation.id !== "factory.pattern.remove",
   }));
 }
 

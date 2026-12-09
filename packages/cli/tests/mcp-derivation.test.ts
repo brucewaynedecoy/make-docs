@@ -90,6 +90,12 @@ const EXPECTED_DERIVED_TOOL_NAMES: Record<string, string> = {
   "work.queue.export": "work_export",
   "work.queue.add": "work_add",
   // W30 R0 P3 (PRD 53 R-FACTORY-49).
+  "factory.pattern.save": "factory_pattern_save",
+  "factory.pattern.list": "factory_pattern_list",
+  "factory.pattern.show": "factory_pattern_show",
+  "factory.pattern.export": "factory_pattern_export",
+  "factory.pattern.import": "factory_pattern_import",
+  "factory.pattern.remove": "factory_pattern_remove",
   "factory.status": "factory_status",
   "factory.tools.save": "factory_tools_save",
   "factory.workflow.save": "factory_workflow_save",

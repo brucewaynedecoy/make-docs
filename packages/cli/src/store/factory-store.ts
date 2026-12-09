@@ -631,7 +631,7 @@ export function saveFactoryPlanRevision(
   // The never-log check runs on every text value in the plan (R-FACTORY-26, R-FACTORY-59).
   const visit = (node: unknown, at: string, key: string): void => {
     if (typeof node === "string") {
-      if (key.endsWith("Digest") && /^[0-9a-f]{64}$/.test(node)) return;
+      if ((key.endsWith("Digest") || at === ".definition.pattern.digest") && /^[0-9a-f]{64}$/.test(node)) return;
       const problem = factoryFreeTextProblem(node);
       if (problem) fieldRefusal(`plan${at}`, problem);
       return;

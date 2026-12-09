@@ -87,8 +87,12 @@ DDL lives in `STORE_MIGRATIONS` (`database.ts`); `PRAGMA user_version` records t
 | `factory file-backup save` | `factory_backups` |
 | `factory restore` | No table row is added. Its cleanup deletes `factory_backups` rows with their files. |
 | `factory workflow clean` | With a review digest it deletes one workflow's rows in `factory_backups`, `factory_assignments`, `factory_grant_uses`, `factory_grants`, `factory_proof_results`, `factory_workflow_plans`, and `factory_workflow_bindings`, in that order. Without one it writes nothing. |
+| `factory pattern save` | `factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, `store_request_receipts` | Saves portable definitions and their closure; unchanged latest manifests are no-ops. |
+| `factory pattern import` | `factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, `store_request_receipts` | Validates the closure before its insert transaction. |
+| `factory pattern remove` | `factory_patterns`, `factory_pattern_revisions` | Reviewed removal keeps pinned revisions. |
+| `factory pattern export` | None | Reads pinned texts and writes a new external file. |
 
-`factory status`, `factory tools list`, `factory workflow show`, `factory workflow list`, and `factory assignment list` only read. Besides these commands, only the scoped cleanup of a pruned project (`deletePrunedProjectWorkRows`) writes a factory table.
+`factory pattern list`, `factory pattern show`, `factory status`, `factory tools list`, `factory workflow show`, `factory workflow list`, and `factory assignment list` only read. Besides these commands, only the scoped cleanup of a pruned project (`deletePrunedProjectWorkRows`) writes a factory table.
 
 - `factory_machine_tools` and `factory_capability_proofs` belong to the machine, and every project on it reads them (PRD 53 R-FACTORY-15). A tool row holds its state (`available`, `missing`, or `blocked`). A proof holds the tool version the agent reported, the proof time, the result (`proved`, `unproved`, or `contradicted`), and a "does not cover" list. Both are `bounded` by their keys.
 - `factory_workflow_plans` holds immutable resolved plan revisions as canonical JSON with a SHA-256 digest. A trigger (`factory_workflow_plans_never_change`) refuses any change to a saved row, and a unique key allows one revision for each digest. It is `bounded`: each save keeps the `ready` revision, each revision that a retained assignment names (open or final, owner decision 2026-11-24), and the 10 newest others, and removes the rest in the same write.

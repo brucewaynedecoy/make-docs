@@ -1,0 +1,46 @@
+{
+  "baseCommit": "b2ee73769c09872166da0509bf7c82ec9f29b7c5",
+  "baseCounts": {
+    "numPassedTests": 844,
+    "numFailedTests": 7,
+    "numTotalTests": 851
+  },
+  "latestPerFile": {
+    "passed": 925,
+    "failed": 5,
+    "total": 930
+  },
+  "newFailures": [],
+  "remainingBaselineFailures": [
+    "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+    "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+    "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+    "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+    "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row"
+  ],
+  "resolvedBaselineFailures": [
+    "W33 R0 P1 name catalog PRD command lists match the catalog PRD 53 Operations table",
+    "W33 R0 P1 name catalog fails on broken fixtures a PRD 53 list that differs: a dropped grouped operation or an unknown one"
+  ],
+  "testTimeout": 60000,
+  "maxWorkers": 1,
+  "files": [
+    "mcp-derivation.test.ts",
+    "mcp-profile-discovery.test.ts",
+    "mcp-profiles.test.ts",
+    "mcp.test.ts",
+    "name-catalog.test.ts",
+    "operation-domains.test.ts",
+    "p3-operation-surfaces.test.ts",
+    "registry-contract.test.ts",
+    "w30-r0-follow-up-commands.test.ts",
+    "w30-r0-p3-factory-operations.test.ts",
+    "w30-r0-p4-factory-setup-skill.test.ts",
+    "w30-r0-store-lifecycle-fixes.test.ts",
+    "w33-r0-p5-leaf-help.test.ts",
+    "w35-r0-p2-reminder.test.ts",
+    "w35-r0-p7-unknown-write-option.test.ts",
+    "w36-patterns.test.ts"
+  ],
+  "note": "Base archive has no w36-patterns.test.ts. Corrected results are replaced by the later five-file recheck for those files; this is a latest-per-file aggregate, not one run."
+}

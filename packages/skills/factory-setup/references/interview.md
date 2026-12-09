@@ -90,3 +90,7 @@ Do not ask about context kinds for the standard roles. Use the defaults from the
 >
 > - **Tool C** (recommended): the factory messages you there, and you answer there.
 > - **Wait in session**: the factory asks in this chat and waits until you come back. Work that needs you stops until then.
+
+## Reusable patterns
+
+Ask whether to use a saved pattern. List and show it before adoption. Review portable fields with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy source grants, proofs, bindings, or readiness.
