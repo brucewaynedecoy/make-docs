@@ -1,3 +1,4 @@
+import { assertHarnessOperationAllowed, isUnconfiguredIdentityDiagnostic } from "../operations/harness-policy";
 import { resolveResourceSelection } from "../resource-selection";
 import path from "node:path";
 import { loadGlobalConfig } from "../store/global-config";
@@ -449,9 +450,10 @@ export async function callMakeDocsMcpTool(
     case "setup_config_read":
       return mcpPayload(name, readConfig(resolveTargetDir(args)));
     case "setup_compatibility_check":
+      if ((process.env.MAKE_DOCS_MCP_CONNECTION_ID || process.env.MAKE_DOCS_MCP_CONNECTION_KEY) && isUnconfiguredIdentityDiagnostic("setup.compatibility.check", resolveTargetDir(args), "mcp")) assertHarnessOperationAllowed({operation: "setup.compatibility.check", required: {store: "read", project: "read", hostConfig: "none"}, route: "mcp", targetRoot: resolveTargetDir(args), storeRoot: resolveStoreRoot(), mcpConnectionId: process.env.MAKE_DOCS_MCP_CONNECTION_ID, mcpConnectionKey: process.env.MAKE_DOCS_MCP_CONNECTION_KEY});
       return mcpPayload(
         name,
-        await classifyCompatibilityState({ targetDir: resolveTargetDir(args) }),
+        await classifyCompatibilityState({ targetDir: resolveTargetDir(args), identityOnly: Boolean(process.env.MAKE_DOCS_MCP_CONNECTION_ID || process.env.MAKE_DOCS_MCP_CONNECTION_KEY) && isUnconfiguredIdentityDiagnostic("setup.compatibility.check", resolveTargetDir(args), "mcp") }),
       );
     case "setup_plan":
       return mcpPayload(name, await buildInstallPlan(resolveTargetDir(args), args));

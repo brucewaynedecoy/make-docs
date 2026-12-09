@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from "node:util";
 import { removeInstallationPath, pruneInstallationParents, prepareInstallationRemoval } from "./installation-files";
 import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import path from "node:path";
-import { getInstallationProjectId, readInstallationStatus, preparePlannedFileChange, recordPlannedFileChange, sealInstallationOperation, withInstallationOperation } from "./store/installation-state";
+import { getInstallationProjectId, currentRetiredLayoutOperationIds, readInstallationStatus, pendingLayoutApplyNextAction, preparePlannedFileChange, recordPlannedFileChange, sealInstallationOperation, withInstallationOperation } from "./store/installation-state";
 import {
   CONFLICTS_RELATIVE_DIR,
   createManifest,
@@ -270,7 +270,10 @@ function applyInstallPlanInternal(options: {
       JSON.stringify(plan.resourceProjection ?? null)
   ) {
     const state = readInstallationStatus(targetDir);
-    if (state.status !== "ready") throw new Error(`Installation cannot report an unchanged result: ${state.status}. ${state.nextAction}`);
+    if (state.status !== "ready") {
+      const nextAction = pendingLayoutApplyNextAction(targetDir) ?? state.nextAction;
+      throw Object.assign(new Error(`Installation cannot report an unchanged result: ${state.status}. ${nextAction}`), {nextAction});
+    }
     if (!isDeepStrictEqual(loadManifest(targetDir), existingManifest)) throw new Error("Installation state changed after plan review. Create and review a fresh plan before writing.");
     return {
       manifest: existingManifest,
@@ -393,6 +396,7 @@ function applyInstallPlanInternal(options: {
       conflictFiles,
       receipt,
       mutationApplied: true,
+      retiredLayoutOperationIds: currentRetiredLayoutOperationIds(targetDir),
     };
   }, { projectId: existingManifest?.projectId });
 }

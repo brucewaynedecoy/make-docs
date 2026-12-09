@@ -1,3 +1,4 @@
+import { OperationError } from "../operations/types";
 import { assertInstalledAssetsCompatible } from "../operations/installed-assets";
 import { layoutPlanDigest, previewProjectLayout, verifyProjectLayout, type LayoutPlan } from '../layout-plan';
 import {
@@ -83,7 +84,11 @@ export function applyProjectLayout(projectRoot: string, operationId: string, act
     const requiredMode = action === 'verify' ? 'manual' : 'cli';
     if (saved.plan.mode !== requiredMode) throw new InstallationStateError('recovery-required', `This plan uses ${saved.plan.mode} mode. Run ${nextAction(root, operationId, saved.plan.mode)}.`);
     if (saved.status === 'completed') return {schemaVersion: 1 as const, targetRoot: root, operationId, mode: saved.plan.mode, status: 'already-complete', nextAction: 'This operation is already complete. Preview again to review later changes.'};
-    if (saved.status === 'rolled-back') throw new InstallationStateError('recovery-required', 'This operation was rolled back. Preview and prepare a new operation.');
+    if (saved.status === 'rolled-back') {
+        const proof = verifyProjectLayout(root, saved.plan.metadata as LayoutPlan, 'before');
+        if (proof.blockers.length) throw Object.assign(new OperationError(proof.blockers.join('\n')), {code: 'snapshot-drift', nextAction: 'Preview and prepare a new layout.'});
+        throw new InstallationStateError('recovery-required', 'This operation was rolled back. Preview and prepare a new operation.');
+    }
     if (action === 'apply') assertInstalledAssetsCompatible(root);
     const result = recoverInstallationOperation(root, operationId, 'resume', dryRun, storeRoot);
     return {...result, targetRoot: root, mode: saved.plan.mode, reviewDigest: saved.plan.reviewDigest, nextAction: 'ledgerDefect' in result ? result.nextAction : result.status === 'completed' ? 'Layout verification passed. No further action is required for this operation.' : nextAction(root, operationId, saved.plan.mode)};

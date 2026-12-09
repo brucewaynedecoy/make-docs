@@ -67,6 +67,7 @@ import { assertLifecyclePlanSnapshotCurrent } from "./lifecycle-plan";
 
 import {
   withInstallationOperation,
+  currentRetiredLayoutOperationIds,
   acquireInstallationLock,
   releaseInstallationLock,
   assertInstallationLockActive,
@@ -1013,6 +1014,7 @@ export class ImmutableMigrationCoordinator {
     }
     return {
       manifest: this.productPlan.currentManifest,
+      retiredLayoutOperationIds: currentRetiredLayoutOperationIds(this.productPlan.projectRoot),
       appliedActions: [...this.productPlan.appliedActions],
       conflictFiles: [...this.productPlan.conflictFiles],
       mutationApplied: this.productPlan.appliedActions.some((action) => action.type !== "noop"),

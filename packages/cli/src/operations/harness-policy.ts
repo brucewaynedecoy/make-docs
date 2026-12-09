@@ -163,6 +163,11 @@ export function resolveProjectHarnessAccessProjection(
 }
 
 /** Resolve verified effective access for one exact caller or all project limits. */
+/** Only these identity diagnostics may read an unconfigured target through an authenticated MCP connection. */
+export function isUnconfiguredIdentityDiagnostic(operation: string | undefined, targetRoot: string, route: string): boolean {
+  return route === "mcp" && (operation === "project.state.status" || operation === "setup.compatibility.check") && !loadMakeDocsConfigOrThrow(canonicalInstallationPath(targetRoot)).present;
+}
+
 export function resolveHarnessOperationPolicy(input: {
   operation?: string;
   targetRoot: string;
@@ -205,6 +210,10 @@ export function resolveHarnessOperationPolicy(input: {
     );
     if (!match) {
       throw denied(input.operation ?? "unknown", "The MCP connection key is absent, disabled, or invalid.", input.targetRoot);
+    }
+    if (isUnconfiguredIdentityDiagnostic(input.operation, physicalTargetRoot, input.route)) {
+      if (!match.intent.selected || match.intent.maximumMethod !== "mcp") throw denied(input.operation!, "The MCP connection is not selected for MCP access.", input.targetRoot);
+      return {configured: true, verified: true, access: intersectAccess(match.intent.accessCeiling, {store: "read", project: "read", hostConfig: "none"}), harnesses: [match.owner], methods: ["mcp"], reason: "Authenticated read-only identity diagnostic for this unconfigured folder only."};
     }
     const project = records.find(record => record.harness === match.owner);
     if (!project) {
@@ -305,6 +314,7 @@ export function assertHarnessOperationAllowed(input: {
   const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
   if (
     input.route !== "direct-cli" &&
+    (!isUnconfiguredIdentityDiagnostic(input.operation, physicalTargetRoot, input.route) || !input.mcpConnectionId || !input.mcpConnectionKey) &&
     loadMakeDocsConfigOrThrow(physicalTargetRoot).config.harnessIntegrations.length === 0
   ) {
     throw new HarnessOperationAccessDeniedError(
