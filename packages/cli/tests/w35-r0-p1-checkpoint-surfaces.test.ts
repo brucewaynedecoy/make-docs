@@ -288,9 +288,10 @@ describe("W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17)", () => {
     expect(result.storeState).toBe("denied");
     expect([result.syncRan, result.syncSkipped]).toEqual([false, "files-authority"]);
     // The first line gives the meaning, and the second line is the next step of a direct run.
-    expect(result.lines).toHaveLength(2);
+    expect(result.lines).toHaveLength(3);
     expect(result.lines[0]).toContain("The docs/work/ files are the authority, because this caller may not use the Store");
     expect(result.lines[1]).toBe(result.nextAction);
+    expect(result.lines[2]).toBe("Scope state could not be read; check-in.");
     expect(storeState(root)).toBe(before);
   });
 
@@ -505,7 +506,7 @@ describe("W35 R0 P1 make-docs project checkpoint (T6 to T10, A3 to A9)", () => {
     const plain = await cli(root);
     const result = await cliJson(root);
     // The first line gives the meaning. The second line of a direct run names the next command (A14).
-    expect(plain).toBe(`The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\n${result.nextAction}\n`);
+    expect(plain).toBe(`The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\n${result.nextAction}\nScope state could not be read; check-in.\n`);
     expect(plain.split("\n")[1]).toContain("Run make-docs setup to create the Store.");
     expect([result.authority, result.storeState, result.syncRan, result.syncSkipped]).toEqual(["files", "not-configured", false, "files-authority"]);
     expect(result.nextAction).toContain("make-docs setup");
@@ -524,7 +525,9 @@ describe("W35 R0 P1 make-docs project checkpoint (T6 to T10, A3 to A9)", () => {
     const before = storeState(root);
     const plain = await cli(root);
     const lines = plain.trimEnd().split("\n");
-    expect(lines).toHaveLength(2);
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toContain("projectName");
+    expect(lines[2]).toContain("harnessIntegrations");
     expect(lines[0]).toMatch(/^The docs\/work\/ files are the authority, because this caller may not use the Store: Invalid make-docs config: .+config\.yaml \(\d+ more lines? not shown\)\. The checkpoint synced nothing\.$/);
     expect(lines[1]).toContain("make-docs setup --target");
     expect(process.exitCode ?? 0).toBe(0);
@@ -868,7 +871,8 @@ describe.skipIf(!existsSync(CLI))("W35 R0 P1 CLI and MCP parity with a real setu
     limit("none", "read");
     const none = await mcp({ allowWrite: true });
     expect([none.authority, none.storeState, none.syncSkipped]).toEqual(["files", "denied", "files-authority"]);
-    expect(none.lines).toHaveLength(2);
+    expect(none.lines).toHaveLength(3);
+    expect(none.lines[2]).toBe("Scope state could not be read; check-in.");
     expect(none.lines[1]).toBe(none.nextAction);
     expect(none.lines[0]).toContain("The docs/work/ files are the authority, because this caller may not use the Store");
     expect((await mcp({ allowWrite: true, event: "commit" })).quiet).toBe(true);

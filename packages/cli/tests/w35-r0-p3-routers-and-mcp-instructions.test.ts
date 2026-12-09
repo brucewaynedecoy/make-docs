@@ -147,8 +147,8 @@ describe("W35 R0 P3 the router lines (T1, T2, A31)", () => {
   it.each(ROOT_ROUTERS)("the managed block of the root %s holds the one work store line", (file) => {
     const lines = managedBody(read(TEMPLATE, file)).split("\n");
     expect(lines.filter((line) => line.includes("work store"))).toEqual([ROOT_LINE]);
-    // The root block stays inside its budget of 12 lines, with its two marker lines.
-    expect(renderManagedBlock(managedBody(read(TEMPLATE, file))).split("\n").length).toBeLessThanOrEqual(12);
+    // The root block allows the one P13 cadence/report line in addition to the prior 12-line budget.
+    expect(renderManagedBlock(managedBody(read(TEMPLATE, file))).split("\n").length).toBeLessThanOrEqual(13);
   });
 
   it.each(WORK_ROUTERS)("the managed block of %s holds the note in place of the 2.1.0 line", (file) => {
@@ -441,7 +441,7 @@ describe("W35 R0 P3 MCP server instructions (T6, A35, PRD 25 R-MCP-INSTR)", () =
 /** The managed body of a router as release 2.1.0 shipped it: the body of today without the text of this phase. */
 function bodyOf2_1_0(file: string): string {
   // P4 adds its own guidance after this historical P3 change.
-  const body = managedBody(read(TEMPLATE, file)).split("\n").filter(line=>!line.startsWith("- When a command reports out-of-date,")).join("\n");
+  const body = managedBody(read(TEMPLATE, file)).split("\n").filter(line=>!line.startsWith("- When a command reports out-of-date,") && !line.startsWith("- For cadence/reports,")).join("\n");
   const old = (ROOT_ROUTERS as readonly string[]).includes(file) ? body.replace(`${ROOT_LINE}\n`, "") : body.replace(WORK_NOTE, WORK_LINE_2_1_0);
   if (old === body) throw new Error(`${file} does not hold the text of this phase.`);
   return old;
@@ -481,7 +481,7 @@ async function projectAt2_1_0(targetDir: string, changed: readonly string[]) {
 
 describe("W35 R0 P3 the update path of the managed blocks (T5, A33, PRD 15)", () => {
   it("reconstructs the published 2.1.0 bodies before the P3 and later P4 guidance", () => {
-    for (const file of ROOT_ROUTERS) expect(bodyOf2_1_0(file).split("\n")).toHaveLength(managedBody(read(TEMPLATE, file)).split("\n").length - 2);
+    for (const file of ROOT_ROUTERS) expect(bodyOf2_1_0(file).split("\n")).toHaveLength(managedBody(read(TEMPLATE, file)).split("\n").length - 3);
     for (const file of ROUTERS) expect(bodyOf2_1_0(file)).not.toContain("make-docs project checkpoint");
     // The SHA-256 of each router file in the released 2.1.0 package (git tag v2.1.0).
     expect(hashText(`${renderManagedBlock(bodyOf2_1_0("AGENTS.md"))}\n`)).toBe("f853bac8cea8de2d342d5f97412e2be8a31537813fd0872d35e73d1b3828793c");

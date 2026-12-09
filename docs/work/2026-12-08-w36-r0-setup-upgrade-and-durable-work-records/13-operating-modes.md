@@ -66,8 +66,8 @@ Human Experience Review is separate and recorded in P15, including a check that 
 
 ### Tasks
 
-- [ ] T1: Use `mode` on the scope (from P12) with selection precedence levels 1 to 4; fall back to `check-in` only with no current instruction and no readable applicable scope.
-- [ ] T2: Accept the optional `interaction:` block in `.make-docs/config.yaml` (PRD 24 R-CONFIG-INTERACTION-1): `question_style`, and `stop_categories` with `mandatory` or `advisory`. No `default_mode` key. Invalid config names the field. No category is on by default.
+- [x] T1: Use `mode` on the scope (from P12) with selection precedence levels 1 to 4; fall back to `check-in` only with no current instruction and no readable applicable scope.
+- [x] T2: Accept the optional `interaction:` block in `.make-docs/config.yaml` (PRD 24 R-CONFIG-INTERACTION-1): `question_style`, and `stop_categories` with `mandatory` or `advisory`. No `default_mode` key. Invalid config names the field. No category is on by default.
 
 ### Acceptance criteria
 
@@ -81,8 +81,8 @@ Human Experience Review is separate and recorded in P15, including a check that 
 
 ### Tasks
 
-- [ ] T3: Make `make-docs project checkpoint` add one line when a scope is applicable (PRD 52 R-WORK-CHECKPOINT-17, PRD 39 R-CHECKPOINT-CMD-6); the resume read writes nothing.
-- [ ] T4: Build the end report shape: results first, then "Needs your decision", then "Done, reversible", then convenience picks with redo cost.
+- [x] T3: Make `make-docs project checkpoint` add one line when a scope is applicable (PRD 52 R-WORK-CHECKPOINT-17, PRD 39 R-CHECKPOINT-CMD-6); the resume read writes nothing.
+- [x] T4: Build the end report shape: results first, then "Needs your decision", then "Done, reversible", then convenience picks with redo cost.
 
 ### Acceptance criteria
 
@@ -97,8 +97,8 @@ Human Experience Review is separate and recorded in P15, including a check that 
 
 ### Tasks
 
-- [ ] T5: Write the agentic twins upstream first, then copy them: new reference `packages/docs/template/.make-docs/system/references/operating-modes.md` (proposed name); `human-experience.md` points to the question style; preflight reads the modes reference; factory `messages.md` and `working-rules.md`.
-- [ ] T6: Decide whether one router line points to the modes reference, under the rule that routers do not infer unavailable policy. The default is no new router line. Record the decision and its reason in the P13 evidence section.
+- [x] T5: Write the agentic twins upstream first, then copy them: new reference `packages/docs/template/.make-docs/system/references/operating-modes.md` (proposed name); `human-experience.md` points to the question style; preflight reads the modes reference; factory `messages.md` and `working-rules.md`.
+- [x] T6: Decide whether one router line points to the modes reference, under the rule that routers do not infer unavailable policy. The default is no new router line. Record the decision and its reason in the P13 evidence section.
 
 ### Acceptance criteria
 
@@ -132,4 +132,17 @@ Human Experience Review is separate and recorded in P15, including a check that 
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P13 section](evidence.md#p13-operating-modes).
-- Phase / capability status: not started. Not releasable alone.
+- Phase / capability status: implementation complete; EB8 and independent cross-provider review remain orchestrator-owned. Not closed or releasable alone.
+- Deterministic proof: 199 passed, 2 base-reproduced failures, 2 skipped across seven targeted files; final decision-only rerun after receipt-first correction: 29 passed. Typecheck and project paths validate pass.
+- T7 remains open: prepared CLI, no-CLI and denied-Store fixtures for MD8-M1 to M25; execution belongs to the orchestrator, including the MD5-A10 rerun.
+- T8 remains open for orchestrator checkpoint, review and close. Evidence and history are written; no work lifecycle command or commit ran under the implementation brief.
+
+
+## Correction Attempt 1 — Checkpoint and Router
+
+Addressed all three blocking and four minor findings: no scope input, current checkout work priority, failure-contained scope read, mismatch explanation, local-first router with CLI-absent full-log clause, shape-before-stop merge, direct/session-start cadence and field-naming invalid config handling. Typecheck passes; 32 decision tests and then 8 focused regression tests pass. Required EB8 execution and cross-provider re-review remain orchestrator-owned; T7/T8 stay open. See the [correction evidence](evidence.md#p13-correction-attempt-1--checkpoint-and-unavailable-policy-review).
+
+
+## Passing Re-review Followup
+
+The orchestrator reports re-review PASS. Usable Store reads now work under files authority, and estimated resume targets prefer in-progress work without a live claimant. Integrated base is `8ecf103a`; build and typecheck pass. Requested 38-file run: 1,612 passed, 13 failed, 6 skipped. Base comparison identifies seven existing failures; changed-output pins were corrected and the two affected files reran with 79 passed and only the two known admission failures. Final per-file tally: 1,618 passed, seven base failures, six skipped. All 34 decision tests pass. [Evidence](evidence.md#p13-passing-re-review-followup--integrated-test-run). T7/T8 remain open for orchestrator-owned EB8 execution and phase close.

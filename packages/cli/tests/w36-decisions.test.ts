@@ -88,3 +88,52 @@ it('re-review followup: exactAuthorization wildcard clears no mandatory or scope
  expect(()=>addDecisionEntry(db,{...request,expectedVersion:2})).toThrow(expect.objectContaining({code:'not-delegated'}));
  expect(listDecisionEntries(db,id)).toHaveLength(2);expect(db.prepare("SELECT count(*) n FROM store_request_receipts WHERE operation='decision.log.add'").get()).toEqual({n:0});
 });
+it('P13: precedence, config fields and read-only resume with a full paged log', async()=>{
+ const {loadMakeDocsConfig}=await import('../src/config'); const {selectOperatingMode,operatingModeResumeLine}=await import('../src/operating-modes'); const {writeFileSync}=await import('node:fs');
+ const project=path.join(root,'mode-project'); mkdirSync(path.join(project,'.make-docs'),{recursive:true}); const configFile=path.join(project,'.make-docs/config.yaml');
+ expect(selectOperatingMode(undefined)).toBe('check-in');expect(selectOperatingMode({criticalOnlyAndLog:true},'check-in')).toBe('decision-log');expect(selectOperatingMode({mode:'check-in',criticalOnlyAndLog:true},'decision-log')).toBe('check-in');
+ for(const value of ['default_mode: decision-log','question_style: {max_options: 0}','stop_categories: [{id: bad_ID, description: example, enforcement: mandatory}]','stop_categories: [{id: design, description: example, enforcement: mandatory}, {id: design, description: example, enforcement: advisory}]']){writeFileSync(configFile,'interaction:\n  '+value+'\n');const c=loadMakeDocsConfig(project);expect(c.valid).toBe(false);expect(c.diagnostics[0]!.keyPath).toMatch(/^interaction\./);}
+ writeFileSync(configFile,'interaction:\n  question_style: {max_options: 2}\n  stop_categories: [{id: security, description: Security choice, enforcement: mandatory}]\n');const config=loadMakeDocsConfig(project);expect(config.valid).toBe(true);
+ const id=start(); for(let i=0;i<55;i++)addDecisionEntry(db,entry(id,'paged-'+i));const before=JSON.stringify(db.prepare('SELECT * FROM decision_scopes').all());const line=operatingModeResumeLine(db,'p',{coordinate:'W1 R0 P1'},config.config.interaction);expect(line).toContain('55 logged picks');expect(line).toContain('security');expect(JSON.stringify(db.prepare('SELECT * FROM decision_scopes').all())).toBe(before);
+ changeDecisionScope(db,{projectId:'p',scopeId:id,requestId:'end-resume',expectedVersion:1,action:'end',reason:'done',actor:'owner'});expect(operatingModeResumeLine(db,'p',{coordinate:'W1 R0 P1'})).toContain('ended');
+});
+it('P13: configured mandatory stops are supplied through both public adapters',async()=>{
+ const {writeFileSync}=await import('node:fs');const project=path.join(root,'mode-surfaces');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\ninteraction:\n  stop_categories: [{id: design, description: Design review, enforcement: mandatory}]\n');vi.stubEnv('MAKE_DOCS_HOME',root);
+ const harness=await import('../src/operations/harness-policy');vi.spyOn(harness,'assertHarnessOperationAllowed').mockReturnValue({verified:true,harnesses:[],methods:[],configured:true,access:{store:'write',project:'read',hostConfig:'none'},reason:'adapter fixture'});
+ const {runCli}=await import('../src/cli');const {callMakeDocsMcpTool}=await import('../src/mcp/tools');const id=start();const {projectId,...fields}=entry(id,'configured-stop');const request={...fields,targetRoot:project,storeRoot:root};await expect(runCli(['decision','log','add','--request-json',JSON.stringify(request),'--request-id',fields.requestId,'--json'])).rejects.toMatchObject({code:'not-delegated'});await expect(callMakeDocsMcpTool('decision_log_add',{...request,allowWrite:true},{profile:'all'})).rejects.toMatchObject({code:'not-delegated'});expect(listDecisionEntries(db,id)).toHaveLength(1);
+});
+
+it('P13 correction: missing stopSet is a coded refusal even with configured stops',()=>{
+ const id=start(); const {stopSet,...invalid}=entry(id); expect(()=>addDecisionEntry(db,invalid as any,undefined,()=>['design'])).toThrow(expect.objectContaining({code:'not-delegated'})); expect(listDecisionEntries(db,id)).toHaveLength(1);
+});
+it('P13 correction: mismatch explains why prior delegation is not used',async()=>{
+ const {operatingModeResumeLine}=await import('../src/operating-modes');start();expect(operatingModeResumeLine(db,'p',{coordinate:'W99 R0 P1'})).toContain('scope-target-mismatch');
+});
+it('P13 correction: denied Store and scope read errors preserve checkpoint; hooks remain quiet',async()=>{
+ const {addResumeLine}=await import('../src/operations/project/checkpoint-ops'); const {createExecutionContext}=await import('../src/operations/context'); const {writeFileSync}=await import('node:fs');const project=path.join(root,'denied');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');
+ const context=createExecutionContext({surface:'test',writesAllowed:false,storeRoot:path.join(root,'unavailable'),cwd:project});const fresh=()=>({lines:['Original checkpoint'],summary:'Original checkpoint',checkout:{checkoutId:null},next:[]}) as any;
+ for(const readable of [false,true]){const result=addResumeLine(fresh(),project,null,context,readable);expect(result.lines).toEqual(['Original checkpoint','Scope state could not be read; check-in.']);}
+ for(const event of ['turn-end','files-changed','commit','branch-change'] as const)expect(addResumeLine(fresh(),project,event,context,false).lines).toEqual(['Original checkpoint']);
+ expect(addResumeLine(fresh(),project,'session-start',context,false).lines).toHaveLength(2);
+ writeFileSync(path.join(project,'.make-docs/config.yaml'),'interaction: {default_mode: decision-log}\n');expect(addResumeLine(fresh(),project,null,context,false).summary).toContain('interaction.default_mode');
+});
+it('P13 correction: checkpoint estimates current work and prefers in-progress work without another claimant',async()=>{
+ const {addResumeLine}=await import('../src/operations/project/checkpoint-ops');const {createExecutionContext}=await import('../src/operations/context');const store=await import('../src/store/work-store');const {writeFileSync}=await import('node:fs');const project=path.join(root,'current-work');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');
+ start('current','W2 R0 P1');start('ready','W1 R0 P1');const context=createExecutionContext({surface:'test',writesAllowed:false,storeRoot:root,cwd:project});
+ vi.spyOn(store,'listSyncLedger').mockReturnValue([{entry:{unitStoreIds:['current']}}] as any);vi.spyOn(store,'listWorkUnits').mockReturnValue([{storeId:'other-checkout',coordinate:'W3',status:'in-progress'},{storeId:'current',coordinate:'W2 R0 P1',status:'open'}] as any);vi.spyOn(store,'listWorkClaims').mockReturnValue([{unitStoreId:'current',expiresAt:'2099-01-01T00:00:00Z'}] as any);
+ const fresh=()=>({lines:[],summary:'',checkout:{checkoutId:'fixture'},next:[{coordinate:'W1 R0 P1'}]}) as any;
+ expect(addResumeLine(fresh(),project,null,context,true).summary).toContain('decision-log for W2 R0 P1');
+ vi.mocked(store.listWorkUnits).mockReturnValue([{storeId:'claimed',coordinate:'W1 R0 P1',status:'in-progress'},{storeId:'current',coordinate:'W2 R0 P1',status:'in-progress'}] as any);vi.mocked(store.listSyncLedger).mockReturnValue([{entry:{unitStoreIds:['claimed','current']}}] as any);vi.mocked(store.listWorkClaims).mockReturnValue([{unitStoreId:'claimed',claimant:'another-agent',expiresAt:'2099-01-01T00:00:00Z'}] as any);expect(addResumeLine(fresh(),project,null,context,true).summary).toContain('decision-log for W2 R0 P1');
+ vi.mocked(store.listWorkClaims).mockReturnValue([]);vi.mocked(store.listWorkUnits).mockReturnValue([{storeId:'current',coordinate:'W2 R0 P1',status:'in-progress'}] as any);expect(addResumeLine(fresh(),project,null,context,true).summary).toContain('decision-log for W2 R0 P1');
+});
+
+it('P13 followup: files authority reads scopes when usable; unavailable Store falls back',async()=>{
+ const {projectCheckpointOperations}=await import('../src/operations/project/checkpoint-ops');const queue=await import('../src/operations/work/work-queue/queue');const checkpoint=await import('../src/operations/work/work-queue/checkpoint');const {createExecutionContext}=await import('../src/operations/context');const {writeFileSync}=await import('node:fs');const project=path.join(root,'files-authority');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');start();
+ const context=createExecutionContext({surface:'test',writesAllowed:false,storeRoot:root,cwd:project});
+ const authority=vi.spyOn(queue,'workAuthority').mockReturnValue({mode:'files',storeState:'usable',reason:'Project chose files',nextAction:null,detail:{}});
+ vi.spyOn(checkpoint,'workCheckpoint').mockImplementation(()=>({lines:['Files authority'],summary:'Files authority',checkout:{checkoutId:null},next:[{coordinate:'W1 R0 P1'}]}) as any);
+ const operation=projectCheckpointOperations[0]!;
+ const readable=await operation.handler!({targetRoot:project},context) as any;expect(readable.summary).toContain('decision-log for W1 R0 P1');expect(readable.summary).not.toContain('could not be read');
+ authority.mockReturnValue({mode:'files',storeState:'unavailable',reason:'Unavailable',nextAction:null,detail:{}});
+ const unavailable=await operation.handler!({targetRoot:project},context) as any;expect(unavailable.summary).toContain('Scope state could not be read; check-in.');
+});

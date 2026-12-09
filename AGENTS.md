@@ -9,6 +9,7 @@
 - Before staging or committing changes, use a valid local `.make-docs/system/contracts/commit-message-convention.md` first. If that body is absent, read `make-docs://system/contract/commit-message-convention.md` with `make-docs resource read`.
 - Do not infer optional Skills, plugins, Playbooks, Protocols, or unavailable policy from this router.
 - When a command reports out-of-date, conflicting, or unsafe managed instructions, never edit the managed block or an ownership record. Preserve the reported files, show the refusal and its printed recovery command, and ask the person to run that command and review its plan. An unsafe path or unreadable installation record has no automatic setup repair; preserve the output and follow its stated next action. Independent content work can continue.
+- For cadence/reports, read local `.make-docs/system/references/operating-modes.md`, else `make-docs://system/reference/operating-modes.md` when available. Without CLI in decision-log, put the full log (pick, option not picked, reason, how to reverse) in the end report, say durable capture was unavailable, and write no project file for it. Without CLI, say the Store cannot be read; give `make-docs project state status` in this checkout; never change identity/folders to repair a path claim.
 <!-- make-docs:end -->
 
 # Maintainer Dogfooding — Upstream First, Then Dogfood

@@ -1,3 +1,7 @@
+import { listSyncLedger, listWorkClaims, listWorkUnits } from "../../store/work-store";
+import { operatingModeResumeLine } from "../../operating-modes";
+import { loadMakeDocsConfig } from "../../config";
+import { readDeclarativeProjectId, withStoreReadOnlyDatabase } from "../../store/installation-state";
 import path from "node:path";
 import { z } from "zod";
 
@@ -19,6 +23,7 @@ import {
   checkpointNotAProject,
   isMakeDocsProject,
   workCheckpoint,
+  type WorkCheckpointResult,
   type CheckpointEvent,
   type CheckpointReadReason,
 } from "../work/work-queue/checkpoint";
@@ -101,7 +106,7 @@ export const projectCheckpointOperations: OperationDefinition[] = [{
     //   each wait: 5,000 ms. It never waits the 30,000 ms of a live Store owner.
     if (event !== null && CHECKPOINT_GIT_HOOK_EVENTS.includes(event)) {
       const limit = gitHookRunMode() === "background" ? CHECKPOINT_GIT_HOOK_BACKGROUND_STORE_WAIT_MS : CHECKPOINT_GIT_HOOK_STORE_WAIT_MS;
-      return await withStoreWaitLimit(limit, () => run(root, event, context));
+      return await withStoreWaitLimit(limit, () => run(root, event, context, false));
     }
     // W35 R0 P6 (PRD 52 R-WORK-CHECKPOINT-16): a trigger run that the hook of an agent tool started, with the
     // event `session-start` or `turn-end`, runs in the foreground and holds the agent. So it has the same short
@@ -113,7 +118,7 @@ export const projectCheckpointOperations: OperationDefinition[] = [{
       noteAgentHookCheckpoint(result as { authority?: unknown; syncRan?: unknown } | null);
       return result;
     }
-    return await run(root, event, context);
+    return await run(root, event, context, false);
   },
 }];
 
@@ -125,7 +130,7 @@ async function run(root: string, event: CheckpointEvent | null, context: Operati
     const noRead = await harnessRefusal(STORE_READ_PROJECT_READ_ACCESS, root, context);
     const authority = workAuthority(root, context.storeRoot, noRead ? { reason: firstReasonLine(noRead.reason), nextAction: noRead.nextAction } : null);
     if (authority.mode !== "store") {
-      return workCheckpoint(root, env, { event, access: "read", readReason: null, authority, shortForm }) as unknown as JsonValue;
+      return addResumeLine(workCheckpoint(root, env, { event, access: "read", readReason: null, authority, shortForm }), root, event, context, !noRead && authority.storeState === "usable") as unknown as JsonValue;
     }
 
     // Step 2 needs more access than the other steps, so this is where the write access is checked.
@@ -139,7 +144,38 @@ async function run(root: string, event: CheckpointEvent | null, context: Operati
       PROJECT_CHECKPOINT_OPERATION_ID,
       writes ? STORE_WRITE_PROJECT_WRITE_ACCESS : STORE_READ_PROJECT_READ_ACCESS,
       root,
-      () => workCheckpoint(root, env, { event, access: readReason === null ? "write" : "read", readReason, authority, shortForm }) as unknown as JsonValue,
+      () => {
+        const result = workCheckpoint(root, env, { event, access: readReason === null ? "write" : "read", readReason, authority, shortForm });
+        addResumeLine(result, root, event, context, true);
+        return result as unknown as JsonValue;
+      },
     );
   }
+}
+
+/** Scope capture is independent of checkpoint sync; a failed scope read never fails the checkpoint. */
+export function addResumeLine(result: WorkCheckpointResult, root: string, event: CheckpointEvent | null, context: OperationExecutionContext, readable: boolean): WorkCheckpointResult {
+  if (event !== null && event !== "session-start") return result;
+  let line: string | null = null;
+  try {
+    const config = loadMakeDocsConfig(root);
+    if (!config.valid) line = config.diagnostics.map(d=>d.message).join("; ");
+    else if (!readable) line = "Scope state could not be read; check-in.";
+    else {
+      const projectId = readDeclarativeProjectId(root);
+      if (projectId) line = withStoreReadOnlyDatabase(context.storeRoot, tx => {
+        const ownIds = new Set(result.checkout.checkoutId ? listSyncLedger(tx, result.checkout.checkoutId).flatMap(row=>row.entry.unitStoreIds) : []);
+        const units = listWorkUnits(tx,projectId).filter(unit=>ownIds.has(unit.storeId));
+        const claims = new Set(listWorkClaims(tx,projectId).filter(claim=>claim.expiresAt > new Date(context.now()).toISOString()).map(claim=>claim.unitStoreId));
+        // Claims identify a claimant, not a checkout/session. With no current claimant
+        // in this context, the target is an estimate: prefer in-progress work with no live claimant.
+        const current = units.find(unit=>unit.status==='in-progress' && !claims.has(unit.storeId))
+          ?? units.find(unit=>claims.has(unit.storeId)) ?? units.find(unit=>unit.status==='in-progress');
+        const target = current ?? result.next[0];
+        return operatingModeResumeLine(tx,projectId,target ? {coordinate:target.coordinate} : {},config.config.interaction);
+      });
+    }
+  } catch { line = "Scope state could not be read; check-in."; }
+  if (line) { result.lines.push(line); result.summary = result.lines.join("\n"); }
+  return result;
 }

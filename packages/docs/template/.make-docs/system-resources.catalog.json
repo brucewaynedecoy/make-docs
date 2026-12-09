@@ -513,6 +513,12 @@
       "profiles": [
         "workflow"
       ]
+    },
+    {
+      "uri": "make-docs://system/reference/operating-modes.md",
+      "profiles": [
+        "workflow"
+      ]
     }
   ],
   "systemWorkflows": [

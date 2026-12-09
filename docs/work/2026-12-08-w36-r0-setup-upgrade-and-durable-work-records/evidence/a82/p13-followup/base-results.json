@@ -1,0 +1,39 @@
+{
+  "numTotalTests": 130,
+  "numPassedTests": 6,
+  "numFailedTests": 7,
+  "numPendingTests": 117,
+  "success": false,
+  "files": [
+    {
+      "file": "packages/cli/tests/name-catalog.test.ts",
+      "passed": 0,
+      "failed": 5,
+      "skipped": 44,
+      "failures": [
+        "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+        "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+        "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+        "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+        "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p1-checkpoint-surfaces.test.ts",
+      "passed": 3,
+      "failed": 2,
+      "skipped": 39,
+      "failures": [
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry still refuses every other write operation without the write permission",
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry skips exactly three checks for a step operation, and runs each other check before the handler"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p3-routers-and-mcp-instructions.test.ts",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 34,
+      "failures": []
+    }
+  ]
+}

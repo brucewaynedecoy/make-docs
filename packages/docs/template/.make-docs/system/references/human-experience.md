@@ -136,3 +136,5 @@ Require a human response only when the user, an accepted design or PRD, release 
 If evidence is insufficient, use current testing authority to select the smallest useful next activity only when it can change a current decision or an explicit gate requires it. Do not create a second run just to call it Human Experience Review.
 
 An agent review can show that structure, wording, behavior, and evidence agree. It cannot claim a person's lived ease, confidence, joy, or acceptance without evidence from that person. Keep that limit visible in completion claims. Later feedback becomes a normal finding. A material defect can reopen or narrow the affected claim.
+
+For project question style and cadence, follow [operating-modes.md](operating-modes.md) and `interaction.question_style`; no fixed option count is imposed by default.
