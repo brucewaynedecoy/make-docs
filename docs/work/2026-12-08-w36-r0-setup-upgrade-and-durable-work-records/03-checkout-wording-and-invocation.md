@@ -1,7 +1,7 @@
 ---
 title: "Phase 3: Separate Checkout Wording, Shared Invocation, Path Claim Diagnostics, and Machine Store Scope"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P3"
 source:
   type: "prd"
