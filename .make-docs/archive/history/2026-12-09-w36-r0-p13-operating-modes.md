@@ -1,7 +1,7 @@
 ---
 date: "2026-12-09"
 coordinate: "W36 R0 P13"
-status: "implementation-complete"
+status: "complete"
 summary: "Implemented interaction configuration and operating-mode twins; EB8 and review remain open."
 ---
 

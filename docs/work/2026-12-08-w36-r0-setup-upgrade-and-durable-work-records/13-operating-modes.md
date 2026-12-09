@@ -113,8 +113,8 @@ Human Experience Review is separate and recorded in P15, including a check that 
 
 ### Tasks
 
-- [ ] T7: Run every owned case MD8-M1 to M25 at its EB8 form, with the CLI, without the CLI, and with a denied Store fixture as listed.
-- [ ] T8: Record results and the router line decision in the P13 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P13.
+- [x] T7: Run every owned case MD8-M1 to M25 at its EB8 form, with the CLI, without the CLI, and with a denied Store fixture as listed.
+- [x] T8: Record results and the router line decision in the P13 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P13.
 
 ### Acceptance criteria
 
@@ -132,10 +132,10 @@ Human Experience Review is separate and recorded in P15, including a check that 
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P13 section](evidence.md#p13-operating-modes).
-- Phase / capability status: implementation complete; EB8 and independent cross-provider review remain orchestrator-owned. Not closed or releasable alone.
+- Phase / capability status: complete; the orchestrator closed P13 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (a new checkpoint input the PRD forbids, no line for an unreadable Store, and a router line a no-CLI agent could not use; four minor); correction 1 fixed all seven; re-review PASS with two minor findings, fixed. MD8-M1 to M25 at EB8: all 25 PASS (orchestrator agent runs; three re-runs after a harness authorship artifact); M16 also closes MD5-A10 (decision #28). Not releasable alone (release unit P6 to P13 and P16).
 - Deterministic proof: 199 passed, 2 base-reproduced failures, 2 skipped across seven targeted files; final decision-only rerun after receipt-first correction: 29 passed. Typecheck and project paths validate pass.
-- T7 remains open: prepared CLI, no-CLI and denied-Store fixtures for MD8-M1 to M25; execution belongs to the orchestrator, including the MD5-A10 rerun.
-- T8 remains open for orchestrator checkpoint, review and close. Evidence and history are written; no work lifecycle command or commit ran under the implementation brief.
+- T7 complete: all 25 MD8 EB8 cases PASS (including judged passes); M16 also completes the MD5-A10 rerun for decision #28. See the [orchestrator results](evidence.md#p13-eb8-orchestrator-results).
+- T8 remains open for orchestrator close. Re-review is PASS and EB8 is complete; no work lifecycle command or commit ran for this evidence update.
 
 
 ## Correction Attempt 1 — Checkpoint and Router
@@ -145,4 +145,4 @@ Addressed all three blocking and four minor findings: no scope input, current ch
 
 ## Passing Re-review Followup
 
-The orchestrator reports re-review PASS. Usable Store reads now work under files authority, and estimated resume targets prefer in-progress work without a live claimant. Integrated base is `8ecf103a`; build and typecheck pass. Requested 38-file run: 1,612 passed, 13 failed, 6 skipped. Base comparison identifies seven existing failures; changed-output pins were corrected and the two affected files reran with 79 passed and only the two known admission failures. Final per-file tally: 1,618 passed, seven base failures, six skipped. All 34 decision tests pass. [Evidence](evidence.md#p13-passing-re-review-followup--integrated-test-run). T7/T8 remain open for orchestrator-owned EB8 execution and phase close.
+The orchestrator reports re-review PASS. Usable Store reads now work under files authority, and estimated resume targets prefer in-progress work without a live claimant. Integrated base is `8ecf103a`; build and typecheck pass. Requested 38-file run: 1,612 passed, 13 failed, 6 skipped. Base comparison identifies seven existing failures; changed-output pins were corrected and the two affected files reran with 79 passed and only the two known admission failures. Final per-file tally: 1,618 passed, seven base failures, six skipped. All 34 decision tests pass. [Evidence](evidence.md#p13-passing-re-review-followup--integrated-test-run). T7 is now complete through the orchestrator EB8 results; T8 awaits orchestrator close.
