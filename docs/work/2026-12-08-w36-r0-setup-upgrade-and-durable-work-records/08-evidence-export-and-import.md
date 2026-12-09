@@ -1,7 +1,7 @@
 ---
 title: "Phase 8: Evidence Export and Import Admission"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P8"
 source:
   type: "prd"
