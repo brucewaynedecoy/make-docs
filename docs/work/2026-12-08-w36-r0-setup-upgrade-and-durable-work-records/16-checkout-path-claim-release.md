@@ -1,7 +1,7 @@
 ---
 title: "Phase 16: Checkout Path Claim Release and Reclaim"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P16"
 source:
   type: "prd"
