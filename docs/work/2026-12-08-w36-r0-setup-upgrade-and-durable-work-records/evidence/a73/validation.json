@@ -1,0 +1,22 @@
+{
+  "paths": {
+    "exitCode": 0,
+    "output": "{\n  \"schemaVersion\": 1,\n  \"targetRoot\": \"<repo>\",\n  \"inventorySource\": \"content\",\n  \"inventoryNotice\": \"Checked local content only. This is not installation evidence.\",\n  \"checkedFiles\": 1230,\n  \"changedFiles\": [],\n  \"findings\": [],\n  \"ioErrors\": [],\n  \"valid\": true,\n  \"failingFindings\": 0\n}\n"
+  },
+  "checkpoint": {
+    "exitCode": 0,
+    "output": "{\n  \"operation\": \"project.checkpoint.run\",\n  \"run\": \"direct\",\n  \"event\": null,\n  \"checkout\": {\n    \"root\": \"<repo>\",\n    \"checkoutId\": null\n  },\n  \"firstSync\": false,\n  \"firstSyncWaits\": false,\n  \"sync\": null,\n  \"imported\": [],\n  \"written\": [],\n  \"removed\": [],\n  \"waiting\": [],\n  \"conflicts\": [],\n  \"held\": [],\n  \"notWritten\": [],\n  \"unreadable\": [],\n  \"claims\": [],\n  \"readyCount\": 0,\n  \"next\": [],\n  \"authority\": \"files\",\n  \"storeState\": \"not-configured\",\n  \"reason\": \"The docs/work/ files are the authority, because this computer has no Make Docs Store.\",\n  \"nextAction\": \"Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.\",\n  \"syncRan\": false,\n  \"syncSkipped\": \"files-authority\",\n  \"nothingDue\": true,\n  \"quiet\": false,\n  \"lines\": [\n    \"The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\",\n    \"Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.\"\n  ],\n  \"summary\": \"The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\\nRun make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.\"\n}\n"
+  },
+  "typecheckExitCode": 0,
+  "buildExitCode": 0,
+  "diffCheckExitCode": 0,
+  "upstreamByteParity": {
+    "pairs": 7,
+    "allEqual": true
+  },
+  "finalFocused": {
+    "passed": 21,
+    "failed": 0,
+    "skipped": 0
+  }
+}

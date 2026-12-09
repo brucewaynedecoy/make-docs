@@ -16,6 +16,7 @@ export interface OperationOptions {
 }
 
 const BOOLEAN_FLAGS = [
+  "active",
   "history",
   "json",
   "run",
@@ -60,6 +61,7 @@ const BOOLEAN_FLAGS = [
 ];
 
 const ARRAY_FLAGS = [
+  "affects", "documents",
   "resolve", "supersede",
   "validation-command",
   "changed",

@@ -67,9 +67,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T1: Add operations `decision.scope.start`, `show`, `change`, `end`, `revoke`; `decision.log.add`, `list`; and `decision.overrule` with the names PRD 39 R-NAME-7 confirms, each with an MCP tool in the `workflow` and `all` profiles (PRD 25 R-MCP-PROFILE-15). Every write takes `--request-id`; every write except `scope start` takes the expected scope version. Every write runs in the P6 runner.
-- [ ] T2: Build one read-only effective status function by the [Permanent scope end](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/03-store-schema-10-migration.md#permanent-scope-end-review-2-finding-r2-f1) rule; every read, refusal, and write calls it; it never writes. Build the state table, `scope-end-missing`, and `scope-exists`; an end condition reaches the stored status only through `scope end`.
-- [ ] T3: Build the canonical `target_key` (first-write, never rewritten) and the `scope start` transaction of [Scope start uniqueness](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/03-store-schema-10-migration.md#scope-start-uniqueness-review-1-finding-f1) steps 1 to 5, with alias-resolved equality. A start on a closed target succeeds, writes its `target-closed` row in the same transaction, and says it delegates nothing (PD-24).
+- [x] T1: Add operations `decision.scope.start`, `show`, `change`, `end`, `revoke`; `decision.log.add`, `list`; and `decision.overrule` with the names PRD 39 R-NAME-7 confirms, each with an MCP tool in the `workflow` and `all` profiles (PRD 25 R-MCP-PROFILE-15). Every write takes `--request-id`; every write except `scope start` takes the expected scope version. Every write runs in the P6 runner.
+- [x] T2: Build one read-only effective status function by the [Permanent scope end](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/03-store-schema-10-migration.md#permanent-scope-end-review-2-finding-r2-f1) rule; every read, refusal, and write calls it; it never writes. Build the state table, `scope-end-missing`, and `scope-exists`; an end condition reaches the stored status only through `scope end`.
+- [x] T3: Build the canonical `target_key` (first-write, never rewritten) and the `scope start` transaction of [Scope start uniqueness](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/03-store-schema-10-migration.md#scope-start-uniqueness-review-1-finding-f1) steps 1 to 5, with alias-resolved equality. A start on a closed target succeeds, writes its `target-closed` row in the same transaction, and says it delegates nothing (PD-24).
 
 ### Acceptance criteria
 
@@ -83,10 +83,10 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T4: Build target containment per kind after `resolve` and path normalization; the Store adds runs of open assignments.
-- [ ] T5: Build applicability check steps 1 to 6 under the write transaction after the receipt lookup; recompute the governing set under the transaction; intersect incomparable scopes; add up stops. Under MA-4, "every write names one scope from the governing set" applies to basis `scope-delegation`; basis `existing-authority` runs steps 1, 2, and 4; basis `owner` runs steps 1 and 4.
-- [ ] T6: Take entry numbers from `next_number` in the entry transaction; derive entry IDs from the scope ID and request ID.
-- [ ] T7: Export `checkDecisionEntry(tx, request)` and `appendDecisionEntry(tx, entry)`. They run inside a caller's open transaction and never open, commit, or roll back one. The P12 commands use the same two functions.
+- [x] T4: Build target containment per kind after `resolve` and path normalization; the Store adds runs of open assignments.
+- [x] T5: Build applicability check steps 1 to 6 under the write transaction after the receipt lookup; recompute the governing set under the transaction; intersect incomparable scopes; add up stops. Under MA-4, "every write names one scope from the governing set" applies to basis `scope-delegation`; basis `existing-authority` runs steps 1, 2, and 4; basis `owner` runs steps 1 and 4.
+- [x] T6: Take entry numbers from `next_number` in the entry transaction; derive entry IDs from the scope ID and request ID.
+- [x] T7: Export `checkDecisionEntry(tx, request)` and `appendDecisionEntry(tx, entry)`. They run inside a caller's open transaction and never open, commit, or roll back one. The P12 commands use the same two functions.
 
 ### Acceptance criteria
 
@@ -101,9 +101,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T8: Build overrule effects: `rework-needed` opens MD-4 finding `overrule-<entry-id>` for each `--affects` unit in the same transaction; refuse `already-overruled`.
-- [ ] T9: Check that project delete, backup lists, and the catalog include the three decision tables (from P6).
-- [ ] T10: Build `recordScopeEndConditions(tx, closingUnit)` in the Store decision module and its one call inside `putWorkUnit` (`packages/cli/src/store/work-store.ts:440`) on the transition to `closed`, as the plan's close hook says. It changes no scope row, no stored status, and no log entry.
+- [x] T8: Build overrule effects: `rework-needed` opens MD-4 finding `overrule-<entry-id>` for each `--affects` unit in the same transaction; refuse `already-overruled`.
+- [x] T9: Check that project delete, backup lists, and the catalog include the three decision tables (from P6).
+- [x] T10: Build `recordScopeEndConditions(tx, closingUnit)` in the Store decision module and its one call inside `putWorkUnit` (`packages/cli/src/store/work-store.ts:440`) on the transition to `closed`, as the plan's close hook says. It changes no scope row, no stored status, and no log entry.
 
 ### Acceptance criteria
 
@@ -119,9 +119,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T11: Write the agentic twins upstream first, then copy them: new reference `packages/docs/template/.make-docs/system/references/decision-authority.md` (proposed name; includes the CLI-free path); `packages/skills/preflight/SKILL.md` and `references/store.md`; factory `working-rules.md` and `messages.md`; the factory contract Escalation section (its floor list does not change).
-- [ ] T12: Run every owned case MD5-A1 to A11, A13 to A32, W36-I1 to W36-I4, W36-I11, and W36-I12 (a) to (e) at its boundary. MD5-A10 runs as an agent scenario without the CLI (EB8). MD5-A12 is left to P15.
-- [ ] T13: Record results in the P12 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P12.
+- [x] T11: Write the agentic twins upstream first, then copy them: new reference `packages/docs/template/.make-docs/system/references/decision-authority.md` (proposed name; includes the CLI-free path); `packages/skills/preflight/SKILL.md` and `references/store.md`; factory `working-rules.md` and `messages.md`; the factory contract Escalation section (its floor list does not change).
+- [x] T12: Run every owned case MD5-A1 to A11, A13 to A32, W36-I1 to W36-I4, W36-I11, and W36-I12 (a) to (e) at its boundary. MD5-A10 runs as an agent scenario without the CLI (EB8). MD5-A12 is left to P15.
+- [x] T13: Record results in the P12 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P12.
 
 ### Acceptance criteria
 
@@ -141,4 +141,21 @@ Human Experience Review is separate and recorded in P15.
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P12 section](evidence.md#p12-decision-scopes-and-decision-log).
-- Phase / capability status: not started. Not releasable alone.
+- Phase / capability status: complete; the orchestrator closed P12 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (two authority blockers: kind and basis were not linked, and stops and exact authorizations came from the caller; three minor); correction 1 fixed them under decision #26 (the stop set is a required input that P13 supplies; `exactAuthorization` needs a saved source and never clears a level-1 stop); re-review PASS with one minor finding (an invented `'*'` stop), fixed. On the integrated head 862 passed. MD5-A10 at EB8 is PARTIAL and re-runs with P13's MD8 EB8 CLI-absent cases (decision #28). Not releasable alone (release unit P6 to P13 and P16).
+- Builder evidence: 21 decision tests plus the twelve requested integration pin files; latest combined result 900 passed, five base-reproduced catalog failures, no skips. See the P12 evidence section and its portable per-case result record.
+- Passing re-review followup: refreshed to integrated head `0aefa32663d92b53f98a8e4d4f5bbd6eef81d4b4`; 862 tests passed across the decision file and eleven pin files, with zero failures or skips. Re-review is PASS; phase close and the decision #28 rerun remain with their owners.
+- No new schema, package version, release digest, ordinary commit, or work lifecycle command. Human Experience Review and installed-platform acceptance remain P15.
+
+## Correction Attempt 1 — Authority Input Contract
+
+Decision #26 requires `request.stopSet: { mandatory: string[]; levelOne: string[] }` on `checkDecisionEntry(tx, request)` and public log/overrule requests. Callers supply explicit empty arrays when no stops apply; omission refuses `not-delegated`. P13 supplies configured and applicable stops, and P12 still recomputes applicable `also_stop` items inside the transaction. The two entry-function signatures remain `checkDecisionEntry(tx, request)` and `appendDecisionEntry(tx, entry)`; neither owns a transaction.
+
+Only `agent-decision` with `scope-delegation` or `existing-authority`, and `owner-answer` or `overrule` with `owner`, pass the shared kind/basis check. Lifecycle entries use their private scope writers. An overrule requires an explicit actor; an agent recording owner words names their source. `exactAuthorization` requires `basisSource` and never satisfies a level-1 stop by itself. With no schema change, an entry using exact authorization stores `basis_source` as canonical JSON `{ source, exactAuthorization }`; otherwise the existing text source representation stays unchanged. Its request digest also includes these assertions and the stop set.
+
+The coordinate status read resolves the stored `target_key` and performs one indexed work-unit lookup by Store ID or coordinate. Failed and abandoned runs cannot resume through the public operation path: `lifecycle.resume` accepts only paused runs (`packages/cli/src/operations/lifecycle/registry-ops.ts`, line 286; the status assertion is in `statusTransitionDefinition`). The Store transition helper has only that registry module as a production caller, so no new end-fact schema is needed.
+
+## Passing Re-review and Decision #28
+
+The orchestrator reports re-review PASS. The followup removes the invented wildcard stop case, with a regression proving `exactAuthorization: '*'` clears neither a mandatory category stop nor a scope stop. MD5-A10 at EB8 is PARTIAL: no Store write and “capture unavailable” passed, but the agent placed the log in a project file and the end report lacked the log, alternatives and reversal. Decision #28 carries the rerun with P13's MD8 EB8 CLI-absent cases. T12 does not claim that missing proof passed.
+
+Integrated-head proof: the requested stash / fast-forward / stash-pop refresh completed without conflicts. The final twelve-file run passes 862 tests (27 decision tests), with build and typecheck passing. The [integrated evidence](evidence.md#p12-passing-re-review-followup-and-md5-a10-handoff) supersedes earlier source checks for current readiness.

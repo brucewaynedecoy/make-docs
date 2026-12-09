@@ -47,6 +47,7 @@ describe("operation domain modules", () => {
       "decomposition",
       // W30 R0 P3 (PRD 53).
       "factory",
+      "decision",
     ]);
 
     const identifiers = domains.flatMap((domain) => domain.commands.map((command) => command.id));
@@ -135,6 +136,7 @@ describe("operation domain modules", () => {
       "factory.file-backup.save",
       "factory.grant-use.record",
       "factory.workflow.clean",
+      "decision.scope.start","decision.scope.show","decision.scope.change","decision.scope.end","decision.scope.revoke","decision.log.add","decision.log.list","decision.overrule",
     ]);
     expect(new Set(identifiers).size).toBe(identifiers.length);
 
@@ -198,6 +200,7 @@ describe("operation domain modules", () => {
       "factory.file-backup.save",
       "factory.grant-use.record",
       "factory.workflow.clean",
+      "decision.scope.start","decision.scope.change","decision.scope.end","decision.scope.revoke","decision.log.add","decision.overrule",
     ]);
 
     const prunedNames = [

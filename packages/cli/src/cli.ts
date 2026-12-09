@@ -170,6 +170,7 @@ type Command =
   | "work"
   | "backlog"
   | "lifecycle"
+  | "decision"
   | "factory"
   | "check"
   | "mcp"
@@ -183,6 +184,7 @@ const COMMANDS: readonly Command[] = [
   "work",
   "backlog",
   "lifecycle",
+  "decision",
   "factory",
   "check",
   "mcp",

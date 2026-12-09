@@ -111,6 +111,8 @@ describe("make-docs MCP runtime", () => {
       "factory_file_backup_save",
       "factory_grant_use_record",
       "factory_workflow_clean",
+      "decision_scope_start","decision_scope_show","decision_scope_change","decision_scope_end","decision_scope_revoke","decision_log_add","decision_log_list","decision_overrule",
+
     ]);
   });
 

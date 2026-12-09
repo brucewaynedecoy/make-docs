@@ -104,3 +104,9 @@ Project <project name>, workflow <workflow>: <readiness in plain words>.
 - <unit>: <what the tool is doing>, last checked <time>, round <n> of <limit>.
 Next: <what the factory does next>.
 ```
+
+## Decision authority
+
+Follow `make-docs://system/reference/decision-authority.md` for bounded scopes and the decision log. Repeat clear scoped owner words once; do not ask to confirm them. Read effective status and governing scopes before relying on delegation. The most specific scopes govern; incomparable delegations intersect and every applicable stop applies. A scope never grants permission or demotes lifecycle approvals, wave owner gates, or factory floor events. Routine choices retain their existing authority. Record owner answers with their source; existing-authority entries name their source. Ended or revoked delegation never returns after a target reopens.
+
+A capture failure stops only capture. Continue independently authorized work, keep the entry and end report in the conversation, and say once that durable capture was unavailable. Without the CLI, write no local operational file and never claim a Store record exists. On resume, read scopes and logs first; never infer scope state from an unreadable Store. At end, report results, open owner decisions, reversible picks with background, options not taken, reasons and reversal, then convenience picks with redo cost. Overrules require an explicit effect; only named rework units get findings.

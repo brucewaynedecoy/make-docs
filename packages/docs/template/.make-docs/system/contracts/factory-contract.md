@@ -480,6 +480,8 @@ The last resort is "wait in session": the factory asks in the chat and waits for
 
 ## Escalation
 
+Decision scopes govern bounded choices only. Follow `make-docs://system/reference/decision-authority.md`; intersect incomparable governing delegations and add every applicable stop. Existing action permissions, lifecycle gates, and the escalation floor remain controlling. Capture failure stops only capture; authorized work continues with conversation-only logging and an end report.
+
 ### Escalation Floor
 
 These five events always go to the person:

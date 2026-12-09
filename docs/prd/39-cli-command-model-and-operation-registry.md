@@ -420,6 +420,14 @@ Code anchors:
 | `factory.file-backup.save` | `make-docs factory file-backup save` | No | On each run |
 | `factory.grant-use.record` | `make-docs factory grant-use record` | No | On each run |
 | `factory.workflow.clean` | `make-docs factory workflow clean` | No | On each run |
+| `decision.scope.start` | `make-docs decision scope start` | No | On each run |
+| `decision.scope.show` | `make-docs decision scope show` | No | On each run |
+| `decision.scope.change` | `make-docs decision scope change` | No | On each run |
+| `decision.scope.end` | `make-docs decision scope end` | No | On each run |
+| `decision.scope.revoke` | `make-docs decision scope revoke` | No | On each run |
+| `decision.log.add` | `make-docs decision log add` | No | On each run |
+| `decision.log.list` | `make-docs decision log list` | No | On each run |
+| `decision.overrule` | `make-docs decision overrule` | No | On each run |
 
 
 <a id="package-grammar-and-ship-r-gram"></a>

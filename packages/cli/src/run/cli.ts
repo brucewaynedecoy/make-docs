@@ -52,7 +52,7 @@ type RunCliAdapter = (options: OperationOptions) => RunCliInvocation;
  * `setup store` keep their own routers in `root-operations.ts` and
  * `setup-store.ts`. `factory` holds the W30 R0 P3 factory commands.
  */
-export const OPERATION_GROUPS = ["work", "backlog", "lifecycle", "factory", "check"] as const;
+export const OPERATION_GROUPS = ["decision", "work", "backlog", "lifecycle", "factory", "check"] as const;
 export type OperationGroup = (typeof OPERATION_GROUPS)[number];
 
 export function isOperationGroup(value: string | undefined): value is OperationGroup {
@@ -64,6 +64,7 @@ export const OPERATION_GROUP_SUMMARIES: Readonly<Record<OperationGroup, string>>
   work: "Run the work queue, sync the work store, find work items, and record work evidence.",
   backlog: "Read the backlog, use its review cache, and open the review app.",
   lifecycle: "Start, track, and finish lifecycle runs.",
+  decision: "Keep bounded delegation and a durable decision log.",
   factory: "Run approved backlog work through workers and review.",
   check: "Check PRDs, decomposition output, performance evidence, and user test records. Changes nothing.",
 };
@@ -407,6 +408,21 @@ function patternSelector(options:OperationOptions,id:string,required=false):{sel
  return {selector:value};
 }
 
+for (const id of ['decision.scope.start','decision.scope.show','decision.scope.change','decision.scope.end','decision.scope.revoke','decision.log.add','decision.log.list','decision.overrule']) {
+ RUN_CLI_ADAPTERS[id]=(options)=>{
+  const fields=options.values['request-json']?JSON.parse(options.values['request-json']):{};
+  const reads=id.endsWith('.show')||id.endsWith('.list');
+  const input:Record<string,unknown>={...fields,...optionalText(options,'target-root','targetRoot'),...optionalText(options,'store-root','storeRoot')};
+  if(!reads)Object.assign(input,optionalText(options,'request-id','requestId'));
+  if(id!=='decision.scope.start'&&!reads){const version=optionalPositiveInteger(options,'expected-version',operationPath(id));if(version!==undefined)input.expectedVersion=version;}
+  if(id!=='decision.scope.start'&&id!=='decision.scope.show'&&options.positionals[0])input.scopeId=options.positionals[0];
+  if(id==='decision.scope.show'){if(options.booleans.has('active'))input.active=true;if(options.values['for'])input.for={coordinate:options.values['for']};}
+  if(id==='decision.overrule'){if(options.positionals[1])input.supersedes=options.positionals[1];Object.assign(input,optionalText(options,'pick','pick'),optionalText(options,'reason','reason'),optionalText(options,'effect','overruleEffect'),optionalText(options,'source','basisSource'));if(options.arrays.affects)input.affects=options.arrays.affects;if(options.arrays.documents)input.documents=options.arrays.documents;input.subject??=input.pick;}
+  if(id==='decision.log.list'){const before=optionalPositiveInteger(options,'before',operationPath(id));if(before!==undefined)input.before=before;}
+  if(id==='decision.scope.end'||id==='decision.scope.revoke')Object.assign(input,optionalText(options,'reason','reason'),{actor:options.values['actor']??fields.actor??'owner'});
+  return {input};
+ };
+}
 Object.assign(RUN_CLI_ADAPTERS, {
   "factory.pattern.save": (options:OperationOptions) => ({input:{...optionalText(options,'from-workflow','fromWorkflow'),...optionalText(options,'name','name'),...optionalText(options,'target-root','targetRoot')}}),
   "factory.pattern.list": (_options:OperationOptions) => ({input:{}}),

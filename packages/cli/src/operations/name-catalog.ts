@@ -32,6 +32,7 @@ export const NAME_GROUPS = [
   "work",
   "backlog",
   "lifecycle",
+  "decision",
   "factory",
   "check",
   "mcp",
@@ -58,6 +59,11 @@ export interface NameEndWord {
  * (owner decision ND-01). Each word is a plain verb or a documented exception.
  */
 export const NAME_END_WORDS: readonly NameEndWord[] = [
+  {word:"change",form:"verb"},
+  {word:"end",form:"verb"},
+  {word:"revoke",form:"verb"},
+  {word:"overrule",form:"verb"},
+
   { word: "abandon", form: "verb" },
   { word: "add", form: "verb" },
   { word: "apply", form: "verb" },
@@ -387,6 +393,15 @@ function tool(
 const TOOL_REASON = "MCP only. No CLI command exists, and W33 adds none. The name uses the path it would have.";
 
 export const NAME_CATALOG: readonly NameCatalogEntry[] = [
+  added("decision.scope.start", "W36 R0", "decision", "decision scope start"),
+  added("decision.scope.show", "W36 R0", "decision", "decision scope show"),
+  added("decision.scope.change", "W36 R0", "decision", "decision scope change"),
+  added("decision.scope.end", "W36 R0", "decision", "decision scope end"),
+  added("decision.scope.revoke", "W36 R0", "decision", "decision scope revoke"),
+  added("decision.log.add", "W36 R0", "decision", "decision log add"),
+  added("decision.log.list", "W36 R0", "decision", "decision log list"),
+  added("decision.overrule", "W36 R0", "decision", "decision overrule"),
+
   // setup
   tool("install_status", "setup", "setup status", `${TOOL_REASON} It reads the installed state.`),
   tool("install_plan", "setup", "setup plan", `${TOOL_REASON} \`make-docs setup --dry-run\` already shows the plan.`),

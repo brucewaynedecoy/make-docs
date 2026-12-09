@@ -1,3 +1,4 @@
+import { decisionOperations } from './decision/ops';
 import { nestedHomeOrientation } from "./nested-home-orientation";
 import type { ZodType } from "zod";
 import path from "node:path";
@@ -72,6 +73,7 @@ export type OperationStatus = "active" | "pending";
 
 /** PRD 39 R-TOP-1: the top-level groups. `run` is not a group. */
 export type OperationCliRoot =
+  | "decision"
   | "setup"
   | "project"
   | "resource"
@@ -194,6 +196,15 @@ const SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
 export const OPERATION_ID_PATTERN = new RegExp(`^${SEGMENT}\\.${SEGMENT}(?:\\.${SEGMENT})?$`);
 
 export const ADMITTED_OPERATION_IDS = [
+  "decision.scope.start",
+  "decision.scope.show",
+  "decision.scope.change",
+  "decision.scope.end",
+  "decision.scope.revoke",
+  "decision.log.add",
+  "decision.log.list",
+  "decision.overrule",
+
   "prd.authority.validate",
   "performance.evidence.validate",
   "work.item.resolve",
@@ -295,6 +306,14 @@ export const ADMITTED_OPERATION_IDS = [
  * (R-NAME-3), so the two cannot drift.
  */
 const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [OperationCliRoot, string]> = {
+  "decision.scope.start": ["decision", "scope start"],
+  "decision.scope.show": ["decision", "scope show"],
+  "decision.scope.change": ["decision", "scope change"],
+  "decision.scope.end": ["decision", "scope end"],
+  "decision.scope.revoke": ["decision", "scope revoke"],
+  "decision.log.add": ["decision", "log add"],
+  "decision.log.list": ["decision", "log list"],
+  "decision.overrule": ["decision", "overrule"],
   "prd.authority.validate": ["check", "prd"],
   "performance.evidence.validate": ["check", "performance-evidence"],
   "work.item.resolve": ["work", "item resolve"],
@@ -494,6 +513,7 @@ function assembleRegistry(): Map<string, OperationDefinition> {
     ...projectCheckpointOperations,
     ...workQueueOperations,
     ...factoryOperations,
+    ...decisionOperations,
   ];
   for (const definition of definitions) {
     if (!OPERATION_ID_PATTERN.test(definition.id)) {

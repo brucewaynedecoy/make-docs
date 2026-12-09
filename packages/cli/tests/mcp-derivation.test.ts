@@ -24,6 +24,15 @@ const sqliteAvailable = loadSqliteDriver().available;
  */
 
 const EXPECTED_DERIVED_TOOL_NAMES: Record<string, string> = {
+  "decision.scope.start": "decision_scope_start",
+  "decision.scope.show": "decision_scope_show",
+  "decision.scope.change": "decision_scope_change",
+  "decision.scope.end": "decision_scope_end",
+  "decision.scope.revoke": "decision_scope_revoke",
+  "decision.log.add": "decision_log_add",
+  "decision.log.list": "decision_log_list",
+  "decision.overrule": "decision_overrule",
+
   "prd.authority.validate": "check_prd",
   "performance.evidence.validate": "check_performance_evidence",
   "work.item.resolve": "work_item_resolve",
