@@ -45,3 +45,7 @@ On resume, compare the checkpoint with current documents, files, and task histor
 Check the available CLI or tool schema in the current environment. Past checks in another repository do not prove present capability. If the CLI is absent or optional capture fails, report that no state was recorded and continue ordinary work that does not require it. Do not write directly to the Store, queue a future capture, or create local operational state.
 
 Installation, upgrade, migration, and other managed CLI writes require their Store records. Those operations must stop safely when the required records cannot be saved. Optional lifecycle capture does not weaken that rule.
+
+## Harness Access Without the CLI
+
+Without the CLI, never write or copy an MCP connection key. Never add a second `make_docs` definition or a second Make Docs server entry when one exists in any form. Report whether the entry is missing, owned and current, owned and needs an update, changed by the person, untrusted, malformed, or unsupported. Name the native file and line when known, explain the problem in plain words, and ask the person to run `make-docs setup system` to review the safe next step. Offer no manual paste for an occupied entry. A normal path update keeps a valid key for this Store and harness; a key change must explain why and say to restart the client. Changes to these rules require review of both this guidance and the shared CLI/MCP setup planner.

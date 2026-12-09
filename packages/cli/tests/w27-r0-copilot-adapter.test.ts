@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fingerprintEntry, GITHUB_COPILOT_HARNESS_ADAPTER, sha256, verifyMakeDocsExecutable } from "../src/harness-access/index.js";
@@ -16,12 +16,14 @@ import { readPendingHarnessSystemOperation } from "../src/store/harness-system-o
 
 const roots: string[] = [];
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), "make-docs-copilot-"));
   roots.push(root);
+  vi.stubEnv("COPILOT_HOME", path.join(root, ".copilot"));
   const executable = verifyMakeDocsExecutable({
     executablePath: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist/index.js"),
   });
@@ -91,7 +93,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect(JSON.parse(readFileSync(nativeFile, "utf8")).mcpServers["make-docs"]).toEqual(userEntry);
   });
 
-  it("keeps project setup available and verifies a later client-owned manual entry", async () => {
+  it("offers a manual entry only for a missing entry in an unwritable file", async () => {
     const { root, executable } = fixture();
     const project = path.join(root, "project");
     const storeRoot = path.join(root, "store");
@@ -99,7 +101,9 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     mkdirSync(project);
     mkdirSync(path.dirname(file), { recursive: true });
     const other = { type: "local", command: "/bin/true", args: [], tools: ["hello"] };
-    writeFileSync(file, JSON.stringify({ mcpServers: { other, "make-docs": other } }));
+    writeFileSync(file, JSON.stringify({ mcpServers: { other } })
+    );
+    chmodSync(file, 0o444);
     const options = {
       dryRun: false, yes: true, machineRoot: root, targetRoot: project, storeRoot, executable,
       harnesses: { codex: false, "claude-code": false, "github-copilot": true },
@@ -120,14 +124,15 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect(pending?.mcpConnection?.active).toBe(false);
     expect(JSON.stringify(pending)).not.toContain(offer!.connection.key);
 
+    chmodSync(file, 0o644);
     const manual = JSON.parse(partial.manualInstructions![0]!.text);
     writeFileSync(file, JSON.stringify({ mcpServers: { other, "make-docs": manual.mcpServers["make-docs"] } }));
     const followUp = await prepareSystemSetupCommand(options);
-    expect(followUp.plans[0]).toMatchObject({ status: "current", changed: false });
+    expect(followUp.plans[0]).toMatchObject({ status: "current", changed: false, keyDecision: "keep", keyReason: "valid", fieldChanges: [] });
     expect((await applyPreparedSystemSetup(followUp)).status).toBe("unchanged");
     const active = loadGlobalConfig(storeRoot).config.settings.harnesses["github-copilot"];
     expect(active?.mcpConnection?.active).toBe(true);
-    expect(matchMcpConnection(loadGlobalConfig(storeRoot).config.settings.harnesses, offer!.connection.id, offer!.connection.key)).not.toBeNull();
+    expect(matchMcpConnection(loadGlobalConfig(storeRoot).config.settings.harnesses, "github-copilot", offer!.connection.id, offer!.connection.key)).not.toBeNull();
 
     const secondProject = path.join(root, "second-project");
     mkdirSync(secondProject);
@@ -135,7 +140,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect(secondPlan.plans[0]).toMatchObject({ status: "current", changed: false });
     expect(secondPlan.plans[0]?.manualMcpOffer).toBeUndefined();
     expect((await applyPreparedSystemSetup(secondPlan)).status).toBe("unchanged");
-    expect(matchMcpConnection(loadGlobalConfig(storeRoot).config.settings.harnesses, offer!.connection.id, offer!.connection.key)).not.toBeNull();
+    expect(matchMcpConnection(loadGlobalConfig(storeRoot).config.settings.harnesses, "github-copilot", offer!.connection.id, offer!.connection.key)).not.toBeNull();
     expect(JSON.parse(readFileSync(file, "utf8")).mcpServers.other).toEqual(other);
   });
 
@@ -158,7 +163,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect(result.configured).toContain("codex");
     expect(result.blocked.map(item => item.harness)).toEqual(["github-copilot"]);
     expect(existsSync(path.join(root, ".codex/config.toml"))).toBe(true);
-    expect(result.manualInstructions?.map(item => item.harness)).toEqual(["github-copilot"]);
+    expect(result.manualInstructions ?? []).toEqual([]);
   });
   it("writes one reviewed CLI entry and preserves other servers through repeat and removal", () => {
     const { root, executable } = fixture();
@@ -244,7 +249,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
       harnesses: { codex: false, "claude-code": false, "github-copilot": true },
       methods: { "github-copilot": "mcp" },
     });
-    expect(prepared.plans[0]).toMatchObject({ harness: "github-copilot", status: "blocked", changed: false });
+    expect(prepared.plans[0]).toMatchObject({ harness: "github-copilot", status: "blocked", changed: false, keyDecision: "none", keyReason: "untrusted", fieldChanges: [] });
     expect(prepared.plans[0]?.detail).toContain("shadow the CLI user entry");
     expect(readFileSync(path.join(root, ".mcp.json"), "utf8")).toContain("make-docs");
   });
@@ -259,7 +264,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
         harnesses: { codex: false, "claude-code": false, "github-copilot": true },
         methods: { "github-copilot": "mcp" },
       });
-      expect(prepared.plans[0]).toMatchObject({ harness: "github-copilot", status: "blocked", changed: false });
+      expect(prepared.plans[0]).toMatchObject({ harness: "github-copilot", status: "blocked", changed: false, keyDecision: "none", keyReason: "untrusted", fieldChanges: [] });
       expect(prepared.plans[0]?.detail).toContain("COPILOT_HOME");
     } finally {
       if (prior === undefined) delete process.env.COPILOT_HOME;
@@ -279,7 +284,7 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect((await runSystemSetupCommand(options)).status).toBe("configured");
     const before = readNativeMcpConnection(GITHUB_COPILOT_HARNESS_ADAPTER, root)!;
     const review = await prepareSystemSetupCommand({ ...options, dryRun: true, rotateMcp: true });
-    expect(review.review).toContain("key replacement");
+    expect(review.review).toContain("You asked for a new key");
     expect(review.review).not.toContain(before.key);
     expect(readNativeMcpConnection(GITHUB_COPILOT_HARNESS_ADAPTER, root)).toEqual(before);
     expect((await runSystemSetupCommand({ ...options, rotateMcp: true })).status).toBe("configured");
@@ -287,8 +292,8 @@ describe("W27 R0 Copilot CLI MCP entry", () => {
     expect(after.id).not.toBe(before.id);
     expect(after.key).not.toBe(before.key);
     const harnesses = loadGlobalConfig(options.storeRoot).config.settings.harnesses;
-    expect(matchMcpConnection(harnesses, before.id, before.key)).toBeNull();
-    expect(matchMcpConnection(harnesses, after.id, after.key)).not.toBeNull();
+    expect(matchMcpConnection(harnesses, "github-copilot", before.id, before.key)).toBeNull();
+    expect(matchMcpConnection(harnesses, "github-copilot", after.id, after.key)).not.toBeNull();
   });
 
   it("resumes an interrupted native apply without losing other servers", async () => {

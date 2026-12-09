@@ -1,4 +1,7 @@
 import path from "node:path";
+import { loadGlobalConfig } from "../store/global-config";
+import { resolveStoreRoot } from "../store/paths";
+import { prepareSystemSetupCommand, projectSystemHarnessPlan, type RunSystemSetupOptions } from "../setup-system";
 import { z } from "zod";
 import { classifyCompatibilityState } from "../compatibility";
 import { getConfigRenderingLabels, loadMakeDocsConfigOrThrow } from "../config";
@@ -95,6 +98,12 @@ const systemAssetMaterializationModeSchema = z.enum([
  * planning surfaces that are not registry operations. Everything else on
  * the MCP tool list is DERIVED from the operation registry below (R-REG-2).
  */
+const machineMethodsSchema = z.object({
+  codex: z.enum(["mcp", "command-rules", "none"]).optional(),
+  "claude-code": z.enum(["mcp", "permission-rules", "none"]).optional(),
+  "github-copilot": z.enum(["mcp", "none"]).optional(),
+}).optional().describe("Machine methods to inspect; defaults to this Store's saved harness selections.");
+
 const HAND_DEFINED_MCP_TOOLS: (MakeDocsMcpToolDescriptor & {
   name: HandDefinedMcpToolName;
   mcp: McpToolMetadata;
@@ -112,7 +121,7 @@ const HAND_DEFINED_MCP_TOOLS: (MakeDocsMcpToolDescriptor & {
     title: "Inspect Make Docs Installed State",
     description:
       "Inspect manifest, config, compatibility, and package state for a make-docs project.",
-    inputSchema: { targetDir: targetDirSchema },
+    inputSchema: { targetDir: targetDirSchema, methods: machineMethodsSchema },
   },
   {
     name: "setup_manifest_read",
@@ -144,6 +153,8 @@ const HAND_DEFINED_MCP_TOOLS: (MakeDocsMcpToolDescriptor & {
     inputSchema: {
       targetDir: targetDirSchema,
       selections: z.unknown().optional().describe("Optional InstallSelections override."),
+      methods: machineMethodsSchema,
+      rotateMcp: z.boolean().optional().describe("Review rotation for the selected MCP harnesses; this plan writes nothing."),
       systemAssetMaterializationMode:
         systemAssetMaterializationModeSchema.optional(),
     },
@@ -430,7 +441,7 @@ export async function callMakeDocsMcpTool(
     case "mcp_domains_list":
       return mcpPayload(name, listOperationDomains());
     case "setup_status":
-      return mcpPayload(name, await readInstalledState(resolveTargetDir(args)));
+      return mcpPayload(name, await readInstalledState(resolveTargetDir(args), args));
     case "setup_manifest_read":
       return mcpPayload(name, readManifest(resolveTargetDir(args)));
     case "setup_config_read":
@@ -494,7 +505,7 @@ async function invokeDerivedOperationTool(id: string, args: McpToolInput): Promi
   return { value: invocation.value, ...(invocation.reminder ? { reminder: invocation.reminder } : {}) };
 }
 
-async function readInstalledState(targetDir: string): Promise<Record<string, unknown>> {
+async function readInstalledState(targetDir: string, args: McpToolInput): Promise<Record<string, unknown>> {
   return {
     targetDir,
     package: readPackageMeta(),
@@ -502,6 +513,7 @@ async function readInstalledState(targetDir: string): Promise<Record<string, unk
     config: readConfig(targetDir),
     compatibility: await classifyCompatibilityState({ targetDir }),
     operationDomains: listOperationDomains(),
+    machine: await readMachineSetupPlan(targetDir, args),
   };
 }
 
@@ -545,7 +557,7 @@ async function buildInstallPlan(
   });
   const conflicts = findReviewableManagedFileConflicts(plan);
 
-  return summarizeInstallPlan(plan, conflicts);
+  return { ...summarizeInstallPlan(plan, conflicts), machine: await readMachineSetupPlan(targetDir, args) };
 }
 
 function summarizeInstallPlan(
@@ -647,4 +659,21 @@ function resolveTargetDir(args: McpToolInput): string {
 function optionalString(args: McpToolInput, key: string): string | undefined {
   const value = args[key];
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+async function readMachineSetupPlan(targetDir: string, args: McpToolInput) {
+  const saved = loadGlobalConfig(resolveStoreRoot()).config.settings.harnesses;
+  const supplied = machineMethodsSchema.parse(args.methods);
+  const methods: NonNullable<RunSystemSetupOptions["methods"]> = {};
+  const harnesses = { codex: false, "claude-code": false, "github-copilot": false };
+  for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
+    const method = supplied ? supplied[harness] : saved[harness]?.selected ? saved[harness]?.maximumMethod : "none";
+    if (method === "mcp" || method === "command-rules" || method === "permission-rules" || method === "none") {
+      methods[harness] = method;
+      harnesses[harness] = method !== "none";
+    }
+  }
+  const prepared = await prepareSystemSetupCommand({ targetRoot: targetDir, dryRun: true, yes: true,
+    harnesses, methods, projectHarnessIntegrations: loadMakeDocsConfigOrThrow(targetDir).config.harnessIntegrations, rotateMcp: args.rotateMcp === true });
+  return { schemaVersion: 2 as const, states: prepared.plans.map(projectSystemHarnessPlan) };
 }

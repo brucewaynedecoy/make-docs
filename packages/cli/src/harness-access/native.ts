@@ -227,7 +227,8 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     } else if (
       inspected.exists &&
       receiptEntry &&
-      beforeEntryFingerprint !== receiptEntry.entryFingerprint
+      beforeEntryFingerprint !== receiptEntry.entryFingerprint &&
+      !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value))
     ) {
       change = blockedChange(
         desired,
@@ -2710,4 +2711,59 @@ function tomlString(value: string): string {
 
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Key repair never authorizes a change to the recorded launch or other settings. */
+function sameMcpNonKeyFields(left: unknown, right: unknown): boolean {
+  function strip(value: unknown): unknown {
+    if (typeof value === "string") return value.replace(/^MAKE_DOCS_MCP_CONNECTION_(?:ID|KEY)\s*=.*\n?/gm, "");
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    const copy = structuredClone(value) as Record<string, unknown>;
+    if (copy.env && typeof copy.env === "object") {
+      delete (copy.env as Record<string, unknown>).MAKE_DOCS_MCP_CONNECTION_ID;
+      delete (copy.env as Record<string, unknown>).MAKE_DOCS_MCP_CONNECTION_KEY;
+    }
+    return copy;
+  }
+  return canonicalJson(strip(left) as NativeEntryValue) === canonicalJson(strip(right) as NativeEntryValue);
+}
+
+/** Read the entry presence without minting a candidate connection. */
+export function nativeMcpEntryMissing(adapter: HarnessAdapter, root: string): boolean {
+  const method = requireMethod(adapter, "mcp", "machine");
+  assertSafeRoot(root);
+  const file = method.nativeFile("machine");
+  assertNativePath(root, file);
+  try { return !inspectEntry(method.nativeFormat, readNativeContent(root, file), {}).exists; }
+  catch { return false; }
+}
+
+/** Classify a blocked native entry without mistaking a missing slot for launch drift. */
+export function nativeMcpEntryBlockReason(
+  adapter: HarnessAdapter,
+  root: string,
+  receipt: HarnessAccessReceipt | null,
+): "launch-changed" | "malformed" | null {
+  const method = requireMethod(adapter, "mcp", "machine");
+  assertSafeRoot(root);
+  const file = method.nativeFile("machine");
+  assertNativePath(root, file);
+  try {
+    const inspected = inspectEntry(method.nativeFormat, readNativeContent(root, file), {});
+    if (!inspected.exists || !receipt) return null;
+    function launch(value: NativeEntryValue | null): unknown {
+      if (typeof value === "string") return Object.fromEntries(
+        [...value.matchAll(/^(command|args)\s*=\s*(.*)$/gm)].map(match => {
+          try { return [match[1]!, JSON.parse(match[2]!)]; }
+          catch { return [match[1]!, match[2]!.trim()]; }
+        }),
+      );
+      if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+      return [value.command ?? null, value.args ?? null];
+    }
+    const recorded = receipt.entries.find(entry => entry.path === file && method.ownedEntries.includes(entry.entryId));
+    return recorded && JSON.stringify(launch(inspected.value)) !== JSON.stringify(launch(recorded.value)) ? "launch-changed" : null;
+  } catch (error) {
+    return /malformed/i.test(toMessage(error)) ? "malformed" : null;
+  }
 }

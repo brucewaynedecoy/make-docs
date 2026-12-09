@@ -3161,6 +3161,9 @@ function writeCanonicalSetupResult(input: {
           harness: plan.harness,
           method: plan.method,
           state,
+          keyDecision: plan.keyDecision ?? "none",
+          keyReason: plan.keyReason ?? null,
+          fieldChanges: plan.fieldChanges ?? [],
           ...(plan.harness === "github-copilot" ? { clients: [
             { client: "cli", state },
             { client: "app", state: "blocked", nextAction: "Open a real app session and verify the effective Make Docs entry. App-installed entries are user-owned." },

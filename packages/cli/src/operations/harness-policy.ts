@@ -194,6 +194,7 @@ export function resolveHarnessOperationPolicy(input: {
     const global = loadGlobalConfig(storeRoot).config;
     const match = matchMcpConnection(
       global.settings.harnesses,
+      Object.entries(global.settings.harnesses).find(([, intent]) => intent.mcpConnection?.id === input.mcpConnectionId)?.[0] ?? "",
       input.mcpConnectionId,
       input.mcpConnectionKey,
     );

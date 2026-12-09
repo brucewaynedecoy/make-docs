@@ -1,8 +1,8 @@
 import { confirm, isCancel, select } from "@clack/prompts";
 import path from "node:path";
-import { existsSync, lstatSync, readFileSync } from "node:fs";
-import { createMcpConnection, hashMcpConnectionKey } from "./mcp-connection";
-import { classifyPendingNativeConnectionChange, classifyPendingNativeHookChange, readHarnessHookCommands, readHarnessHookNodePath, readHarnessHookPrograms, readNativeMcpConnection, renderManualMcpEntry, undoPendingNativeConnectionChange, undoPendingNativeHookChange, verifyManualMcpEntry } from "./harness-access/native";
+import { accessSync, constants, existsSync, lstatSync, readFileSync } from "node:fs";
+import { createMcpConnection, hashMcpConnectionKey, matchMcpConnection } from "./mcp-connection";
+import { classifyPendingNativeConnectionChange, classifyPendingNativeHookChange, readHarnessHookCommands, readHarnessHookNodePath, readHarnessHookPrograms, readNativeMcpConnection, nativeMcpEntryMissing, nativeMcpEntryBlockReason, renderManualMcpEntry, undoPendingNativeConnectionChange, undoPendingNativeHookChange, verifyManualMcpEntry } from "./harness-access/native";
 import { HARNESS_HOOK_METHOD, HARNESS_HOOK_RUN_ENV, isHarnessHookMethod, type HarnessAdapter, type HarnessHookMethod, type HarnessHookMethodDefinition, type HarnessHookSelection } from "./harness-access/index.js";
 import { ExecutableVerificationError, FIRST_PARTY_HARNESS_ADAPTERS, listBoundedHarnessCommandRules, requireFirstPartyHarnessAdapter, resolveHarnessMethodSupport, verifyMakeDocsExecutable, type HarnessAccessReceipt, type HarnessCommandRule, type HarnessCommandRuleAuthority, type HarnessMethodDefinition, type HarnessMethodSelection, type VerifiedExecutableIdentity } from "./harness-access/index.js";
 import { resolveEffectiveHarnessIntegration, type ProjectHarnessIntegrationRecord } from "./config";
@@ -22,11 +22,11 @@ export const SYSTEM_COMMAND_RULE_AUTHORITY: HarnessCommandRuleAuthority = Object
 });
 
 export type SystemSetupStatus = "configured" | "skipped-none" | "blocked" | "partial" | "failed" | "recovery" | "unchanged";
-export interface SystemSetupResult { schemaVersion: 2; status: SystemSetupStatus; scope: "machine"; selections: HarnessMethodSelections; configured: Harness[]; skipped: Harness[]; blocked: Array<{ harness: Harness; reason: string; nextAction: string }>; attemptedWork: string[]; mutationState: "none" | "planned" | "partial" | "verified"; failedCondition: string | null; nextAction: string | null; recoveryAction: string | null; projectMayProceed?: boolean; manualInstructions?: Array<{ harness: Harness; path: string; entryId: string; text: string }>; /** W35 R0 P5: the machine preference for git hooks. `value` is null when the person gave no answer yet, which means "No". */ gitHooksPreference?: { value: boolean | null; changed: boolean }; /** W35 R0 P6: one item for each hook method that this run had an explicit hook input for. A run with no hook input has no item. */ hooks?: SystemHookResult[]; /** W35 R0 P6 and P7: one line for each unfinished machine change of an earlier run that this run settled first, for a hook method and for a connection method. */ notices?: string[]; }
+export interface SystemSetupResult { machine?: { states: ReturnType<typeof projectSystemHarnessPlan>[] }; schemaVersion: 2; status: SystemSetupStatus; scope: "machine"; selections: HarnessMethodSelections; configured: Harness[]; skipped: Harness[]; blocked: Array<{ harness: Harness; reason: string; nextAction: string }>; attemptedWork: string[]; mutationState: "none" | "planned" | "partial" | "verified"; failedCondition: string | null; nextAction: string | null; recoveryAction: string | null; projectMayProceed?: boolean; manualInstructions?: Array<{ harness: Harness; path: string; entryId: string; text: string }>; /** W35 R0 P5: the machine preference for git hooks. `value` is null when the person gave no answer yet, which means "No". */ gitHooksPreference?: { value: boolean | null; changed: boolean }; /** W35 R0 P6: one item for each hook method that this run had an explicit hook input for. A run with no hook input has no item. */ hooks?: SystemHookResult[]; /** W35 R0 P6 and P7: one line for each unfinished machine change of an earlier run that this run settled first, for a hook method and for a connection method. */ notices?: string[]; }
 type HarnessMethodSelections = Record<"claude-code" | "codex", HarnessMethodSelection> & Partial<Record<"github-copilot", HarnessMethodSelection>>;
-export type SystemHarnessState = "current" | "drifted" | "blocked" | "unsupported" | "incomplete" | "pending";
+export type SystemHarnessState = "current" | "update" | "drifted" | "blocked" | "unsupported" | "incomplete" | "pending";
 export interface SystemHarnessOperationEffect { operation: string; store: "none" | "read" | "write"; project: "none" | "read" | "write"; hostConfig: "none" | "read" | "write"; }
-export interface SystemHarnessPlan { harness: Harness; method: string; status: SystemHarnessState; operations: string[]; operationEffects: SystemHarnessOperationEffect[]; allowedStoreOperations: HarnessMethodDefinition["allowedStoreOperations"]; ownedEntries: string[]; machineFiles: string[]; changed: boolean; detail: string; manualMcpEligible?: boolean; manualMcpOffer?: { connection: ReturnType<typeof createMcpConnection>; path: string; entryId: string; text: string }; apply(): Promise<void>; verify(): Promise<boolean>; pendingOperation?(): boolean; /** W35 R0 P7: true when a failed apply ended its pending record, because the native file did not change. */ closedWithoutChange?(): boolean; }
+export interface SystemHarnessPlan { keyDecision?: "keep" | "mint" | "rotate" | "none"; keyReason?: string; fieldChanges?: Array<{ field: string; before: unknown; after: unknown }>; harness: Harness; method: string; status: SystemHarnessState; operations: string[]; operationEffects: SystemHarnessOperationEffect[]; allowedStoreOperations: HarnessMethodDefinition["allowedStoreOperations"]; ownedEntries: string[]; machineFiles: string[]; changed: boolean; detail: string; manualMcpEligible?: boolean; manualMcpOffer?: { connection: ReturnType<typeof createMcpConnection>; path: string; entryId: string; text: string }; apply(): Promise<void>; verify(): Promise<boolean>; pendingOperation?(): boolean; /** W35 R0 P7: true when a failed apply ended its pending record, because the native file did not change. */ closedWithoutChange?(): boolean; }
 export interface RunSystemSetupOptions { dryRun: boolean; yes: boolean; harnesses: import("./types").HarnessSelections; methods?: Partial<Record<Harness, HarnessMethodSelection>>; rotateMcp?: boolean; promptForMethods?: boolean; projectHarnessIntegrations?: readonly ProjectHarnessIntegrationRecord[]; manualMcpOutput?: boolean; targetRoot?: string; storeRoot?: string; machineRoot?: string; executable?: VerifiedExecutableIdentity; appliedVersion?: string; persistIntent?: boolean; /** W35 R0 P5: the explicit answer to the machine preference for git hooks. `--yes` alone never gives one. */ gitHooksPreference?: boolean; /** Ask the preference question in an interactive run. `always` shows it again with the current value first. `when-absent` asks only when global config holds no answer. */ promptForGitHooksPreference?: "always" | "when-absent"; /** W35 R0 P6: the explicit hook input for each agent tool. With no input for a tool, setup plans no hook method for it, in every mode. */ hooks?: Partial<Record<Harness, HarnessHookSelection>>; /** The platform of this computer. Only a test sets it. */ hostPlatform?: NodeJS.Platform; onReview?: (review: string) => void; afterNativeApplyForTests?: () => void | Promise<void>; }
 
 /** W35 R0 P6: what setup did with one hook method. */
@@ -123,7 +123,11 @@ export async function runSystemSetupCommand(options: RunSystemSetupOptions): Pro
     if (settled.length > 0 && error instanceof Error) error.message = `${error.message} Before this error, setup settled an unfinished machine change: ${settled.join(" ")}`;
     throw error;
   }
-  return takeHookNotices(await runPreparedSystemSetup(options, prepared), prepared);
+  const result = takeHookNotices(await runPreparedSystemSetup(options, prepared), prepared);
+  return { ...result, machine: { states: prepared.plans.map(plan => ({
+    ...projectSystemHarnessPlan(plan),
+    state: !options.dryRun && result.configured.includes(plan.harness) ? "current" : plan.status,
+  })) } };
 }
 
 async function runPreparedSystemSetup(options: RunSystemSetupOptions, prepared: PreparedSystemSetup): Promise<SystemSetupResult> {
@@ -424,6 +428,7 @@ function persistReviewedHarnessIntent(
   } else if (next.mcpConnection) {
     next.mcpConnection = { ...next.mcpConnection, active: false };
   }
+  if (JSON.stringify(current.settings.harnesses[harness]) === JSON.stringify(next)) return;
   current.settings.harnesses[harness] = next;
   writeGlobalConfig(storeRoot, current);
 }
@@ -548,7 +553,7 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
       if (connection &&
           pending.id === connection.id && pending.keySha256 === hashMcpConnectionKey(connection.key) &&
           verifyManualMcpEntry(adapter, root, executable, connection)) {
-        plans.push({ harness: adapter.harnessId, method, status: "current", ...reviewFacts,
+        plans.push({ harness: adapter.harnessId, method, status: "current", keyDecision: "keep", keyReason: "valid", fieldChanges: [], ...reviewFacts,
           machineFiles: [nativeFile], changed: false,
           detail: "The client-owned manual MCP entry matches the reviewed command and connection key.",
           async apply() {}, async verify() { return true; } });
@@ -560,31 +565,53 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
       ...(commandRules ? { commandRules, commandRuleAuthority: SYSTEM_COMMAND_RULE_AUTHORITY } : {}),
       ...(currentReceipt ? { receipt: currentReceipt } : {}),
     };
-    let adapterPlan = adapter.plan(planInput);
     let existingMcpConnection: { id: string; key: string } | null = null;
     if (method === "mcp") {
       try { existingMcpConnection = readNativeMcpConnection(adapter, root); }
-      catch { /* The adapter plan reports the native file blocker. */ }
+      catch { /* The adapter reports the native blocker. */ }
     }
-    if (method === "mcp" && existingMcpConnection &&
-        (options.rotateMcp || adapterPlan.changes.some(change => change.action !== "none"))) {
-      adapterPlan = adapter.plan({
-        ...planInput,
-        mcpConnection: createMcpConnection(adapter.harnessId),
-      });
-    }
+    const harnesses = loadGlobalConfig(storeRoot).config.settings.harnesses;
+    const valid = existingMcpConnection && matchMcpConnection(harnesses, adapter.harnessId, existingMcpConnection.id, existingMcpConnection.key);
+    const missing = method === "mcp" && nativeMcpEntryMissing(adapter, root);
+    const record = Object.values(harnesses).find(intent => intent.mcpConnection?.id === existingMcpConnection?.id)?.mcpConnection;
+    let keyReason = valid ? (options.rotateMcp ? "rotate-requested" : "valid")
+      : missing ? "first-install" : !currentReceipt ? "untrusted"
+      : !existingMcpConnection || !/^[0-9a-f-]{36}$/.test(existingMcpConnection.id) || !/^[A-Za-z0-9_-]{43}$/.test(existingMcpConnection.key) ? "unreadable" : record?.owner !== undefined && record.owner !== adapter.harnessId ? "other-harness"
+      : record && !record.active ? "inactive" : "not-in-this-store";
+    let keyDecision: "none" | "keep" | "mint" | "rotate" = method !== "mcp" ? "none" : valid ? (options.rotateMcp ? "rotate" : "keep")
+      : missing ? "mint" : currentReceipt ? "rotate" : "none";
+    const plannedConnection = method === "mcp" && (keyDecision === "mint" || keyDecision === "rotate") ? createMcpConnection(adapter.harnessId) : undefined;
+    const adapterPlan = adapter.plan({ ...planInput, ...(plannedConnection ? { mcpConnection: plannedConnection } : {}) });
     let receipt: HarnessAccessReceipt | undefined;
     let pending: PendingHarnessSystemOperation | undefined;
     let closedWithoutChange = false;
-    const manualMcpEligible = method === "mcp" && adapterPlan.state === "blocked" &&
+    const manualMcpEligible = method === "mcp" && missing && !nativeFileWritable(nativeFile) &&
       options.projectHarnessIntegrations !== undefined && options.persistIntent !== false;
     const manualMcpOffer = manualMcpEligible && options.manualMcpOutput === true
       ? (() => {
-          const connection = createMcpConnection(adapter.harnessId);
+          const connection = plannedConnection!;
           return { connection, ...renderManualMcpEntry(adapter, root, executable, connection) };
         })()
       : undefined;
-    plans.push({ harness: adapter.harnessId, method, status: options.rotateMcp && existingMcpConnection && adapterPlan.state === "drifted" ? "pending" : adapterPlan.state === "current" ? "current" : adapterPlan.state === "missing" ? "incomplete" : adapterPlan.state, ...reviewFacts, machineFiles: adapterPlan.changes.map(change => change.path), changed: adapterPlan.changes.some(change => change.action !== "none"), detail: existingMcpConnection && adapterPlan.changes.some(change => change.action !== "none") && adapterPlan.state !== "blocked" ? "Review this key replacement. The old key stops working after the new native entry verifies. Restart the running MCP client to use the new key." : adapterPlan.nextAction,
+    const changed = adapterPlan.changes.some(change => change.action !== "none");
+    const blocked = manualMcpEligible || adapterPlan.state === "blocked" || (adapterPlan.state === "drifted" && !changed) || (method === "mcp" && keyDecision === "none");
+    if (blocked && method === "mcp" && !valid && !manualMcpEligible) {
+      keyDecision = "none";
+      const blockReason = nativeMcpEntryBlockReason(adapter, root, currentReceipt);
+      if (blockReason) keyReason = blockReason;
+    }
+    const status: SystemHarnessState = blocked ? "blocked" : keyDecision === "rotate" ? "pending"
+      : keyDecision === "keep" && changed ? "update" : adapterPlan.state === "missing" ? "incomplete" : adapterPlan.state;
+    const reasonText: Record<string, string> = { "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool's entry", inactive: "it was turned off", unreadable: "it is missing or not readable" };
+    const detail = manualMcpEligible ? `Setup cannot write ${nativeFile}. The Make Docs entry is missing. Run setup in a terminal to review a one-time manual entry.` : blocked ? adapterPlan.nextAction : keyDecision === "rotate"
+      ? keyReason === "rotate-requested"
+        ? `You asked for a new key. Setup writes a new key to ${nativeFile}. The old key stops working after the new entry is verified. Restart ${adapter.displayName}.`
+        : `The current key in ${nativeFile} does not work with this Make Docs Store (${reasonText[keyReason]}). Setup writes a new key. Restart ${adapter.displayName}.`
+      : keyDecision === "keep" && changed
+        ? `Make Docs moved to a new path. Setup updates the command in ${nativeFile}. The key stays the same. Restart ${adapter.displayName} to use the new path.`
+        : adapterPlan.nextAction;
+    plans.push({ harness: adapter.harnessId, method, status, ...reviewFacts, machineFiles: adapterPlan.changes.map(change => change.path), changed: !blocked && changed, detail,
+      ...(method === "mcp" ? { keyDecision, keyReason, fieldChanges: blocked ? [] : mcpFieldChanges(adapterPlan.changes) } : {}),
       ...(manualMcpEligible ? { manualMcpEligible } : {}),
       ...(manualMcpOffer ? { manualMcpOffer } : {}),
       async apply() {
@@ -1023,7 +1050,7 @@ function formatExecutableVerificationFailure(error?: Error): string {
   }
   return `package-identity-unproved: ${error?.message ?? "The active packaged Make Docs executable could not be verified."} Next: Run setup from the installed package command and review the exact failure.`;
 }
-function blockedPlan(harness: Harness, method: string, detail: string, file: string, reviewFacts: Pick<SystemHarnessPlan, "operations" | "operationEffects" | "allowedStoreOperations" | "ownedEntries">): SystemHarnessPlan { return { harness, method, status: "blocked", ...reviewFacts, machineFiles: [file], changed: false, detail, async apply() {}, async verify() { return false; } }; }
+function blockedPlan(harness: Harness, method: string, detail: string, file: string, reviewFacts: Pick<SystemHarnessPlan, "operations" | "operationEffects" | "allowedStoreOperations" | "ownedEntries">): SystemHarnessPlan { return { harness, method, status: "blocked", keyDecision: "none", keyReason: method === "mcp" ? "untrusted" : undefined, fieldChanges: [], ...reviewFacts, machineFiles: [file], changed: false, detail, async apply() {}, async verify() { return false; } }; }
 function makeResult(status: SystemSetupStatus, selections: Record<Harness, HarnessMethodSelection>, configured: Harness[], blocked: SystemSetupResult["blocked"], recoveryAction: string | null): SystemSetupResult { const mutationState: SystemSetupResult["mutationState"] = status === "configured" ? "verified" : status === "partial" || status === "recovery" ? "partial" : "none"; return { schemaVersion: 2, status, scope: "machine", selections, configured, skipped: (Object.keys(selections) as Harness[]).filter(h => selections[h] === "none"), blocked, attemptedWork: [...configured.map(harness => `verified ${harness}`), ...blocked.map(item => `checked ${item.harness}`)], mutationState, failedCondition: blocked[0]?.reason ?? null, nextAction: recoveryAction ?? blocked[0]?.nextAction ?? null, recoveryAction, projectMayProceed: blocked.length === 0 }; }
 function label(harness: Harness): string { return harness === "claude-code" ? "Claude Code" : harness === "github-copilot" ? "GitHub Copilot CLI" : "Codex"; }
 
@@ -1636,4 +1663,36 @@ function renderHookReview(options: RunSystemSetupOptions, plans: readonly System
     );
   }
   return lines.join("\n");
+}
+
+function nativeFileWritable(file: string): boolean {
+  let candidate = file;
+  while (!existsSync(candidate) && path.dirname(candidate) !== candidate) candidate = path.dirname(candidate);
+  try { accessSync(candidate, constants.W_OK); return true; } catch { return false; }
+}
+
+function mcpFieldChanges(changes: readonly { beforeEntryValue: unknown; afterEntryValue: unknown }[]): Array<{ field: string; before: unknown; after: unknown }> {
+  function fields(value: unknown): Record<string, unknown> {
+    if (typeof value === "string") {
+      return Object.fromEntries([...value.matchAll(/^(command|args|MAKE_DOCS_MCP_CONNECTION_ID|MAKE_DOCS_MCP_CONNECTION_KEY)\s*=\s*(.*)$/gm)].map(match => [match[1]!, match[2]]));
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const obj = value as Record<string, unknown>;
+    const env = obj.env as Record<string, unknown> | undefined;
+    return { command: obj.command ?? null, args: obj.args ?? null,
+      MAKE_DOCS_MCP_CONNECTION_ID: env?.MAKE_DOCS_MCP_CONNECTION_ID ?? null,
+      MAKE_DOCS_MCP_CONNECTION_KEY: env?.MAKE_DOCS_MCP_CONNECTION_KEY ?? null };
+  }
+  return changes.flatMap(change => {
+    const before = fields(change.beforeEntryValue), after = fields(change.afterEntryValue);
+    return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(field => JSON.stringify(before[field]) !== JSON.stringify(after[field])).map(field => ({ field, before: field === "MAKE_DOCS_MCP_CONNECTION_KEY" ? "<redacted>" : before[field] ?? null, after: field === "MAKE_DOCS_MCP_CONNECTION_KEY" ? "<redacted>" : after[field] ?? null }));
+  });
+}
+
+/** Secret-free machine projection shared by setup's CLI and MCP surfaces. */
+export function projectSystemHarnessPlan(plan: SystemHarnessPlan) {
+  return { harness: plan.harness, method: plan.method, state: plan.status,
+    keyDecision: plan.keyDecision ?? "none", keyReason: plan.keyReason ?? null,
+    fieldChanges: plan.fieldChanges ?? [], detail: plan.detail,
+    nextAction: plan.detail, manualMcpEligible: plan.manualMcpEligible === true };
 }
