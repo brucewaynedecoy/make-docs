@@ -36,7 +36,7 @@ it('MD10-D1 D2 D5: status and preview report one terminal foreign claim', () => 
  expect(preview.status).toBe('blocked'); expect(preview.pathClaim).toEqual(('pathClaim' in status ? status.pathClaim : null));
  expect(preview.pathClaim?.holder.projectId).toBe(f.holder);
  expect(preview.pathClaim?.occupant.projectId).toBe(f.occupant);
- expect(preview.nextAction).toContain('no supported way');
+ expect(preview.nextAction).toContain('project release preview');expect(preview.nextAction).toContain('Ask the person:');expect(preview.nextAction).not.toContain('release-unavailable-in-this-version');
  expect(readFileSync(path.join(f.store, 'store.db'))).toEqual(before);
 });
 it('MD10-D3: core refusal carries the same claim', () => {
@@ -121,7 +121,8 @@ it('MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated 
   const cli=(await invokeOperation(operation,{targetRoot:f.root},createExecutionContext({cwd:f.root,storeRoot:f.store,surface:'cli',route:'direct-cli'}))).value;
   const tool={'project.checkout-register.preview':'checkout_register_preview','project.checkout-move.preview':'checkout_move_preview','project.state.status':'project_state_status'}[operation]!;
   const mcp=(await callMakeDocsMcpTool(tool,{targetRoot:f.root},{profile:'setup'})).result;
-  expect(mcp).toEqual(cli);expect(mcp).toMatchObject({pathClaim:{release:{blocker:'release-unavailable-in-this-version'}},nextAction:expect.stringContaining('no supported way')});
+  expect(mcp).toEqual(cli);expect(mcp).toMatchObject({pathClaim:{release:{supported:true,blocker:null}},nextAction:expect.stringContaining('project release preview')});
+  expect((mcp as any).nextAction).toContain('Ask the person:');expect(JSON.stringify(mcp)).not.toContain('release-unavailable-in-this-version');
   expect((mcp as any).nextAction).not.toMatch(/Run.*(?:state status|setup remove|store clean|--adopt)/);
  }
  for(const route of ['direct-cli','mcp','native-rule'] as const){
@@ -130,7 +131,8 @@ it('MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated 
   expect(outcome.code).toMatch(/store-|ownership-unverified/);expect(outcome.nextAction??outcome.message).toBeTruthy();
  }
  const admittedRefusal=await callMakeDocsMcpTool('checkout_register_apply',{targetRoot:f.root,reviewDigest:'a'.repeat(64),allowWrite:true},{profile:'setup'}).catch(e=>e);
- expect(admittedRefusal).toMatchObject({code:'store-unsafe',details:{priorCode:'ownership-unverified',pathClaim:{holder:{projectId:f.holder}}},nextAction:expect.stringContaining('no supported way')});
+ expect(admittedRefusal).toMatchObject({code:'store-unsafe',details:{priorCode:'ownership-unverified',pathClaim:{holder:{projectId:f.holder}}},nextAction:expect.stringContaining('project release preview')});
+ expect(admittedRefusal.nextAction).toContain('Ask the person:');expect(JSON.stringify(admittedRefusal)).not.toContain('release-unavailable-in-this-version');
  expect(rows(f.store)).toEqual(before);
 });
 it('MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission',async()=>{
@@ -192,7 +194,7 @@ it('MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim
  for(const args of [['setup','--yes','--json'],['setup','reconfigure','--dry-run','--yes','--json'],['setup','remove','--yes']]){
   const r=spawnSync(process.execPath,[binary,...args,'--target',f.root],{env:{...process.env,MAKE_DOCS_HOME:f.store},encoding:'utf8',timeout:60000});
   const text=r.stdout+r.stderr;
-  expect(text,args.join(' ')).toContain('release-unavailable-in-this-version');
+  expect(text,args.join(' ')).toContain('project release preview');expect(text).toContain('Ask the person:');expect(text).not.toContain('release-unavailable-in-this-version');
   expect(text).toContain(f.holder);expect(text).toContain(f.occupant);expect(text).not.toMatch(/Run.*project state status/);
  }
 });
@@ -229,7 +231,7 @@ it('review 3: adopt and work next keep foreign claim, code and priorCode',async(
  const context=createExecutionContext({surface:'cli',route:'direct-cli',cwd:f.root,storeRoot:f.store});
  const error=await invokeOperation('work.queue.next',{targetRoot:f.root},context).catch(e=>e);
  expect(error).toMatchObject({code:'store-unsafe',details:{priorCode:'ownership-unverified',pathClaim:{holder:{projectId:f.holder}}}});
- expect(error.nextAction).toContain('no supported way');expect(error.message).not.toContain('not bound to the Store');
+ expect(error.nextAction).toContain('project release preview');expect(error.nextAction).toContain('Ask the person:');expect(JSON.stringify(error)).not.toContain('release-unavailable-in-this-version');expect(error.message).not.toContain('not bound to the Store');
  grant(f);
  await expect(callMakeDocsMcpTool('work_next',{targetRoot:f.root},{profile:'all'})).rejects.toMatchObject({code:'store-unsafe',details:{priorCode:'ownership-unverified',pathClaim:{holder:{projectId:f.holder}}}});
 });
