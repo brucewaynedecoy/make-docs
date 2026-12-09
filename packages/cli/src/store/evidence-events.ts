@@ -51,7 +51,7 @@ export function typedEvidenceCommand(kind:string,payload:JsonValue,unit:string):
  return `make-docs work evidence checkpoint ${quote(unit)} ${flags.join(' ')}`;
 }
 /** Caller owns the transaction; also used by conversion and composite writers. */
-export function insertEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput): string {
+export function insertEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput, project=true): string {
   if(!/^[A-Za-z0-9._:-]{1,160}$/.test(input.eventId) || !input.unitKey || input.kind.length<1 || input.kind.length>64 || Buffer.byteLength(canonicalEvidenceJson(input.payload),'utf8')>65536) throw new EvidenceEventError('event-invalid','Invalid identity, kind or payload (64 KiB limit).');
   if(input.schema==='typed') checkTypedEvidence(input.kind,input.payload);
   const digest=payloadDigest(input.kind,input.payload);
@@ -63,11 +63,11 @@ export function insertEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput): 
     return input.eventId;
   }
   db.prepare(`INSERT INTO work_evidence_events (project_id,seq,event_id,unit_key,wave_slug,phase_path,target_coordinate,evidence_kind,schema,payload,payload_digest,origin,checkpoint_id,checkout_id,legacy_repo_root,recorded_at,source_seq,merge) VALUES (?,(SELECT coalesce(max(seq),0)+1 FROM work_evidence_events),?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(input.projectId,input.eventId,input.unitKey,input.waveSlug,input.phasePath,input.targetCoordinate??null,input.kind,input.schema,canonicalEvidenceJson(input.payload),digest,input.origin,input.checkpointId??null,input.checkoutId??null,input.legacyRepoRoot??null,input.recordedAt,input.sourceSeq??null,input.merge??'applied');
-  projectEvidenceEvent(db,input);
-  if(input.schema==='typed' && input.kind==='closeout' && input.origin!=='checkpoint' && (input.payload as Record<string,JsonValue>).status==='passed')assertNoOpenFindings(db,input.projectId,resolveEvidenceSubject(db,input.projectId,input.unitKey));
+  if(project) projectEvidenceEvent(db,input);
+  if(project && input.schema==='typed' && input.kind==='closeout' && input.origin!=='checkpoint' && (input.payload as Record<string,JsonValue>).status==='passed')assertNoOpenFindings(db,input.projectId,resolveEvidenceSubject(db,input.projectId,input.unitKey));
   return input.eventId;
 }
-function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput):void {
+export function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput,factoryEffects=true):void {
   if(input.kind==='factory-correction-subject') return;
   const key=resolveEvidenceSubject(db,input.projectId,input.unitKey);
   const prior=db.prepare('SELECT projection FROM work_evidence_current WHERE project_id=? AND canonical_key=? AND evidence_kind=?').get(input.projectId,key,input.kind) as {projection:string}|undefined;
@@ -85,7 +85,7 @@ function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput):void {
     if(p.outcome==='superseded' && !db.prepare("SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id=? AND state='open'").get(input.projectId,key,String(p.supersededBy)))throw new EvidenceEventError('finding-closure','The replacement finding is not open on this unit.');
     const changed=db.prepare("UPDATE work_evidence_findings SET state=?,closed_event_id=?,superseded_by=? WHERE project_id=? AND canonical_key=? AND finding_id=? AND state='open'").run(String(p.outcome),input.eventId,p.supersededBy?String(p.supersededBy):null,input.projectId,key,String(p.findingId));
     if (!Number(changed.changes)) throw new EvidenceEventError('finding-closure','The finding is not open on this unit.');
-    const links=db.prepare('SELECT subject_id,unit_key_at_link FROM factory_correction_subject_findings WHERE project_id=? AND finding_id=?').all(input.projectId,String(p.findingId)) as {subject_id:string;unit_key_at_link:string}[];
+    const links=factoryEffects?db.prepare('SELECT subject_id,unit_key_at_link FROM factory_correction_subject_findings WHERE project_id=? AND finding_id=?').all(input.projectId,String(p.findingId)) as {subject_id:string;unit_key_at_link:string}[]:[];
     for(const link of links){
       if(resolveEvidenceSubject(db,input.projectId,link.unit_key_at_link)!==key)continue;
       if(p.outcome==='superseded')db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING').run(input.projectId,link.subject_id,String(p.supersededBy),key,input.recordedAt);

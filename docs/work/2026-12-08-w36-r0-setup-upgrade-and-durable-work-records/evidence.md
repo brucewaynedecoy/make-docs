@@ -485,7 +485,80 @@ The orchestrator reported re-review PASS with three small followups. Findings ch
 
 ## P8 Evidence Export and Import Admission
 
-Planned: A49 to A55 in [P8](08-evidence-export-and-import.md). Owned cases MD4-T9, MD4-T22 to MD4-T24, MD4-T28 to MD4-T32, MD4-T34, MD4-T36 to MD4-T49 (EB1; MD4-T9 also EB2). The `PERF-008` execution packet, budget ledger, and result. No result yet.
+Implementation and correction attempt 1 are ready for orchestrator disposition. The independent cross-provider review reported **PASS on code with six minor findings**, but could not run tests because the disk was full. The builder corrected all six and ran the requested tests in place. Independent review/phase close remain orchestrator-owned; no phase-close claim is made.
+
+### Correction attempt 1 results
+
+- Import rebuilds only canonical units touched by new events or new aliases. It clears former projection keys when an alias joins them, preserves unrelated current/finding rows, and skips factory-link effects when replaying stored resolutions. New tests cover both unrelated and same-unit imports with an open factory correction subject, resolved historical finding and entry_version 7; factory subject/link rows stay equal. Refusal snapshots now include the two factory tables as well as the five evidence tables.
+- Null, array, primitive and string event entries refuse `evidence-import-invalid` / `shape-invalid` before sequence inspection, with “Nothing was imported”. Every captured import fixture replays independently through CLI and shared MCP adapters from a SQLite snapshot, including WAL state. The fault hook remains private; authenticated transport is not claimed.
+- The shared transfer handler resolves relative input/output files against input.repoRoot when supplied, otherwise context.cwd (second review fix). A regression with a caller directory different from the process directory proves both export and import use that directory.
+- P6's Change History now records decision #25, preserving original origins with a positive source_seq and no additional migration.
+- The opt-in benchmark writes only packet.json and timings.json; it never edits this report. Its timeout is 600,000 ms.
+- Decision #27 corrects P7 history reads: scoped SQL COUNT, scope-checked cursor, and ORDER BY seq DESC LIMIT 50 replace full-wave payload materialization and slicing. Alias keys expand without reading all events. Task alias/history, phase totals, paging and cross-scope cursor regressions pass. P7 records the correction and stays closed; the former open T13 is removed. P6 indexes and page size 50 stay unchanged.
+
+Pre-characterization P7/P8 checks: **62 passed, zero failed/skipped**. The one requested final in-place run of the three correctness files and twelve pin files, with isolated nonempty HOME/MAKE_DOCS_HOME, `--testTimeout=60000 --maxWorkers=2`: **927 passed, 3 failed, 1 skipped; 14 files passed, one failed**. The sole failed file is name-catalog, with the same three base failures: future unregistered decision tools, PRD 52's aggregate operation row count, and its dependent broken-profile fixture. The optional P6 published-client test skipped because that external fixture was not supplied; P6's decision #25 schema regression passes. No assertion was suppressed, no worktree copied, and no full suite ran. The earlier archived-base comparison establishes those catalog failures; this correction does not repeat that large copy. The no-longer-needed temporary base archive was deleted.
+
+Build and typecheck pass. Final path/diff checks and the isolated checkpoint are recorded in the captures. No real Store, commit, version/release-digest change or work claim/report/close was used. Upstream/installed work-store reference bytes remain equal.
+
+### PERF-008 current result
+
+Decision #27 explicitly authorizes one additional invocation after the material P7 read-path change, despite B1's spent two-pass budget. New event `W36-R0-P8-PERF-008-B2`: two internal passes, 600-second runner limit, unchanged seed/steps/sample protocol. The [packet](evidence/a54/packet.json) was fixed before its first sample. The opt-in run **passed** in 56.82 seconds, retaining **36 distributions / 1,080 samples** with correctness comparisons on every measured read. No second invocation was made under B2.
+
+Outcome remains **revise**, conservatively: page-read medians at the 10,000-event step still grow in both passes. History median ranges across task/phase and first/middle pages are 15.07–21.20 ms (100), 17.19–23.97 ms (1,000), 54.81–90.56 ms (10,000). No outlier is removed; every distribution retains median, p95, IQR and min/max spread in [timings](evidence/a54/timings.json). [Result](evidence/a54/result.json). The correction pages in SQL, but local Store-open/scoped-total costs and machine contention remain inside the full-operation measurement. This is no product latency target, platform comparison, transport proof or import/export benchmark.
+
+Departure: the authorized remedy corrected the **read path**, rather than add an index or change page size as the initial profile suggested. P7's correction is complete and P7 stays closed, with no open T13. Decision #29 attributes the residual growth to current-view reads with many open findings and history count(*) totals, not the bounded history page query. No P6 or P7 change is needed. [R-053](../../prd/03-open-questions-and-risk-register.md#r-053-evidence-current-view-findings-and-history-totals-grow-with-event-volume) now owns this residual growth; this worker adds no index or further experiment. Any future material change needs fresh finite authorization. Initial packet/timings/result and the historical 60-second runner timeout remain under [initial characterization](evidence/a54/initial-characterization/result.json); that initial result is superseded for current read-path use.
+
+Current fingerprint:
+
+```json
+{
+  "sourceFingerprint": "bc65cfc11da3dffddb5e49c9cd67a984edd6b1a54d79bcb2c85fdc81902cf038",
+  "profile": "PERF-008",
+  "version": 1,
+  "profileDigest": "0561215aa1a3510f073b7e69a3a899e93ab68436240feb90310decabd3bd3b58",
+  "commit": "43cb8cad510a23652b1a1cf5c0d17c9eb970b725",
+  "lockDigest": "69600abfa60550dc09532279df2af52fc8fa875c3ee032c3b4d94b236732f3c0",
+  "machine": "arm64",
+  "os": "darwin 27.2.0",
+  "node": "v26.13.1",
+  "runner": "vitest 5.0.5 / performance.now",
+  "seed": 836008,
+  "steps": [
+    100,
+    1000,
+    10000
+  ],
+  "passes": 2,
+  "repetitions": 30,
+  "warmup": 1,
+  "pageSize": 50,
+  "scope": "one synthetic project, shared read operation path, no MCP transport or import/export timing",
+  "sourceState": "P8 uncommitted implementation; source fingerprint recorded separately",
+  "fixedStore": "<fixture>/store.db"
+}
+```
+
+### Capability and human-experience evidence
+
+Canonical export holds complete project events, aliases and checkpoint receipts, redacts legacy_repo_root, excludes projections/other operation receipts/permission records, and writes only a new file. Whole-file admission, exact immutable copies, receipt closure and digest recomputation, source-order sequence allocation, alias/finding closure, rollback and lineage/historical summaries are covered. Required MD4 cases T9, T22–T24, T28–T32, T34 and T36–T49 retain their CLI/shared-operation fixtures; the sparse-file 64 MiB bound is also exercised through both adapters. The shared operation path is not authenticated MCP transport.
+
+The result separates changed units from history-only values, gives kept/imported values, reason and re-record command, and describes continuation as what the file states. Refusals name the record and say nothing was imported; snapshots prove refusal preservation. Imported records bring no permission. The upstream work-store twin describes the transfer/refusal/continuation limits and the CLI-free work-file route; installed bytes match. This is inspection of concrete agent-visible outputs, not lived-human acceptance. Integrated Human Experience Review and transport acceptance remain P15.
+
+Picks: preserve original origin and set source_seq (decision #25); preserve page size/index inventory and correct SQL paging (decision #27). Out-of-scope concern: the three base catalog failures remain with their owning later phases. T12 independent review/close remains excluded from the builder assignment. History and bounded evidence are written; project checkpoint is isolated and does not claim real Store synchronization.
+
+### Second review follow-ups and integration
+
+The orchestrator reported re-review PASS. Both final findings are addressed: relative transfer files prefer explicit repoRoot; and decision #29 retains revise while assigning residual current-view/open-finding and history-total growth to R-053, with no P6/P7 change. The risk cites history medians 15.07–21.20 / 17.19–23.97 / 54.81–90.56 ms and current-view medians 16.27–24.87 / 16.48–23.34 / 51.80–66.30 ms for the three steps. These are whole-operation timings; the attribution is decision #29, not a new isolated component-timer claim.
+
+Fast-forwarded in place to `0aefa32663d92b53f98a8e4d4f5bbd6eef81d4b4` with the exact authorized stash/merge/pop sequence. No conflict, new worktree, or lost P4 change; only P8 and its authorized P6/P7 corrections remain in the working diff. Build and typecheck pass. The requested 15-file run passed 927 tests, failed the three known base cases plus the new MCP fixture's missing-grant setup, and skipped one optional published-client fixture. The real MCP fixture was corrected to use normal isolated setup/adoption with a generic grant; its focused test now passes. No product code changed after that full run. Remaining failures are the same three base catalog assertions. [Commands and counts](evidence/a54/correction-2/commands.md). This is MCP adapter coverage, not authenticated transport coverage.
+
+No additional performance run was requested or made. The retained packet keeps its actual earlier source fingerprint; no new integrated performance claim is made. The current Result Record and R-053 carry decision #29. No commit, work claim/report/close, or phase-close claim.
+
+### P12 integration
+
+Fast-forwarded to `867b4e94`; seven test-pin conflicts are resolved additively. P12's tool set is preserved and P8 has its own set. Combined inventories: 95 operations, 101 MCP tools, workflow 36, 53 writes (39 shared / 14 own parsers), 61 reminder operations. Phase status is implementation complete, review passed, close pending. Build and typecheck pass.
+
+The one requested nine-file run returned **846 passed / 74 failed**, with disk exhaustion (ENOSPC, SQLite disk I/O/full/open errors and cleanup fallout). It also found a stale aggregate PRD52 table-count assertion (10 versus 15), corrected after the run without a rerun claim. This integrated validation is **disk-blocked**, not green. Referenced temporary fixtures were cleaned; no worktree copy, ordinary commit or work claim/report/close. [Exact commands and disposition](evidence/a54/p12-integration/commands.md).
 
 ## P9 Factory Patterns and Transfer
 

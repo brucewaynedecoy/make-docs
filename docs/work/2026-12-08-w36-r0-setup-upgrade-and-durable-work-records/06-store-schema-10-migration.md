@@ -163,3 +163,7 @@ P16's isolated first release probe failed with `NOT NULL constraint failed: inst
 ### 2026-12-09 — Decision #18 correction
 
 The orchestrator authorized the P6-owned correction in the P16 worktree. `evidence_digest` is nullable TEXT, matching design K.1 and plan 03. The end-once trigger remains unchanged: `IS NOT` compares NULL safely. The added regression accepts a NULL digest, refuses changing it while ending, accepts one valid end, and refuses a second end. Nothing has shipped, so no additional migration was added. The five P6 files pass 90 tests on the isolated published 2.1.1 fixture; the integrated seven-file P6/P16 run passes 130 tests. Existing independent P6 review is historical; this correction remains part of the pending P16 candidate review.
+
+### 2026-12-09 — Decision #25 correction
+
+P8 found that source_seq required origin=import, contradicting the design’s preservation of original event origins. The orchestrator authorized correcting P6’s unshipped schema 10 CHECK to allow NULL or a positive source_seq with any valid origin, without another migration. The regression accepts checkpoint and legacy-baseline origins with source_seq 5 and refuses zero. P8 correction attempt 1 adds this previously omitted P6 change record.

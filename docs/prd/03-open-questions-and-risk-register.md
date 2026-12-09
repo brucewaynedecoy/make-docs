@@ -3477,6 +3477,20 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **What W35 R0 does not remove**: Each limit above.
 
+### R-053 Evidence Current-View Findings and History Totals Grow With Event Volume
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Decision #29, 2026-12-09: PERF-008 stays `revise`, but the residual growth is outside the bounded history-page path. No P6 or P7 change is needed; P7 stays closed. | Make Docs maintainers own later investigation of current-view reads with many open findings and history `count(*)` totals, under a fresh finite performance authorization. This risk is not a product latency target or a P8 release gate. |
+
+**Issue**: [PERF-008](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/08-evidence-export-and-import.md#perf-008-work-evidence-event-growth-and-history-reads) retained 1,080 samples over two passes at 100, 1,000 and 10,000 synthetic events. After decision #27's SQL paging correction, full-operation history median ranges were 15.07–21.20 ms, 17.19–23.97 ms and 54.81–90.56 ms respectively. Those operation timings include Store opening and the history `count(*)` total; they are not timings of the bounded page query alone. Current-view median ranges were 16.27–24.87 ms, 16.48–23.34 ms and 51.80–66.30 ms across the same steps. Decision #29 attributes the remaining growth to current-view reads with many open findings and history totals, not to the bounded page query; the retained timings measure whole operations, not separate component timers. [Packet, raw timings and result](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p8-evidence-export-and-import-admission) record the one-machine scope, spread and retained outliers.
+
+**Why it matters**: Larger evidence histories and open-finding sets can make current evidence and total counts slower even when a history page selects at most 50 rows in SQL.
+
+**Recommendation**: Keep the implemented P7 paging, page size and P6 indexes. Under decision #29, treat the remaining growth as this owned risk, not a new P6/P7 task. Any later inquiry must separate current-view/finding work, count totals, Store opening and page-query costs before choosing a remedy; do not infer a product threshold from this characterization.
+
+**To close**: The maintainer owner accepts the bounded residual cost explicitly, or separately scopes and validates a remedy under a new finite authorization. Preserve the PERF-008 evidence and decision #29 lineage.
+
 ## Source Anchors
 
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)

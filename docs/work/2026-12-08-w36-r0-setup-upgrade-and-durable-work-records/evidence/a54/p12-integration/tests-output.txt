@@ -1,0 +1,1223 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+ ❯ tests/name-catalog.test.ts (49 tests | 1 failed) 42ms
+   ❯ W33 R0 P1 name catalog (24)
+     ❯ PRD command lists match the catalog (11)
+       × reads every row of each table 5ms
+{
+  "status": "recorded",
+  "result": {
+    "scopeId": "ds-21205a16-cb92-47c6-ac31-4b80a823986f",
+    "version": 1,
+    "state": {
+      "status": "active",
+      "reason": null
+    },
+    "line": "decision-log for Surface. I settle design; I still stop for mandatory stops."
+  }
+}
+{
+  "status": "recorded",
+  "result": {
+    "entryId": "de-099f3c7259f7ee281a82ce13",
+    "number": 2,
+    "scopeId": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+    "documents": []
+  }
+}
+{
+  "status": "recorded",
+  "result": {
+    "entryId": "de-cca64c2554e42afcf8e1bbcc",
+    "number": 3,
+    "scopeId": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+    "documents": []
+  }
+}
+{
+  "status": "recorded",
+  "result": {
+    "scopeId": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+    "version": 2,
+    "entries": [
+      {
+        "entry_id": "de-846833fbe42a4bd0cc60c140",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 1,
+        "request_id": "start",
+        "kind": "scope-start",
+        "subject": "W1 R0 P1",
+        "background": null,
+        "pick": null,
+        "option_not_picked": null,
+        "reason": null,
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.638Z"
+      },
+      {
+        "entry_id": "de-099f3c7259f7ee281a82ce13",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 2,
+        "request_id": "surface-log",
+        "kind": "agent-decision",
+        "subject": "Pick design",
+        "background": null,
+        "pick": "best",
+        "option_not_picked": "other",
+        "reason": "fits",
+        "basis": "scope-delegation",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.690Z"
+      },
+      {
+        "entry_id": "de-cca64c2554e42afcf8e1bbcc",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 3,
+        "request_id": "surface-over",
+        "kind": "overrule",
+        "subject": "Pick design",
+        "background": null,
+        "pick": "best",
+        "option_not_picked": "other",
+        "reason": "fits",
+        "basis": "owner",
+        "basis_source": "owner message",
+        "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": "de-099f3c7259f7ee281a82ce13",
+        "overrule_effect": "future-only",
+        "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.849Z"
+      },
+      {
+        "entry_id": "de-95c4340d7d3fa043ea8a64bd",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 4,
+        "request_id": "surface-change",
+        "kind": "scope-change",
+        "subject": "extra stop",
+        "background": "extra stop",
+        "pick": "{\"alsoStop\":[\"security\"],\"condition\":null,\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "option_not_picked": "{\"alsoStop\":[],\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "reason": "extra stop",
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 2,
+        "recorded_at": "2026-12-09T13:12:21.031Z"
+      }
+    ]
+  }
+}
+{
+  "scopes": [
+    {
+      "scopeId": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+      "projectId": "p",
+      "name": "W1 R0 P1",
+      "target": {
+        "coordinate": "W1 R0 P1",
+        "kind": "coordinate"
+      },
+      "targetKey": "coordinate:W1 R0 P1",
+      "delegation": [
+        "design"
+      ],
+      "alsoStop": [
+        "security"
+      ],
+      "mode": "decision-log",
+      "end": [
+        {
+          "kind": "target-closed"
+        }
+      ],
+      "source": {
+        "reference": "owner message",
+        "summary": "settle design",
+        "time": "2026-12-09T00:00:00Z"
+      },
+      "ownerLabel": "owner",
+      "status": "active",
+      "statusReason": "extra stop",
+      "version": 2,
+      "nextNumber": 5,
+      "effective": {
+        "status": "active",
+        "reason": null
+      }
+    }
+  ]
+}
+{
+  "entries": [
+    {
+      "entry_id": "de-846833fbe42a4bd0cc60c140",
+      "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+      "project_id": "p",
+      "number": 1,
+      "request_id": "start",
+      "kind": "scope-start",
+      "subject": "W1 R0 P1",
+      "background": null,
+      "pick": null,
+      "option_not_picked": null,
+      "reason": null,
+      "basis": "owner",
+      "basis_source": null,
+      "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+      "affected_refs_json": "[]",
+      "convenience": null,
+      "redo_cost": null,
+      "supersedes": null,
+      "overrule_effect": null,
+      "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+      "scope_version": 1,
+      "recorded_at": "2026-12-09T13:12:20.638Z"
+    },
+    {
+      "entry_id": "de-099f3c7259f7ee281a82ce13",
+      "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+      "project_id": "p",
+      "number": 2,
+      "request_id": "surface-log",
+      "kind": "agent-decision",
+      "subject": "Pick design",
+      "background": null,
+      "pick": "best",
+      "option_not_picked": "other",
+      "reason": "fits",
+      "basis": "scope-delegation",
+      "basis_source": null,
+      "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+      "affected_refs_json": "[]",
+      "convenience": null,
+      "redo_cost": null,
+      "supersedes": null,
+      "overrule_effect": null,
+      "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+      "scope_version": 1,
+      "recorded_at": "2026-12-09T13:12:20.690Z"
+    },
+    {
+      "entry_id": "de-cca64c2554e42afcf8e1bbcc",
+      "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+      "project_id": "p",
+      "number": 3,
+      "request_id": "surface-over",
+      "kind": "overrule",
+      "subject": "Pick design",
+      "background": null,
+      "pick": "best",
+      "option_not_picked": "other",
+      "reason": "fits",
+      "basis": "owner",
+      "basis_source": "owner message",
+      "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+      "affected_refs_json": "[]",
+      "convenience": null,
+      "redo_cost": null,
+      "supersedes": "de-099f3c7259f7ee281a82ce13",
+      "overrule_effect": "future-only",
+      "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+      "scope_version": 1,
+      "recorded_at": "2026-12-09T13:12:20.849Z"
+    },
+    {
+      "entry_id": "de-95c4340d7d3fa043ea8a64bd",
+      "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+      "project_id": "p",
+      "number": 4,
+      "request_id": "surface-change",
+      "kind": "scope-change",
+      "subject": "extra stop",
+      "background": "extra stop",
+      "pick": "{\"alsoStop\":[\"security\"],\"condition\":null,\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+      "option_not_picked": "{\"alsoStop\":[],\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+      "reason": "extra stop",
+      "basis": "owner",
+      "basis_source": null,
+      "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+      "affected_refs_json": "[]",
+      "convenience": null,
+      "redo_cost": null,
+      "supersedes": null,
+      "overrule_effect": null,
+      "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+      "scope_version": 2,
+      "recorded_at": "2026-12-09T13:12:21.031Z"
+    }
+  ]
+}
+{
+  "status": "recorded",
+  "result": {
+    "scopeId": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+    "version": 3,
+    "entries": [
+      {
+        "entry_id": "de-846833fbe42a4bd0cc60c140",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 1,
+        "request_id": "start",
+        "kind": "scope-start",
+        "subject": "W1 R0 P1",
+        "background": null,
+        "pick": null,
+        "option_not_picked": null,
+        "reason": null,
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.638Z"
+      },
+      {
+        "entry_id": "de-099f3c7259f7ee281a82ce13",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 2,
+        "request_id": "surface-log",
+        "kind": "agent-decision",
+        "subject": "Pick design",
+        "background": null,
+        "pick": "best",
+        "option_not_picked": "other",
+        "reason": "fits",
+        "basis": "scope-delegation",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.690Z"
+      },
+      {
+        "entry_id": "de-cca64c2554e42afcf8e1bbcc",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 3,
+        "request_id": "surface-over",
+        "kind": "overrule",
+        "subject": "Pick design",
+        "background": null,
+        "pick": "best",
+        "option_not_picked": "other",
+        "reason": "fits",
+        "basis": "owner",
+        "basis_source": "owner message",
+        "work_json": "{\"coordinate\":\"W1 R0 P1\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": "de-099f3c7259f7ee281a82ce13",
+        "overrule_effect": "future-only",
+        "actor_json": "{\"kind\":\"agent\",\"label\":\"builder\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:20.849Z"
+      },
+      {
+        "entry_id": "de-95c4340d7d3fa043ea8a64bd",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 4,
+        "request_id": "surface-change",
+        "kind": "scope-change",
+        "subject": "extra stop",
+        "background": "extra stop",
+        "pick": "{\"alsoStop\":[\"security\"],\"condition\":null,\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "option_not_picked": "{\"alsoStop\":[],\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "reason": "extra stop",
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 2,
+        "recorded_at": "2026-12-09T13:12:21.031Z"
+      },
+      {
+        "entry_id": "de-3e622a39ed34cad9a56b664d",
+        "scope_id": "ds-adb6de47-8329-4de4-a78e-3bd7549da593",
+        "project_id": "p",
+        "number": 5,
+        "request_id": "surface-revoke",
+        "kind": "scope-end",
+        "subject": "withdraw",
+        "background": "withdraw",
+        "pick": "{\"alsoStop\":[\"security\"],\"condition\":null,\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "option_not_picked": "{\"alsoStop\":[\"security\"],\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "reason": "withdraw",
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W1 R0 P1\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 3,
+        "recorded_at": "2026-12-09T13:12:21.402Z"
+      }
+    ]
+  }
+}
+{
+  "status": "recorded",
+  "result": {
+    "scopeId": "ds-29f49041-7bb4-44cf-a234-0ab6cff47633",
+    "version": 2,
+    "entries": [
+      {
+        "entry_id": "de-c970eaccdc4376f61546e146",
+        "scope_id": "ds-29f49041-7bb4-44cf-a234-0ab6cff47633",
+        "project_id": "p",
+        "number": 1,
+        "request_id": "other",
+        "kind": "scope-start",
+        "subject": "W2",
+        "background": null,
+        "pick": null,
+        "option_not_picked": null,
+        "reason": null,
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W2\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 1,
+        "recorded_at": "2026-12-09T13:12:21.500Z"
+      },
+      {
+        "entry_id": "de-4a10236c784db3c384893668",
+        "scope_id": "ds-29f49041-7bb4-44cf-a234-0ab6cff47633",
+        "project_id": "p",
+        "number": 2,
+        "request_id": "surface-end",
+        "kind": "scope-end",
+        "subject": "done",
+        "background": "done",
+        "pick": "{\"alsoStop\":[],\"condition\":null,\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "option_not_picked": "{\"alsoStop\":[],\"delegation\":[\"design\"],\"end\":[{\"kind\":\"target-closed\"}],\"mode\":\"decision-log\"}",
+        "reason": "done",
+        "basis": "owner",
+        "basis_source": null,
+        "work_json": "{\"coordinate\":\"W2\",\"kind\":\"coordinate\"}",
+        "affected_refs_json": "[]",
+        "convenience": null,
+        "redo_cost": null,
+        "supersedes": null,
+        "overrule_effect": null,
+        "actor_json": "{\"kind\":\"owner\",\"label\":\"owner\"}",
+        "scope_version": 2,
+        "recorded_at": "2026-12-09T13:12:21.537Z"
+      }
+    ]
+  }
+}
+ ❯ tests/w36-decisions.test.ts (27 tests | 3 failed) 13616ms
+   × correction 1 / decision 26: explicit stop set, sourced exceptions and level-one boundary 345ms
+   × correction 1: schema and CLI/MCP reject forged authority and omitted stop sets; overrule actor is required 160ms
+   × re-review followup: exactAuthorization wildcard clears no mandatory or scope stop 68ms
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 2,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+ ❯ tests/w36-evidence-transfer.test.ts (47 tests | 40 failed) 6255ms
+   × MD4-T36/T38-T43/T45: receipt-digest-mismatch refuses whole file 520ms
+   × MD4-T36/T38-T43/T45: project-mismatch refuses whole file 161ms
+   × MD4-T36/T38-T43/T45: operation-unsupported refuses whole file 58ms
+   × MD4-T36/T38-T43/T45: shape-invalid refuses whole file 18ms
+   × MD4-T36/T38-T43/T45: schema-mismatch refuses whole file 23ms
+   × MD4-T37/T42: recomputed payload and receipt conflicts never overwrite 15ms
+   × MD4-T46: fault after aliases and event insertion rolls everything back 1ms
+   × MD4-T47: a destination-only finding cannot be resolved by file 1ms
+   × MD4-T48: combined alias cycle refuses without writes 0ms
+   × MD4-T34/T49: imported checkpoint replays through alias after move 0ms
+   × MD4-T9 EB2: CLI and shared MCP path export and import identical immutable content 0ms
+   × PD-13: actual bounded read refuses over 64 MiB through CLI and shared MCP 0ms
+   × MD4-T24: internally consistent checkpoint conflicts on stored components 0ms
+   × MD4-T44: missing earlier applied event forces history only even with anchor 0ms
+   × MD4-T47: opening and resolution together close finding after restore 0ms
+   × whole-file admission variant: missing-seq 0ms
+   × whole-file admission variant: text-seq 0ms
+   × whole-file admission variant: duplicate-seq 0ms
+   × whole-file admission variant: duplicate-event 0ms
+   × whole-file admission variant: missing-event 0ms
+   × whole-file admission variant: reordered-receipt 0ms
+   × whole-file admission variant: anchor-history 0ms
+   × whole-file admission variant: earlier-reversed 12ms
+   × whole-file admission variant: other-project 1ms
+   × CLI and MCP shared refusal parity: payload 1ms
+   × CLI and MCP shared refusal parity: receipt 15ms
+   × CLI and MCP shared refusal parity: duplicate 4ms
+   × CLI and MCP shared refusal parity: project 5ms
+   × CLI and MCP shared refusal parity: permission 0ms
+   × MD4-T48: a file alias cannot contradict a held work coordinate or close a stored cycle 0ms
+   × MD4-T47: destination opening stays open without its exact file copy, then copied opening permits resolution 0ms
+   × review correction: non-object event null refuses with shape-invalid 0ms
+   × review correction: non-object event 42 refuses with shape-invalid 0ms
+   × review correction: non-object event "not-an-event" refuses with shape-invalid 0ms
+   × review correction: non-object event true refuses with shape-invalid 0ms
+   × review correction: non-object event undefined refuses with shape-invalid 0ms
+   × review correction: rebuild wave#W1 R0 P1 without replaying stored factory effects 0ms
+   × review correction: rebuild wave#W1 R0 P2 without replaying stored factory effects 0ms
+   × review correction: shared handler resolves relative input and output against context cwd 0ms
+   × MCP resolves a relative evidence file from repoRoot without context cwd 0ms
+ ❯ tests/w35-r0-p2-reminder.test.ts (45 tests | 30 failed) 20615ms
+   ❯ W35 R0 P2 the reminder check (T3, A16, A18, A21) (14)
+     × A16: none of the 48 shows the line when only a conflict waits 86ms
+     × A16: none of the 48 shows the line when only a file waits for a write 87ms
+     × A16: none of the 48 shows the line when the work store is not in charge 119ms
+     × A16: a file that waits for a removal, and a recorded conflict, do not count 230ms
+     × A18: an excluded operation, and each operation with no Store read in its declared access, shows no line 144ms
+   ❯ W35 R0 P2 the CLI line (T4, A19, A20) (6)
+     × A19: with --json, standard output is byte-identical with and without the reminder, and the line is on standard error one time 104ms
+     × A19: plain output keeps the line off standard output too 209ms
+     × prints at most one line for each command run, and none for setup, mcp, update, or uninstall 132ms
+     × M1: a command whose operation returns a refusal ends with exit code 1 and prints no reminder 36ms
+     × M3: a changed work file under a sync hold still waits for import, so the reminder shows and the checkpoint imports it 2ms
+     × A20: after a checkpoint run with write access the next command shows no reminder, and a caller with read access only still sees it 1ms
+   ❯ W35 R0 P2 the snapshot reuses its own sync check (T3) (3)
+     × the reminder of backlog snapshot runs no second check, and another command runs one 19ms
+     × M2 on the built CLI: the default backlog snapshot prints no reminder, and backlog snapshot --work-store prints it 15ms
+     × an operation that runs inside another one leaves the reminder to the outermost one 33ms
+   ❯ W35 R0 P2 the MCP result field (T2, T5, A22) (2)
+     × A22: a tool result of the set carries the reminder in content and structuredContent, and backlog_review_refresh carries none and passes its schema 15ms
+   ❯ W35 R0 P2 work next and work status (T6, T7, A23 to A25) (5)
+     × A23: with one changed work file, the first line of both names the checkpoint, and work next marks each unit of that file 10ms
+     × A23: when nothing waits, neither command names the checkpoint, and no unit has the mark 0ms
+     × A24: with a new work file that the store does not hold, work next says in one line that the list is not complete 0ms
+     × A24: in a checkout whose first sync is not done, work next says in one line that the list is not complete 0ms
+     × A23 to A25 on the built CLI: plain output starts with the checkpoint command, and both commands change nothing 1ms
+   ❯ W35 R0 P2 the project URI read (T8, A26) (2)
+     × each backlog read carries the fixed sentence, and the read stays read-only 0ms
+     × the read runs no sync and no sync check, and a tasks read keeps the text of the shared renderer 1ms
+   ❯ W35 R0 P2 the agent form (T12, A28) (2)
+     × the template reference and the installed reference are byte-identical 0ms
+     × each new rule has an ID on both sides, and a rule ID on one side only fails 0ms
+   ❯ W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) (6)
+     × has one fixture for each scenario, and each new rule has a fixture 0ms
+     × WSF-084 gives the answer of the fixture 0ms
+     × WSF-085 gives the answer of the fixture 0ms
+     × WSF-086 gives the answer of the fixture 0ms
+     × WSF-087 gives the answer of the fixture 0ms
+     × WSF-088 gives the answer of the fixture 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 74 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > reads every row of each table
+AssertionError: expected [ …(15) ] to have a length of 10 but got 15
+
+- Expected
++ Received
+
+- 10
++ 15
+
+ ❯ tests/name-catalog.test.ts:338:81
+    336|
+    337|     it("reads every row of each table", () => {
+    338|       expect(parsePrdOperationTable(markdownSection(PRD_52, "### Opera…
+       |                                                                                 ^
+    339|       expect(parsePrdGroupedOperationTable(markdownSection(PRD_53, "##…
+    340|       expect(parsePrdOperationTable(markdownSection(PRD_39, "### Skill…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the reminder check (T3, A16, A18, A21) > A16: none of the 48 shows the line when only a conflict waits
+Error: disk I/O error
+ ❯ prepareStore src/store/installation-state.ts:724:113
+    722|             } else applyStoreMigrations(db, c.schemaVersion ?? 0);
+    723|             db.exec('PRAGMA journal_mode=WAL');
+    724|             const rows = db.prepare('SELECT root_path FROM installatio…
+       |                                                                                                                 ^
+    725|                 root_path: string;
+    726|             }[];
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ onlyConflictWaits tests/w35-r0-p2-reminder.test.ts:263:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:493:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the reminder check (T3, A16, A18, A21) > A16: none of the 48 shows the line when only a file waits for a write
+Error: disk I/O error
+ ❯ prepareStore src/store/installation-state.ts:724:113
+    722|             } else applyStoreMigrations(db, c.schemaVersion ?? 0);
+    723|             db.exec('PRAGMA journal_mode=WAL');
+    724|             const rows = db.prepare('SELECT root_path FROM installatio…
+       |                                                                                                                 ^
+    725|                 root_path: string;
+    726|             }[];
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ onlyWriteWaits tests/w35-r0-p2-reminder.test.ts:272:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:493:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the reminder check (T3, A16, A18, A21) > A16: none of the 48 shows the line when the work store is not in charge
+Error: database or disk is full
+ ❯ executeStoreMigrationStatements src/store/database.ts:2273:8
+    2271|   const checkouts = migration.version===10 ? db.prepare('SELECT * FROM…
+    2272|   for (const [index, statement] of migration.statements.entries()) {
+    2273|     db.exec(statement);
+       |        ^
+    2274|     // The first schema-5 statement records intent. Conversion follows…
+    2275|     // stays inside the same SQLite transaction as verification and cu…
+ ❯ runStoreMigrationTransaction src/store/database.ts:2201:43
+ ❯ applyStoreMigrations src/store/database.ts:2168:5
+ ❯ prepareStore src/store/installation-state.ts:722:20
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ filesInCharge tests/w35-r0-p2-reminder.test.ts:280:3
+ ❯ tests/w35-r0-p2-reminder.test.ts:493:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the reminder check (T3, A16, A18, A21) > A16: a file that waits for a removal, and a recorded conflict, do not count
+Error: unable to open database file
+ ❯ executeStoreMigrationStatements src/store/database.ts:2273:8
+    2271|   const checkouts = migration.version===10 ? db.prepare('SELECT * FROM…
+    2272|   for (const [index, statement] of migration.statements.entries()) {
+    2273|     db.exec(statement);
+       |        ^
+    2274|     // The first schema-5 statement records intent. Conversion follows…
+    2275|     // stays inside the same SQLite transaction as verification and cu…
+ ❯ runStoreMigrationTransaction src/store/database.ts:2201:43
+ ❯ applyStoreMigrations src/store/database.ts:2168:5
+ ❯ prepareStore src/store/installation-state.ts:722:20
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:509:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the reminder check (T3, A16, A18, A21) > A18: an excluded operation, and each operation with no Store read in its declared access, shows no line
+Error: disk I/O error
+ ❯ prepareStore src/store/installation-state.ts:724:113
+    722|             } else applyStoreMigrations(db, c.schemaVersion ?? 0);
+    723|             db.exec('PRAGMA journal_mode=WAL');
+    724|             const rows = db.prepare('SELECT root_path FROM installatio…
+       |                                                                                                                 ^
+    725|                 root_path: string;
+    726|             }[];
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:525:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > A19: with --json, standard output is byte-identical with and without the reminder, and the line is on standard error one time
+Error: disk I/O error
+ ❯ prepareStore src/store/installation-state.ts:724:113
+    722|             } else applyStoreMigrations(db, c.schemaVersion ?? 0);
+    723|             db.exec('PRAGMA journal_mode=WAL');
+    724|             const rows = db.prepare('SELECT root_path FROM installatio…
+       |                                                                                                                 ^
+    725|                 root_path: string;
+    726|             }[];
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:702:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > A19: plain output keeps the line off standard output too
+StoreUnavailableError: Make Docs could not complete the Store operation "write" at <fixture> (ERR_SQLITE_ERROR). disk I/O error No project files changed. Correct the Store condition and run the command again.
+ ❯ openSqliteWithRetry src/store/database.ts:2486:15
+    2484|       if (!isSqliteContention(error)) {
+    2485|         if (error instanceof StoreUnavailableError) throw error;
+    2486|         throw new StoreUnavailableError(makeStoreIssue("io-error", dat…
+       |               ^
+    2487|       }
+    2488|       if (Date.now() >= deadline) {
+ ❯ openStoreSqliteConnection src/store/database.ts:2539:10
+ ❯ withInstallationDatabase src/store/installation-state.ts:779:14
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:724:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > prints at most one line for each command run, and none for setup, mcp, update, or uninstall
+Error: unable to open database file
+ ❯ executeStoreMigrationStatements src/store/database.ts:2273:8
+    2271|   const checkouts = migration.version===10 ? db.prepare('SELECT * FROM…
+    2272|   for (const [index, statement] of migration.statements.entries()) {
+    2273|     db.exec(statement);
+       |        ^
+    2274|     // The first schema-5 statement records intent. Conversion follows…
+    2275|     // stays inside the same SQLite transaction as verification and cu…
+ ❯ runStoreMigrationTransaction src/store/database.ts:2201:43
+ ❯ applyStoreMigrations src/store/database.ts:2168:5
+ ❯ prepareStore src/store/installation-state.ts:722:20
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:732:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > M1: a command whose operation returns a refusal ends with exit code 1 and prints no reminder
+StoreUnavailableError: Make Docs could not complete the Store operation "publish exclusive Store lock" at <fixture> (ENOSPC). ENOSPC: no space left on device, link '<fixture>' -> '<fixture>' No project files changed. Correct the Store condition and run the command again.
+ ❯ tryCreateExclusiveStoreLease src/store/database.ts:1390:13
+    1388|     } catch (error) {
+    1389|       if (systemCode(error) === "EEXIST") return { created: false };
+    1390|       throw new StoreUnavailableError(makeStoreIssue("io-error", lockP…
+       |             ^
+    1391|     }
+    1392|     const published = readStoreEntry(lockPath, "verify exclusive Store…
+ ❯ acquireStorePreparationLease src/store/installation-state.ts:574:28
+ ❯ prepareStore src/store/installation-state.ts:673:22
+ ❯ withInstallationDatabase src/store/installation-state.ts:764:9
+ ❯ getInstallationCheckoutId src/store/installation-state.ts:1437:12
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:197:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:771:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > M3: a changed work file under a sync hold still waits for import, so the reminder shows and the checkpoint imports it
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the CLI line (T4, A19, A20) > A20: after a checkpoint run with write access the next command shows no reminder, and a caller with read access only still sees it
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 work next and work status (T6, T7, A23 to A25) > A23: when nothing waits, neither command names the checkpoint, and no unit has the mark
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 work next and work status (T6, T7, A23 to A25) > A24: with a new work file that the store does not hold, work next says in one line that the list is not complete
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 work next and work status (T6, T7, A23 to A25) > A24: in a checkout whose first sync is not done, work next says in one line that the list is not complete
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 work next and work status (T6, T7, A23 to A25) > A23 to A25 on the built CLI: plain output starts with the checkpoint command, and both commands change nothing
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the project URI read (T8, A26) > each backlog read carries the fixed sentence, and the read stays read-only
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the project URI read (T8, A26) > the read runs no sync and no sync check, and a tasks read keeps the text of the shared renderer
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the agent form (T12, A28) > the template reference and the installed reference are byte-identical
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the agent form (T12, A28) > each new rule has an ID on both sides, and a rule ID on one side only fails
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > has one fixture for each scenario, and each new rule has a fixture
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > WSF-084 gives the answer of the fixture
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > WSF-085 gives the answer of the fixture
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > WSF-086 gives the answer of the fixture
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > WSF-087 gives the answer of the fixture
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) > WSF-088 gives the answer of the fixture
+Error: ENOSPC: no space left on device, mkdtemp '<fixture>'
+ ❯ createTempDir tests/helpers.ts:77:19
+     75|
+     76| export function createTempDir(prefix = "make-docs-test-"): string {
+     77|   const tempDir = mkdtempSync(path.join(os.tmpdir(), prefix));
+       |                   ^
+     78|   // Registered for the suite-wide R-TEST-5 run-state boundary sweep; …
+     79|   // tests/run-state-boundary.ts.
+ ❯ tests/w35-r0-p2-reminder.test.ts:152:32
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the snapshot reuses its own sync check (T3) > the reminder of backlog snapshot runs no second check, and another command runs one
+Error: ENOSPC: no space left on device, mkdir '<fixture>'
+ ❯ write tests/w35-r0-p2-reminder.test.ts:180:3
+    178| function write(root: string, relative: string, text: string): void {
+    179|   const target = path.join(root, ...relative.split("/"));
+    180|   mkdirSync(path.dirname(target), { recursive: true });
+       |   ^
+    181|   writeFileSync(target, text);
+    182| }
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:194:3
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:844:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the snapshot reuses its own sync check (T3) > M2 on the built CLI: the default backlog snapshot prints no reminder, and backlog snapshot --work-store prints it
+Error: ENOSPC: no space left on device, open '<fixture>'
+ ❯ project tests/w35-r0-p2-reminder.test.ts:187:3
+    185|   const root = path.join(temp, name);
+    186|   mkdirSync(path.join(root, ".make-docs"), { recursive: true });
+    187|   writeFileSync(path.join(root, ".make-docs/config.yaml"), `projectId:…
+       |   ^
+    188|   return platform.describePath(root).canonicalPath;
+    189| }
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:193:16
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:886:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the snapshot reuses its own sync check (T3) > an operation that runs inside another one leaves the reminder to the outermost one
+Error: ENOSPC: no space left on device, open '<fixture>'
+ ❯ project tests/w35-r0-p2-reminder.test.ts:187:3
+    185|   const root = path.join(temp, name);
+    186|   mkdirSync(path.join(root, ".make-docs"), { recursive: true });
+    187|   writeFileSync(path.join(root, ".make-docs/config.yaml"), `projectId:…
+       |   ^
+    188|   return platform.describePath(root).canonicalPath;
+    189| }
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:193:16
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:897:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 the MCP result field (T2, T5, A22) > A22: a tool result of the set carries the reminder in content and structuredContent, and backlog_review_refresh carries none and passes its schema
+Error: ENOSPC: no space left on device, mkdir '<fixture>'
+ ❯ tests/w35-r0-p2-reminder.test.ts:930:5
+    928|     expect(process.env.MAKE_DOCS_HOME).toBe(store);
+    929|     const root = path.join(temp, "project");
+    930|     mkdirSync(root);
+       |     ^
+    931|     const plan = prepareGenericMcpSetup({ clientLabel: "w35-p2", store…
+    932|     const connection = (plan.configuration as { mcpServers: { "make-do…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/107]⎯
+
+ FAIL  tests/w35-r0-p2-reminder.test.ts > W35 R0 P2 work next and work status (T6, T7, A23 to A25) > A23: with one changed work file, the first line of both names the checkpoint, and work next marks each unit of that file
+Error: ENOSPC: no space left on device, mkdir '<fixture>'
+ ❯ project tests/w35-r0-p2-reminder.test.ts:186:3
+    184| function project(name = "aurora", projectId = PROJECT_ID): string {
+    185|   const root = path.join(temp, name);
+    186|   mkdirSync(path.join(root, ".make-docs"), { recursive: true });
+       |   ^
+    187|   writeFileSync(path.join(root, ".make-docs/config.yaml"), `projectId:…
+    188|   return platform.describePath(root).canonicalPath;
+ ❯ bound tests/w35-r0-p2-reminder.test.ts:193:16
+ ❯ synced tests/w35-r0-p2-reminder.test.ts:203:16
+ ❯ oneFileWaits tests/w35-r0-p2-reminder.test.ts:255:16
+ ❯ tests/w35-r0-p2-reminder.test.ts:1011:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/107]⎯
+
+ FAIL  tests/w36-decisions.test.ts > correction 1 / decision 26: explicit stop set, sourced exceptions and level-one boundary
+Error: database or disk is full
+ ❯ runStoreMigrationTransaction src/store/database.ts:2212:10
+    2210|       }
+    2211|       hooks.finish();
+    2212|       db.exec("COMMIT");
+       |          ^
+    2213|     } catch (error) {
+    2214|       try {
+ ❯ migrateStoreDatabaseAtCheckpoint9 src/store/database.ts:2037:5
+ ❯ tests/w36-decisions.test.ts:17:15
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/107]⎯
+
+ FAIL  tests/w36-decisions.test.ts > correction 1 / decision 26: explicit stop set, sourced exceptions and level-one boundary
+Error: database is not open
+ ❯ tests/w36-decisions.test.ts:18:22
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/107]⎯
+
+ FAIL  tests/w36-decisions.test.ts > correction 1: schema and CLI/MCP reject forged authority and omitted stop sets; overrule actor is required
+ FAIL  tests/w36-decisions.test.ts > re-review followup: exactAuthorization wildcard clears no mandatory or scope stop
+Error: unable to open database file
+ ❯ tests/w36-decisions.test.ts:15:12
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T36/T38-T43/T45: receipt-digest-mismatch refuses whole file
+Error: ENOSPC: no space left on device, copyfile '<fixture>' -> '<fixture>'
+ ❯ tests/w36-evidence-transfer.test.ts:19:149
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T36/T38-T43/T45: project-mismatch refuses whole file
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T36/T38-T43/T45: operation-unsupported refuses whole file
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T36/T38-T43/T45: schema-mismatch refuses whole file
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: earlier-reversed
+Error: database or disk is full
+ ❯ tests/w36-evidence-transfer.test.ts:17:382
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T36/T38-T43/T45: shape-invalid refuses whole file
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T37/T42: recomputed payload and receipt conflicts never overwrite
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: receipt
+Error: unable to open database file
+ ❯ tests/w36-evidence-transfer.test.ts:17:382
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T46: fault after aliases and event insertion rolls everything back
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: a destination-only finding cannot be resolved by file
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T48: combined alias cycle refuses without writes
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T34/T49: imported checkpoint replays through alias after move
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T9 EB2: CLI and shared MCP path export and import identical immutable content
+ FAIL  tests/w36-evidence-transfer.test.ts > PD-13: actual bounded read refuses over 64 MiB through CLI and shared MCP
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T24: internally consistent checkpoint conflicts on stored components
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T44: missing earlier applied event forces history only even with anchor
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: opening and resolution together close finding after restore
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: missing-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: text-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: duplicate-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: duplicate-event
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: missing-event
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: reordered-receipt
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: anchor-history
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: other-project
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: payload
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: duplicate
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: permission
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T48: a file alias cannot contradict a held work coordinate or close a stored cycle
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: destination opening stays open without its exact file copy, then copied opening permits resolution
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event null refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event 42 refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event "not-an-event" refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event true refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event undefined refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: rebuild wave#W1 R0 P1 without replaying stored factory effects
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: rebuild wave#W1 R0 P2 without replaying stored factory effects
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: shared handler resolves relative input and output against context cwd
+ FAIL  tests/w36-evidence-transfer.test.ts > MCP resolves a relative evidence file from repoRoot without context cwd
+Error: ENOSPC: no space left on device, mkdtemp '<fixture>'
+ ❯ tests/w36-evidence-transfer.test.ts:17:22
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T46: fault after aliases and event insertion rolls everything back
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: a destination-only finding cannot be resolved by file
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T48: combined alias cycle refuses without writes
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T34/T49: imported checkpoint replays through alias after move
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T9 EB2: CLI and shared MCP path export and import identical immutable content
+ FAIL  tests/w36-evidence-transfer.test.ts > PD-13: actual bounded read refuses over 64 MiB through CLI and shared MCP
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T24: internally consistent checkpoint conflicts on stored components
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T44: missing earlier applied event forces history only even with anchor
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: opening and resolution together close finding after restore
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: missing-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: text-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: duplicate-seq
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: duplicate-event
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: missing-event
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: reordered-receipt
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: anchor-history
+ FAIL  tests/w36-evidence-transfer.test.ts > whole-file admission variant: other-project
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: payload
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: duplicate
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: project
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: permission
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T48: a file alias cannot contradict a held work coordinate or close a stored cycle
+ FAIL  tests/w36-evidence-transfer.test.ts > MD4-T47: destination opening stays open without its exact file copy, then copied opening permits resolution
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event null refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event 42 refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event "not-an-event" refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event true refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: non-object event undefined refuses with shape-invalid
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: rebuild wave#W1 R0 P1 without replaying stored factory effects
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: rebuild wave#W1 R0 P2 without replaying stored factory effects
+ FAIL  tests/w36-evidence-transfer.test.ts > review correction: shared handler resolves relative input and output against context cwd
+ FAIL  tests/w36-evidence-transfer.test.ts > MCP resolves a relative evidence file from repoRoot without context cwd
+Error: database is not open
+ ❯ tests/w36-evidence-transfer.test.ts:24:50
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/107]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > CLI and MCP shared refusal parity: project
+Error: unable to open database file
+ ❯ tests/w36-evidence-transfer.test.ts:17:205
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/107]⎯
+
+
+ Test Files  4 failed | 5 passed (9)
+      Tests  74 failed | 846 passed (920)
+   Start at  07:12:09
+   Duration  39.82s (tests 93%, import 4%, transform 2%)
+

@@ -1,0 +1,33 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+ ❯ tests/w36-evidence-performance.test.ts (1 test | 1 failed) 73084ms
+   × PERF-008 two bounded characterization passes 73083ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/w36-evidence-performance.test.ts > PERF-008 two bounded characterization passes
+Error: Test timed out in 60000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/w36-evidence-performance.test.ts:12:20
+     10| import {buildWorkEvidenceRead} from '../src/operations/work';
+     11| const enabled=process.env.W36_PERF_008==='1';
+     12| it.skipIf(!enabled)('PERF-008 two bounded characterization passes',()=…
+       |                    ^
+     13|  if(!process.env.MAKE_DOCS_HOME||!process.env.HOME)throw Error('Isolat…
+     14|  const root=path.join(os.tmpdir(),'w36-perf-008-characterization');mkd…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  06:33:14
+   Duration  73.49s (tests 100%)
+

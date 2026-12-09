@@ -1,0 +1,2057 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+ ❯ tests/name-catalog.test.ts (49 tests | 3 failed) 76ms
+   ❯ W33 R0 P1 name catalog (24)
+     ❯ PRD command lists match the catalog (11)
+       × PRD 25 R-MCP-PROFILE tool names 12ms
+       × reads every row of each table 1ms
+   ❯ W33 R0 P1 name catalog fails on broken fixtures (25)
+     × a PRD 25 R-MCP-PROFILE line with a name the catalog does not have 1ms
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 2,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wu-first",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wu-first",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "exported",
+  "events": 1,
+  "file": "<fixture>"
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "saved"
+      },
+      "imported": {
+        "text": "saved"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'saved'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 3,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 3,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": false,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "new"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'new'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "new"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'new'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P2",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "new"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P2' --note 'new'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P2",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "new"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P2' --note 'new'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+ ❯ tests/w36-evidence-transfer.test.ts (47 tests | 1 failed) 25332ms
+   × MCP resolves a relative evidence file from repoRoot without context cwd 191ms
+{
+  "status": "recorded",
+  "result": [
+    "surface:note:1"
+  ],
+  "checkpointId": "surface",
+  "retrySafe": true
+}
+{
+  "status": "recorded",
+  "retrySafe": true,
+  "projectId": "p",
+  "identity": {
+    "repoRoot": "<fixture>",
+    "waveSlug": "2042-06-01-w1-r0-wave",
+    "phasePath": "docs/work/2042-06-01-w1-r0-wave/01-build.md"
+  },
+  "evidenceKind": "custom",
+  "eventId": "event-one",
+  "recordedAt": "2026-12-09T13:05:37.514Z"
+}
+{
+  "projectId": "p",
+  "events": [
+    {
+      "project_id": "p",
+      "seq": 54,
+      "event_id": "task:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1 T1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": "W1 R0 P1 T1",
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "task"
+      },
+      "payload_digest": "sha256:ba25a6be94bcbd7c42d9bd8e4988b9cd3afe64cbc75446b1011c88aaa08502d5",
+      "origin": "checkpoint",
+      "checkpoint_id": "task",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.701Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 53,
+      "event_id": "event-one",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": "W1 R0 P1",
+      "evidence_kind": "custom",
+      "schema": "free-form",
+      "payload": {
+        "proof": true
+      },
+      "payload_digest": "sha256:ba5653675fd6498312b45a35f8be4b335f5010026b3b98742ce1d08a4f3acf03",
+      "origin": "compat",
+      "checkpoint_id": null,
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.514Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 52,
+      "event_id": "page-50:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "50"
+      },
+      "payload_digest": "sha256:df5c41886fc8f774f269147382327984cf98621ac85168d209c1bae2b427e1de",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-50",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.479Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 51,
+      "event_id": "page-49:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "49"
+      },
+      "payload_digest": "sha256:893c2120efebe0eb835bcf213bbc22be86d01c35f830411188a85a9fd463dd21",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-49",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.443Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 50,
+      "event_id": "page-48:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "48"
+      },
+      "payload_digest": "sha256:66b09501bd71d68f1d24057988fb45857a88d8589c3a545c127fbfbafeb05bb4",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-48",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.417Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 49,
+      "event_id": "page-47:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "47"
+      },
+      "payload_digest": "sha256:0842d0364cdff92473684507562f3ddfc4bb2c1c6d3b3700cb0e5ecd9edaf853",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-47",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.389Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 48,
+      "event_id": "page-46:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "46"
+      },
+      "payload_digest": "sha256:5d7057f726c7c023333b7bcd501907c469d8e6022ccc5333a7396572901138d3",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-46",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.353Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 47,
+      "event_id": "page-45:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "45"
+      },
+      "payload_digest": "sha256:801d7970d1443ca1ee05101cc4210ae15bff1bfa346b1b72e20bb2b8f16daa3c",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-45",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.322Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 46,
+      "event_id": "page-44:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "44"
+      },
+      "payload_digest": "sha256:e893f27aa4f9f9a5005120cdf70e56d81aa4c3806a6f60c5dcbbf422b02b8a8d",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-44",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.294Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 45,
+      "event_id": "page-43:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "43"
+      },
+      "payload_digest": "sha256:066731747b9f4e932dc93eebad8a40e787129ccb8553d76dc7a67285bc36c883",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-43",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.265Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 44,
+      "event_id": "page-42:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "42"
+      },
+      "payload_digest": "sha256:2f2713e27a13f412594f8a8fde64c65d680b2dcd6d07d02227485ac684f8dfbf",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-42",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.234Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 43,
+      "event_id": "page-41:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "41"
+      },
+      "payload_digest": "sha256:0fbd1f1e3baa6eb759a6c44a6d453d330e2e9f7648eca748c114844d686dfb66",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-41",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.204Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 42,
+      "event_id": "page-40:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "40"
+      },
+      "payload_digest": "sha256:5a00992d111754c69c7393b73ee68adc7e901d14be86c9f018f7c8805220ecc0",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-40",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.171Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 41,
+      "event_id": "page-39:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "39"
+      },
+      "payload_digest": "sha256:23e75b62af63ac286e78b13cfe44ac14a34599266ec72ee9f51161ee82581cfe",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-39",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.143Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 40,
+      "event_id": "page-38:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "38"
+      },
+      "payload_digest": "sha256:f58d81be4553a53e844726ccbd971e7469cbf329d2497d954d44342e03dcb31f",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-38",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.116Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 39,
+      "event_id": "page-37:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "37"
+      },
+      "payload_digest": "sha256:30edcb8f35ccac0f16790f2968ff2b16b9589b6068f953c58e1f7c737d58e91c",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-37",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.085Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 38,
+      "event_id": "page-36:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "36"
+      },
+      "payload_digest": "sha256:83b422f6dbf6d2a4e3a8c584a3e346ceed678264b99092fea51882c33f5f7855",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-36",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.051Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 37,
+      "event_id": "page-35:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "35"
+      },
+      "payload_digest": "sha256:82c017820b576d50c40872c40f5c65d38693c136220a86c96575f523f438d252",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-35",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:37.022Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 36,
+      "event_id": "page-34:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "34"
+      },
+      "payload_digest": "sha256:86d876f4d347a578eb9dbe8e9f397a6023dec37223e9407b370832e0cf623fdd",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-34",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.982Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 35,
+      "event_id": "page-33:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "33"
+      },
+      "payload_digest": "sha256:5f8826d42fe08f977608f6398861728ed6ffaf482b6885d95996d733f21a61dc",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-33",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.955Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 34,
+      "event_id": "page-32:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "32"
+      },
+      "payload_digest": "sha256:0249bf0e93aadf622497eebba8baecf771e28c6f1fbe7b1d5e0d0391841952ed",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-32",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.916Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 33,
+      "event_id": "page-31:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "31"
+      },
+      "payload_digest": "sha256:07d1ac72816bc5ab2ea5b32401b7e011dde8095e0ff56d6c937cd0e0ff47ff38",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-31",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.878Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 32,
+      "event_id": "page-30:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "30"
+      },
+      "payload_digest": "sha256:96e9466846d8cad577082edfe2809288ea6820520960f7cd7b990261e4108a4b",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-30",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.814Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 31,
+      "event_id": "page-29:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "29"
+      },
+      "payload_digest": "sha256:a217e6d93b4c3fff5d4c48e7d01588f6d816228770e8fd5aaadad87b6c1dfdfd",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-29",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.740Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 30,
+      "event_id": "page-28:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "28"
+      },
+      "payload_digest": "sha256:1ec9a0c3bc9132f0d53dd2c6e3f4e7a528e82121c1025fdcb398ca9e4d51310b",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-28",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.716Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 29,
+      "event_id": "page-27:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "27"
+      },
+      "payload_digest": "sha256:c6c54c7a97fa4151af7da375275c433eea6c44cb2059223be8d77e05369cf9fd",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-27",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.651Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 28,
+      "event_id": "page-26:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "26"
+      },
+      "payload_digest": "sha256:60d8a1fabb40d48169060b238fdcf3b8c479bca6d154f8fee788862e9100bc62",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-26",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.606Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 27,
+      "event_id": "page-25:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "25"
+      },
+      "payload_digest": "sha256:3cfa8e05ba087cc3b28150453f5be7ba653f1e00ddd8e84b653ba57234aac510",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-25",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.568Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 26,
+      "event_id": "page-24:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "24"
+      },
+      "payload_digest": "sha256:b7b81e6f89c75cb6a7644974ab9803c1e167d68daab067fedc8c0295810647fd",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-24",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.534Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 25,
+      "event_id": "page-23:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "23"
+      },
+      "payload_digest": "sha256:ece49a1abbd9c867bb3d5547347819c824701e7215fff314251db367b4875d84",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-23",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.503Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 24,
+      "event_id": "page-22:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "22"
+      },
+      "payload_digest": "sha256:e78c907991cf847462da9f39a04449a919dc0a6b2036602fbe5945446ec55985",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-22",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.475Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 23,
+      "event_id": "page-21:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "21"
+      },
+      "payload_digest": "sha256:c49989eb96804fbd6c3c448fdeda313e2a0a6241359791839bf4ef8aa214f44b",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-21",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.443Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 22,
+      "event_id": "page-20:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "20"
+      },
+      "payload_digest": "sha256:a40e60b54c3c7a66a37084df252e20c930977ba550c1c7717bac09587aec10c5",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-20",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.413Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 21,
+      "event_id": "page-19:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "19"
+      },
+      "payload_digest": "sha256:90a8d6646fa0e2ace3df181b0f087f9358a41b70b8c922e77053275999c83d20",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-19",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.377Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 20,
+      "event_id": "page-18:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "18"
+      },
+      "payload_digest": "sha256:d7bdca9a14147dc957be0061d196fe51b96903be8def3ec9dc50e009113cffba",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-18",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.348Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 19,
+      "event_id": "page-17:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "17"
+      },
+      "payload_digest": "sha256:ec75424bb51685842b6bfd982bb78325fca7e983da43595b0baa1eb327fa26b3",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-17",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.320Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 18,
+      "event_id": "page-16:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "16"
+      },
+      "payload_digest": "sha256:2412321bc0ab48de09acf136d019e6e70245e2bd79ee2b4cd3fba1a7bc270cad",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-16",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.285Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 17,
+      "event_id": "page-15:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "15"
+      },
+      "payload_digest": "sha256:ddf241f4b4a36479d860b976b25bdbfefd703c7bfe7b06854c2af0885415ef5b",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-15",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.248Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 16,
+      "event_id": "page-14:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "14"
+      },
+      "payload_digest": "sha256:337340fce71cdb0d41ae74771a3f75e1a4688ef1fa5ec2289240d2d8afb26934",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-14",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.204Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 15,
+      "event_id": "page-13:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "13"
+      },
+      "payload_digest": "sha256:2ff0f37f5ddbb6768ff1333722cd9560a3d8989f3a5567c0a35aa6f4dd7c1472",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-13",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.155Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 14,
+      "event_id": "page-12:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "12"
+      },
+      "payload_digest": "sha256:ce3bbc6e02b1ada5414d7098791cb32f6b0e70de6be1f002b9bb6c814909825a",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-12",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.119Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 13,
+      "event_id": "page-11:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "11"
+      },
+      "payload_digest": "sha256:2268a299239df458aa6983a1021ce4d1f4cc0f5dcade9e425c1daed8aa1e1c33",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-11",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.087Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 12,
+      "event_id": "page-10:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "10"
+      },
+      "payload_digest": "sha256:44ae78d62960ca26f3feaaaeefaefadb3529d7613f0959b5a4aa8224e294bad6",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-10",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.057Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 11,
+      "event_id": "page-9:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "9"
+      },
+      "payload_digest": "sha256:50af55bc20174e61942bed960ee5ae743929c4df5bb38172ad89c7ddc66e4885",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-9",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:36.026Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 10,
+      "event_id": "page-8:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "8"
+      },
+      "payload_digest": "sha256:3b12413f9ca16293211c2c5912efd9a6864fef50e7cfa64675804f85dc288773",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-8",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.995Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 9,
+      "event_id": "page-7:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "7"
+      },
+      "payload_digest": "sha256:e1b7049ca6e7b4a7a8673192fdc92042b294545710f0a7e4992bfcb0b2f39c57",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-7",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.960Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 8,
+      "event_id": "page-6:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "6"
+      },
+      "payload_digest": "sha256:ed514730ce92326fde45eddd389e1ae71ebdddbb7ef34631421ef76affe4927d",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-6",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.931Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 7,
+      "event_id": "page-5:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "5"
+      },
+      "payload_digest": "sha256:9f60e6e236370003143160132720e37d1b29c21bf8fc3e54a0c07c088e72f0fd",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-5",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.899Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 6,
+      "event_id": "page-4:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "4"
+      },
+      "payload_digest": "sha256:82050982343b2f32b447651ad01963e631b2574beba4001b79e773de87d3753b",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-4",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.855Z",
+      "source_seq": null,
+      "merge": "applied"
+    },
+    {
+      "project_id": "p",
+      "seq": 5,
+      "event_id": "page-3:note:1",
+      "unit_key": "2042-06-01-w1-r0-wave#W1 R0 P1",
+      "wave_slug": "2042-06-01-w1-r0-wave",
+      "phase_path": "docs/work/2042-06-01-w1-r0-wave/01-build.md",
+      "target_coordinate": null,
+      "evidence_kind": "notes",
+      "schema": "typed",
+      "payload": {
+        "text": "3"
+      },
+      "payload_digest": "sha256:6f65b514f93d998e3888dacb067e0060afabedb2b2e6160eaa70077308689c5c",
+      "origin": "checkpoint",
+      "checkpoint_id": "page-3",
+      "checkout_id": null,
+      "legacy_repo_root": null,
+      "recorded_at": "2026-12-09T13:05:35.825Z",
+      "source_seq": null,
+      "merge": "applied"
+    }
+  ],
+  "total": 54,
+  "before": "page-3:note:1"
+}
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > PRD 25 R-MCP-PROFILE tool names
+AssertionError: expected [ …(9) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_show`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_change`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_end`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_revoke`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_add`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_overrule`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++ ]
+
+ ❯ tests/name-catalog.test.ts:334:87
+    332|     it("PRD 39 R-RUN-4", () => expect(PRD_LISTS.rRun4(PRD_39)).toEqual…
+    333|     it("PRD 39 R-RUN-1", () => expect(PRD_LISTS.rRun1(PRD_39)).toEqual…
+    334|     it("PRD 25 R-MCP-PROFILE tool names", () => expect(PRD_LISTS.mcpPr…
+       |                                                                                       ^
+    335|     it("PRD 51 R-BACKLOG-APP-1 paths", () => expect(PRD_LISTS.backlogA…
+    336|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > reads every row of each table
+AssertionError: expected [ …(15) ] to have a length of 10 but got 15
+
+- Expected
++ Received
+
+- 10
++ 15
+
+ ❯ tests/name-catalog.test.ts:338:81
+    336|
+    337|     it("reads every row of each table", () => {
+    338|       expect(parsePrdOperationTable(markdownSection(PRD_52, "### Opera…
+       |                                                                                 ^
+    339|       expect(parsePrdGroupedOperationTable(markdownSection(PRD_53, "##…
+    340|       expect(parsePrdOperationTable(markdownSection(PRD_39, "### Skill…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog fails on broken fixtures > a PRD 25 R-MCP-PROFILE line with a name the catalog does not have
+AssertionError: expected [ …(10) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "R-MCP-PROFILE-10 names the tool `project_register_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_show`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_change`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_end`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_revoke`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_add`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_overrule`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
+  ]
+
+ ❯ tests/name-catalog.test.ts:605:164
+    603|
+    604|   it("a PRD 25 R-MCP-PROFILE line with a name the catalog does not hav…
+    605|     expect(PRD_LISTS.mcpProfiles(PRD_25.replace("`project_list` and `s…
+       |                                                                                                                                                                    ^
+    606|       "R-MCP-PROFILE-10 names the tool `project_register_list`, which …
+    607|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  tests/w36-evidence-transfer.test.ts > MCP resolves a relative evidence file from repoRoot without context cwd
+StoreAccessStateError: This project has no Store access configuration for an agent harness. Only operation 'work.evidence.export' stopped. Independent Store-free work can continue. Next: Run `make-docs setup --generic-mcp-client <label> --target "<fixture>"` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.
+ ❯ assertHarnessOperationAllowed src/operations/harness-policy.ts:307:11
+    305|     loadMakeDocsConfigOrThrow(input.targetRoot).config.harnessIntegrat…
+    306|   ) {
+    307|     throw new HarnessOperationAccessDeniedError(
+       |           ^
+    308|       input.operation,
+    309|       "This project has no Store access configuration for an agent har…
+ ❯ invokeOperation src/operations/registry.ts:756:9
+ ❯ invokeDerivedOperationTool src/mcp/tools.ts:493:28
+ ❯ callMakeDocsMcpTool src/mcp/tools.ts:467:28
+ ❯ tests/w36-evidence-transfer.test.ts:150:8
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed | 13 passed (15)
+      Tests  4 failed | 927 passed | 1 skipped (932)
+   Start at  07:04:49
+   Duration  55.88s (tests 94%, import 4%, transform 1%)
+

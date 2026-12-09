@@ -1,0 +1,55 @@
+{
+  "outcome": "revise",
+  "samples": 1080,
+  "observations": 36,
+  "bothPassesCompleted": true,
+  "runnerExit": 1,
+  "runnerReason": "60 second test timeout after all observations completed; wall time 73.49 seconds",
+  "summary": [
+    {
+      "events": 100,
+      "historyMedianMs": [
+        11.986791000000267,
+        14.143832999999631
+      ],
+      "historyP95Ms": [
+        15.377459000000272,
+        22.610875000000078
+      ],
+      "historyIqrMs": [
+        1.7150839999994787,
+        3.783040999999912
+      ]
+    },
+    {
+      "events": 1000,
+      "historyMedianMs": [
+        19.900540999999976,
+        32.56108300000051
+      ],
+      "historyP95Ms": [
+        25.54004200000054,
+        65.66308400000162
+      ],
+      "historyIqrMs": [
+        2.2648330000001806,
+        14.282416000000012
+      ]
+    },
+    {
+      "events": 10000,
+      "historyMedianMs": [
+        117.8952500000014,
+        192.1630409999998
+      ],
+      "historyP95Ms": [
+        152.93245899998874,
+        298.0793330000015
+      ],
+      "historyIqrMs": [
+        17.99237500000163,
+        84.8302079999994
+      ]
+    }
+  ]
+}

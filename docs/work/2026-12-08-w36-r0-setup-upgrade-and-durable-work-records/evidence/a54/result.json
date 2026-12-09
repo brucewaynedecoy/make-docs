@@ -1,0 +1,59 @@
+{
+  "outcome": "revise",
+  "authorization": "decision #27 / W36-R0-P8-PERF-008-B2",
+  "samples": 1080,
+  "observations": 36,
+  "bothPassesCompleted": true,
+  "runnerExit": 0,
+  "runnerDurationSeconds": 56.82,
+  "summary": [
+    {
+      "events": 100,
+      "historyMedianMs": [
+        15.073374999999942,
+        21.200333000000228
+      ],
+      "historyP95Ms": [
+        23.38520900000003,
+        85.88362499999994
+      ],
+      "historyIqrMs": [
+        3.4042499999995925,
+        16.852958999999828
+      ]
+    },
+    {
+      "events": 1000,
+      "historyMedianMs": [
+        17.19316600000093,
+        23.971792000000278
+      ],
+      "historyP95Ms": [
+        20.66295799999898,
+        134.40420799999993
+      ],
+      "historyIqrMs": [
+        2.4474169999975857,
+        7.457542000003741
+      ]
+    },
+    {
+      "events": 10000,
+      "historyMedianMs": [
+        54.80512499999895,
+        90.5615420000031
+      ],
+      "historyP95Ms": [
+        64.93208400000003,
+        237.82312500000262
+      ],
+      "historyIqrMs": [
+        3.1406239999996615,
+        50.62995800000135
+      ]
+    }
+  ],
+  "scopeLimit": "one synthetic local project; no product latency target",
+  "departure": "Decision #29: SQL paging correction is complete; residual growth is in current-view reads with many open findings and history count(*) totals, not the bounded page path. No P6/P7 change is needed; P7 stays closed. R-053 owns the residual growth.",
+  "riskRegister": "docs/prd/03-open-questions-and-risk-register.md#r-053-evidence-current-view-findings-and-history-totals-grow-with-event-volume"
+}

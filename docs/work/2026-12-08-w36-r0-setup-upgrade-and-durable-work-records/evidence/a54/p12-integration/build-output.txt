@@ -1,0 +1,99 @@
+
+> @brucewaynedecoy/make-docs@2.1.1 build
+> node scripts/build-mcp-app-assets.mjs --check && tsup
+
+CLI Building entry: src/index.ts
+CLI Using tsconfig: tsconfig.json
+CLI tsup v8.5.1
+CLI Using tsup config: <repo>/packages/cli/tsup.config.ts
+CLI Target: node24
+CLI Cleaning output folder
+ESM Build start
+ESM dist/backup-7W5AAJQA.js                                   634.00 B
+ESM dist/copilot-post-tool-use-2AZSODMY.js                    6.90 KB
+ESM dist/self-VN42PL5P.js                                     21.40 KB
+ESM dist/entry-JKY6OSM3.js                                    1.68 KB
+ESM dist/warnings-BGDJIFAS.js                                 1.43 KB
+ESM dist/setup-store-EAX76CVX.js                              9.67 KB
+ESM dist/uninstall-X4VDK5UG.js                                10.92 KB
+ESM dist/chunk-LNECWNEC.js                                    22.16 KB
+ESM dist/skills-command-CUMAD575.js                           27.88 KB
+ESM dist/chunk-RQESXKXU.js                                    38.27 KB
+ESM dist/chunk-X4GUV752.js                                    1.34 KB
+ESM dist/chunk-UOHBHGZJ.js                                    16.88 KB
+ESM dist/chunk-OGQ3P3BT.js                                    40.71 KB
+ESM dist/installation-state-DMB2AB7O.js                       3.43 KB
+ESM dist/index.js                                             2.84 KB
+ESM dist/database-O4LVVXBW.js                                 3.46 KB
+ESM dist/cli-7CTJDE4K.js                                      305.66 KB
+ESM dist/setup-system-3VGXKXPY.js                             1.38 KB
+ESM dist/registry-H3LR5IJB.js                                 1.64 KB
+ESM dist/chunk-3EXHM5L2.js                                    42.12 KB
+ESM dist/chunk-DZ4R7C77.js                                    9.01 KB
+ESM dist/chunk-5QPTSZXG.js                                    93.92 KB
+ESM dist/chunk-L2NX5ER7.js                                    2.86 KB
+ESM dist/chunk-MD5ZJBOX.js                                    53.39 KB
+ESM dist/chunk-4PZ2FMZ5.js                                    56.37 KB
+ESM dist/chunk-L3OGDFCM.js                                    6.44 KB
+ESM dist/chunk-UFTDKM56.js                                    6.34 KB
+ESM dist/reminder-MFEYRV2L.js                                 1.10 KB
+ESM dist/chunk-DCTJOG2G.js                                    52.63 KB
+ESM dist/chunk-3ZTLJTEW.js                                    134.40 KB
+ESM dist/chunk-WLBQOQV6.js                                    53.00 KB
+ESM dist/chunk-4KRWHXBR.js                                    11.95 KB
+ESM dist/chunk-C22TA242.js                                    11.19 KB
+ESM dist/chunk-D4HDZEJT.js                                    1.52 KB
+ESM dist/chunk-IHSTPJIZ.js                                    105.82 KB
+ESM dist/chunk-LMYS7CLG.js                                    98.04 KB
+ESM dist/sync-CSOJATS5.js                                     1.09 KB
+ESM dist/backup-7W5AAJQA.js.map                               71.00 B
+ESM dist/copilot-post-tool-use-2AZSODMY.js.map                13.23 KB
+ESM dist/self-VN42PL5P.js.map                                 43.59 KB
+ESM dist/entry-JKY6OSM3.js.map                                3.33 KB
+ESM dist/warnings-BGDJIFAS.js.map                             3.50 KB
+ESM dist/setup-store-EAX76CVX.js.map                          16.28 KB
+ESM dist/uninstall-X4VDK5UG.js.map                            19.99 KB
+ESM dist/chunk-LNECWNEC.js.map                                73.36 KB
+ESM dist/skills-command-CUMAD575.js.map                       52.55 KB
+ESM dist/chunk-RQESXKXU.js.map                                69.62 KB
+ESM dist/chunk-X4GUV752.js.map                                5.99 KB
+ESM dist/chunk-UOHBHGZJ.js.map                                34.31 KB
+ESM dist/installation-state-DMB2AB7O.js.map                   71.00 B
+ESM dist/database-O4LVVXBW.js.map                             71.00 B
+ESM dist/index.js.map                                         5.67 KB
+ESM dist/chunk-OGQ3P3BT.js.map                                71.26 KB
+ESM dist/registry-H3LR5IJB.js.map                             71.00 B
+ESM dist/chunk-DZ4R7C77.js.map                                22.05 KB
+ESM dist/chunk-L2NX5ER7.js.map                                5.37 KB
+ESM dist/chunk-MD5ZJBOX.js.map                                111.23 KB
+ESM dist/chunk-3EXHM5L2.js.map                                138.94 KB
+ESM dist/chunk-5QPTSZXG.js.map                                171.57 KB
+ESM dist/chunk-L3OGDFCM.js.map                                11.83 KB
+ESM dist/reminder-MFEYRV2L.js.map                             71.00 B
+ESM dist/chunk-UFTDKM56.js.map                                17.25 KB
+ESM dist/setup-system-3VGXKXPY.js.map                         71.00 B
+ESM dist/chunk-4PZ2FMZ5.js.map                                107.06 KB
+ESM dist/chunk-DCTJOG2G.js.map                                97.36 KB
+ESM dist/chunk-4KRWHXBR.js.map                                24.41 KB
+ESM dist/chunk-D4HDZEJT.js.map                                71.00 B
+ESM dist/chunk-C22TA242.js.map                                29.98 KB
+ESM dist/server-RCMUQIEX.js                                   656.11 KB
+ESM dist/chunk-WLBQOQV6.js.map                                109.54 KB
+ESM dist/sync-CSOJATS5.js.map                                 71.00 B
+ESM dist/chunk-3ZTLJTEW.js.map                                233.34 KB
+ESM dist/chunk-6E7WGOJD.js                                    1012.55 KB
+ESM dist/chunk-LMYS7CLG.js.map                                212.95 KB
+ESM dist/chunk-IHSTPJIZ.js.map                                228.90 KB
+ESM dist/cli-7CTJDE4K.js.map                                  545.58 KB
+ESM dist/chunk-A5VIVQL3.js                                    1.84 MB
+ESM dist/virtual_make-docs-first-party-skills-63VKG4SN.js     2.21 MB
+ESM dist/server-RCMUQIEX.js.map                               850.77 KB
+ESM dist/chunk-6E7WGOJD.js.map                                1.88 MB
+ESM dist/virtual_make-docs-first-party-skills-63VKG4SN.js.map 2.22 MB
+ESM dist/chunk-A5VIVQL3.js.map                                3.44 MB
+ESM ⚡️ Build success in 651ms
+npm notice
+npm notice New major version of npm available! 11.20.0 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

@@ -52,6 +52,8 @@ describe("make-docs MCP runtime", () => {
       "setup_store_check",
       "setup_store_clean",
       "work_evidence_checkpoint",
+      "work_evidence_export",
+      "work_evidence_import",
       "work_item_resolve",
       "work_evidence_record",
       "work_evidence_read",

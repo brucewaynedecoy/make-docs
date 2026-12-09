@@ -1,0 +1,152 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 /private<base>/packages/cli
+
+ ❯ tests/name-catalog.test.ts (49 tests | 5 failed) 36ms
+   ❯ W33 R0 P1 name catalog (24)
+     ❯ PRD command lists match the catalog (11)
+       × PRD 52 Operations table 5ms
+       × PRD 25 R-MCP-PROFILE tool names 3ms
+       × reads every row of each table 1ms
+   ❯ W33 R0 P1 name catalog fails on broken fixtures (25)
+     × a PRD 52 list that differs: a changed path, a changed tool, or a missing row 3ms
+     × a PRD 25 R-MCP-PROFILE line with a name the catalog does not have 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > PRD 52 Operations table
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "PRD 52 Operations lists work.evidence.export, which the catalog does not have.",
++   "PRD 52 Operations lists work.evidence.import, which the catalog does not have.",
++ ]
+
+ ❯ tests/name-catalog.test.ts:326:73
+    324|
+    325|   describe("PRD command lists match the catalog", () => {
+    326|     it("PRD 52 Operations table", () => expect(PRD_LISTS.prd52(PRD_52)…
+       |                                                                         ^
+    327|     it("PRD 53 Operations table", () => expect(PRD_LISTS.prd53(PRD_53)…
+    328|     it("PRD 39 R-DOCTOR table", () => expect(PRD_LISTS.doctor(PRD_39))…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > PRD 25 R-MCP-PROFILE tool names
+AssertionError: expected [ …(11) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "R-MCP-PROFILE-13 names the tool `work_evidence_export`, which is not a current catalog name.",
++   "R-MCP-PROFILE-13 names the tool `work_evidence_import`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_show`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_change`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_end`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_revoke`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_add`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_overrule`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++ ]
+
+ ❯ tests/name-catalog.test.ts:334:87
+    332|     it("PRD 39 R-RUN-4", () => expect(PRD_LISTS.rRun4(PRD_39)).toEqual…
+    333|     it("PRD 39 R-RUN-1", () => expect(PRD_LISTS.rRun1(PRD_39)).toEqual…
+    334|     it("PRD 25 R-MCP-PROFILE tool names", () => expect(PRD_LISTS.mcpPr…
+       |                                                                                       ^
+    335|     it("PRD 51 R-BACKLOG-APP-1 paths", () => expect(PRD_LISTS.backlogA…
+    336|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog > PRD command lists match the catalog > reads every row of each table
+AssertionError: expected [ …(15) ] to have a length of 10 but got 15
+
+- Expected
++ Received
+
+- 10
++ 15
+
+ ❯ tests/name-catalog.test.ts:338:81
+    336|
+    337|     it("reads every row of each table", () => {
+    338|       expect(parsePrdOperationTable(markdownSection(PRD_52, "### Opera…
+       |                                                                                 ^
+    339|       expect(parsePrdGroupedOperationTable(markdownSection(PRD_53, "##…
+    340|       expect(parsePrdOperationTable(markdownSection(PRD_39, "### Skill…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog fails on broken fixtures > a PRD 52 list that differs: a changed path, a changed tool, or a missing row
+AssertionError: expected [ …(3) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "PRD 52 Operations gives work.queue.next the path `work queue next`; the catalog has `work next`.",
++   "PRD 52 Operations lists work.evidence.export, which the catalog does not have.",
++   "PRD 52 Operations lists work.evidence.import, which the catalog does not have.",
+  ]
+
+ ❯ tests/name-catalog.test.ts:499:109
+    497|
+    498|   it("a PRD 52 list that differs: a changed path, a changed tool, or a…
+    499|     expect(PRD_LISTS.prd52(PRD_52.replace("| `make-docs work next` |",…
+       |                                                                                                             ^
+    500|       "PRD 52 Operations gives work.queue.next the path `work queue ne…
+    501|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/name-catalog.test.ts > W33 R0 P1 name catalog fails on broken fixtures > a PRD 25 R-MCP-PROFILE line with a name the catalog does not have
+AssertionError: expected [ …(12) ] to deeply equal [ Array(1) ]
+
+- Expected
++ Received
+
+  [
+    "R-MCP-PROFILE-10 names the tool `project_register_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-13 names the tool `work_evidence_export`, which is not a current catalog name.",
++   "R-MCP-PROFILE-13 names the tool `work_evidence_import`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_show`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_change`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_end`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_revoke`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_add`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_log_list`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_overrule`, which is not a current catalog name.",
++   "R-MCP-PROFILE-15 names the tool `decision_scope_start`, which is not a current catalog name.",
+  ]
+
+ ❯ tests/name-catalog.test.ts:605:164
+    603|
+    604|   it("a PRD 25 R-MCP-PROFILE line with a name the catalog does not hav…
+    605|     expect(PRD_LISTS.mcpProfiles(PRD_25.replace("`project_list` and `s…
+       |                                                                                                                                                                    ^
+    606|       "R-MCP-PROFILE-10 names the tool `project_register_list`, which …
+    607|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed | 44 passed (49)
+   Start at  06:28:35
+   Duration  1.40s (transform 75%, import 22%, tests 3%)
+

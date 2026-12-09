@@ -458,13 +458,23 @@ export function buildWorkEvidenceRead(input: {
     validateInstallationStoreRoot(realpathSync(resolution.repoRoot), resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
     (db): Record<string, JsonValue> => {
       if(input.history){
-        const all=db.prepare('SELECT * FROM work_evidence_events WHERE project_id=? AND wave_slug=? ORDER BY seq DESC').all(projectId,resolution.waveSlug) as Array<Record<string,JsonValue>>;
         const key=resolution.phasePath?resolveEvidenceSubject(db,projectId,evidenceUnitKey(db,projectId,resolution,input.target)):null;
-        const scoped=all.filter(e=>!key||resolveEvidenceSubject(db,projectId,String(e.unit_key))===key||(!/ [TS][A-Za-z0-9._:-]+$/.test(input.target)&&e.phase_path===resolution.phasePath));
-        const cursor=input.before?scoped.find(e=>e.event_id===input.before):null;
+        const params:Array<string|number>=[projectId,resolution.waveSlug];
+        let scope='project_id=? AND wave_slug=?';
+        if(key){
+          const aliases=db.prepare('SELECT alias_key,canonical_key FROM work_evidence_unit_aliases WHERE project_id=?').all(projectId) as {alias_key:string;canonical_key:string}[];
+          const keys=new Set([key]);let changed=true;
+          while(changed){changed=false;for(const alias of aliases)if(keys.has(alias.canonical_key)&&!keys.has(alias.alias_key)){keys.add(alias.alias_key);changed=true;}}
+          scope+=` AND (unit_key IN (${[...keys].map(()=>'?').join(',')})`;
+          params.push(...keys);
+          if(!/ [TS][A-Za-z0-9._:-]+$/.test(input.target)){scope+=' OR phase_path=?';params.push(resolution.phasePath!);}
+          scope+=')';
+        }
+        const total=Number((db.prepare(`SELECT count(*) AS n FROM work_evidence_events WHERE ${scope}`).get(...params) as {n:number}).n);
+        const cursor=input.before?db.prepare(`SELECT seq FROM work_evidence_events WHERE ${scope} AND event_id=?`).get(...params,input.before) as {seq:number}|undefined:undefined;
         if(input.before&&!cursor)throw new OperationError('The before event is not in this history.');
-        const page=scoped.filter(e=>!cursor||Number(e.seq)<Number(cursor.seq)).slice(0,50);
-        return {projectId,events:page.map(e=>({...e,payload:JSON.parse(String(e.payload))})),total:scoped.length,before:page.length===50?String(page[49]!.event_id):null};
+        const page=db.prepare(`SELECT * FROM work_evidence_events WHERE ${scope}${cursor?' AND seq<?':''} ORDER BY seq DESC LIMIT 50`).all(...params,...(cursor?[cursor.seq]:[])) as Array<Record<string,JsonValue>>;
+        return {projectId,events:page.map(e=>({...e,payload:JSON.parse(String(e.payload))})),total,before:page.length===50?String(page[49]!.event_id):null};
       }
       if (resolution.phasePath) {
         const identity: WorkItemIdentity = {

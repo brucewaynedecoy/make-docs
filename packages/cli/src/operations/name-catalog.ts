@@ -488,6 +488,8 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
     reason: "The owner kept the path and the MCP name instead of the design row `work resolve`.",
     decision: "ND-09",
   }),
+  added("work.evidence.export", "W36 R0", "work", "work evidence export"),
+  added("work.evidence.import", "W36 R0", "work", "work evidence import"),
   added("work.evidence.checkpoint", "W36 R0", "work", "work evidence checkpoint"),
   current("work.evidence.record", "work", "run work evidence record", "evidence_record", "work evidence record"),
   current("work.evidence.read", "work", "run work evidence read", "evidence_read", "work evidence read"),

@@ -144,6 +144,8 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
       JSON_OPTION,
     ],
   },
+  "work.evidence.export": {summary:"Export complete project evidence to a new file. Can change files.", usage:"--out <new-file> [--repo-root <path>] [--store-root <path>] [--json]", options:[{name:"--out <new-file>",text:"Write a new evidence JSON file."},REPO_ROOT, STORE_ROOT, JSON_OPTION]},
+  "work.evidence.import": {summary:"Import a whole evidence file; unproven values stay history only. Can change the Store.", usage:"<file> [--repo-root <path>] [--store-root <path>] [--json]", arguments:[{name:"<file>",text:"The evidence JSON file."}], options:[REPO_ROOT, STORE_ROOT, JSON_OPTION]},
   "work.evidence.read": {
     summary: "Show the work evidence saved for a phase or a whole wave. Changes nothing.",
     usage: "<coordinate-or-path> [--history] [--before <event-id>] [--repo-root <path>] [--store-root <path>] [--json]",

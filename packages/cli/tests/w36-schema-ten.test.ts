@@ -347,3 +347,10 @@ describe('W36 P6 schema 10',()=>{
    db=connect(path.join(root,'store.db'));expect(db.prepare('SELECT * FROM project_register').all()).toEqual(before);expect(db.prepare('SELECT * FROM installation_migration_records').all()).toEqual(records);
  });
 });
+
+it('P6 correction decision #25: imported origin is preserved with positive source_seq',()=>{
+ migrate();
+ for(const origin of ['checkpoint','legacy-baseline'] as const)insertEvidenceEvent(db,{projectId:'p',unitKey:'wave#W1 R0 P1',waveSlug:'wave',phasePath:'docs/work/wave/01.md',eventId:`origin-${origin}`,kind:'custom',payload:{ok:true},schema:'free-form',origin,recordedAt:'now',sourceSeq:5});
+ expect(db.prepare('SELECT origin,source_seq FROM work_evidence_events ORDER BY seq').all()).toEqual([{origin:'checkpoint',source_seq:5},{origin:'legacy-baseline',source_seq:5}]);
+ expect(()=>insertEvidenceEvent(db,{projectId:'p',unitKey:'wave#W1 R0 P1',waveSlug:'wave',phasePath:'docs/work/wave/01.md',eventId:'zero',kind:'custom',payload:{},schema:'free-form',origin:'checkpoint',recordedAt:'now',sourceSeq:0})).toThrow(/CHECK/);
+});

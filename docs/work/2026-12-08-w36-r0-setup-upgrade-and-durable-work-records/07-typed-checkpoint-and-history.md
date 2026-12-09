@@ -139,3 +139,11 @@ Human Experience Review is separate and recorded in P15.
 - Phase / capability status: complete; the orchestrator closed P7 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (the core writer was right, but P7 broke `work report --note`, blocked reports on open findings, dropped the old checkpoint result shape, changed returned path spelling, and missed count, help, and skill-text pins; one minor); correction 1 fixed all eight; after two rebases onto the integrated head the re-review PASSED with three minor findings, fixed (claim and version checks now precede the open-findings check; only a `done` close is blocked, decision #24; regression test added: 36 passed). Authenticated MCP and live factory resume remain P15 evidence. Not releasable alone (release unit P6 to P13 and P16).
 - Departures: no commit, work claim/report/close, or real Store access under this implementation assignment.
 - Evidence limits: CLI and shared-operation checks are in-process; authenticated MCP transport and EB5 factory acceptance remain P15. The broader targeted run has the seven known future-name failures and one unrelated lifecycle backup fixture failure at the macOS temporary-directory symlink boundary.
+
+
+
+## Change History
+
+### 2026-12-09 — Decision #27 correction
+
+The orchestrator authorized the PERF-008 history-read correction here as P7 work. History now scopes and pages in SQL (LIMIT 50), queries totals separately, and validates the cursor in the same scope; it expands alias keys without materializing the wave’s events. The page size and existing P6 indexes stay unchanged. This departs from the profile’s original “index or page size” remedy by correcting the read path instead. The former open T13 is removed; P7 stays closed. P8 records the newly authorized characterization rerun and its supported-scope limits.

@@ -51,6 +51,13 @@ it('MD4-T12/T1: CLI and shared MCP operation path replay one checkpoint and hist
  await runCli(['work','evidence','read',phase,'--store-root',root,'--history','--json']);
  const first=buildWorkEvidenceRead({target:phase,storeRoot:root,history:true});expect(first.total).toBe(54);expect((first.events as any[]).length).toBe(50);
  const second=buildWorkEvidenceRead({target:phase,storeRoot:root,history:true,before:String(first.before)});expect((second.events as any[]).length).toBe(4);
+ const taskEvent=db.prepare("SELECT * FROM work_evidence_events WHERE event_id='task:note:1'").get() as any;
+ writeEvidenceAlias(db,'p',taskEvent.unit_key,'wu-historyalias','moved','now');
+ insertEvidenceEvent(db,{projectId:'p',eventId:'alias-note',unitKey:'wu-historyalias',waveSlug:taskEvent.wave_slug,phasePath:taskEvent.phase_path,targetCoordinate:taskEvent.target_coordinate,kind:'notes',payload:{text:'after alias'},schema:'typed',origin:'recorded',recordedAt:'now'});
+ const taskHistory=buildWorkEvidenceRead({target:'W1 R0 P1 T1',repoRoot:project,storeRoot:root,history:true});expect(taskHistory.total).toBe(2);expect((taskHistory.events as any[]).map(e=>e.event_id)).toEqual(['alias-note','task:note:1']);
+ expect(()=>buildWorkEvidenceRead({target:'W1 R0 P1 T1',repoRoot:project,storeRoot:root,history:true,before:'surface:note:1'})).toThrow('before event is not in this history');
+ expect(buildWorkEvidenceRead({target:phase,storeRoot:root,history:true}).total).toBe(55);
+
 });
 async function parallelCheckpoints(requests:Array<{id:string;components:any[]}>):Promise<number[]> {
  const {spawn}=await import('node:child_process');

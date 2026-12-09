@@ -330,6 +330,8 @@ const RUN_CLI_ADAPTERS: Record<string, RunCliAdapter> = {
       ...optionalPathValue(options, "store-root", "storeRoot"),
     },
   }),
+  "work.evidence.export": (options) => ({input:{file: path.resolve(requiredValue(options,"out",operationPath("work.evidence.export"))), ...optionalPathValue(options,"repo-root","repoRoot"), ...optionalPathValue(options,"store-root","storeRoot")}}),
+  "work.evidence.import": (options) => ({input:{file: path.resolve(requiredPositionals(options, operationPath("work.evidence.import")).join(" ")), ...optionalPathValue(options,"repo-root","repoRoot"), ...optionalPathValue(options,"store-root","storeRoot")}}),
   "work.evidence.read": (options) => ({
     input: {
       history:options.booleans.has("history"),before:options.values.before,
