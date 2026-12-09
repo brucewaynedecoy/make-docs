@@ -31,7 +31,24 @@ Planned: A17 to A28 in [P4](04-upgrade-compatibility-classifier.md). Owned cases
 
 ## P5 Release Guards
 
-Planned: A29 to A33 in [P5](05-release-guards.md). Owned cases MD6-V1 to MD6-V18 (EB7). Any guard dropped at backlog review is recorded as not built with its source. No result yet.
+Implementation evidence, 2026-12-09: `node --test scripts/release-guards.test.mjs` — **24 passed, 0 failed**, including all 18 EB7 design cases, workflow wiring, and five correction-attempt-1 regression tests. The targeted command ran once for this correction. No live npm/GitHub lookups, workflows, publication, or repository version/digest changes. Tests create temporary git projects and separate nonempty HOME, MAKE_DOCS_HOME, CODEX_HOME, Claude/Copilot/XDG config homes and npm prefix; git subprocesses use the isolated environment. Lookup responses are injected stubs.
+
+| Cases | Evidence and result |
+| --- | --- |
+| MD6-V1 to V4 (A29) | Ordinary digest report with zero lookups; manual off; manual matching and mismatching digest: pass. |
+| MD6-V5, V10, V11, V18 (A31) | Ordinary version change refused; published release refused; branch/version mismatch refused; fork declaration receives same checks, label ignored, hostile version handled as data: pass. |
+| MD6-V6, V7, V13, V17 (A30) | npm-published modification, GitHub-published deletion, required lookup failures, rename source immutability: pass; messages identify the published version and file. |
+| MD6-V8, V9, V12, V15 (A31) | New candidate and draft-release candidate replacement accepted; other version digest refused; release declaration lookup failure refused even without digest changes: pass. |
+| MD6-V14, V16 (A32) | Lower stable refused, higher stable and absent latest accepted, prerelease skips lookup and uses next; failed and unknown latest stop before staging: pass. |
+| Workflow wiring | PR workflow read-only, branch and manual decision passed through environment, publish guard precedes npm stage: pass. |
+
+G1/G2/G3 all built. Deterministic twins reviewed against updated RELEASING.md step 2 and repository AGENTS.md and matching CLAUDE.md; no shipped template changes. A33 remains pending independent cross-provider review by the coordinating agent; phase not closed. Human Experience Review remains owned by P14; next real release run remains outside phase closure. No CLI/MCP surface exists for this maintainer script, so no CLI/MCP parity claim is made.
+
+Correction attempt 1 addressed all five review findings: version comparisons now read the merge-base package version (including the release >= check); checkout retains full history; CLAUDE.md matches the AGENTS.md release paragraph; the workflow passes a token that is sent only to api.github.com; declared releases force package proof; invalid release branches name the recovery action. Added passing cases for main advancing to 1.1.0 while an ordinary branch remains at 1.0.0, candidate comparison against that merge base, token scope, invalid branch guidance, and twin/workflow wiring. Independent cross-provider re-review remains pending.
+
+Checkpoint: `make-docs project checkpoint` exited 0 and reported: "The docs/work/ files are the authority, because this checkout is not bound to the Store. The checkpoint synced nothing." No Store claim/report/close was attempted.
+
+Independent cross-provider phase review (A33): Claude Opus 5.5, medium effort. Review 1 FAIL (merge-base version check; CLAUDE.md and AGENTS.md mismatch; plus three minor findings). Correction attempt 1 of 3 fixed all five. Re-review PASS with no findings; the reviewer re-ran `node --test scripts/release-guards.test.mjs`: 24 passed, 0 failed, and confirmed no change to the package version or `.github/release-candidates/`. The orchestrator closed P5 on 2026-12-09.
 
 ## P6 Store Schema 10 Migration and Evidence Event Core
 
