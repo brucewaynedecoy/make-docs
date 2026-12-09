@@ -1,0 +1,81 @@
+{
+  "candidateSha256": "09e6e5da2fe73eaa6c7a182e2edb9deb7a53decf2ee693e73b5324ba03368a57",
+  "commit": "5c35b96914fa233f9a92275f62f0b2b79720200a",
+  "sourceDelta": [
+    "packages/docs/template/.make-docs/system/templates/design.md"
+  ],
+  "result": {
+    "cases": [
+      "MD12-R1",
+      "MD12-R3",
+      "MD12-R8",
+      "MD12-R32"
+    ],
+    "status": "passed",
+    "keySha256": "4af8878903466714bfcbb416c35dab2d5041b822838e781c4450ca561575b5d1",
+    "plan": {
+      "schemaVersion": 2,
+      "status": "partial",
+      "scope": "machine",
+      "selections": {
+        "codex": "mcp",
+        "claude-code": "none",
+        "github-copilot": "none"
+      },
+      "configured": [],
+      "skipped": [
+        "claude-code",
+        "github-copilot"
+      ],
+      "blocked": [],
+      "attemptedWork": [],
+      "mutationState": "partial",
+      "failedCondition": null,
+      "nextAction": "Run `make-docs setup system --yes` to apply the reviewed machine changes.",
+      "recoveryAction": "Run `make-docs setup system --yes` to apply the reviewed machine changes.",
+      "projectMayProceed": true,
+      "gitHooksPreference": {
+        "value": null,
+        "changed": false
+      },
+      "machine": {
+        "states": [
+          {
+            "harness": "codex",
+            "method": "mcp",
+            "state": "update",
+            "keyDecision": "keep",
+            "keyReason": "valid",
+            "entryState": "update",
+            "file": "<fixture>/relocation/home/.codex/config.toml",
+            "line": 2,
+            "receiptIdentity": true,
+            "receiptState": "legacy-receipt",
+            "legacyProof": "reconstructed",
+            "fieldIntegrity": {
+              "command": "as-recorded",
+              "args": "as-recorded",
+              "id": "as-recorded",
+              "key": "as-recorded"
+            },
+            "fieldPermission": {
+              "command": true,
+              "args": true
+            },
+            "fieldChanges": [
+              {
+                "field": "command",
+                "before": "<acceptance-runtime>/baseline210/lib/node_modules/@brucewaynedecoy/make-docs/dist/index.js",
+                "after": "<fixture>/candidate/lib/node_modules/@brucewaynedecoy/make-docs/dist/index.js"
+              }
+            ],
+            "detail": "Make Docs moved to a new path. Setup updates the command in <fixture>/relocation/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+            "nextAction": "Make Docs moved to a new path. Setup updates the command in <fixture>/relocation/home/.codex/config.toml. The key stays the same. Restart Codex to use the new path.",
+            "manualMcpEligible": false
+          }
+        ]
+      }
+    },
+    "exactNativeLaunch": true
+  }
+}

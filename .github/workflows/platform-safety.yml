@@ -296,6 +296,24 @@ jobs:
           --source-matrix passed
           --output .p6-evidence/${{ matrix.platform }}.json
 
+      - name: Run W36 Track A installed boundaries
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
+          npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
+        run: >-
+          node scripts/w36-track-a-installed.mjs
+          --tarball .p6-candidate/${{ needs.package-candidate.outputs.tarball_name }}
+          --output .w36-evidence/${{ matrix.platform }}.json
+
+      - name: Upload W36 Track A evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: w36-track-a-evidence-${{ matrix.platform }}
+          path: .w36-evidence/
+          if-no-files-found: warn
+
       - name: Upload platform evidence
         if: always()
         uses: actions/upload-artifact@v4

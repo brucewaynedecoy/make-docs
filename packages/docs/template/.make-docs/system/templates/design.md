@@ -73,6 +73,8 @@ Describe outcomes, trade-offs, risks, and follow-on implications.
 
 ## Intended Follow-On
 
+<!-- Replace NEXT_PROMPT_LINK with one complete Markdown link whose target equals follow_on.next_prompt. Use the same PROMPT_FILE value in both places. -->
+
 - Route: `baseline-plan` or `change-plan`
 - Next Prompt: {{NEXT_PROMPT_LINK}}. Read `make-docs://system/prompt/{{PROMPT_FILE}}` with `make-docs resource read`.
 - Why: Explain why this design should flow into that planning path.

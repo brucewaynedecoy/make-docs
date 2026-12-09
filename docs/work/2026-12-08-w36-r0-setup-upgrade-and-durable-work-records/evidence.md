@@ -369,7 +369,147 @@ Planned: A82 to A87 in [P13](13-operating-modes.md). Owned cases MD8-M1 to MD8-M
 
 ## P14 Track A Acceptance and Candidate Readiness
 
-Planned: A88 to A96 and A119 in [P14](14-track-a-acceptance.md). Owned cases MD12-R32, MD7-U43, W36-I10. Final-boundary reruns at EB2, EB3, EB4, EB5 as P14 lists. The Track A Human Experience Review, the advisory Guided Progress Review result, and the readiness report with its optional experience handoff. No result yet.
+Acceptance on 2026-12-09: **NOT READY.** The local execution is complete with two required boundary findings: authenticated nested status (U42) fails, and the real prepared-layout recovery path (W36-I9) is blocked. Windows/Linux EB4 remains unrun. These outcomes keep P14 open; no fixture or shared-core result substitutes for them. T17 remains the orchestrator's.
+
+### Candidate and bounded maintenance (T1 to T3)
+
+- Latest packed/tested tarball SHA-256 (before the pre-push template correction below): `09e6e5da2fe73eaa6c7a182e2edb9deb7a53decf2ee693e73b5324ba03368a57`.
+- Source commit: `5c35b96914fa233f9a92275f62f0b2b79720200a`, the reviewed P3 correction, plus the uncommitted MA-6 template change. Test harnesses, guides and evidence are also uncommitted; they do not change the packed product implementation. Version stays 2.1.1; version text is not candidate identity. No schema 10 implementation, version change, release digest change, push, workflow run, commit, or work lifecycle command was performed.
+- The requested stash/fast-forward/pop sequence moved this checkout to the corrected Track A head. Pop restored P14 work and retained its safety stash because the old untracked alias test now exists in the commit. The committed harness policy and alias test were kept unchanged.
+- MA-6: the upstream design template and dogfood copy use the whole-link token NEXT_PROMPT_LINK. The template instructs the author to make its rendered target equal follow_on.next_prompt; the existing representative target is the same stable prompt URI. Their bytes agree. Validator and PRD 23 rule are unchanged; a metadata regression test renders the template and checks zero findings.
+- Isolation: each scenario uses temporary HOME, nonempty MAKE_DOCS_HOME, Codex/Claude/Copilot/XDG homes, `NPM_CONFIG_PREFIX`, and `npm_config_userconfig`. One candidate tarball and one published installation of each baseline are reused across local runs. Scenario roots are removed after capture. Project copies/clones are fixture projects, never repository copies. Store comparisons use read-only SQL. Retained captures contain portable placeholders, file hashes/times, ownership records, redacted receipts, and MCP connection IDs/key hashes.
+- Published tarball identities, verified directly: 2.1.0 `198e4933ebac03053c09c69c3b08ef1ae4ba9c491236b2a99d7265cdc36bbf18`; 2.1.1 `e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7`.
+
+Actual changed MCP inventory: `setup_plan`, `setup_status`, `setup_compatibility_check`, `project_state_status`, `checkout_register_preview`, `checkout_move_preview`, `setup_store_check`, `setup_store_clean`, and guarded `project_surface_ensure`, `resource_ensure`, `project_layout_apply`, `project_paths_repair`. The registry's actual checkout tool names replace the plan's shorthand names `project_checkout_preview` and `project_move_preview`. Checkout apply/move apply also share P3's invocation/registration behavior; their narrower proof is stated below. P5 adds no MCP tool.
+
+Historical finding: the earlier `3954224b...` candidate at `4f84afda` failed installed D11 before the reviewed P3 correction. Its [original capture](evidence/a14/p14-d11-installed-failure.json) is retained as history, not a current failure. Early harness errors were corrected before accepted captures; none counts as a product failure or a passing case.
+
+### Published baselines and required outcomes (T4 to T7)
+
+[Published-baseline snapshots](evidence/a14/p14-published-baselines.json), [additional comparisons](evidence/a14/p14-additional-baselines.json), [route/adoption proof](evidence/a14/p14-ownership-routes.json), and [installed proof](evidence/a14/p14-installed-claims.json) identify this candidate.
+
+| Plan 07 scenario | Outcome and boundary |
+| --- | --- |
+| 1, harness none | Pass EB3: published 2.1.0 setup, published refusal reproduced, candidate refusal leaves snapshots equal, printed recovery completes, ensure succeeds, repeat is unchanged. User file and config bytes remain equal. |
+| 2, configured methods | Pass for the supported published MCP/MCP/none configuration: key, methods, native markers and host settings survive. **Limit:** published Claude permission-rules is unavailable/static blocked; the exact permission-rules variant is not claimed passed or silently replaced. P4 had already recorded this limitation. |
+| 3, edits | Pass EB3 for a genuine edit kept by recovery. A separate real edit makes the old project's block equal the candidate's current block; it still refuses as edited, is kept by explicit per-path choice, preserves user prefix, and stays protected on repeat. |
+| 4, saved Codex rewrite | Pass: real Codex 0.172 fixture, valid/reconstructed legacy receipt cases, preserved unrelated table, and current/update decision. Source/transport tests use published 2.1.1; the installed platform script repeats the saved rewrite on the installed candidate. Optional live Codex EB6 did not run. |
+| 5, real relocation and symlink | Pass locally: actual global candidate prefix differs from the real published install; native entry updates with identical connection ID/key. SDK client launches the exact command/args read from that updated entry and connects. A symlink to the same candidate preserves native bytes/mtime. [Relocation result](evidence/a14/p14-relocation.json). |
+| 6, key ownership | Pass: all three native MCP adapters retain healthy keys and authenticate; replacing each entry's credentials with another harness's does not yield keep/valid. A key from another Store is denied. Real transport and planner projections are retained. |
+| 7, durable receipts | Pass: real 2.1.0 and 2.1.1 writers produce legacy receipts; candidate relocation reports update/keep and reconstructed proof. Semantic receipts are published after verification; interrupted/damaged receipt cases pass separately at EB1. No fabricated historical receipt replaces these routes. |
+| 8, old semantic-receipt client | Pass MD12-R31 in the enabled real-2.1.1 source/transport test, including a changed launch and the old client's repair/rotation attempt. Native bytes, current semantic receipt and global config stay unchanged. Receipt schemaVersion remains **2**, not 3. The earlier healthy-only probe was narrower and is superseded. |
+| 9, finite historical ownership routes | Ten routes: two real published versions, each with initial setup, repeat, reconfigure/keep, clean adoption and edited adoption/keep. The last route produces a fully proved active project-owned bootstrap router. U28/U29/U31 then pass through real headless per-path adoption and real interactive terminal adoption; a real partial machine result retains the ownership item and explicit choices, then the native problem is removed before completing adoption. No partial-machine refusal is described as a completed apply. All retain user prefix and converge to no-op preview/ensure repeat. |
+| 10, resources | Pass EB3: four types with absent config selection survive recovery with zero removals. Config [] and explicit none are separate comparisons; explicit none removes the applied projection. Config bytes remain unchanged. The config-narrowing output and resource source are retained. |
+| 11, foreign IDs / no loop | Pass local EB3 on real published setup in two homes: B is committed, pushed to a local bare repository and cloned over moved A's path. Status and both previews retain the foreign claim; setup/reconfigure/remove refuse terminally, without changing project/holder/Store facts. No next action loops into status/remove/clean/adopt as a claim release. |
+
+U43 budget and limits: only 2.1.0/2.1.1 and those ten supported writer routes were probed. No route produced project-owned incomplete/non-active records, managed incomplete/ambiguous/contradictory records, preserved-export, superseded-managed, conflict, or a record-repair evidence class. These are stated not-found-within-budget limits, not claims that no conceivable route exists. U30 therefore has no historical EB3 route to rerun. Its synthetic EB1/EB2 cases stand on their own. The source ownership amendment's original owner report and H1 remain historical context, not a reproduced diagnosis of a real project.
+
+W36-I9 is **blocked at its full EB3 boundary**: the real published project has a prepared layout, guarded apply refuses upgrade-required, and its printed recovery reaches the existing pending-operation review instead of completing. The current layout stays prepared; the new preview/apply part cannot be reached on that path. The source P4 test injected an independent repair and manually retired its old operation; that is EB1 proof only. It does not substitute for this required run. [Exact pending-plan output](evidence/a14/p14-boundary-gaps.json).
+
+### Platform, transport and source cases (T8 to T10, T18)
+
+The complete local installed smoke now **passes**, including its real published-2.0.5 package-proof subprocess. The original private-Store-path assertion was stale: MD-10 D.1 requires `store.databasePath`. The test now checks that exact canonical field and rejects other private Store paths in ready status. Its old [] expectation was also stale: P4 preserves unset resource intent; the test now checks unset intent and empty applied projection.
+
+The earlier smoke's npm-install ownership assumption caused an unintended ambient `npm install -g`. The owner confirmed the global executable remained published 2.1.1, with no W36 code. The corrected test isolates npm configuration and uses a detached temporary executable for self-update/uninstall ambiguity checks. The final full smoke passed with those corrections. The prior ENOSPC run remains historical and was not counted as a pass; the owner later cleared disk space before this continuation.
+
+The W36 installed platform script passes **26 local proof records** on macOS, including the reviewed D11 physical/alias correction, recreated and case-insensitive paths, exact-entry R32 SDK launch, all three adapters' shared-key rule, cross-Store rejection, saved Codex rewrite, stale refusal/recovery/no-op, Store check/clean transport, home denial, checkout registration/adoption with unchanged native bytes/mtime/key, and the real two-home Git clone claim case. T18's local installed D1/D3/S1/S5 outcomes are covered. Source tests retain S7's native-rule denial; it is not mislabeled as a native-harness transport run.
+
+T9 authenticated transport coverage:
+
+| Tool / required case | Evidence and limit |
+| --- | --- |
+| setup_plan, setup_status | Real SDK transport; healthy/update/key decisions. Ownership setup_plan returns AGENTS.md's project-owned item, missingProof array, prior receipt and exact per-path argv. |
+| setup_compatibility_check | SDK on stale and nested child; nested response identifies the child's Store-backed identity and missing local installation. |
+| project_state_status, U42 | **Failed required nested transport.** CLI reports the correct child ID and missing files, but authenticated MCP has no project config grant and returns store-not-configured before its handler. No parent config is borrowed. Preserve this access boundary; do not fake a grant to count the missing-config case as passed. |
+| project_surface_ensure, resource_ensure, project_layout_apply, project_paths_repair | **14 packed-candidate variants passed**, each exercising CLI plus SDK on all four guarded operations: 56 transport refusals. Codes, compatibility and recovery argv match; project/Store/lock snapshots stay equal. Cases include stale, edited, malformed, missing, unsafe, system metadata and selected Skill failures, plus ledger-invalid. This packed run supersedes the earlier source-only coverage limitation. |
+| checkout_register_preview, checkout_move_preview | Real authenticated SDK on the foreign-claim fixture; the same claim as CLI. Checkout registration/apply/adoption is an additional local installed CLI proof, with authenticated ready status afterward. No move-apply transport claim. |
+| setup_store_check, setup_store_clean | Real SDK with explicit/current project grant; check and clean admitted. From home without a target/grant, each gives the direct terminal route, not containment. Explicit granted target from home is admitted. |
+
+Source reruns at this head: **180 passed, 0 failed, 2 conditional skips** across P1, P2, P3, P4, metadata and the added U41 link/read tests. P1's real published-2.1.0 cases and P2's real published-2.1.1 cases were enabled, rather than skipped. The two conditional skips are the non-Codex branches of the Codex-only read-only-parent fixture. The 14 packed guard variants and 4 selected capture reruns are additional boundary executions, not additional unique source cases. Filtered tests in those targeted runs are not coverage gaps. [Case names and totals](evidence/a14/p14-validation-summary.json).
+
+T10 map: U19/U40 bytes/record CAS refuses before opening a new operation; U32/U34 validates recovery admission before replay/cleanup for dry-run and apply; U33/U38 rejects incoherent planned ledgers before reservation; U40's post-write fault recovers to a coherent pair. Added U41/U22 tests cover project-owned and incomplete records with a symlinked file and parent, with a read trap proving the link is not followed. U9/U21 guard cases, R19 stale native file, R22 post-edit validation fault, and R30/R37 damaged semantic/legacy receipt cases pass in their named files. U32(g)/(g2) remain explicitly deferred MD-9, outside this acceptance.
+
+### T8 run preparation and exact dispatch
+
+`.github/workflows/platform-safety.yml` adds only the W36 script invocation and its separate artifact upload to the existing installed-package job, with explicit temporary npm prefix/userconfig. Existing `contents: read`, release guards and source/package safety dependencies remain. No custom secret or write permission is added. Windows/Linux have not run locally.
+
+Candidate recipe: locked dependencies; `npm run prepack -w packages/cli`; then one `npm pack --ignore-scripts` from packages/cli. The candidate job records SHA-256/source revision in candidate.json and uploads `w22-p6-package-candidate`. Each ubuntu-latest, macos-latest and windows-latest runner downloads that same artifact and invokes `node scripts/w36-track-a-installed.mjs --tarball <downloaded-candidate> --output <platform-report>`. The product runs from outside the checkout in temporary homes/cwd. The job checks out source for the MCP SDK, proof helpers and saved rewrite fixture. The harness imports no repository product implementation. Windows includes drive/case/file-symlink/junction/recreated-path cases and a real temporary localhost SMB share for UNC; unavailable share/link privilege fails the required case rather than substituting string normalization. Cleanup removes the share and fixture in finally. Those branches require actual Windows evidence before acceptance.
+
+The exact dispatch command, **after the listed work is committed and the orchestrator performs the authorized push**, is:
+
+```sh
+gh workflow run platform-safety.yml --repo brucewaynedecoy/make-docs --ref w36/track-a -f check_release_digest=false
+```
+
+This worker did not push or dispatch. The workflow builds its candidate from the committed branch; compare its reported hash with the local accepted hash above before treating the EB4 evidence as this candidate's evidence. A different hash is a new identity, not an automatic acceptance. Existing broad workflow checks are retained; they were not all rerun locally as part of this focused pass.
+
+### Coverage and release input (T11 to T13)
+
+Guide verdicts, Persona user: `update-existing` for key lifecycle, update/blocked entry states, per-tool replacement authority, checkout completion wording, upgrade recovery, path claims and Store maintenance from home. The setup guide was updated in place. Maintainer verdict `link-only`: RELEASING.md and AGENTS.md already carry the P5 release-only version/digest rule. Do not duplicate release authority into the user flow. The guide/coverage contracts were applied; no new guide was created. The two current material findings are recorded here and in PRD 03, rather than turned into unverified success instructions.
+
+Track A release input: additive SystemHarnessState `update`; machine states with keyDecision/keyReason/fieldChanges; semantic ownership/field-integrity/receipt projections; trust/integrity/freshness/missingProof, per-path argv, resource-source/pending-selection fields and pathClaim diagnostics. Distinct refusal codes include upgrade-required, managed-asset-conflict, managed-asset-unsafe and ledger-invalid; Store access/safety/newer-schema outcomes retain precedence. Setup JSON schemaVersion stays 2; semantic receipt schemaVersion stays 2, with R31's old-client non-overwrite proof passing. No release version is selected, and this report grants no publication permission.
+
+PRD 03 Track A entries D-083/084/086/089 to D-094, Track A D-096 and D-097 carry bounded current evidence; D-082 stays schema-track work, D-085/087/088 stay outside Track A, and D-095 remains deferred MD-9. No entry is closed by an unrun platform or failed boundary.
+
+### Human Experience Review (T14, EB9)
+
+Observations below are from real installed/transport output or the named production review/error text exercised in tests. They are an agent review, not evidence of a person's lived ease or acceptance.
+
+| Promise / surface | Observation and conclusion | Limit / next action |
+| --- | --- | --- |
+| Normal setup or moved executable keeps clients working | Exact updated native launch authenticates with the kept key; healthy repeat preserves bytes/time. Satisfied locally. | Windows/Linux R32 remain T8. |
+| Key change explains why and restart | Cross-owner key decisions reject keep; P1 review assertions exercise the one-line rotate/restart text. Satisfied at tested review boundary. | No live native client restart EB6; no broader claim. |
+| Equivalent Codex rewrite needs no repair | Saved rewrite yields current/update while preserving unrelated bytes and key. Satisfied. | Optional live Codex rewrite not run. |
+| Unowned settings/changed launch require authority | P2 semantic, per-harness replace, missing-launch and interrupted-receipt tests preserve protected bytes. Satisfied at named cases. | No approval is inferred for real host configuration. |
+| Blocked entry identifies file/line/problem and one step | P1/P2 malformed, unsupported, missing and stale-key cases retain those facts and prohibit duplicate paste. Satisfied at tested review outputs. | Real harness UI rendering remains optional EB6. |
+| Checkout registration completes installation | Installed output says setup --adopt --yes and machine setup reused; applying that step preserves native bytes/time/key and authenticates. Satisfied locally. | Cross-platform proof stays T8. |
+| Run approval is not asked again for safe follow-on | P1/P2 review/apply cases and real headless adoption use the approved per-path choice without broadening it. Satisfied at tested cases. | This is not a permission grant beyond the fixture. |
+| Identical upgraded bytes need no action | U5 same-body classifier and no-op cases pass. Satisfied. | No freshness inference from equal bytes for untrusted records. |
+| Different instructions stop with one command | Packed refusals name files, current version and exact recovery argv with no snapshot changes. Satisfied. | Unknown source versions remain unknown. |
+| Recovery works and independent work continues | Ordinary none/configured regression passes; unguarded/source cases retain their own checks. **Material gap** for prepared-layout W36-I9. | Keep the pending review; reconcile/repair that route before accepting the promise in full. |
+| Methods including none survive | Configured key and host settings, none selections, resource-source fields and disagreement assertions are preserved. Satisfied for supported published methods. | Published Claude permission-rules comparison remains unsupported, explicitly narrower. |
+| Edited block stays protected, even if equal to new body | Separate genuine-edit and edited-to-current-body captures refuse and keep user prefix. Satisfied. | A keep is not reported as convergence. |
+| Repeat changes nothing | Snapshot equality after successful recovery/adoption and repeated ensure passes. Satisfied for completed routes. | No successful repeat is claimed beyond the two blocked required routes. |
+| CLI/MCP agree | Packed guard matrix compares code, compatibility and recovery payloads for four guarded tools. Satisfied. | U42 diagnostic access is separately failed, not hidden by guard parity. |
+| Setup and guard share ownership | Real published adoption creates project-owned AGENTS.md; review, per-path return and ensure agree. Satisfied for the found route. | U30 historical writer states not found within finite budget; synthetic proof stays separate. |
+| Missing proof/headless action is explicit | Captured untrusted system record names expectedHashes membership and exact recovery; ownership setup_plan includes missingProof and argv; headless admission outputs retain per-path facts. Satisfied at these cases. | No nonexistent record-repair mode is offered. |
+| Kept file stays the person's until explicit choice | Real terminal says kept/project-owned, offers per-path reassertion, then records a new managed baseline; prefix survives. Satisfied. | History before adoption is explicitly unavailable. |
+| Resource selection survives recovery | Four types remain with zero removals; config [] and explicit none show distinct narrowing/removal choices without rewriting config. Satisfied. | Unset intent is never silently converted to []. |
+| Invalid ledger and refused recovery are truthful | Captured ledger-invalid names the mismatched pair, offers no useless recovery command, and allows independent work. Resume/rollback admission reports the projectId defect and no changes. Satisfied at admission. | Post-admission MD-9 cleanup is deferred and not covered. |
+| Nested project is diagnosed as itself | CLI and compatibility identify the child and missing local files. **Material gap**: authenticated status denies before providing that diagnostic. | Preserve grant safety; reconcile the diagnostic authorization contract before accepting U42. |
+| Source version is named only when known | Carried-provenance readers retain unknown; no carrying version is promoted to a source version. Satisfied at the specified synthetic provenance boundary. | Temporary newer readers are fixtures, not published releases. |
+| Ordinary PR needs no version bump/digest comparison | P5 production guard tests preserve ordinary report-only mode and manual-off behavior. Satisfied at injected-lookup boundary. | No live release workflow was run. |
+| Published digest cannot change; failure names file/version | V6/V7/V13/V17 assertions exercise the production refusal text and fail-closed lookup. Satisfied at that boundary. | Registry/GitHub responses are stubs, not a publication audit. |
+| Release PR can replace only its own unpublished digest | V8/V9/V12/V15 production guard cases pass. Satisfied. | No actual digest file was changed. |
+| Ordinary version change explains release declaration | V5/V10/V11/V18 production guard messages name release/v<version> and required recovery. Satisfied. | No version bump or release authorization inferred. |
+| Backward latest stops before staging | V14/V16 production publish guard cases pass with no staging. Satisfied. | Live npm publication is outside P14. |
+| Path claim names holder/occupant and a truthful terminal step | Two-home clone CLI/SDK captures identify both projects and release-unavailable-in-this-version. Satisfied locally. | Track A provides no release operation. |
+| Printed claim actions do not loop | Setup/reconfigure/remove and previews terminate without suggesting status/remove/clean/adopt as claim release. Satisfied at tested routes. | Native-rule route has EB1 denial proof, not live native-harness transport. |
+| Store maintenance works from any admitted folder | Check/clean are admitted with the target grant; home-without-grant gives one direct terminal route. Satisfied locally. | Windows/Linux S13 remain T8. |
+
+### Readiness, picks and advisory handoff (T15, T16)
+
+The local acceptance work is complete with recorded failures/blocks, not a passing phase. A89/A92 (prepared layout boundary), A94/A95 (nested transport and complete promise), A93/A119 (full platform matrix), and A96/W36-I10 remain unmet as applicable. No required case is waived or replaced by a narrower proof. Optional native-harness/Codex EB6 did not run. The selected Automated Implementation Testing remains required; Performance and Unassisted Goal Testing remain not-needed-now. The advisory path is prepared; result `not-applicable` to an executed human session in this automated run. No human response is required to proceed with remediation or the later phase review.
+
+Picks: keep the missing-config MCP denial rather than borrowing the parent grant; keep the prepared-layout review rather than directly editing/retiring its Store row; state unavailable published methods and not-found routes as limits. The alternatives would weaken authorization, manufacture a passing boundary, or hide the evidence limit. These choices preserve current safety while leaving the required acceptance gaps open for the phase owner. No real project/Store repair or publication was attempted.
+
+Owner/orchestrator next actions: route U42 and W36-I9 to the responsible implementation/contract review, commit the listed P14 files after review, perform the already-authorized push and single platform dispatch when appropriate, and retain per-platform candidate hashes/results. T17's checkpoint, independent cross-provider review, history and close stay with the orchestrator. This worker runs none of those work lifecycle operations.
+
+Optional experience handoff after the required gaps are resolved: upgrade an isolated project with harness none; follow its printed recovery; repeat the original command. Notice preserved user content and tool choices, and a successful unchanged repeat. Feedback is welcome and advisory; silence is not a gate.
+
+Final hygiene: CLI typecheck passed; 43 release/proof-harness tests passed; rendered design metadata has zero findings; workflow YAML preserves read-only contents permissions, false release-digest default and three platform entries; content path validation checked 1,194 files with zero findings and zero I/O errors; diff whitespace check passed. These checks do not replace the failed or unrun acceptance boundaries.
+
+The exact uncommitted P14 commit set and dispatch command are in the [commit manifest](evidence/a14/p14-commit-manifest.json). The reviewed P3 correction is already committed at the base and is not part of this new commit set.
+
+### Pre-push CI review correction
+
+The review found the raw design template's partial link token would fail package-candidate before installed-package. Restored the recognized whole-link token NEXT_PROMPT_LINK upstream and in dogfood, and added explicit target-equality guidance. The existing template-links representative URI already agrees with the metadata URI, so no representative change or validator rule change was needed. A new document-metadata regression renders this whole-link form and checks upstream/dogfood parity and zero findings.
+
+Decision #33: the W36 installed step now runs only on workflow_dispatch. Its always-run artifact upload uses warn when no files exist, so a skipped PR step does not add a false failure. The Windows capture scrubber now uses realpathSync.native to expand short names before redaction. T8 proves the product runs from outside the checkout; the checkout remains present for the MCP SDK and proof harness.
+
+This correction changes a shipped template. The earlier tarball hash identifies the earlier tested artifact; the corrected source has not been repacked in this bounded pre-push correction. CI must record its new tarball identity before any acceptance is attributed to that artifact. The previously recorded U42 and W36-I9 findings remain open.
+
+Pre-push checks ran once: 78 passed, one failed across template-links, metadata, P14 symlink and P4 installed-assets. The failure was the stale ignored packages/cli/template build copy, which still held the former partial-link target; metadata and both P14 files passed. Refreshed that generated copy with the normal copy-template-to-cli script, then directly ran the design-link validator on upstream, generated and dogfood copies: zero findings and byte-for-byte parity. The requested test files were not rerun. Release guards ran once: 24 passed, zero failed. Workflow event gating, warn-on-missing upload and script syntax/whitespace checks pass. The existing representative whole-link URI required no change.
 
 ## P15 Schema 10 Acceptance and Wave Close
 

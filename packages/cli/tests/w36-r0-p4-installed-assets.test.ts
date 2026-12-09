@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -7,6 +7,11 @@ import { defaultSelections } from "../src/profile";
 import { getManifestFileHash } from "../src/manifest";
 import { classifyInstalledAssets, installedAssetTrust } from "../src/operations/installed-assets";
 let root: string;
+function captureAcceptance(name: string, value: unknown): void {
+  if (!process.env.MAKE_DOCS_P4_CAPTURE) return;
+  appendFileSync(process.env.MAKE_DOCS_P4_CAPTURE, JSON.stringify({name, value}, (_key, entry) =>
+    typeof entry === "string" ? entry.replaceAll(root, "<fixture>").replaceAll(path.resolve("../.."), "<worktree>").replace(/\/Users\/[^/]+/g, "<host-home>") : entry) + "\n");
+}
 beforeEach(() => {
   root = mkdtempSync(path.join(os.tmpdir(), "make-docs-w36-p4-"));
   for (const name of ["HOME", "MAKE_DOCS_HOME", "CODEX_HOME", "CLAUDE_CONFIG_DIR", "COPILOT_HOME"]) vi.stubEnv(name, path.join(root, name));
@@ -153,6 +158,7 @@ it.each(["resume", "rollback"] as const)("MD7-U32/U34: %s admission refuses befo
     const {spawnSync}=await import("node:child_process"),{createRequire}=await import("node:module");
     const child=spawnSync(process.execPath,["--import",createRequire(import.meta.url).resolve("tsx"),path.resolve("src/index.ts"),"project","state","recover",operationId,`--${mode}`,...(dryRun?["--dry-run"]:[]),"--target-root",targetDir,"--json"],{cwd:targetDir,env:process.env,encoding:"utf8",timeout:60000});
     expect(child.error).toBeUndefined();
+    captureAcceptance(`${mode} admission dryRun=${dryRun}`, JSON.parse(child.stdout));
     expect(JSON.parse(child.stdout)).toMatchObject({status:"blocked",recovery:null,ledgerDefect:{recordPath:"manifest.projectId"}});
     expect(snapshot()).toEqual(before);
   }
@@ -231,6 +237,7 @@ it.each(["stale", "edited", "malformed", "missing", "unsafe", "other-edited", "s
   const cliText = (cli.stdout || cli.stderr).split("\n").find(line => line.startsWith("{"));
   expect(cliText, cli.stderr).toBeDefined();
   const refused = JSON.parse(cliText!);
+  captureAcceptance(`${variant} CLI refusal`, refused);
   expect(refused.code).toBe(variant === "ledger-invalid" ? "ledger-invalid" : ["stale","system-asset-stale"].includes(variant) ? "upgrade-required" : ["unsafe","skill-unsafe"].includes(variant) ? "managed-asset-unsafe" : "managed-asset-conflict");
   const { Client } = await import("@modelcontextprotocol/sdk/client/index.js");
   const { StdioClientTransport } = await import("@modelcontextprotocol/sdk/client/stdio.js");
@@ -242,6 +249,7 @@ it.each(["stale", "edited", "malformed", "missing", "unsafe", "other-edited", "s
     expect(result.isError).toBe(true);
     const text = (result.content as {type: string; text?: string}[]).find(block => block.type === "text")!.text!;
     const mcp = JSON.parse(text);
+    captureAcceptance(`${variant} MCP refusal`, mcp);
     expect(mcp.code).toBe(refused.code);
     expect(mcp.compatibility).toEqual(refused.compatibility);
     expect(mcp.recovery).toEqual(refused.recovery);

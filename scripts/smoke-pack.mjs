@@ -11,6 +11,7 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -60,7 +61,7 @@ const packOutputDir = mkdtempSync(path.join(os.tmpdir(), "make-docs-pack-output-
 // Sandbox global-store root for every direct packed-CLI invocation, so the
 // smoke never touches the real `~/.make-docs/` and can assert store behavior.
 const storeRoot = mkdtempSync(path.join(os.tmpdir(), "make-docs-store-root-"));
-const packedCliEnv = { ...process.env, HOME: npmHome, USERPROFILE: npmHome, CODEX_HOME: path.join(npmHome, ".codex"), CLAUDE_CONFIG_DIR: path.join(npmHome, ".claude"), MAKE_DOCS_HOME: storeRoot };
+const packedCliEnv = { ...process.env, NPM_CONFIG_PREFIX: path.join(npmHome, "npm-prefix"), npm_config_userconfig: path.join(npmHome, ".npmrc"), COPILOT_HOME: path.join(npmHome, ".copilot"), XDG_CONFIG_HOME: path.join(npmHome, ".config"), HOME: npmHome, USERPROFILE: npmHome, CODEX_HOME: path.join(npmHome, ".codex"), CLAUDE_CONFIG_DIR: path.join(npmHome, ".claude"), MAKE_DOCS_HOME: storeRoot };
 /** Extra temp directories created by the W18 R11 P6 smokes; removed at exit. */
 const auxSmokeDirs = [];
 
@@ -824,12 +825,18 @@ function runLocalPackedSmoke() {
     assertRetiredOperationRefusal(refusal, args);
   }
 
-  // `update`: the packed direct-node invocation matches no persistent-install
-  // pattern, so the command reports without executing anything and exits 0.
+  // Exercise ambiguous ownership from a detached dist path even when this
+  // smoke uses an npm-installed candidate. Never delegate a real update.
+  const updateExecutableRoot = registerAuxSmokeDir("make-docs-update-executable-");
+  cpSync(path.join(packageRoot, "dist"), path.join(updateExecutableRoot, "dist"), { recursive: true });
+  cpSync(path.join(packageRoot, "package.json"), path.join(updateExecutableRoot, "package.json"));
+  cpSync(path.join(packageRoot, "template"), path.join(updateExecutableRoot, "template"), { recursive: true });
+  symlinkSync(path.join(executionPackageRoot, "node_modules"), path.join(updateExecutableRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+  const updateExecutable = path.join(updateExecutableRoot, "dist", "index.js");
   const updateTargetDir = registerAuxSmokeDir("make-docs-update-target-");
   const updateOutput = execFileSync(
     "node",
-    [packedMakeDocs, "update", "--target", updateTargetDir],
+    [updateExecutable, "update", "--target", updateTargetDir],
     { encoding: "utf8", env: packedCliEnv },
   );
   assertOutputContains(
@@ -880,7 +887,7 @@ function runLocalPackedSmoke() {
   const legacyContentBeforeUninstall = snapshotTree(runFixtureDir);
   const uninstallOutput = execFileSync(
     "node",
-    [packedMakeDocs, "uninstall", "--yes"],
+    [updateExecutable, "uninstall", "--yes"],
     { encoding: "utf8", env: packedCliEnv },
   );
   assertOutputContains(
@@ -894,7 +901,7 @@ function runLocalPackedSmoke() {
     "Smoke pack uninstall --yes guessed at ambiguous binary ownership.",
   );
   assertExists(path.join(storeRoot, "store.db"), "Smoke pack uninstall --yes removed the sandboxed Store.");
-  const ambiguousRemoval = execFileSync("node", [packedMakeDocs, "uninstall", "--yes", "--remove-store"], {
+  const ambiguousRemoval = execFileSync("node", [updateExecutable, "uninstall", "--yes", "--remove-store"], {
     encoding: "utf8", env: packedCliEnv,
   });
   assertOutputContains(ambiguousRemoval, "make-docs will not guess and run a destructive global change.", "Smoke pack ambiguous explicit removal guessed binary ownership.");
@@ -1106,11 +1113,10 @@ function assertProviderOnlyDefaultInstall(targetDir, installation) {
     projection.selectedTypes !== undefined ||
     !projection.resources ||
     Object.keys(projection.resources).length !== 0 ||
-    !Array.isArray(manifest.selections?.resourceProjection) ||
-    manifest.selections.resourceProjection.length !== 0 ||
+    manifest.selections?.resourceProjection !== undefined ||
     provider !== undefined
   ) {
-    throw new Error("Smoke pack provider-only manifest has invalid desired selection or applied projection evidence.");
+    throw new Error("Smoke pack provider-only manifest must keep unset resource intent and an empty applied projection.");
   }
 
   assertDirectoryEntries(targetDir, [".make-docs", "AGENTS.md", "CLAUDE.md", "docs"]);
@@ -1557,7 +1563,16 @@ function assertPackedStateStatus(packedMakeDocs, installation, expectedStatus) {
   if (status.status !== expectedStatus || status.storeAvailable !== true) {
     throw new Error(`Packed state status expected ${expectedStatus}: ${output}`);
   }
-  if (output.includes(installation.storeRoot)) throw new Error("Packed state status leaked a private Store path.");
+  // MD-10 D.1 deliberately names the selected database. Other private Store
+  // paths must still stay out of an ordinary ready status.
+  const expectedDatabase = path.join(realpathSync(installation.storeRoot), "store.db");
+  if (status.store?.databasePath !== expectedDatabase) {
+    throw new Error("Packed state status named the wrong Store database.");
+  }
+  const { store, ...publicStatus } = status;
+  if (JSON.stringify(publicStatus).includes(realpathSync(installation.storeRoot))) {
+    throw new Error("Packed state status leaked a private Store path outside store.databasePath.");
+  }
   if (snapshotTree(installation.targetDir) !== before) throw new Error("Packed state status changed project files.");
   assertNoProjectOperationState(installation.targetDir, "project state status");
 }

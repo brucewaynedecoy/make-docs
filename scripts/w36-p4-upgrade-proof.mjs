@@ -37,13 +37,21 @@ function storeRows(store) {
   const db = new DatabaseSync(file, {readOnly:true});
   try {
     return db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({name}) => {
-      const rows = db.prepare(`SELECT * FROM "${name.replaceAll('"','""')}"`).all().map(canonical).sort();
-      return {table:name, count:rows.length, digest:digest(canonical(rows))};
+      const raw = db.prepare(`SELECT * FROM "${name.replaceAll('"','""')}"`).all();
+      const rows = raw.map(canonical).sort();
+      let records;
+      if (name === 'installation_ledgers') records = raw.map(row => {
+        const manifest = JSON.parse(row.manifest_json);
+        return {checkoutId:row.checkout_id, schemaVersion:manifest.schemaVersion, packageVersion:manifest.packageVersion, files:manifest.files, routerOwnership:manifest.routerOwnership, resourceProjection:manifest.resourceProjection};
+      });
+      if (name === 'installation_checkouts') records = raw;
+      if (name === 'tool_operations') records = raw.filter(row => String(row.operation).startsWith('setup.system.receipt')).map(row => ({operationId:row.operation_id,operation:row.operation,status:row.status,receipt:JSON.parse(row.metadata_json)}));
+      return {table:name, count:rows.length, digest:digest(canonical(rows)), ...(records ? {records} : {})};
     });
   } finally { db.close(); }
 }
 function snapshot(f) {
-  return {project:files(f.project), host:files(f.home), storeRows:storeRows(f.store), globalConfig:existsSync(path.join(f.store,'config.json')) ? digest(readFileSync(path.join(f.store,'config.json'))) : null, locks:['installation-bootstrap.lock','global-assets.lock','installation-lease-recovery.lock','removal.lock'].map(name => ({name,digest:existsSync(path.join(f.store,name)) ? digest(readFileSync(path.join(f.store,name))) : null}))};
+  return {project:files(f.project), host:files(f.home), storeRows:storeRows(f.store), globalConfig:existsSync(path.join(f.store,'config.json')) ? digest(readFileSync(path.join(f.store,'config.json'))) : null, mcpConnections:existsSync(path.join(f.store,'config.json')) ? Object.entries(JSON.parse(readFileSync(path.join(f.store,'config.json'),'utf8')).settings?.harnesses??{}).filter(([,value])=>value.mcpConnection).map(([harness,value])=>({harness,...value.mcpConnection})) : [], locks:['installation-bootstrap.lock','global-assets.lock','installation-lease-recovery.lock','removal.lock'].map(name => ({name,digest:existsSync(path.join(f.store,name)) ? digest(readFileSync(path.join(f.store,name))) : null}))};
 }
 function run(f, binary, argv) {
   const child = spawnSync(process.execPath, [binary,...argv], {cwd:f.project,env:f.env,encoding:'utf8',timeout:60000});
@@ -98,7 +106,7 @@ for (const variant of variants) {
   const f = {root,home:path.join(root,'home'),store:path.join(root,'store'),project:path.join(root,'project')};
   mkdirSync(f.home,{recursive:true}); mkdirSync(f.project);
   f.env=Object.fromEntries(Object.entries(process.env).filter(([key,value])=>value!==undefined && ['PATH','TMPDIR','TMP','TEMP','SystemRoot','WINDIR','PATHEXT','LANG','LC_ALL'].includes(key)));
-  Object.assign(f.env,{HOME:f.home,USERPROFILE:f.home,MAKE_DOCS_HOME:f.store,CODEX_HOME:path.join(f.home,'.codex'),CLAUDE_CONFIG_DIR:path.join(f.home,'.claude'),COPILOT_HOME:path.join(f.home,'.copilot'),XDG_CONFIG_HOME:path.join(f.home,'.config'),npm_config_prefix:path.join(root,'prefix'),NPM_CONFIG_USERCONFIG:path.join(f.home,'.npmrc')});
+  Object.assign(f.env,{HOME:f.home,USERPROFILE:f.home,MAKE_DOCS_HOME:f.store,CODEX_HOME:path.join(f.home,'.codex'),CLAUDE_CONFIG_DIR:path.join(f.home,'.claude'),COPILOT_HOME:path.join(f.home,'.copilot'),XDG_CONFIG_HOME:path.join(f.home,'.config'),NPM_CONFIG_PREFIX:path.join(root,'prefix'),npm_config_userconfig:path.join(f.home,'.npmrc')});
   assert(f.env.MAKE_DOCS_HOME);
   const methods = variant==='configured' ? ['mcp','mcp','none'] : ['none','none','none'];
   const flags=['--codex-method',methods[0],'--claude-code-method',methods[1],'--github-copilot-method',methods[2]];
@@ -208,7 +216,7 @@ if(process.env.MAKE_DOCS_P4_PROOF_MATRIX==='1') {
     const f={root,home,store:path.join(root,'store'),project:path.join(root,'project')};
     mkdirSync(home,{recursive:true});mkdirSync(f.project);
     f.env=Object.fromEntries(Object.entries(process.env).filter(([key,value])=>value!==undefined && ['PATH','TMPDIR','TMP','TEMP','LANG','LC_ALL'].includes(key)));
-    Object.assign(f.env,{HOME:home,USERPROFILE:home,MAKE_DOCS_HOME:f.store,CODEX_HOME:path.join(home,'.codex'),CLAUDE_CONFIG_DIR:path.join(home,'.claude'),COPILOT_HOME:path.join(home,'.copilot'),XDG_CONFIG_HOME:path.join(home,'.config'),npm_config_prefix:path.join(root,'prefix'),NPM_CONFIG_USERCONFIG:path.join(home,'.npmrc')});
+    Object.assign(f.env,{HOME:home,USERPROFILE:home,MAKE_DOCS_HOME:f.store,CODEX_HOME:path.join(home,'.codex'),CLAUDE_CONFIG_DIR:path.join(home,'.claude'),COPILOT_HOME:path.join(home,'.copilot'),XDG_CONFIG_HOME:path.join(home,'.config'),NPM_CONFIG_PREFIX:path.join(root,'prefix'),npm_config_userconfig:path.join(home,'.npmrc')});
     const flags=['--codex-method','none','--claude-code-method','none','--github-copilot-method','none'];
     assert.equal(run(f,candidate,['setup','--yes','--target',f.project,'--project-resources','none','--no-skills',...flags]).status,0);
     const generic=run(f,candidate,['setup','system','--yes','--target',f.project,'--generic-mcp-client','w36-p4-proof',...flags]);
@@ -277,5 +285,6 @@ if(process.env.MAKE_DOCS_P4_PROOF_MATRIX==='1') {
   }
 }
 
-writeFileSync(output,JSON.stringify({schemaVersion:1,results:reports},null,2)+'\n');
+const scrub=(key,value)=>key==='MAKE_DOCS_MCP_CONNECTION_KEY'?'<redacted>':typeof value==='string'?[fixture,...[candidate,baseline210,baseline211].flatMap(binary=>[path.dirname(realpathSync(binary)),path.dirname(binary)])].reduce((text,root,index)=>text.replaceAll(root,index===0?'<fixture>':'<package-dist>').replaceAll(root.toLowerCase(),index===0?'<fixture>':'<package-dist>'),value).replace(/\/Users\/[^/]+/g,'<host-home>'):value;
+writeFileSync(output,JSON.stringify({schemaVersion:1,results:reports},scrub,2)+'\n');
 console.log(JSON.stringify({scenarios:reports.length,passed:reports.length,failed:0}));

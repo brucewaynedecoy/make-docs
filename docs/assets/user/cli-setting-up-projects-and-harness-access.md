@@ -210,6 +210,20 @@ make-docs setup --target <project-root>
 
 The repeat keeps the valid computer state. It resumes the incomplete project scope. It does not repeat a completed project change.
 
+## Reviewing Keys and Upgrade Recovery
+
+Setup keeps an MCP key that is valid for the selected tool in this Store. A changed executable path can produce `update`: review the launch change, then apply it while keeping the key. A symlink to the same executable does not require a new key. Explicit rotation, an invalid key, or a key from another Store requires a new key and restarting connected clients. The preview reports the key decision and reason without printing the key.
+
+For Codex, formatting, quoting, comments and table order do not alone establish a change of ownership. A malformed or duplicate entry stops setup and identifies the file and line. Preserve that file and follow the printed next action. Use `--replace-mcp-entry codex` only after reviewing the exact replacement; batch conflict choices do not grant the same per-tool permission.
+
+An upgrade refusal distinguishes older intact instructions (`upgrade-required`), a file needing an ownership choice (`managed-asset-conflict`), an unsafe path (`managed-asset-unsafe`), and an installation record that cannot load (`ledger-invalid`). For an offered recovery, run the complete printed command and review its plan. It carries your selected methods, including `none`, and resource choices. Keep user edits unless you explicitly choose a per-path replacement. Unsafe paths or unreadable records may have no automatic recovery command; follow the stated action before retrying.
+
+## Checking a Claimed Path and the Store
+
+If a different project's ID now occupies a path already claimed in this Store, status and checkout previews show both identities. In a version without path-release support, the diagnostic says release is unavailable. Removing files, Store cleanup, or repeatedly adopting does not release that claim. Preserve both projects and follow the reported terminal action. A separately registered checkout still needs the printed `setup --adopt --yes` step to complete installation; current machine setup is reused.
+
+Run `make-docs setup store check` in a terminal to inspect the configured Store from any folder, including your home. An agent without the required grant receives a denial and that direct terminal route. Store inspection does not grant access to a project operation. Run cleanup only after reviewing its own report and backup behavior.
+
 ## Troubleshooting
 
 | Result | Meaning | Next action |
