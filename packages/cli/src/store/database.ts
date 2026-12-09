@@ -249,8 +249,11 @@ export function inspectStoreGuardAndVersion(db: StoreDatabase): string[] {
   const guard = readUserVersion(db) >= STORE_WRITE_GUARD_SINCE_SCHEMA ? inspectStoreWriteGuard(db) : [];
   const claims:string[]=[];
   if(readUserVersion(db)>=10) {
-    const forged=db.prepare("SELECT c.checkout_id FROM installation_checkouts c WHERE c.claim_state='released' AND NOT EXISTS (SELECT 1 FROM installation_checkout_releases r WHERE r.checkout_id=c.checkout_id AND r.generation=c.claim_generation AND r.ended_at IS NULL) LIMIT 1").get() as {checkout_id:string}|undefined;
-    if(forged) claims.push(`store-unsafe: released checkout ${forged.checkout_id} has no open release record.`);
+    const forged=db.prepare(`SELECT c.checkout_id FROM installation_checkouts c
+      WHERE (c.claim_state='released' AND (SELECT count(*) FROM installation_checkout_releases r WHERE r.checkout_id=c.checkout_id AND r.ended_at IS NULL AND r.project_id=c.project_id AND r.generation=c.claim_generation)<>1)
+         OR (c.claim_state='bound' AND EXISTS (SELECT 1 FROM installation_checkout_releases r WHERE r.checkout_id=c.checkout_id AND r.ended_at IS NULL))
+         OR EXISTS (SELECT 1 FROM installation_checkout_releases r WHERE r.checkout_id=c.checkout_id AND r.ended_at IS NULL AND (r.project_id<>c.project_id OR r.generation<>c.claim_generation)) LIMIT 1`).get() as {checkout_id:string}|undefined;
+    if(forged) claims.push(`store-unsafe: checkout ${forged.checkout_id} has inconsistent release state.`);
   }
   return [...guard, ...inspectStoreVersionRollback(db),...claims];
 }

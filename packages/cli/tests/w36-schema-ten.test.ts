@@ -331,6 +331,15 @@ describe('W36 P6 schema 10',()=>{
    migrate();db.prepare("INSERT INTO installation_checkouts(checkout_id,project_id,created_at,claim_state) VALUES ('forged','p','now','released')").run();
    db.close();try{openStoreDatabase(root);throw new Error('Expected refusal');}catch(error){expect(error).toMatchObject({code:'store-unsafe'});}db=connect(path.join(root,'store.db'));
  });
+ it('decision 18: null release evidence is accepted and release still ends only once',()=>{
+   migrate();
+   db.prepare("INSERT INTO installation_checkouts(checkout_id,project_id,created_at,claim_state,claim_generation) VALUES ('nullable','p','now','released',1)").run();
+   db.prepare("INSERT INTO installation_checkout_releases(release_id,checkout_id,generation,project_id,released_root_path,released_root_key,occupant_project_id,occupant_config_digest,review_digest,evidence_digest,released_at) VALUES ('nullable','nullable',1,'p','former','former','other','config','review',NULL,'now')").run();
+   expect(db.prepare("SELECT evidence_digest FROM installation_checkout_releases WHERE release_id='nullable'").get()).toMatchObject({evidence_digest:null});
+   expect(()=>db.prepare("UPDATE installation_checkout_releases SET evidence_digest='invented',ended_at='end',ended_by='reclaim',end_receipt_id='receipt' WHERE release_id='nullable'").run()).toThrow(/end once/);
+   db.prepare("UPDATE installation_checkout_releases SET ended_at='end',ended_by='reclaim',end_receipt_id='receipt' WHERE release_id='nullable'").run();
+   expect(()=>db.prepare("UPDATE installation_checkout_releases SET ended_at='again',ended_by='reclaim',end_receipt_id='other' WHERE release_id='nullable'").run()).toThrow(/end once/);
+ });
  it('Store-only migration preserves a foreign checkout and writes no project barrier/register/receipt',()=>{
    db.prepare("INSERT INTO installation_checkouts(checkout_id,project_id,root_path,created_at,root_path_key) VALUES ('foreign','foreign','/foreign','old','/foreign')").run();
    const before=db.prepare('SELECT * FROM project_register').all(),records=db.prepare('SELECT * FROM installation_migration_records').all();db.close();

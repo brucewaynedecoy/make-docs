@@ -92,7 +92,7 @@ import {
   readInstallationStatus,
   readDeclarativeProjectId,
   findProjectNameHolderForSetup,
-  previewInstallationCheckoutMove,
+  checkoutReleasedRefusal, previewInstallationCheckoutMove,
   applyInstallationCheckoutMove,
   type CheckoutMovePreview,
   reviewCompletedRemovalHandoff,
@@ -399,7 +399,7 @@ function previewPostBridgeInstallationManifest(
     const rows = db.prepare(
       `SELECT installation_checkouts.root_path, installation_ledgers.manifest_json
        FROM installation_checkouts
-       JOIN installation_ledgers USING (checkout_id)`,
+       JOIN installation_ledgers USING (checkout_id) WHERE installation_checkouts.root_path IS NOT NULL`,
     ).all() as Array<{ root_path: string; manifest_json: string }>;
     // Compare with the platform key, as checkout lookup does. Schema 3 has no root_path_key
     // column, so the key comes from the path. More than one match is doubt, so no ledger is
@@ -683,6 +683,7 @@ async function runResolvedCli(
   }
   // Project identity discovery comes before path-bound manifest and fresh-install checks.
   const checkoutMove = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+  if(checkoutMove.candidates.length && checkoutMove.candidates.every(candidate=>candidate.source?.kind==='released')) throw checkoutReleasedRefusal(targetDir);
   if (parsed.command === "setup" && parsed.setupSubcommand === undefined &&
       !parsed.adopt && checkoutMove.status === "portable-unregistered" &&
       !existsSync(path.join(targetDir, ".make-docs/manifest.json"))) {
@@ -766,7 +767,7 @@ async function runResolvedCli(
     if (!candidate?.available || !candidate.reviewDigest) throw new Error("The selected checkout move is blocked. Preview again.");
     const approved = await confirm({ message: `Move checkout ${sourceCheckoutId} from ${candidate.sourceRoot} to ${targetDir}? Review: ${candidate.reviewDigest}`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
     if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout path changed.\n"); return; }
-    const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.sourceRoot, candidate.reviewDigest, storeRoot);
+    const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.source ?? candidate.sourceRoot!, candidate.reviewDigest, storeRoot);
     output.write(`Checkout move completed: ${result.checkoutId}. Project files have not changed.\n`);
     return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
   }

@@ -1140,7 +1140,7 @@ export function startFactoryAssignment(
   const checkoutId = input.checkoutId;
   return atomic(db, () => {
     // Exactly one checkout of this project, bound in installation_checkouts (owner decision 2026-11-23).
-    const checkout = db.prepare("SELECT project_id FROM installation_checkouts WHERE checkout_id = ?").get(checkoutId) as { project_id: string } | undefined;
+    const checkout = db.prepare("SELECT project_id FROM installation_checkouts WHERE checkout_id = ? AND root_path IS NOT NULL").get(checkoutId) as { project_id: string } | undefined;
     if (!checkout || checkout.project_id !== projectId) {
       refuse("checkout-not-bound", "The checkout is not a bound checkout of this project.", "Run the assignment from a checkout of the project that make-docs setup bound.", { field: "checkoutId" });
     }

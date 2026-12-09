@@ -178,7 +178,7 @@ export function resolveHarnessOperationPolicy(input: {
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
   const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
-  if (machine && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
+  if ((machine || input.operation?.startsWith("project.checkout-release.")) && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
   const loadedProject = loadMakeDocsConfigOrThrow(input.targetRoot);
   const records = loadedProject.config.harnessIntegrations;
   const hasCaller = Boolean(input.callerIdentityRaw || input.callerReference);

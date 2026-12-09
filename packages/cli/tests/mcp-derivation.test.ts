@@ -46,6 +46,8 @@ const EXPECTED_DERIVED_TOOL_NAMES: Record<string, string> = {
   "setup.store.clean": "setup_store_clean",
   "project.state.status": "project_state_status",
   "project.state.recover": "project_state_recover",
+  "project.checkout-release.preview": "project_release_preview",
+  "project.checkout-release.apply": "project_release_apply",
   "project.checkout-move.preview": "project_move_preview",
   "project.checkout-move.apply": "project_move_apply",
   "project.checkout-register.preview": "project_checkout_preview",

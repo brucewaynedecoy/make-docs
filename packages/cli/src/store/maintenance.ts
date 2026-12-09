@@ -312,7 +312,7 @@ function ownerProof(env: StoreMaintenanceEnvironment, pid: SqlValue, hostname: S
 function lockGuardsOperation(db: StoreDatabase, rootPath: string, key: string): boolean {
   return Boolean(db.prepare(
     `SELECT 1 FROM installation_operations o JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-      WHERE o.status IN ('pending','failed')
+      WHERE c.root_path IS NOT NULL AND o.status IN ('pending','failed')
         AND (c.root_path = ? OR c.root_path_key = ? OR c.root_path_key = ? OR c.root_path_key = lower(?)) LIMIT 1`,
   ).get(rootPath, rootPath, key, rootPath));
 }
@@ -553,7 +553,7 @@ export function evaluateStoreDecisions(db: StoreDatabase, env: StoreMaintenanceE
     for (const query of item.candidates) {
       for (const raw of db.prepare(query.sql).all(storeMaintenanceParametersFor(query.sql, parameters)) as Row[]) {
         const row = query.derive ? (query.derive(raw) as Row | null) : raw;
-        if (row === null) continue;
+        if (row === null || Number(row.checkout_released) === 1) continue;
         let reason = fillReason(item.reasonText, row);
         if (item.proofs.includes("checkout-folder-missing")) {
           const missing = env.folderMissing(text(row.root_path));
@@ -625,7 +625,7 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
   const operations = db.prepare(
     `SELECT o.operation_id, o.operation, o.status, c.root_path, c.root_path_key
        FROM installation_operations o JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-      WHERE o.status IN ('pending','failed') ORDER BY o.created_at, o.operation_id`,
+      WHERE c.root_path IS NOT NULL AND o.status IN ('pending','failed') ORDER BY o.created_at, o.operation_id`,
   ).all() as Row[];
   for (const operation of operations) {
     const id = text(operation.operation_id);
@@ -747,7 +747,7 @@ function gitHookRecordReports(db: StoreDatabase): StoreGitHookRecordReport[] {
 /** The folder of each checkout that the Store names. A table that is not there gives none. */
 function storeCheckoutFolders(db: StoreDatabase): string[] {
   try {
-    return (db.prepare("SELECT root_path FROM installation_checkouts").all() as Array<{ root_path: unknown }>).map((row) => (typeof row.root_path === "string" ? row.root_path : "")).filter(Boolean);
+    return (db.prepare("SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL").all() as Array<{ root_path: unknown }>).map((row) => (typeof row.root_path === "string" ? row.root_path : "")).filter(Boolean);
   } catch {
     return [];
   }
@@ -1069,7 +1069,7 @@ function applyRow(db: StoreDatabase, env: StoreMaintenanceEnvironment, row: Stor
         `DELETE FROM installation_locks
           WHERE root_path = ? AND token = ? AND pid IS ? AND hostname IS ?
             AND NOT EXISTS (SELECT 1 FROM installation_operations o JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-                             WHERE o.status IN ('pending','failed')
+                             WHERE c.root_path IS NOT NULL AND o.status IN ('pending','failed')
                                AND (c.root_path = ? OR c.root_path_key = ? OR c.root_path_key = ? OR c.root_path_key = lower(?)))`,
       ).run(rootPath, v("token"), v("pid"), v("hostname"), rootPath, rootPath, key, rootPath).changes);
     }

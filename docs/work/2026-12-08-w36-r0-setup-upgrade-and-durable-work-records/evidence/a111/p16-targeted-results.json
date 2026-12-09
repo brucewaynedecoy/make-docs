@@ -1,0 +1,87 @@
+{
+  "boundary": "EB1 source and built CLI; independent K26 EB8 pending",
+  "commandSuffix": "--testTimeout=60000",
+  "isolatedHomes": true,
+  "p6AndP16": {
+    "files": 7,
+    "passed": 130,
+    "failed": 0,
+    "skipped": 0
+  },
+  "affectedBeforeCatalogCorrections": {
+    "files": 6,
+    "passed": 193,
+    "failed": 18
+  },
+  "catalogAfterCorrections": {
+    "passed": 42,
+    "failed": 7,
+    "newP16Diagnostics": 0
+  },
+  "fullSuiteRerun": false,
+  "remaining": [
+    "K26 EB8 orchestrator execution",
+    "Independent phase review and close",
+    "P15 final EB3/EB4/EB5 acceptance"
+  ],
+  "supplementalPublished211": {
+    "passed": 1,
+    "entryPoints": [
+      "status",
+      "project list",
+      "Store check",
+      "confirmed Store clean",
+      "checkpoint",
+      "setup"
+    ],
+    "unchangedRowsAndConfig": true
+  },
+  "finalChecks": {
+    "typecheck": "passed",
+    "build": "passed",
+    "prdAuthority": "passed",
+    "paths": {
+      "valid": true,
+      "checkedFiles": 1200,
+      "failingFindings": 0,
+      "ioErrors": 0
+    },
+    "lifecycleByteCopy": "passed"
+  },
+  "correctionAttempt1": {
+    "batch": {
+      "files": 15,
+      "passed": 798,
+      "failed": 10
+    },
+    "boundedRerun": {
+      "files": 3,
+      "passed": 181,
+      "failed": 0
+    },
+    "finalPerFileAggregate": {
+      "passed": 801,
+      "failed": 7,
+      "knownNameCatalogFailures": 7
+    },
+    "p6AndP16GreenTests": 132,
+    "k26": "run 1 failed; decision #22 fixed; orchestrator rerun pending"
+  },
+  "integratedHead": "6cfbe5d7",
+  "integratedBatch": {
+    "files": 16,
+    "passed": 881,
+    "failed": 7,
+    "p6AndP16": "all passed",
+    "knownNameCatalogFailures": 5,
+    "discoveryCountPinsCorrected": 2
+  },
+  "integratedDiscoveryRerun": {
+    "passed": 30,
+    "failed": 0
+  },
+  "integratedFinalPerFileAggregate": {
+    "passed": 883,
+    "failed": 5
+  }
+}

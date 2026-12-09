@@ -313,3 +313,14 @@ This handoff is advisory-default-but-overridable: it is authoritative unless the
 - Next step: `.make-docs/system/references/execution-workflow.md`
 - Why: The backlog is the implementation queue derived from the plan and PRD contract.
 - Coordinate Handoff: Carry this backlog's W/R coordinate into phase history records and commits, adding the active P coordinate for each phase.
+
+## Change History
+
+### 2026-12-09 — P16 schema prerequisite returned to P6
+
+P16's isolated release test found that P6 declares `installation_checkout_releases.evidence_digest` non-null, while design K.1 permits release without saved evidence. Added P6 T16 to correct that schema prerequisite and rerun its proof under Standing Rule 7. Superseded by decision #18 below: P16 retained only its independent reader work and records the blocked release/reclaim integration; no schema workaround or release-unit boundary change was made.
+
+
+### 2026-12-09 — Decision #18
+
+P6 schema correction found in P16: `installation_checkout_releases.evidence_digest` is nullable, as the design and plan 03 define (decision #18). The orchestrator authorizes this P6 correction in the P16 worktree, without another migration step, followed by completion of P16.

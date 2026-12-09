@@ -21,7 +21,7 @@ const EXPECTED_PROFILES: Record<McpProfile, string[]> = {
   ],
   setup: [
     "setup_compatibility_check", "setup_config_read", "setup_plan", "setup_status", "setup_manifest_read",
-    "project_checkout_preview", "project_checkout_apply", "project_move_preview", "project_move_apply",
+    "project_checkout_preview", "project_checkout_apply", "project_move_preview", "project_move_apply", "project_release_preview", "project_release_apply",
     "project_layout_apply", "project_layout_prepare", "project_layout_preview", "project_layout_verify",
     "project_paths_repair", "project_paths_validate", "project_state_recover",
     "project_state_status", "project_surface_ensure", "resource_ensure",
@@ -109,7 +109,7 @@ describe("W33 R0 P2 profile membership", () => {
         return next!;
       });
       const members = ready.filter((tool) => tool.mcp!.profiles.includes(profile)).map((tool) => tool.name);
-      expect(members.filter((name) => !W34_R0_P1_TOOLS.has(name) && !W35_R0_P1_TOOLS.has(name) && !W29_R0_P4_TOOLS.has(name) && !W30_R0_P3_TOOLS.has(name)).sort(), profile).toEqual(expected.sort());
+      expect(members.filter((name) => !name.startsWith("project_release_") && !W34_R0_P1_TOOLS.has(name) && !W35_R0_P1_TOOLS.has(name) && !W29_R0_P4_TOOLS.has(name) && !W30_R0_P3_TOOLS.has(name)).sort(), profile).toEqual(expected.sort());
       expect(members.sort(), profile).toEqual([...EXPECTED_PROFILES[profile]].sort());
     }
   });
@@ -121,12 +121,12 @@ describe("W24 R0 P1 MCP metadata", () => {
     vi.resetModules();
   });
 
-  test("assigns all 88 ready tools, including checkout move, with all equal to the intent union", () => {
+  test("assigns all 90 ready tools, including checkout move, with all equal to the intent union", () => {
     const ready = listMakeDocsMcpTools().filter((tool) => tool.mcpReady !== false);
     const names = ready.map((tool) => tool.name);
     // 54 before W34 R0 P1, which added 4 (PRD 25 R-MCP-PROFILE-11), W29 R0 P4 added 9, W30 R0 P3 added 10, the W30 R0 follow-up added 3, and W35 R0 P1 added 1 (PRD 25 R-MCP-PROFILE-12).
-    expect(names).toHaveLength(88);
-    expect(new Set(names).size).toBe(88);
+    expect(names).toHaveLength(90);
+    expect(new Set(names).size).toBe(90);
     for (const tool of ready) {
       expect(() => assertMcpToolMetadata(tool.name, tool.mcp)).not.toThrow();
     }

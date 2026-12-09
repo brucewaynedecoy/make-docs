@@ -1,0 +1,172 @@
+[
+  {
+    "file": "cli.ts",
+    "line": 400,
+    "accessor": "previewPostBridgeInstallationManifest"
+  },
+  {
+    "file": "git-hooks.ts",
+    "line": 554,
+    "accessor": "recordFacts"
+  },
+  {
+    "file": "operations/factory/project-scope.ts",
+    "line": 168,
+    "accessor": "projectCheckouts"
+  },
+  {
+    "file": "store/database.ts",
+    "line": 252,
+    "accessor": "inspectStoreGuardAndVersion"
+  },
+  {
+    "file": "store/database.ts",
+    "line": 2271,
+    "accessor": "executeStoreMigrationStatements"
+  },
+  {
+    "file": "store/database.ts",
+    "line": 2281,
+    "accessor": "executeStoreMigrationStatements"
+  },
+  {
+    "file": "store/evidence-events.ts",
+    "line": 82,
+    "accessor": "recordEvidence"
+  },
+  {
+    "file": "store/factory-store.ts",
+    "line": 1143,
+    "accessor": "startFactoryAssignment"
+  },
+  {
+    "file": "store/harness-system-operations.ts",
+    "line": 476,
+    "accessor": "assertNoOtherStoreWork"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 202,
+    "accessor": "readInstallationPathClaims"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 221,
+    "accessor": "assertNoOtherPendingPathClaims"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 437,
+    "accessor": "validateMachineStoreRoot"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 724,
+    "accessor": "prepareStore"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 817,
+    "accessor": "boundCheckoutMatches"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1018,
+    "accessor": "bindCheckout"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1132,
+    "accessor": "previewInstallationCheckoutMoveInDatabase"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1134,
+    "accessor": "previewInstallationCheckoutMoveInDatabase"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1288,
+    "accessor": "applyInstallationCheckoutRelease"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1385,
+    "accessor": "applyInstallationCheckoutMove"
+  },
+  {
+    "file": "store/installation-state.ts",
+    "line": 1421,
+    "accessor": "applyReleasedInstallationCheckoutMove"
+  },
+  {
+    "file": "store/maintenance.ts",
+    "line": 314,
+    "accessor": "lockGuardsOperation"
+  },
+  {
+    "file": "store/maintenance.ts",
+    "line": 626,
+    "accessor": "findStoreBlockingLeftovers"
+  },
+  {
+    "file": "store/maintenance.ts",
+    "line": 750,
+    "accessor": "storeCheckoutFolders"
+  },
+  {
+    "file": "store/maintenance.ts",
+    "line": 1069,
+    "accessor": "applyRow"
+  },
+  {
+    "file": "store/project-register.ts",
+    "line": 416,
+    "accessor": "checkoutDisplayLabels"
+  },
+  {
+    "file": "store/project-register.ts",
+    "line": 425,
+    "accessor": "checkoutPaths"
+  },
+  {
+    "file": "store/project-register.ts",
+    "line": 489,
+    "accessor": "listRegisteredProjects"
+  },
+  {
+    "file": "store/schema-ten.ts",
+    "line": 56,
+    "accessor": "<module>"
+  },
+  {
+    "file": "store/state-rows.ts",
+    "line": 313,
+    "accessor": "listWorkEvidence"
+  },
+  {
+    "file": "store/state-rows.ts",
+    "line": 314,
+    "accessor": "listWorkEvidence"
+  },
+  {
+    "file": "store/table-catalog.ts",
+    "line": 1222,
+    "accessor": "<module>"
+  },
+  {
+    "file": "store/table-catalog.ts",
+    "line": 1638,
+    "accessor": "<module>"
+  },
+  {
+    "file": "store/table-catalog.ts",
+    "line": 1681,
+    "accessor": "<module>"
+  },
+  {
+    "file": "store/table-catalog.ts",
+    "line": 1729,
+    "accessor": "<module>"
+  }
+]

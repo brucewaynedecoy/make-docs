@@ -289,7 +289,7 @@ describe("W33 R0 P5 help table matches each command's real options", () => {
 
   test("the dispatcher and router sets cover every operation", () => {
     // 48 in W33 R0, 4 W34 R0 P1 Skill checks, 9 W29 R0 P4 work queue commands, 10 W30 R0 P3 factory commands, 3 W30 R0 follow-up factory commands, 1 W30 R0 Store lifecycle command, and 1 W35 R0 P1 project checkpoint command.
-    expect(dispatcher.length + routed.length).toBe(82);
+    expect(dispatcher.length + routed.length).toBe(84);
     expect([...new Set(dispatcher.map((operation) => operation.cli.root))].sort()).toEqual([...OPERATION_GROUPS].sort());
   });
 
@@ -375,6 +375,13 @@ describe("W33 R0 P5 help table matches each command's real options", () => {
       for (const extra of optionArgvs(option.name, root, checkJson).slice(1)) {
         runs.push([...leaf, ...args, ...base.filter((word) => !optionArgvs(option.name, root, checkJson)[0]!.includes(word)), ...extra]);
       }
+    }
+    if(id==='project.checkout-move.apply') {
+      const withoutSources=(argv:string[])=>argv.filter((word,i)=>!['--source-root','--source-release'].includes(word)&&!['--source-root','--source-release'].includes(argv[i-1]??''));
+      const valid=withoutSources(runs[0]!);
+      runs.splice(0,runs.length,...['--source-root','--source-release'].map(flag=>[...valid,flag,root]));
+      await runEntryCaptured([...valid,'--source-root',root,'--source-release','release']);
+      expect(recorder.calls).toEqual([]);
     }
     for (const argv of runs) {
       await runEntryCaptured(argv);

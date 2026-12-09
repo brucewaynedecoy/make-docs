@@ -234,6 +234,8 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
       "Use --help or -h to read this help without reading the Store or changing files.",
     ],
   },
+  "project.checkout-release.preview": {summary:"Review a foreign path lookup release. Changes nothing.",usage:"[--target-root <path>] [--json]",options:[TARGET_ROOT,JSON_OPTION]},
+  "project.checkout-release.apply": {summary:"Release a reviewed path lookup; keep all records and files.",usage:"--checkout <id> --review <digest> [--target-root <path>] [--dry-run] [--json]",options:[{name:"--checkout <id>",text:"The holder checkout ID from the preview."},REVIEW_DIGEST,{name:"--dry-run",text:"Check the review without writing."},TARGET_ROOT,JSON_OPTION]},
   "project.checkout-move.preview": {
     summary: "Show which saved checkout this moved folder can take over. Changes nothing.",
     usage: "[--source-checkout <id>] [--target-root <path>] [--json]",
@@ -245,10 +247,11 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "project.checkout-move.apply": {
     summary: "Give this folder the saved checkout ID of its old folder. Project files stay the same.",
-    usage: "--source-checkout <id> --source-root <path> --review <digest> [--dry-run] [--target-root <path>] [--json]",
+    usage: "--source-checkout <id> (--source-root <path> | --source-release <id>) --review <digest> [--dry-run] [--target-root <path>] [--json]",
     options: [
       { name: "--source-checkout <id>", text: "The saved checkout ID from the preview." },
-      { name: "--source-root <path>", text: "The old folder from the preview." },
+      { name: "--source-root <path>", text: "The old bound folder from the preview; exclusive with --source-release." },
+      {name:"--source-release <id>",text:"The reviewed released source; exclusive with --source-root."},
       REVIEW_DIGEST,
       { name: "--dry-run", text: "Show what would change, and change nothing." },
       TARGET_ROOT,

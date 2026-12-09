@@ -156,7 +156,7 @@ describe('W32 R0 P2 follow-up: checkout move with an older Store schema', () => 
     renameSync(f.root, moved);
     const before = durable(f.store);
     const preview = previewInstallationCheckoutMove(moved, f.checkoutId, f.store);
-    const result = await cliJson(f.store, ['project', 'move', 'apply', '--target-root', moved, '--source-checkout', f.checkoutId, '--source-root', preview.candidates[0].sourceRoot, '--review', preview.candidates[0].reviewDigest!, '--json']);
+    const result = await cliJson(f.store, ['project', 'move', 'apply', '--target-root', moved, '--source-checkout', f.checkoutId, '--source-root', preview.candidates[0].sourceRoot!, '--review', preview.candidates[0].reviewDigest!, '--json']);
     expect(result).toMatchObject({ status: 'completed', checkoutId: f.checkoutId, effect: 'checkout-binding-moved', projectFilesChanged: false });
 
     // Only the selected path and its proof change, and one move receipt is added (R-CHECKOUT-1, R-CHECKOUT-10).

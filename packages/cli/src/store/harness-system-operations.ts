@@ -477,7 +477,7 @@ function assertNoOtherStoreWork(
        FROM installation_operations AS operations
        JOIN installation_checkouts AS checkouts
          ON checkouts.checkout_id=operations.checkout_id
-      WHERE operations.status IN ('pending','failed')
+      WHERE checkouts.root_path IS NOT NULL AND operations.status IN ('pending','failed')
       ORDER BY operations.operation_id`,
   ).all() as Array<{ operation_id: string; root_path: string; root_path_key: string | null }>)
     .find((row) => storedRootMatches(row.root_path, targetRoot, row.root_path_key));

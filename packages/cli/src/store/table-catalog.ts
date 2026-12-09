@@ -1224,7 +1224,7 @@ export const STORE_FIXED_RULES: readonly StoreFixedRule[] = Object.freeze<StoreF
         WHERE NOT EXISTS (
           SELECT 1 FROM installation_operations o
           JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-          WHERE o.status IN ${RECOVERABLE_SQL}
+          WHERE c.root_path IS NOT NULL AND o.status IN ${RECOVERABLE_SQL}
             AND (c.root_path = l.root_path OR c.root_path_key = l.root_path OR c.root_path_key = lower(l.root_path))
         )
         ORDER BY l.root_path`,
@@ -1630,7 +1630,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
     title: "Checkout folder is missing",
     prdPhrase: "a bound checkout whose folder is missing",
     condition: [
-      "The row is in installation_checkouts.",
+      "The checkout is bound (root_path IS NOT NULL).",
       "The checkout-folder-missing proof passes for its root_path.",
     ],
     candidates: [{
@@ -1639,6 +1639,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
                (SELECT count(*) FROM installation_operations o WHERE o.checkout_id = c.checkout_id AND o.status IN ${RECOVERABLE_SQL}) AS pending_operations,
                (SELECT count(*) FROM backlog_review_cache b WHERE b.checkout_id = c.checkout_id) AS cache_rows
           FROM installation_checkouts c
+         WHERE c.root_path IS NOT NULL
          ORDER BY c.root_path`,
       key: ["checkout_id"],
     }],
@@ -1680,7 +1681,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
       sql: `SELECT o.operation_id, o.checkout_id, c.root_path, o.created_at
           FROM installation_operations o
           JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-         WHERE o.status = 'pending' AND o.operation = 'legacy.recovery'
+         WHERE c.root_path IS NOT NULL AND o.status = 'pending' AND o.operation = 'legacy.recovery'
          ORDER BY o.created_at, o.operation_id`,
       key: ["operation_id"],
     }],
@@ -1725,9 +1726,9 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
     candidates: [{
       table: "factory_backups",
       // `backup` and `root_path` are empty here. `derive` fills both from backup_path, which SQL cannot split safely.
-      sql: `SELECT project_id, assignment_id, '' AS backup, '' AS root_path, backup_path, original_path
-          FROM factory_backups
-         ORDER BY project_id, backup_path`,
+      sql: `SELECT b.project_id, b.assignment_id, '' AS backup, '' AS root_path, b.backup_path, b.original_path, CASE WHEN c.checkout_id IS NOT NULL AND c.root_path IS NULL THEN 1 ELSE 0 END AS checkout_released
+          FROM factory_backups b LEFT JOIN factory_assignments a ON a.assignment_id=b.assignment_id AND a.project_id=b.project_id LEFT JOIN installation_checkouts c ON c.checkout_id=a.checkout_id
+         ORDER BY b.project_id, b.backup_path`,
       key: ["project_id", "backup"],
       // The reason shows the backup by its path inside the project, and root_path is only the input of the folder
       // proof. Both come from the shared split, at the last backup folder marker that the record's assignment ID
@@ -1735,7 +1736,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
       // absolute backup path leaves the row here.
       derive: (row) => {
         const split = splitFactoryBackupPath(String(row.backup_path), String(row.assignment_id), typeof row.original_path === "string" ? row.original_path : null);
-        return split ? { project_id: row.project_id, assignment_id: row.assignment_id, backup: split.projectPath, root_path: split.root } : null;
+        return split ? { project_id: row.project_id, assignment_id: row.assignment_id, backup: split.projectPath, root_path: Number(row.checkout_released) === 1 ? null : split.root, checkout_released: row.checkout_released } : null;
       },
     }],
     proofs: ["checkout-folder-missing"],

@@ -165,7 +165,7 @@ interface CheckoutRow {
 }
 
 function projectCheckouts(db: StoreDatabase, projectId: string): FactoryCheckoutRef[] {
-  return (db.prepare("SELECT checkout_id, root_path FROM installation_checkouts WHERE project_id = ? ORDER BY root_path, checkout_id").all(projectId) as unknown as CheckoutRow[])
+  return (db.prepare("SELECT checkout_id, root_path FROM installation_checkouts WHERE root_path IS NOT NULL AND project_id = ? ORDER BY root_path, checkout_id").all(projectId) as unknown as CheckoutRow[])
     .map((row) => ({ checkoutId: row.checkout_id, root: row.root_path, exists: existsSync(path.join(row.root_path, ".make-docs", "config.yaml")) }));
 }
 

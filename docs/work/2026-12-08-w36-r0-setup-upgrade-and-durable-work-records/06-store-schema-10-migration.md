@@ -151,3 +151,15 @@ This stage runs before any P6 or P7 code. It settles the accepted MD-4 recipe as
 - Project checkpoint: executed with isolated HOME and MAKE_DOCS_HOME; no Store configured in that temporary home, so files remain authoritative and nothing synced. The real Store was never opened.
 - Independent review: Claude Opus 5.5, medium effort, four rounds. Review 1 FAIL (the migration refused unresolvable legacy coordinates; five minor). Correction 1 applied decision #7. Review 2 FAIL (subject keys could flip). Correction 2. Review 3 FAIL (the `work_units` row was checked before the existing key; key chosen outside the transaction; absolute paths). Correction 3 applied decision #10. Review 4 PASS with no findings: the reviewer's own probes kept one key and one row per target and kind in every case, and the five P6 files passed 89 of 89 on the published 2.1.1 fixture.
 - Phase / capability status: complete; the orchestrator closed P6 on 2026-12-09. Not releasable alone (release unit P6 to P13 and P16).
+
+## Change History
+
+### 2026-12-09 — P16 schema prerequisite finding
+
+P16's isolated first release probe failed with `NOT NULL constraint failed: installation_checkout_releases.evidence_digest` for an ordinary checkout with no saved verification. Design K.1 requires nullable `evidence_digest`; K.4 explicitly returns null when no saved evidence exists. Standing Rule 7 reserves the repair to P6. No schema change was made by P16.
+
+- [x] T16: Correct the P6 schema 10 release table to admit null evidence digests, and rerun migration, release-state guards and rollback proof. Preserve the design's conditional reclaim refusal when saved proof is absent. Do not synthesize an evidence digest to bypass the constraint. Reopen P6 validation for this correction before P16 release/reclaim implementation resumes.
+
+### 2026-12-09 — Decision #18 correction
+
+The orchestrator authorized the P6-owned correction in the P16 worktree. `evidence_digest` is nullable TEXT, matching design K.1 and plan 03. The end-once trigger remains unchanged: `IS NOT` compares NULL safely. The added regression accepts a NULL digest, refuses changing it while ending, accepts one valid end, and refuses a second end. Nothing has shipped, so no additional migration was added. The five P6 files pass 90 tests on the isolated published 2.1.1 fixture; the integrated seven-file P6/P16 run passes 130 tests. Existing independent P6 review is historical; this correction remains part of the pending P16 candidate review.

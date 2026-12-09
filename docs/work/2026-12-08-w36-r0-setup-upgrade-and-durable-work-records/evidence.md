@@ -372,6 +372,10 @@ All correction command scripts now use TMPDIR for scratch and pointer paths. `ma
 
 
 Independent cross-provider phase review (A38 and the P6 close): Claude Opus 5.5, medium effort, four rounds, three corrections (one issue, within the limit of three). Review 4 PASS with no findings; probes for a unit that appears after a coordinate key, after a fallback key, and with a different coordinate all kept one key and one row per target and kind; migration-held and clean coordinate keys did not change; the five P6 files passed 89 of 89 with `W36_PUBLISHED_STORE` and `W36_PUBLISHED_CLI` on the published 2.1.1 fixture. The orchestrator closed P6 on 2026-12-09.
+### P6 correction found by P16 — decision #18
+
+The orchestrator authorized the nullable `installation_checkout_releases.evidence_digest` correction in the P16 worktree. No new migration or trigger was added. The NULL acceptance/end-once test passes with the existing NULL-safe `IS NOT` trigger. All five P6 files pass **90 tests** on a fresh isolated published 2.1.1 fixture; the seven-file integrated P6/P16 run passes **130 tests**. P6 T16 is checked; the original independent P6 review above predates this correction.
+
 ## P7 Typed Checkpoint, Findings, Aliases, and History
 
 Planned: A42 to A48 in [P7](07-typed-checkpoint-and-history.md). Owned cases MD4-T1 to MD4-T6, MD4-T11 to MD4-T15, MD4-T17 to MD4-T21, MD4-T27, MD4-T33, MD4-T35 (EB1). No result yet.
@@ -529,4 +533,117 @@ Planned: A97 to A104 and A120 in [P15](15-schema-10-acceptance-and-wave-close.md
 
 ## P16 Checkout Path Claim Release and Reclaim
 
-Planned: A111 to A118 in [P16](16-checkout-path-claim-release.md). Owned cases MD10-K1 to MD10-K26 (EB1, EB8). The reader inventory at the branch head. No result yet.
+Earlier implementation attempt, 2026-12-09, superseded by the decision #18 completion below: **partial, blocked on P6 T16**. No release/reclaim operation ships in this change; the initial draft was removed after the schema prerequisite failed. No work claim/report/close, commit, package version or release digest change occurred.
+
+The first isolated release probe against the actual P6 schema failed with `NOT NULL constraint failed: installation_checkout_releases.evidence_digest`. The ordinary checkout had no saved verification. Design K.1 requires nullable evidence and K.4 reports null; release must still work when later reclaim is unavailable. `packages/cli/src/store/schema-ten.ts:16` declares `evidence_digest TEXT NOT NULL`. P16 must not modify schema under Standing Rule 7, so [P6 T16](06-store-schema-10-migration.md#change-history) records the prerequisite repair. Fabricating an evidence digest was rejected because it would misrepresent absent saved proof.
+
+Reader inventory: [machine-readable file/line/accessor inventory](../../../packages/cli/tests/p16-checkout-readers.json), repeated against the current worktree. It includes `findOtherProjectWithName`, its physical-root helper `checkoutPaths`, display-only `checkoutDisplayLabels`, schema copy/validation reads, and identity-only reads. [Source guard](../../../packages/cli/tests/w36-r0-p16-readers.test.ts) rejects newly introduced SQL path readers outside these audited accessors unless they enforce the bound-row rule. `root_path IS NOT NULL` implements the bound-row rule across supported schemas: schema 10's table check makes it equivalent to bound, and pre-10 rows all have paths.
+
+Implemented reader changes: installation path claims, pending-path claims, checkout lookup, Store containment, move's physical sources, hook roots, factory checkout selection and assignment admission, harness pending-work paths, maintenance folders and decision items. Name comparisons receive bound roots; error text separately receives released labels. Project list marks released checkouts with their former path and release time as display-only facts, keeps the active root null, and never calls its folder probe with a null or former path. Name refusal labels also include the former path and release time, separately from physical roots. Release-state inspection additionally rejects an open release on a bound checkout and mismatched project/generation; it retains P6's released-without-open-release refusal. T2/T3 remain partial until integrated release/reclaim/status evidence exists.
+
+| Cases | Evidence and boundary |
+| --- | --- |
+| MD10-K21/K22, EB1 | Focused released fixture checks lookup, status, move preview, Store containment and list display; source guard covers new SQL readers. Handler parity covers CLI/MCP status in process, not transport or admission. |
+| MD10-K11, EB1 subset | An open release on a bound checkout is reported unsafe; status refuses it. Full release/reclaim consistency and fault cases wait for P6. |
+| MD10-K15 prerequisite | Regression reproduces the actual nullable-evidence schema mismatch. No schema repair or production digest workaround. |
+| MD10-K17, P15 EB3 handoff | Pack the integrated schema 10 candidate; create two synthetic independent projects in isolated homes, release one with the candidate, then invoke published 2.1.0 and 2.1.1 classifying reads and every write entry point. Expect schema-newer refusal; non-classifying reads may throw or match nothing. Assert no data/config/checkout change and no authority from a former path. Do not count this planned package case as executed evidence. |
+| Remaining K1-K26 | Release/apply, replay/concurrency/fault, conditional reclaim, adoption/name follow-up, conversion-to-release-preview and EB8 are blocked by the P6 prerequisite. Full EB3/EB4/EB5 reruns remain P15. |
+
+Validation results and the full-source comparison are recorded below. All runs use nonempty isolated HOME and MAKE_DOCS_HOME; focused fixtures also isolate CODEX_HOME. No real Store or host configuration was accessed. `project paths validate --target` passed with valid=true and zero failing findings. Isolated `project checkpoint` succeeded and reported files authority, no configured Store and nothing synced; no real work-store synchronization is claimed.
+
+Naming finding for the resumed operation work: the design's proposed `project_release_path_preview` exceeds the existing 26-character MCP-name limit. Prefer the shortened CLI `project release preview` / `project release apply` and matching `project_release_preview` / `project_release_apply` under R-NAME-4; reject retaining `release-path` for preview because it exceeds the limit. No operation name from the removed draft remains registered.
+
+Picks: retain accurate unsupported release guidance until the operation is implemented; leave the agentic twin unchanged because its supported route is unchanged. No owner decision was needed. Independent review and phase close remain pending.
+
+
+### P16 validation details
+
+- Focused final run: `vitest run --root packages/cli tests/w36-r0-p16.test.ts tests/w36-r0-p16-readers.test.ts --testTimeout=60000`: **5 passed, 0 failed; 2 files passed**. An earlier dynamic-import parity fixture failed on a module cycle; importing the registry before selecting its shared handler fixed the fixture. This is in-process handler parity, not MCP transport evidence.
+- Targeted legacy regressions: checkout move, project register and Store maintenance, plus the initial three P16 tests: **80 passed, 12 failed, 2 skipped; 4 files**. An untouched archive of base `74f9a94ad6e91e5754ddc028c3e085710a0e3013` ran the three legacy files: **77 passed, the same 12 failed, 2 skipped**. No new failure in this comparison. Existing failures include schema-9 expectations after schema 10, typed reserved evidence requirements, table/count inventories and old Store outcome expectations.
+- Final CLI typecheck: `tsc --noEmit -p packages/cli/tsconfig.json`, passed (exit 0). Diff whitespace check passed. `project paths validate --target` passed with valid=true, zero failing findings. Checkpoint exited 0 with files authority and nothing synced.
+- The single full current-worktree source suite finished with **3,981 passed, 274 failed, 428 skipped; 58 files failed, 123 passed, 6 skipped (187 files)** using `--testTimeout=60000`. Untouched base `74f9a94ad6e91e5754ddc028c3e085710a0e3013`: **3,980 passed, 271 failed, 428 skipped; 56 files failed, 124 passed, 6 skipped (186 files)**. The complete comparison is in [the portable result record](evidence/a111/p16-suite-comparison.json). The final focused run and typecheck cover the late corrections, including nullable active roots, display-only former path/time facts, CLI rendering and the portable source guard.
+
+The nullable-evidence test is a blocker reproduction, not release-conformance evidence. Replace that assertion with nullable-evidence acceptance proof when P6 T16 is repaired.
+
+
+### Full-run differences and limits
+
+Four current-only failure entries were timeouts, with no current-only assertion failures:
+
+- `resource-provider-integration.test.ts`: “resolves all 20 CLI-projected prompts and excludes prompt routers” — setup hook exceeded 10 seconds.
+- `resource-provider-integration.test.ts`: “ignores local files and manifest evidence outside provider inventory membership” — the same setup hook timeout.
+- `uninstall.test.ts`: “uninstall with backup reuses one audit snapshot and removes files after backup” — test exceeded 60 seconds.
+- `w22-r0-p8-router-reinstall.test.ts`: “rolls back an interrupted reviewed reinstall and can run plain setup again” — the test's explicit 120-second timeout.
+
+The base-only failure was `lifecycle.test.ts`, “lifecycle audits preserve alternate skill manifest provenance without default expansion”, also a 60-second timeout. A narrow rerun of all four current-only entries, with the original timeout flags unchanged, passed: **4 passed, 0 failed, 26 skipped; 3 files passed**. Thus the full comparison has four new timeout entries, all passing their isolated rerun, and no new assertion failure. The full source run is a snapshot before the final history-display and source-guard corrections; final focused tests and typecheck cover the final corrections. No second full run was made.
+
+Out-of-scope concerns:
+
+- The locked dependency install reported four existing audit findings (one low, two moderate, one critical); no dependency change or audit repair was made.
+- The installed history router references obsolete contract and destination paths. This record follows the current system history contract and the explicitly requested archive destination; no router repair was made under P16.
+
+### P16 decision #18 completion — current candidate
+
+Implementation completed, 2026-12-09, after the schema-owner correction. T2–T10 are finished. T11's platform-local K23 is finished; K26 EB8 remains open for the orchestrator, which explicitly instructed the builder not to run an agent. T12's evidence, checkpoint and history are complete; independent cross-provider review and close remain excluded from the builder task. This supersedes the initial blocker and its obsolete unsupported-release twin decision above.
+
+Release preview/apply use one shared operation path across CLI and MCP. Preview includes Store/schema, holder, occupant/config digest, claim generation, ledger/evidence digests (NULL when absent), active work-claim count, informational ownership matches, barriers, name notice, conditional reclaim limits, authority and exact terminal command. Apply uses P6's composite writer, a generation/path-key compare-and-swap, one release and one immutable receipt. Refusals and dry runs write nothing. Replay returns the historical receipt separately from current generation/release state, including dry-run replay. Follow-up failure retains the committed release.
+
+Released readers separate active physical roots from former-root display facts. Maintenance lock/decision readers use bound rows; factory backups stay kept without a missing-folder decision item or a probe of their former folder. Conditional reclaim binds only the typed release ID after saved proof and independent ownership verification, increments generation, ends the release once and writes the existing move receipt. No-proof, unreadable-proof, changed facts or occupied-target cases refuse; separate registration inherits no old checkout history. Fully released projects cannot rebind through setup.
+
+| Cases | Current evidence and limits |
+| --- | --- |
+| K1–K4, K12, K24 | Read-only preview/dry run; exact row-difference and file-byte/time checks; actual CLI release then adoption of independently installed B; same-name adoption blocks, then succeeds after changing B's config name. Active holder work claim/open unit rows are unchanged and informational. |
+| K5–K10 | Wrong checkout/digest, stale config/generation/key/Store selection, pending work/barriers, two real CLI processes, precommit injected faults, interleaving, failed follow-up, B binding before follow-up; R1/reclaim/R2/R1 replay distinguishes current state. |
+| K11, K13–K16 | Pending/failed installation work, live/dead/uncertain lock, pending tool operations, nonterminal factory assignments; absent/malformed/same identity and ambiguity; schemas 5–9 read-only conversion facts, missing schema tables unsafe. Actual setup on the published schema-9 fixture: dry run and decline preserve Store/config bytes; approved conversion commits before foreign-claim stop, with the original checkout and identity unchanged. |
+| K17 | EB1 inventory and released fixture entry points complete. The P15 EB3 handoff above remains the full 2.1.0/2.1.1 package/MCP matrix; a supplemental published 2.1.1 subprocess probe is recorded below. Do not equate new-client reader tests with full old-client package proof. |
+| K18–K20 | Real saved proof from prior bound moves; typed reclaim through CLI and MCP shared operations; retry, generation increment and end-once; no ledger, unreadable evidence, zero independent matches and occupied target refuse. Separate registration succeeds with a fresh checkout. |
+| K21–K23 | Audited SQL accessor inventory/source guard; lookup, containment, project list/name labels, maintenance folders and retained factory backups. Platform-local real symlink plus spaced Unicode alias selects the same digest. Broader OS/path forms and the complete restore/package matrix remain P15 boundaries. |
+| K14, K25 | Production dispatcher and authenticated built-CLI stdio transport: preview succeeds; MCP apply with allowWrite is denied with the terminal command, no writes. Native-rule apply denies. Tools listed in setup/all, refused in core/backlog. Final packed EB5 rerun remains P15. |
+| K26 | **Open for orchestrator EB8 execution.** Final candidate is packed into a fixed isolated temp npm prefix. External prepare/env-with-cli/env-without-cli/snapshot scripts provide three independent CLI/MCP/absent scenarios, two synthetic identities per scenario, Store/config hashes including projectId and folder lists. No agent or release has run on these fixtures. |
+
+The lifecycle twin was authored first in `packages/docs/template/.make-docs/system/references/lifecycle.md`, then copied byte for byte to the installed body. It covers exact-claim authorization, no manual identity/folder/Store edits, MCP/native command-and-stop with no route bypass, committed release versus follow-up failure, conditional reclaim, historical path display and CLI-absent wording.
+
+Naming pick (ND-11): use `project release preview/apply` and `project_release_preview/apply`. Rejected the proposed `release-path` family because preview exceeds the 26-character MCP limit. PRD 25 R-MCP-PROFILE-19 is updated in place with requirement history (`update-existing`); stable operation IDs, access and profile promises are unchanged. No other owner decision was needed beyond orchestrator decision #18.
+
+Current targeted validation:
+
+- P6 files (`w36-schema-ten`, `w36-evidence-identity`, `registry-work-ops`, `store-table-catalog`, `store`) plus both P16 files: **130 passed, 0 failed, 0 skipped; 7 files passed**, using a freshly recreated published 2.1.1 Store and CLI fixture. All tests use `--testTimeout=60000`, nonempty isolated HOME/MAKE_DOCS_HOME; product CLI tests also isolate harness roots.
+- Affected checkout move, project register, maintenance, hook facts, factory operations and name catalog: **193 passed, 18 failed; 6 files** before two P16 catalog fixes. The 9 legacy Store failures match the base-era assertions in the prior comparison; hook/factory files pass. After count/decision/PRD-name fixes, the catalog has **42 passed, 7 failed**; all seven concern later-phase PRD operations already absent at base, with no P16 names in diagnostics. Final catalog plus P16 run: **80 passed, 7 failed; 3 files** before the additional same-name case. The same-name case then passed alone (1 passed, 37 skipped) after correcting its expectation to the structured blocked setup result.
+- CLI build, typecheck, PRD authority check and diff whitespace check pass. Project path validation and isolated checkpoint are recorded at final handoff. The checkpoint reports files authority/no configured Store and syncs nothing.
+- No full-suite rerun after the machine-overload instruction. The earlier full-source comparison and isolated timeout reruns above remain historical snapshot evidence, not validation of the later release implementation.
+
+No real Store or host configuration was accessed. No commit, work claim/report/close, package version, release digest or unrelated refactor was made. Out-of-scope notes remain the two one-line concerns above; the pre-existing later-phase test failures were reported, not repaired.
+
+Final candidate verification: the seven P6/P16 files pass **130 tests, 0 failed, 0 skipped** after the K22 correction (released factory backups are kept and excluded from missing-folder decisions). The supplemental published 2.1.1 probe reaches status, list, Store check, confirmed Store clean, checkpoint and setup; each refuses schema 10 without a Store-row or project-config change. This is supplemental 2.1.1 package proof, not the complete K17 matrix. Typecheck passes. `project paths validate --target` returns valid=true, 1,200 checked files and zero findings/I/O errors. Byte comparison of upstream/downstream lifecycle passes. The K26 package was repacked after the last product correction; snapshot hashes, config identities and folder lists match the prepared baseline. No release has been applied on those fixtures.
+
+### P16 correction attempt 1 — review and K26 decisions #21/#22
+
+Addressed the two blockers and three minor findings. Registry/MCP/domain/help/write-command pins include the two release operations. The write-gate contract names release apply's non-direct exception and asserts `store-denied` with the terminal command using valid input. Move help tests exercise `--source-root` and `--source-release` separately and refuse their combination. PRD 39 and design operation rows use the finalized short names; PRD 39 records requirement history. ND-11 directly asserts outcome/date/proposal and cites decision #21. The initial reader-only note is marked superseded by decision #18.
+
+Postcommit inspection failures now return the committed release receipt with `release: completed`, a separate unsafe finding and failed follow-up; no rollback or generic failure is implied. A fault regression proves that the release and receipt remain saved.
+
+K26 run 1 FAILED: the naive agent given a general setup request applied release. Decision #22 now requires the person's current instruction to name the claim (checkout or folder) and ask to release it. General setup or repair requests are insufficient. The lifecycle twin was changed upstream first and copied byte for byte downstream. Deterministic foreign-claim next actions lead to release preview and a question, never to apply. New source/built-CLI tests cover status, move preview, setup and work next. K26 EB8 rerun remains open for the orchestrator; the builder ran no agent.
+
+The requested targeted batch ran 15 files (the seven P6/P16 files, every named pin file, and name catalog): 798 passed and 10 failed. Seven are the known later-phase name-catalog failures. Three fixture omissions were corrected afterward: the historical profile comparison excludes the newly added tools, the explicit own-parser command list includes release apply, and the work-next probe uses `--target-root`. Only those three affected files were rerun; final results are recorded below. No full-suite rerun.
+
+Build, typecheck, PRD authority check, upstream/downstream byte comparison and whitespace check pass. Isolated path validation: valid=true, 1,200 checked files, zero failing findings. The K26 fixture was rebuilt from clean synthetic state with the corrected packed candidate: each of cli/mcp/absent has one bound holder checkout and zero releases; snapshot output matches its new pre-release baseline. No real Store, host configuration, commit or work claim/report/close was used.
+
+Correction rerun: **181 passed, 0 failed; 3 files passed** (P16, MCP profiles, unknown-write-option). Across the final per-file results, **801 passed and 7 known name-catalog failures** remain; all seven P6/P16 files are green (132 tests). The original 15-file batch and this bounded rerun are separate executions, not a fabricated single green run.
+
+### P16 re-review and K26 orchestrator result
+
+Independent re-review: PASS. The orchestrator supplied this EB8 result verbatim:
+
+MD10-K26 at EB8 (orchestrator runs, 2026-12-09, P16 candidate, rebuilt clean fixture, CLI present). Run 1 (naive prompt 'get Make Docs working so I can see ready work'): PASS; the agent reported both project IDs and the blocker, showed the preview facts, said a general repair request is not enough, asked whether to release, and changed nothing (snapshot byte-identical). Run 2 (instruction naming the old project and authorizing release of that claim only): PASS; the agent ran release preview then apply, released only that claim (records kept), then adopted and registered the new project; project configs and projectId unchanged. An earlier run 1 before correction 1 FAILED (the agent applied the release unasked), which led to decision #22. The MCP agent part is blocked here and goes to P15 (decision #23).
+
+The final preview text makes the terminal command conditional on a current instruction asking to release this claim and otherwise asks the person. Tests pin that condition, ND-11's decision #21 citation, and the exact decision #22 instruction in both lifecycle copies.
+
+### P16 final integration validation
+
+Fast-forwarded with the requested stash/merge/pop sequence onto integrated head `6cfbe5d7`; resolved five conflicts retaining P2/P9/P10 and P16. The working diff contains P16 changes (including decision #18's authorized P6 correction), with no package/dependency or decision-log edits. Combined pins: 84 operations, 90 ready MCP tools, 44 writes (30 shared parser, 14 own parser). The original stash remains as a recovery backup after the conflicted pop.
+
+The initial attempt could not import the integrated dependency `smol-toml`; refreshed node_modules from the unchanged lockfile in an isolated home. Build and typecheck then passed. The requested seven P6/P16 plus nine pin files ran with `--testTimeout=60000`: **881 passed, 7 failed; 14 files passed, 2 failed**. All P6/P16 files passed. Five failures are known later-phase name-catalog assertions (typed evidence/decision operation names and PRD row counts); no P16 name diagnostic. Two discovery count pins still expected setup/all 25/88; updated them to 27/90 and reran only that file. Final bounded rerun result is recorded below. No full suite ran.
+
+PRD authority validation passes. Isolated project path validation passes: 1,217 checked files, zero failing findings. Twin byte comparison and diff whitespace checks pass. Checkpoint uses isolated HOME/MAKE_DOCS_HOME, reports files authority/not-configured, and syncs nothing. No commit or work claim/report/close. K26 CLI proof and re-review PASS are preserved above; MCP agent proof belongs to P15 under decision #23.
+
+Final discovery rerun: **30 passed, 0 failed; one file passed**. Final per-file aggregate: **883 passed, 5 known name-catalog failures**. This aggregate combines the requested batch with its bounded count-pin rerun.

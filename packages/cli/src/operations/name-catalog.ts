@@ -189,6 +189,7 @@ const DECIDED = "2026-11-22";
 
 /** Choices the rules leave open. The owner decided each one on 2026-11-22. */
 export const NAME_OWNER_DECISIONS: readonly NameOwnerDecision[] = [
+  {id:"ND-11",title:"Release commands fit the MCP name limit",choice:"Use project release preview and project release apply; orchestrator decision #21 confirms these short names.",outcome:"changed",proposed:"project release-path preview and project release-path apply",decidedOn:"2026-12-09"},
   {
     id: "ND-01",
     title: "`check` paths end with an object",
@@ -404,6 +405,8 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
     reason: "The owner kept the path. The MCP name now follows R-NAME-3.",
     decision: "ND-03",
   }),
+  added("project.checkout-release.preview", "W36 R0", "project", "project release preview", {decision:"ND-11",unshortenedCli:"project checkout-release preview",reason:"Shorten the full checkout-release path to fit the 26-character MCP limit."}),
+  added("project.checkout-release.apply", "W36 R0", "project", "project release apply", {decision:"ND-11",unshortenedCli:"project checkout-release apply",reason:"Shorten the full checkout-release path and keep one release command family."}),
   current("project.checkout-move.preview", "project", "project checkout-move preview", "checkout_move_preview", "project move preview", {
     unshortenedCli: "project checkout-move preview",
     reason: "Shortened: `project_checkout_move_preview` has 29 characters. Design row.",

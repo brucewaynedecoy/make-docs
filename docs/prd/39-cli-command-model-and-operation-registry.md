@@ -214,8 +214,8 @@ The registry admits these three-part IDs. Their MCP names derive from the CLI pa
 | --- | --- | --- | --- |
 | `project.checkout-move.preview` | `make-docs project move preview --source-checkout <id> --target-root <path>` | `project_move_preview` | Store read; project read; host config none |
 | `project.checkout-move.apply` | `make-docs project move apply --source-checkout <id> --target-root <path> --review <review-id>` | `project_move_apply` | Store write; project read; host config none |
-| `project.checkout-release.preview` | `make-docs project release-path preview [--target-root <path>]` | `project_release_path_preview` | Store read; project read; host config none |
-| `project.checkout-release.apply` | `make-docs project release-path apply --checkout <id> --review <review-id> [--target-root <path>] [--dry-run]` | `project_release_path_apply` | Store write; project read; host config none |
+| `project.checkout-release.preview` | `make-docs project release preview [--target-root <path>]` | `project_release_preview` | Store read; project read; host config none |
+| `project.checkout-release.apply` | `make-docs project release apply --checkout <id> --review <review-id> [--target-root <path>] [--dry-run]` | `project_release_apply` | Store write; project read; host config none |
 
 - R-CHECKOUT-4 (MUST): preview, status, dry-run, cancel, and unanswered review create no durable binding, identity, ownership, journal, or review token. Preview returns bounded versioned facts and a stateless review ID. Transient Store access leases may protect reads and must be released.
 - R-CHECKOUT-5 (MUST): the review ID binds evidence format version, project ID, selected checkout ID, both exact canonical paths/comparison keys, saved ledger/evidence digests, and proved target ownership facts. Apply recomputes this input under its write lock. A different source or stale facts reject apply. Preview is not a reservation or grant.
@@ -1010,6 +1010,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: Release preview and apply commands, a released move source, one `pathClaim` next action rule on every surface, and Store check and clean that give an admitted caller the same result from any folder.
 - Rationale: The owner-requested MD-10 amendment of W36 R0. These are target commands; nothing here is claimed as implemented.
 - Source: [Checkout Path Claim Release and Machine Store Scope design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md).
+
+### 2026-12-09 — W36 R0 P16
+
+- Date: 2026-12-09
+- Coordinate: W36 R0 P16
+- Affected requirement or section: Checkout Move Commands release rows.
+- Previous contract: Proposed release-path CLI and MCP names.
+- Replacement contract: `project release preview/apply` and `project_release_preview/apply`.
+- Rationale: ND-11 and orchestrator decision #21 finalize names within the 26-character MCP limit; operation IDs and access are unchanged.
+- Source: [P16 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p16-checkout-path-claim-release-and-reclaim).
 
 ## Source Anchors
 

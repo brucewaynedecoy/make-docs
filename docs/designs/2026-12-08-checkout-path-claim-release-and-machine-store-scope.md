@@ -175,8 +175,8 @@ Malformed or forged state: a row that breaks the table check cannot exist. A rel
 
 | Operation ID | CLI | MCP tool | Profiles, exposure | Access |
 | --- | --- | --- | --- | --- |
-| `project.checkout-release.preview` | `make-docs project release-path preview [--target-root <path>] [--json]` | `project_release_path_preview` | `setup`, `all`; deferred | Store read; project read; host config none |
-| `project.checkout-release.apply` | `make-docs project release-path apply --checkout <id> --review <digest> [--target-root <path>] [--dry-run] [--json]` | `project_release_path_apply` | `setup`, `all`; deferred | Store write; project read; host config none |
+| `project.checkout-release.preview` | `make-docs project release preview [--target-root <path>] [--json]` | `project_release_preview` | `setup`, `all`; deferred | Store read; project read; host config none |
+| `project.checkout-release.apply` | `make-docs project release apply --checkout <id> --review <digest> [--target-root <path>] [--dry-run] [--json]` | `project_release_apply` | `setup`, `all`; deferred | Store write; project read; host config none |
 
 Names are proposals. PRD 39 R-NAME and the name catalog test confirm them. A call outside the selected profile is refused under PRD 25 R-MCP-PROFILE-4.
 

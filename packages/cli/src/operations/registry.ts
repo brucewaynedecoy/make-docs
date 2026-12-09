@@ -209,6 +209,8 @@ export const ADMITTED_OPERATION_IDS = [
   "resource.ensure",
   "project.state.status",
   "project.state.recover",
+  "project.checkout-release.preview",
+  "project.checkout-release.apply",
   "project.checkout-move.preview",
   "project.checkout-move.apply",
   "project.checkout-register.preview",
@@ -307,6 +309,8 @@ const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [Opera
   "resource.ensure": ["resource", "ensure"],
   "project.state.status": ["project", "state status"],
   "project.state.recover": ["project", "state recover"],
+  "project.checkout-release.preview": ["project", "release preview"],
+  "project.checkout-release.apply": ["project", "release apply"],
   "project.checkout-move.preview": ["project", "move preview"],
   "project.checkout-move.apply": ["project", "move apply"],
   "project.checkout-register.preview": ["project", "checkout preview"],
@@ -690,7 +694,7 @@ export async function invokeOperation(
     );
   }
   // A `step` operation checks the write permission itself, at its write step.
-  if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition)) {
+  if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition) && !(id === "project.checkout-release.apply" && context.route !== "direct-cli")) {
     throw new OperationWriteDeniedError(
       `Operation \`${id}\` mutates state and requires write permission from the calling surface ` +
         "(CLI write flags or MCP allowWrite=true).",
@@ -757,6 +761,11 @@ export async function invokeOperation(
           commandRuleAuthority: authority,
         });
       } catch (error) {
+        if(id === 'project.checkout-release.apply' && context.route !== 'direct-cli' && error instanceof StoreAccessStateError) {
+          const {checkoutReleaseApplyCommand}=await import('../store/installation-state');
+          const fields=parsed.data as {checkoutId:string;reviewDigest:string};
+          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyCommand(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
+        }
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;
       }

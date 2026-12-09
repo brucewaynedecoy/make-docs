@@ -237,7 +237,7 @@ export function findOtherProjectWithName(db: StoreDatabase, name: string, projec
   ).all(name, name, name) as Array<{ project_id: string }>;
   for (const row of rows) {
     const checkouts = checkoutPaths(db, row.project_id);
-    if (!checkouts.some((stored) => storedRootMatches(stored, projectRoot))) return { projectId: row.project_id, checkouts };
+    if (!checkouts.some((stored) => storedRootMatches(stored, projectRoot))) return { projectId: row.project_id, checkouts: checkoutDisplayLabels(db, row.project_id) };
   }
   return null;
 }
@@ -348,7 +348,7 @@ export function recordProjectInRegister(
   const idOwner = db.prepare(
     "SELECT project_id FROM project_register WHERE project_name=? AND project_id<>?",
   ).get(input.projectId, input.projectId) as { project_id: string } | undefined;
-  if (idOwner) problem ??= new ProjectIdIsOtherNameError(input.projectId, idOwner.project_id, checkoutPaths(db, idOwner.project_id));
+  if (idOwner) problem ??= new ProjectIdIsOtherNameError(input.projectId, idOwner.project_id, checkoutDisplayLabels(db, idOwner.project_id));
   if (name !== null) {
     const holder = db.prepare(
       "SELECT project_id FROM project_register WHERE project_name=? AND project_id<>?",
@@ -359,7 +359,7 @@ export function recordProjectInRegister(
        LIMIT 1`,
     ).get(name, input.projectId, name, input.projectId) as { project_id: string } | undefined;
     const nameProblem = holder
-      ? new ProjectNameTakenError(name, input.projectId, holder.project_id, checkoutPaths(db, holder.project_id))
+      ? new ProjectNameTakenError(name, input.projectId, holder.project_id, checkoutDisplayLabels(db, holder.project_id))
       : idHolder
         ? new ProjectNameInvalidError(
             input.projectRoot ? path.join(input.projectRoot, CONFIG_RELATIVE_PATH) : CONFIG_RELATIVE_PATH,
@@ -403,9 +403,26 @@ export function countRegisteredProjects(db: StoreDatabase, exceptProjectId?: str
   return Number(row.count);
 }
 
+/** Historical display facts only. Never use formerRoot as filesystem input. */
+interface ReleasedCheckoutDisplayFacts { formerRoot: string; releasedAt: string }
+function releasedCheckoutDisplayFacts(db: StoreDatabase, checkoutId: string): ReleasedCheckoutDisplayFacts | null {
+  const row = db.prepare('SELECT released_root_path, released_at FROM installation_checkout_releases WHERE checkout_id=? AND ended_at IS NULL').get(checkoutId) as {released_root_path:string;released_at:string}|undefined;
+  return row ? {formerRoot:row.released_root_path,releasedAt:row.released_at} : null;
+}
+
+/** Display only. Never pass these labels to a path API. */
+function checkoutDisplayLabels(db: StoreDatabase, projectId: string): string[] {
+  const bound = checkoutPaths(db, projectId);
+  const released = db.prepare('SELECT checkout_id FROM installation_checkouts WHERE project_id=? AND root_path IS NULL').all(projectId) as {checkout_id:string}[];
+  return [...bound, ...released.map(row => {
+    const facts = releasedCheckoutDisplayFacts(db, row.checkout_id);
+    return facts ? `released checkout (${row.checkout_id}; was ${JSON.stringify(facts.formerRoot)}; released ${facts.releasedAt})` : `released checkout (${row.checkout_id}; release history unavailable)`;
+  })];
+}
+
 function checkoutPaths(db: StoreDatabase, projectId: string): string[] {
   return (db.prepare(
-    "SELECT root_path FROM installation_checkouts WHERE project_id=? ORDER BY root_path",
+    "SELECT root_path FROM installation_checkouts WHERE project_id=? AND root_path IS NOT NULL ORDER BY root_path",
   ).all(projectId) as Array<{ root_path: string }>).map((row) => row.root_path);
 }
 
@@ -431,8 +448,10 @@ export function checkoutFolderState(rootPath: string): CheckoutFolderState {
 
 export interface ProjectListCheckout {
   checkoutId: string;
-  rootPath: string;
-  folder: CheckoutFolderState;
+  rootPath: string | null;
+  folder: CheckoutFolderState | "released";
+  /** Display history only; rootPath stays null for released rows. */
+  released?: ReleasedCheckoutDisplayFacts;
   /** Plain words about the folder, for a person. */
   folderNote: string;
 }
@@ -468,7 +487,7 @@ export function listRegisteredProjects(
   ).all() as Array<Record<string, unknown>>).map(toRow);
   const checkouts = db.prepare(
     "SELECT checkout_id, project_id, root_path FROM installation_checkouts ORDER BY root_path, checkout_id",
-  ).all() as Array<{ checkout_id: string; project_id: string; root_path: string }>;
+  ).all() as Array<{ checkout_id: string; project_id: string; root_path: string | null }>;
   const byProject = new Map<string, ProjectListEntry>();
   for (const row of registered) {
     byProject.set(row.projectId, {
@@ -487,18 +506,20 @@ export function listRegisteredProjects(
       entry = { name: null, projectId: row.project_id, registered: false, firstSeenAt: null, lastSeenAt: null, checkouts: [], missingCheckouts: [] };
       byProject.set(row.project_id, entry);
     }
-    const folder = folderState(row.root_path);
+    const folder = row.root_path === null ? "released" : folderState(row.root_path);
+    const released = folder === "released" ? releasedCheckoutDisplayFacts(db, row.checkout_id) : null;
     entry.checkouts.push({
       checkoutId: row.checkout_id,
       rootPath: row.root_path,
       folder,
-      folderNote: folder === "present"
+      ...(released ? {released} : {}),
+      folderNote: folder === "released" ? `This checkout is released and claims no folder.${released ? ` Former folder: ${JSON.stringify(released.formerRoot)}. Released: ${released.releasedAt}.` : ' Its release history is unavailable. Run make-docs setup store check.'}` : folder === "present"
         ? "The folder is here."
         : folder === "missing"
           ? "The folder is missing. It was moved or deleted."
           : "Make Docs could not check this folder.",
     });
-    if (folder === "missing") entry.missingCheckouts.push(row.root_path);
+    if (folder === "missing" && row.root_path !== null) entry.missingCheckouts.push(row.root_path);
   }
   const projects = [...byProject.values()].sort((left, right) =>
     left.name !== null && right.name !== null
