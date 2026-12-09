@@ -821,6 +821,7 @@ describe("risk register routing contract", () => {
       "R-050 A Hook Run of an Agent Tool Reaches the Store Only Where Its Process May Use It, and Its Cost Comes at Each Session and Turn",
       "R-051 A Failed Connection Method Can Lock Machine Setup, and a Later Run Can Install a Method That It Did Not Select",
       "R-052 A Hook Entry Lives in a File of the Person, With Limits That Setup Cannot Remove",
+      "R-053 A Changed Prepared Layout Has No Recovery Command",
     ]);
   });
 
