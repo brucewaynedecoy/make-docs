@@ -1,3 +1,4 @@
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -754,7 +755,8 @@ async function runResolvedCli(
     return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
   }
   const projectRecoveryReview = prepareSetupProjectRecoveryReview(targetDir, storeRoot);
-  if (projectRecoveryReview) {
+  const deferredLayoutReview = projectRecoveryReview && !parsed.projectRecovery && hasOnlyRetirableSetupLayouts(targetDir, storeRoot) ? projectRecoveryReview : null;
+  if (projectRecoveryReview && !deferredLayoutReview) {
     if (!jsonOutput) output.write(renderSetupProjectRecovery(projectRecoveryReview));
 
     if (priorProjectRecovery) {
@@ -1027,7 +1029,7 @@ async function runResolvedCli(
   }
   let projectState: SetupProjectState = freshInstallTarget
     ? "fresh"
-    : installationStatus.status === "recovery-required"
+    : (installationStatus.status === "recovery-required" && !hasOnlyRetirableSetupLayouts(targetDir, storeRoot))
       ? "recoverable"
     : compatibilityClassification.state === "modified-v1"
       ? "drifted"
@@ -1418,7 +1420,7 @@ async function runResolvedCli(
     installationStatus = readInstallationStatus(targetDir, storeRoot);
     projectState = freshInstallTarget
       ? "fresh"
-      : installationStatus.status === "recovery-required"
+      : (installationStatus.status === "recovery-required" && !hasOnlyRetirableSetupLayouts(targetDir, storeRoot))
         ? "recoverable"
         : compatibilityClassification.state === "modified-v1"
           ? "drifted"
@@ -1542,6 +1544,15 @@ async function runResolvedCli(
     return reviewedProjectFingerprint !== previousFingerprint ? "changed" : "unchanged";
   };
   const hasMachineMutation = preparedSystemSetup.changed || Boolean(genericMcpPlan?.changed) || storeBridgePreview.changes.store.length > 0;
+  if (deferredLayoutReview && (!hasInstallMutation || hasMachineMutation)) {
+    const nextAction = pendingLayoutApplyNextAction(targetDir, storeRoot) ?? installationStatus.nextAction;
+    const reason = "This setup run cannot retire the prepared layout before its other work. Apply the reviewed layout first.";
+    const review = {...blockSetupProjectRecovery(deferredLayoutReview, null, reason), nextAction};
+    if (jsonOutput) writeCanonicalSetupResult({status: "blocked", dryRun: parsed.dryRun, targetRoot: targetDir, prepared: preparedSystemSetup, storeBridge: storeBridgePreview, projectRecovery: review, projectChanged: false, projectMutationState: "none", projectActions: plan.actions, failedCondition: reason, nextAction});
+    else output.write(`${reason}\n${renderSetupProjectRecovery(review)}`);
+    return;
+  }
+
   if (!jsonOutput) note(preparedSystemSetup.review, "This computer");
   if (!jsonOutput && genericMcpPlan) note(renderGenericMcpSetupResult(genericMcpPlan), "Generic MCP client");
   if (!jsonOutput && storeBridgePreview.changes.store.length) {
@@ -1846,7 +1857,7 @@ async function runResolvedCli(
 
   const postStoreProjectReview = await reloadProjectReview();
   if (postStoreProjectReview === "cancelled") return;
-  if (installationStatus.status === "recovery-required") {
+  if ((installationStatus.status === "recovery-required" && !hasOnlyRetirableSetupLayouts(targetDir, storeRoot))) {
     return runCli(argv, priorProjectRecovery, recoveredProjectChanged);
   }
   if (postStoreProjectReview === "changed") {
@@ -1929,7 +1940,7 @@ async function runResolvedCli(
     }
     const postImportProjectReview = await reloadProjectReview();
     if (postImportProjectReview === "cancelled") return;
-    if (installationStatus.status === "recovery-required") {
+    if ((installationStatus.status === "recovery-required" && !hasOnlyRetirableSetupLayouts(targetDir, storeRoot))) {
       return runCli(argv, priorProjectRecovery, true);
     }
     if (postImportProjectReview === "changed") {
@@ -2058,11 +2069,13 @@ async function runResolvedCli(
         projectMutationState,
         projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
         failedCondition,
-        nextAction: "Run make-docs setup again to review and recover the project change.",
+        nextAction: pendingLayoutApplyNextAction(targetDir, storeRoot) ?? "Run make-docs setup again to review and recover the project change.",
       });
       return;
     }
-    if (systemSetup.status === "configured" || systemSetup.status === "unchanged") {
+    const pendingLayoutAction = pendingLayoutApplyNextAction(targetDir, storeRoot);
+    if (pendingLayoutAction) output.write(`Next: ${pendingLayoutAction}\n`);
+    else if (systemSetup.status === "configured" || systemSetup.status === "unchanged") {
       output.write(
         "This computer remains configured. Project scope failed. Run `make-docs setup` to review and resume the project change.\n",
       );
@@ -2117,6 +2130,9 @@ async function runResolvedCli(
     if (!jsonOutput) output.write(`${renderSetupGitHooksResult(appliedGitHooks)}\n`);
   }
 
+  const retiredLayoutOperationIds = applied.retiredLayoutOperationIds ?? [];
+  const retiredLayoutNextAction = retiredLayoutOperationIds.length ? "Preview and prepare a new layout." : null;
+  if (retiredLayoutNextAction && !jsonOutput) output.write(`Retired prepared layout operations: ${retiredLayoutOperationIds.join(", ")}.\n${retiredLayoutNextAction}\n`);
   const keptPaths = [...new Set([...(plan.ownershipItems?.filter(item => item.disposition === "keep" || (item.classification === "project-owned" && item.disposition !== "overwrite")).map(item => item.path) ?? []), ...plan.actions.filter(action => action.reviewedConflictResolution === "skip").map(action => action.relativePath)])];
   const keptNextAction = keptPaths.length ? `${keptPaths.map(file => `${file} is kept unchanged.`).join(" ")} Guarded commands still refuse these paths. To return a path to management, run ${makeDocsInvocation()} setup reconfigure --target ${JSON.stringify(targetDir)} --conflict-resolution <path>=overwrite and review the plan.` : null;
   if (keptNextAction && !jsonOutput) output.write(`${keptNextAction}\n`);
@@ -2145,9 +2161,10 @@ async function runResolvedCli(
       projectChanged: projectPrerequisiteChanged || applied.mutationApplied,
       projectMutationState:
         projectPrerequisiteChanged || applied.mutationApplied ? "applied" : "none",
+      retiredLayoutOperationIds,
       projectActions: applied.appliedActions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
       failedCondition: null,
-      nextAction: [setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget), keptNextAction].filter(Boolean).join(" ") || null,
+      nextAction: [setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget), keptNextAction, retiredLayoutNextAction].filter(Boolean).join(" ") || null,
     });
   } else if (systemSetup.status === "partial") {
     output.write("Project setup: ready. MCP setup still needs manual work for these platforms:\n");
@@ -3222,6 +3239,7 @@ function writeCanonicalSetupResult(input: {
   resourcesPending?: InstallPlan["resourcesPending"];
   installedAssets?: InstallPlan["installedAssets"];
   ownershipItems?: InstallPlan["ownershipItems"];
+  retiredLayoutOperationIds?: string[];
   projectActions: readonly PlannedAction[];
   failedCondition: string | null;
   nextAction: string | null;
@@ -3232,6 +3250,7 @@ function writeCanonicalSetupResult(input: {
     schemaVersion: 2,
     operation: "setup",
     ownershipItems: input.ownershipItems ?? [],
+    retiredLayoutOperationIds: input.retiredLayoutOperationIds ?? [],
     installedAssets: input.installedAssets,
     resourcesSource: input.resourcesSource,
     resourceProposal: input.resourceProposal,

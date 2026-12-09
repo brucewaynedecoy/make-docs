@@ -31,6 +31,7 @@ import { workOperations } from "./work/ops";
 import { backlogReviewOperations } from "./work/backlog/review-operation";
 import {
   accessAtMost,
+  isUnconfiguredIdentityDiagnostic,
   assertHarnessOperationAllowed,
   resolveProjectHarnessAccessProjection,
 } from "./harness-policy";
@@ -756,7 +757,7 @@ export async function invokeOperation(
   // W35 R0 P2: an operation that runs inside another one leaves the reminder to the outermost one.
   const outermost = enterReminderScope(context);
   try {
-    value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition)
+    value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition) || isUnconfiguredIdentityDiagnostic(id, targetRoot, context.route)
       ? await run()
       : await context.withStoreSession(
           definition.access.store,
@@ -795,6 +796,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
   const issue = record.issue && typeof record.issue === "object"
     ? record.issue as Record<string, unknown>
     : null;
+  if (error instanceof OperationError && code === "snapshot-drift" && ["project.layout.apply", "project.layout.verify"].includes(operation)) return error;
   if (code === "store-unavailable") {
     const changedOutside = issue?.code === "changed-outside" && typeof issue.path === "string";
     const unsafe = changedOutside || issue?.code === "corrupt" || issue?.code === "schema-newer" || issue?.code === "schema-unknown";

@@ -1,0 +1,2496 @@
+{
+  "coordinate": "W36 R0 P4",
+  "decision": 32,
+  "baseCommit": "5c35b969",
+  "platform": "darwin",
+  "publishedBaseline": {
+    "name": "@brucewaynedecoy/make-docs",
+    "version": "2.1.0",
+    "cliSha256": "04ba4b1ad0b681bf908703fdf0d51fe51d35a68d7b4dde6e07d8af922010f11a"
+  },
+  "redReproduction": {
+    "failed": 2,
+    "failures": [
+      {
+        "case": "MD7-U42",
+        "result": "Authenticated nested status refused store-not-configured before its handler."
+      },
+      {
+        "case": "W36-I9",
+        "result": "The published baseline prepared a layout; candidate refused upgrade-required; printed recovery returned blocked instead of complete."
+      }
+    ]
+  },
+  "testTimeout": 60000,
+  "runs": [
+    {
+      "run": "requested-batch",
+      "passed": 179,
+      "failed": 1,
+      "skipped": 0
+    },
+    {
+      "run": "affected-recheck",
+      "passed": 105,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "run": "final-identity-boundary",
+      "passed": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "proofBoundary": "Local built candidate, authenticated MCP stdio, actual published baseline, literal POSIX printed recovery command. P14 final candidate acceptance remains separate.",
+  "noWriteProof": "Project, host configuration and Store file bytes compared across CLI, direct MCP and authenticated stdio diagnostics plus invalid-key/write denials. Existing SQLite read-only coordination sidecars are warmed before comparison; no Store rows, project content or host configuration are written by diagnostics.",
+  "layoutSafety": "Only installed CLI proposals with a complete unchanged before-byte proof, no applied journal steps, no failure and no atomic staging may be retired in approved setup. Manual, applied, failed and unregistered plans retain recovery. Stale retired plans fail their byte proof; fresh prepare applies.",
+  "build": "passed",
+  "cliTypecheck": "passed",
+  "fullSuite": "not run",
+  "commit": "none",
+  "pathsValidation": {
+    "checkedFiles": 1194,
+    "valid": true,
+    "failingFindings": 0,
+    "ioErrors": []
+  },
+  "checkpoint": "exit 0; isolated Store absent; work files authoritative; no sync",
+  "diffCheck": "passed",
+  "preReviewCaseOutcomes": {
+    "passed": 198,
+    "failed": 0
+  },
+  "earlierTests": [
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready core tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready setup tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready workflow tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready quality tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready backlog tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready factory tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "lists only the ready all tools through the SDK",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "all is the union of the five intent profiles, without duplicate tools",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "default and explicit all preserve the same wire catalog and tool result",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "shared tools keep the same wire input contract in every assigned profile",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the core server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the setup server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the workflow server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the quality server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the backlog server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "reports hidden tools as unknown in the factory server",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "direct helpers refuse a hidden valid call before argument, access, or handler effects",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile \"unknown\" before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile \"Core\" before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile \"\" before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile \"core,setup\" before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile null before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile 0 before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile true before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile \"core\" before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "rejects invalid runtime profile {} before startup or direct dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "defaults an absent profile to all and accepts only the six declared choices",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "allowed calls preserve target argument checks before core dispatch",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "selected workflow tools retain the operation core write gate",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "name": "profile discovery and visible calls retain Store admission",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operation-dependency-direction.test.ts",
+      "name": "the core never imports a surface",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operation-dependency-direction.test.ts",
+      "name": "the MCP surface never imports the CLI surface",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operation-dependency-direction.test.ts",
+      "name": "the legacy CLI operation adapter stays deleted (R-RUN-2)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "parses phase task state and resolves the next incomplete wave phase",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "renders phase plans with validation, scope hints, and serial-work guidance",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "checkpoints evidence into the global store and gates completion on validation, closeout, review, and commit evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "migrates a legacy checkpoint file into evidence rows, drops re-derivable fields, and removes the file",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "checkpoint refuses to record without a manifest-minted project identity",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "scope guard allows declared paths, history, managed state, and lockfile derivatives",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "scope guard allows effective audiences but requires explicit shared and legacy scope",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "closeout discovers custom audience paths from their declared primitive",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "closeout drafts current audience headings and preserves existing historical Developer evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "closeout probe reports current contracts, changed files, and validation hints",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "closeout hints for a Skill change name vitest suites and no python3 command",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "closeout gives no Make Docs suite hint to another project, and still names a Python test file as a test",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/operations.test.ts",
+      "name": "buildWaveStatus reports structured wave state directly",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "pins the exact 24 P3 IDs and separate later-phase admissions",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "rejects the 14 retired Playbook and four package registry projections",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "keeps activated UAT inputs strict and rejects unknown IDs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "has no remaining pending admitted operation after P7 activation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "keeps CLI, derived MCP tools, and native MCP resources byte- and provenance-equivalent",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "implements resource filters, origins, table, raw, and JSON modes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "rejects invalid resource formats and command-specific flags",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "name": "enforces ensure write permission, approval, and stable failure codes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "keeps prior admissions and records the separate W19 R2 P4, R3, and R4 admissions",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "every identifier follows the domain.verb / domain.object.verb convention",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "gives active identifiers one handler and pending identifiers no handler claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "contains no pruned operation (R-RUN-2)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "contains no tool lifecycle command as an operation (R-SURF-1)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "refuses write operations uniformly without write permission",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "name": "names the owning lineage when refusing a pending identifier",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "gives distinct next actions for blocked, ready, and unchanged previews",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "separates link text edits from unchanged target checks without losing occurrences or saved proof",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "previews without Store writes and prepares without config or local recovery files",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "rejects a stale digest before creating a Store",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "applies exact bytes, removes empty old parents, and does not repeat completed changes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "manual verify and generic resume never do the requested manual file moves",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "keeps manual operation pending for new source",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "keeps manual operation pending for wrong bytes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "keeps manual operation pending for new destination",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "resumes interrupted CLI files and can roll back partial manual files from Store bytes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "stops before changes for a live second-process writer and unsafe Store root",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "refuses corrupt saved file evidence before any replay",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "recovers a real exited CLI writer from the saved Store plan and verified bytes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "keeps the operation pending if final verification fails after all files move",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "recovers atomic partial-write boundaries without truncating the existing target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "recovers atomic before-rename boundaries without truncating the existing target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "recovers atomic after-rename boundaries without truncating the existing target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "recovers atomic changed-partial boundaries without truncating the existing target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "uses one registry handler and enforces the MCP write boundary",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r4-layout-state.test.ts",
+      "name": "preserves existing ownership while moving its proved path and leaves other content unowned",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "does not open or create a Store for Store-free work",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "does not require project harness access for Store-free MCP work",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "returns not-configured before a Store session and preserves one operation scope",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "keeps store-unavailable scoped to the requested operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "keeps store-unsafe scoped to the requested operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "returns denied when configured policy does not admit the operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "applies one valid machine subplan when another method is blocked",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "keeps unsafe launcher failures distinct",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "creates bounded proof, repeats, rotates, verifies project access, and removes safely",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w19-r8-store-access-remediation.test.ts",
+      "name": "rejects unsafe labels and never names a client-owned file",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /maintainer/checkout/src/index.ts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D3: core refusal carries the same claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S4: explicit containment remains refused",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D8 D9: held name notice and exact path matching",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S12 CLI target flag is refused",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: newer Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S11 nested production machine session never admits a contained project call",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 1: setup wording reflects an actual folder binding (false)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 1: setup wording reflects an actual folder binding (true)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 4: machine denial uses the shared package-runner invocation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 5: project list remains diagnostic under a foreign claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 6: persisted package proof contains no absolute temporary paths",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 2: an unbound folder with invalid projectId has no path claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+      "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+      "name": "MD7-U42: authenticated nested diagnostics agree with CLI without granting writes or changing files",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+      "name": "W36-I9: published 2.1.0 prepared layout permits printed upgrade recovery and then requires fresh byte proof",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+      "name": "W36-I9 safety: an applied step, failed attempt, or manual layout still requires recovery",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "separates an intact stale router from an edited router, including edited-to-current",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "does not turn equal bytes into trusted ownership",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "never reads a symlink target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+      "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v1 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v2-full-snapshot with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v2-provider-backed with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v2-hybrid-pinned-cache with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies modified-v1 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies partial-install with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies malformed-manifest with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies missing-manifest-recognizable with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies unknown-shape with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v2-provider-backed-provider-unava\u2026 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies clean-v2-hybrid-pinned-cache-stale-cach\u2026 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies modified-v1-malformed-managed-block with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies missing-manifest-recognizable-canonical\u2026 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies missing-manifest-recognizable-ambiguous\u2026 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "classifies unknown-shape-non-make-docs-path-collis\u2026 with state and disposition evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "requires trusted provider and cache evidence for clean remote materialization",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "keeps malformed and ambiguous fallback states out of clean mutation paths",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/compatibility.test.ts",
+      "name": "trusts a current schema-4 router refresh only with valid separate router ownership",
+      "status": "passed"
+    }
+  ],
+  "latestCaseOutcomes": {
+    "passed": 90,
+    "failed": 0,
+    "scope": "Final small items, requested batch and human-output recheck"
+  },
+  "reviewAttempt1": {
+    "reviewBeforeCorrection": "FAIL: public status hid a prepared layout that still blocked prepare. U42 security boundary passed.",
+    "changes": [
+      "Public status retains the pending operation and layout apply command. Setup uses a read-only eligibility hint and rechecks under its operation lock.",
+      "Second prepare names the existing layout apply command.",
+      "Stale retired layout apply returns snapshot-drift and nextAction Preview and prepare a new layout.",
+      "Configured-without-grant legacy compatibility behavior is retained; full access check applies only to authenticated missing-config identity reads."
+    ],
+    "tests": [
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /maintainer/checkout/src/index.ts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3: core refusal carries the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4: explicit containment remains refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D8 D9: held name notice and exact path matching",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S12 CLI target flag is refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: newer Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S11 nested production machine session never admits a contained project call",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (false)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (true)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 4: machine denial uses the shared package-runner invocation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 5: project list remains diagnostic under a foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 6: persisted package proof contains no absolute temporary paths",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 2: an unbound folder with invalid projectId has no path claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+        "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "MD7-U42: authenticated nested diagnostics agree with CLI without granting writes or changing files",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9: published 2.1.0 prepared layout permits printed upgrade recovery and then requires fresh byte proof",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9 safety: an applied step, failed attempt, or manual layout still requires recovery",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "separates an intact stale router from an edited router, including edited-to-current",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "does not turn equal bytes into trusted ownership",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "never reads a symlink target",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+        "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+        "status": "passed"
+      }
+    ],
+    "publishedCase": "Actual published 2.1.0 prefix selected by MAKE_DOCS_P4_PUBLISHED_210; isolated homes; literal printed recovery executed.",
+    "build": "passed",
+    "cliTypecheck": "passed",
+    "reviewAcceptance": "Three fixes passed re-review; U42 boundary held. Superseded by the new setup-loop blocker.",
+    "pathsValidation": {
+      "checkedFiles": 1194,
+      "valid": true,
+      "failingFindings": 0,
+      "ioErrors": []
+    }
+  },
+  "reviewAttempt2": {
+    "choice": "Owner-selected option (a): retain the recovery review unless this run has project setup mutation and no machine prerequisite that would stop it before retirement. Do not unconditionally retire the layout.",
+    "changes": [
+      "Delay the prepared-layout decision until project and machine plans exist. Unchanged and machine-changing runs keep the review and print the existing layout apply command.",
+      "Unchanged-install and machine-setup failure actions name the same pending-layout command in the current invocation, including npx.",
+      "Public pending status and all non-setup pending-work rules remain unchanged."
+    ],
+    "runs": [
+      {
+        "run": "requested-batch",
+        "passed": 89,
+        "failed": 1,
+        "skipped": 0
+      },
+      {
+        "run": "fixture-recheck",
+        "passed": 1,
+        "failed": 0,
+        "skipped": 3
+      }
+    ],
+    "fixtureCorrection": "The new test initially lacked its temporary HOME directory. Created it before real Claude MCP planning; the focused recheck passes.",
+    "tests": [
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /maintainer/checkout/src/index.ts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3: core refusal carries the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4: explicit containment remains refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D8 D9: held name notice and exact path matching",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S12 CLI target flag is refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: newer Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S11 nested production machine session never admits a contained project call",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (false)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (true)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 4: machine denial uses the shared package-runner invocation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 5: project list remains diagnostic under a foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 6: persisted package proof contains no absolute temporary paths",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 2: an unbound folder with invalid projectId has no path claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+        "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "MD7-U42: authenticated nested diagnostics agree with CLI without granting writes or changing files",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9: published 2.1.0 prepared layout permits printed upgrade recovery and then requires fresh byte proof",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9 safety: an applied step, failed attempt, or manual layout still requires recovery",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "review attempt 2: unchanged setup and a machine config change retain the prepared-layout review and a non-looping exit",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "separates an intact stale router from an edited router, including edited-to-current",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "does not turn equal bytes into trusted ownership",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "never reads a symlink target",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+        "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+        "status": "passed"
+      }
+    ],
+    "publishedCase": "The requested batch passed the actual published 2.1.0 printed-recovery case with its temporary binary env set.",
+    "build": "passed",
+    "cliTypecheck": "passed",
+    "testTimeout": 60000,
+    "reviewAcceptance": "PASS per re-review 2: both setup paths exit with apply; I9 upgrade passes; protected layouts are never retired.",
+    "pathsValidation": {
+      "checkedFiles": 1194,
+      "valid": true,
+      "failingFindings": 0,
+      "ioErrors": []
+    }
+  },
+  "finalSmallItems": {
+    "changes": [
+      "Setup JSON reports retiredLayoutOperationIds and the next action Preview and prepare a new layout.; human output names retired IDs and prints that notice.",
+      "Blocked human output prints the reason once and one Next line.",
+      "R-054 records the tampered/deleted-file prepared-layout dead end, owned by deferred MD-9, with manual restore as the interim."
+    ],
+    "runs": [
+      {
+        "run": "requested-batch",
+        "passed": 89,
+        "failed": 1,
+        "skipped": 0
+      },
+      {
+        "run": "human-output-recheck",
+        "passed": 1,
+        "failed": 0,
+        "skipped": 3
+      }
+    ],
+    "testModeCorrection": "The initial human-text assertion ran through setup default non-TTY JSON mode. The focused recheck marks stdout as TTY and keeps stdin noninteractive to verify actual human output.",
+    "tests": [
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "A14 invocation /maintainer/checkout/src/index.ts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3: core refusal carries the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4: explicit containment remains refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D8 D9: held name notice and exact path matching",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S12 CLI target flag is refused",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: newer Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-S11 nested production machine session never admits a contained project call",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (false)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 1: setup wording reflects an actual folder binding (true)",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 4: machine denial uses the shared package-runner invocation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 5: project list remains diagnostic under a foreign claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 6: persisted package proof contains no absolute temporary paths",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p3.test.ts",
+        "name": "review 2: an unbound folder with invalid projectId has no path claim",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+        "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "MD7-U42: authenticated nested diagnostics agree with CLI without granting writes or changing files",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9: published 2.1.0 prepared layout permits printed upgrade recovery and then requires fresh byte proof",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "W36-I9 safety: an applied step, failed attempt, or manual layout still requires recovery",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-boundary-corrections.test.ts",
+        "name": "review attempt 2: unchanged setup and a machine config change retain the prepared-layout review and a non-looping exit",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "separates an intact stale router from an edited router, including edited-to-current",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "does not turn equal bytes into trusted ownership",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "never reads a symlink target",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+        "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+        "status": "passed"
+      },
+      {
+        "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+        "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+        "status": "passed"
+      }
+    ],
+    "build": "passed",
+    "cliTypecheck": "passed",
+    "testTimeout": 60000,
+    "pathsValidation": {
+      "checkedFiles": 1194,
+      "valid": true,
+      "failingFindings": 0,
+      "ioErrors": []
+    }
+  }
+}

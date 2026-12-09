@@ -140,7 +140,7 @@ it('MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment an
  await expect(callMakeDocsMcpTool('setup_store_check',{targetRoot:f.temp},{profile:'setup'})).rejects.toThrow();
  vi.mocked(process.cwd).mockReturnValue(f.temp);
  await expect(callMakeDocsMcpTool('setup_store_check',{}, {profile:'setup'})).rejects.toMatchObject({code:'store-not-configured',nextAction:expect.stringContaining('in a terminal')});
- await expect(callMakeDocsMcpTool('project_state_status',{}, {profile:'setup'})).rejects.toMatchObject({code:'store-not-configured'}); // status remains a diagnostic; it grants nothing
+ await expect(callMakeDocsMcpTool('project_state_status',{}, {profile:'setup'})).rejects.toMatchObject({code:'store-unavailable',message:expect.stringContaining('Unsafe Store path')}); // Authenticated diagnostics still enforce Store containment and grant no writes.
  await expect(callMakeDocsMcpTool('checkout_register_apply',{targetRoot:f.temp,reviewDigest:'a'.repeat(64),allowWrite:true},{profile:'setup'})).rejects.toThrow();
  const native=createExecutionContext({cwd:f.temp,storeRoot:f.store,surface:'cli',route:'native-rule'});
  await expect(invokeOperation('setup.store.check',{},native)).rejects.toMatchObject({code:'store-not-configured',nextAction:expect.stringContaining('in a terminal')});

@@ -138,6 +138,7 @@ const active = new Map<string, {
     storeRoot: string;
     projectId: string;
     depth: number;
+    retiredLayoutOperationIds: string[];
 }>();
 const sha = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const now = () => new Date().toISOString();
@@ -349,8 +350,8 @@ export function prepareDetachedInstallationOperation(projectRoot: string, operat
         const id = randomUUID();
         withInstallationDatabase(root, db => transaction(db, () => {
             const row = bindCheckout(db, root, operation === 'setup.skills.adopt' ? plan.afterLedger?.projectId : undefined);
-            const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as {operation_id: string} | undefined;
-            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. Inspect project state status.`);
+            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. ` + installationRecoveryChoices(root, pending, row.project_id, detachedSnapshot(db, pending)?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]).nextAction);
             recordProjectInRegister(db, { projectId: row.project_id, projectRoot: root });
             const ledger = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {manifest_json: string} | undefined)?.manifest_json ?? null;
             const afterLedger = plan.afterLedger === undefined ? ledger : plan.afterLedger === null ? null : JSON.stringify(plan.afterLedger);
@@ -1414,6 +1415,46 @@ function commitOperation(db: StoreDatabase, id: string, root: string, rollback =
         return recordProjectInRegister(db, { projectId: owner.project_id, projectRoot: root, onNameConflict: 'keep' }).nameConflict;
     });
 }
+// A reviewed CLI layout with its complete before-byte proof and no saved apply effects
+// can be superseded by approved setup. Drift, applied steps, failure, or staging still blocks.
+function pristinePreparedLayout(db: StoreDatabase, root: string, op: Operation): boolean {
+    if (op.operation !== 'project.layout.prepare' || op.status !== 'pending' || !op.plan_complete) return false;
+    if (!db.prepare("SELECT 1 FROM installation_ledgers WHERE checkout_id=? AND manifest_json IS NOT NULL AND manifest_json!='null'").get(op.checkout_id)) return false;
+    try {
+        const plan = detachedSnapshot(db, op);
+        if (!plan || plan.mode !== 'cli') return false;
+        const steps = db.prepare('SELECT * FROM installation_steps WHERE operation_id=?').all(op.operation_id) as unknown as Step[];
+        if (steps.some(step => step.applied || !matches(root, step.relative_path, JSON.parse(step.before_json)))) return false;
+        if (db.prepare("SELECT 1 FROM installation_migration_records WHERE checkout_id=? AND kind='backup' AND record_id LIKE ?").get(op.checkout_id, `atomic:${op.operation_id}:%`)) return false;
+        return detachedHooks.get(op.operation)!.validate(root, plan.metadata, 'before').length === 0;
+    } catch { return false; }
+}
+
+/** Setup preflight hint only; approved setup rechecks under its operation lock. Public status stays unchanged. */
+export function hasOnlyRetirableSetupLayouts(projectRoot: string, storeRoot?: string): boolean {
+    const root = canonicalInstallationPath(projectRoot);
+    try { return withInstallationDatabase(root, db => {
+        const row = checkout(db, root);
+        if (!row) return false;
+        const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").all(row.checkout_id) as unknown as Operation[];
+        return pending.length > 0 && pending.every(op => pristinePreparedLayout(db, root, op));
+    }, {storeRoot, readOnly: true}); } catch { return false; }
+}
+
+/** The supported exit for a pending CLI layout, using this person's current runner. */
+export function pendingLayoutApplyNextAction(projectRoot: string, storeRoot?: string): string | null {
+    const status = readInstallationStatus(projectRoot, storeRoot);
+    const pending = "pendingOperation" in status ? status.pendingOperation as {operation_id: string; operation: string; mode?: string} | null : null;
+    return pending?.operation === 'project.layout.prepare' && pending.mode === 'cli'
+        ? `${makeDocsInvocation()} project layout apply ${pending.operation_id} --target-root ${JSON.stringify(canonicalInstallationPath(projectRoot))}`
+        : null;
+}
+
+/** Retirements made by this setup operation, available while constructing its result. */
+export function currentRetiredLayoutOperationIds(projectRoot: string): string[] {
+    return [...(active.get(canonicalInstallationPath(projectRoot))?.retiredLayoutOperationIds ?? [])];
+}
+
 export function withInstallationOperation<T>(projectRoot: string, operation: string, fn: () => T, options: {
     storeRoot?: string;
     projectId?: string;
@@ -1436,7 +1477,14 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
     try {
         const bound = withInstallationDatabase(root, db => transaction(db, () => {
             const row = bindCheckout(db, root, options.projectId);
-            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            const pendingRows = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").all(row.checkout_id) as unknown as Operation[];
+            const supersedable = ['setup', 'setup.sync', 'setup.reconfigure', 'setup.migration'].includes(operation) ? pendingRows.filter(op => pristinePreparedLayout(db, root, op)) : [];
+            const pending = pendingRows.find(op => !supersedable.includes(op));
+            // Retire only after all blocking operations have been ruled out, inside approved setup's transaction.
+            if (!pending) for (const proposal of supersedable) {
+                db.prepare("UPDATE installation_operations SET status='rolled-back',finished_at=? WHERE operation_id=?").run(now(), proposal.operation_id);
+                fillInstallationOperationReceipt(db, proposal.operation_id);
+            }
             if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. ` + installationRecoveryChoices(root, pending, row.project_id, detachedSnapshot(db, pending)?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]).nextAction);
             const ledger = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
@@ -1446,7 +1494,7 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
             recordProjectInRegister(db, { projectId: row.project_id, projectRoot: root });
             const id = randomUUID();
             db.prepare('INSERT INTO installation_operations (operation_id,checkout_id,operation,status,before_ledger,after_ledger,created_at,finished_at) VALUES (?,?,?,?,?,?,?,NULL)').run(id, row.checkout_id, operation, 'pending', ledger, ledger, now());
-            return { id, projectId: row.project_id };
+            return { id, projectId: row.project_id, retiredLayoutOperationIds: supersedable.map(proposal => proposal.operation_id) };
         }), { storeRoot: lock.storeRoot });
         opId = bound.id;
         active.set(root, { ...bound, storeRoot: lock.storeRoot, depth: 1 });

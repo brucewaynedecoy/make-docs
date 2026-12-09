@@ -2,7 +2,7 @@ import { resolveStoreRoot } from "./store/paths";
 import { LedgerInvalidError, loadManifest } from "./manifest";
 import { classifyInstalledAssets } from "./operations/installed-assets";
 import { previewLegacyInstallationState } from "./store/legacy-installation";
-import { readInstallationManifest } from "./store/installation-state";
+import { readInstallationManifest, readInstallationStatus } from "./store/installation-state";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,7 +27,7 @@ import type {
 } from "./types";
 
 export interface CompatibilityClassification {
-  installation?: {projectId?: string | null; projectRoot: string; storeHome: string; missingLocalInstallationFiles: boolean};
+  installation?: {projectId?: string | null; projectRoot: string; storeHome: string; missingLocalInstallationFiles: boolean; nextAction?: string};
   installedAssets?: ReturnType<typeof classifyInstalledAssets>;
   state: CompatibilitySourceState;
   disposition: CompatibilityDisposition;
@@ -128,10 +128,18 @@ const OPTIONAL_LOCAL_BOOTSTRAP_PATHS = new Set([
 export async function classifyCompatibilityState(options: {
   targetDir: string;
   homeDir?: string;
+  /** Authenticated MCP diagnostics without a project grant may inspect identity only. */
+  identityOnly?: boolean;
 }): Promise<CompatibilityClassification> {
   const targetDir = path.resolve(options.targetDir);
   const homeDir = path.resolve(options.homeDir ?? os.homedir());
   const manifestPath = getManifestPath(targetDir);
+  if (options.identityOnly) {
+    const status = readInstallationStatus(targetDir, resolveStoreRoot());
+    const projectId = "projectId" in status && typeof status.projectId === "string" ? status.projectId : null;
+    const evidence = createFallbackEvidence({present: false, parseable: false, schemaVersion: null, manifestReason: status.nextAction, fallback: {recognizableManagedPaths: [], ambiguousFallbackPaths: [], nonMakeDocsPathCollisions: [], reasons: [status.nextAction]}});
+    return {...createClassification({state: projectId ? "partial-install" : "unknown-shape", disposition: projectId ? "migrate-with-review" : "manual-review-required", targetDir, manifestPath, auditReport: null, evidence}), installation: {projectId, projectRoot: status.projectRoot, storeHome: resolveStoreRoot(), missingLocalInstallationFiles: true, nextAction: status.nextAction}};
+  }
   const rawManifest = readRawManifest(targetDir);
 
   if (!rawManifest.present) {
@@ -147,6 +155,13 @@ export async function classifyCompatibilityState(options: {
     });
   }
 
+  const localStatus = !existsSync(path.join(targetDir, ".make-docs/config.yaml")) ? readInstallationStatus(targetDir, resolveStoreRoot()) : null;
+  if (localStatus && "missingLocalInstallationFiles" in localStatus && localStatus.missingLocalInstallationFiles) {
+    // This diagnostic has no project grant: report its own Store identity only,
+    // without auditing project bodies, global Skills, or host configuration.
+    const evidence = createFallbackEvidence({present: true, parseable: true, schemaVersion: rawManifest.manifest.schemaVersion, manifestReason: localStatus.nextAction, fallback: {recognizableManagedPaths: [], ambiguousFallbackPaths: [], nonMakeDocsPathCollisions: [], reasons: [localStatus.nextAction]}});
+    return {...createClassification({state: "partial-install", disposition: "migrate-with-review", targetDir, manifestPath, auditReport: null, evidence}), installation: {projectId: rawManifest.manifest.projectId, projectRoot: targetDir, storeHome: resolveStoreRoot(), missingLocalInstallationFiles: true, nextAction: localStatus.nextAction}};
+  }
   const installedAssets = classifyInstalledAssets(targetDir, rawManifest.manifest);
   const installation = {projectId: rawManifest.manifest.projectId, projectRoot: targetDir, storeHome: resolveStoreRoot(), missingLocalInstallationFiles: installedAssets.items.some(item => item.integrity === "missing")};
   if (installedAssets.state === "unsafe") {

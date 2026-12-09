@@ -12,7 +12,7 @@ import { getStoreDatabasePath, resolveStoreRoot } from "./store/paths";
 import { loadGlobalConfig, readGitHooksPreference, writeGitHooksPreference, writeGlobalConfig, type GlobalConfig, type GlobalHarnessIntent } from "./store/global-config";
 import { inspectCurrentCodexReceipt, readCurrentHarnessIntegrationReceipt, recordHarnessIntegrationReceipt, recordHarnessIntegrationReceiptObservation } from "./store/harness-integration-receipts";
 import { completeHarnessSystemOperation, failHarnessSystemOperation, prepareHarnessSystemOperation, readPendingHarnessSystemOperation, type PendingHarnessSystemOperation } from "./store/harness-system-operations";
-import { readInstallationStatus, STORE_LEGACY_SCHEMA_NEXT_ACTION } from "./store/installation-state";
+import { readInstallationStatus, pendingLayoutApplyNextAction, STORE_LEGACY_SCHEMA_NEXT_ACTION } from "./store/installation-state";
 import type { SetupHarnessState } from "./setup-state";
 import type { Harness, HarnessSelections } from "./types";
 import { platform } from "./platform";
@@ -478,7 +478,7 @@ function recoveryActionForPlanFailure(
         ? currentProject.pendingOperation
         : null;
       if (currentProject.status === "recovery-required" && pendingProject) {
-        return "Run `make-docs setup` again. Setup will review the unfinished work for this project before it builds a new computer plan.";
+        return pendingLayoutApplyNextAction(targetRoot, storeRoot) ?? "Run `make-docs setup` again. Setup will review the unfinished work for this project before it builds a new computer plan.";
       }
       if (
         currentProject.status === "recovery-required" &&

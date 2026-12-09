@@ -3501,6 +3501,20 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **What W35 R0 does not remove**: Each limit above.
 
+### R-054 A Changed Prepared Layout Has No Recovery Command
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Decision #37, 2026-12-09: retain the refusal to replay a tampered prepared layout or one whose managed file was deleted. | Owner: deferred MD-9 recovery work, outside W36. Interim: restore the changed or deleted files by hand. |
+
+**Issue**: A prepared layout whose saved byte proof no longer matches can leave the person without a command that clears the pending operation: status points to apply, apply refuses, rollback refuses, and setup blocks.
+
+**Why it matters**: The refusals protect changed files, but their commands do not provide a way out of the pending state.
+
+**Recommendation**: The deferred MD-9 recovery work owns a supported exit that preserves the changed files and saved evidence. Until then, restore the changed or deleted files by hand to the saved state before retrying the reviewed command.
+
+**To close**: MD-9 provides and proves a non-looping recovery command for tampered layouts and deleted managed files, without overwriting unreviewed content.
+
 ## Source Anchors
 
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)

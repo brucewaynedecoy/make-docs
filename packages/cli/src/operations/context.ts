@@ -381,7 +381,7 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
       { storeRoot, readOnly, machineScope: machine },
     );
     const release = acquireStoreAccess(storeRoot);
-    if (operation === "project.state.recover") {
+    if (operation === "project.state.recover" || operation === "project.layout.apply" || operation === "project.layout.verify") {
       // Recovery must enter through production Store admission, but it cannot
       // retain its own shared lease while it proves that every prior lease is
       // dead. Release only this admitted lease. The recovery guard still

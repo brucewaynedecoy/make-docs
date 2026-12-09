@@ -653,6 +653,7 @@ export interface PackageMeta {
 }
 
 export interface ApplyResult {
+  retiredLayoutOperationIds?: string[];
   manifest: InstallManifest;
   appliedActions: PlannedAction[];
   conflictFiles: string[];
