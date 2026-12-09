@@ -156,9 +156,9 @@ describe.skipIf(!sqliteAvailable)("D11 verification suite (PRD 38 R-TEST-1..4)",
           identity: { waveSlug: WAVE_SLUG, phasePath: fixture.phaseRelative },
         });
         expect(rows.length).toBeGreaterThan(0);
-        // The stored repoRoot still names the OLD path — proving path is
-        // secondary metadata and never the key (R-ID-2).
-        expect(rows[0]?.repoRoot).toBe(fixture.root);
+        // Schema 10 events do not persist a path when no checkout is bound.
+        // The project identity still finds the evidence after the move (R-ID-2).
+        expect(rows[0]?.repoRoot).toBeNull();
       });
 
       // And the real read operation surfaces the evidence at the new path.

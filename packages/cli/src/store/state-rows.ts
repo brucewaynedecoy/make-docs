@@ -357,19 +357,21 @@ export function deleteProjectRows(db: StoreDatabase, projectId: string): DeleteP
   db.exec("BEGIN IMMEDIATE");
   try {
     const changes = (sql: string, ...params: string[]) => Number(db.prepare(sql).run(...params).changes);
+    let removedEvidenceEvents = 0;
     if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) {
       db.function('make_docs_project_delete', (id:unknown)=>id===projectId?1:0);
       // Children before parents; released checkout records belong to the installation and remain while bound.
       for(const table of ['decision_scope_end_conditions','decision_log_entries','decision_scopes','factory_correction_subject_findings','factory_correction_subjects','work_evidence_findings','work_evidence_current','work_evidence_events','work_evidence_unit_aliases','store_request_receipts'] as const) {
         if(!SCHEMA_TEN_PROJECT_TABLES.includes(table)) throw new Error('Uncatalogued project table');
-        changes(`DELETE FROM ${table} WHERE project_id=?`,projectId);
+        const count = changes(`DELETE FROM ${table} WHERE project_id=?`,projectId);
+        if (table === "work_evidence_events") removedEvidenceEvents = count;
       }
       changes('DELETE FROM installation_checkout_releases WHERE project_id=? AND NOT EXISTS (SELECT 1 FROM installation_checkouts WHERE project_id=?)',projectId,projectId);
     }
     const removed = {
       run_evidence: changes("DELETE FROM run_evidence WHERE project_id = ?", projectId),
       runs: changes("DELETE FROM runs WHERE project_id = ?", projectId),
-      work_evidence: changes("DELETE FROM work_evidence WHERE project_id = ?", projectId),
+      work_evidence: changes("DELETE FROM work_evidence WHERE project_id = ?", projectId) + removedEvidenceEvents,
       project_register: changes(
         `DELETE FROM project_register WHERE project_id = ?
            AND NOT EXISTS (SELECT 1 FROM installation_checkouts WHERE project_id = ?)`,

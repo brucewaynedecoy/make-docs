@@ -267,7 +267,7 @@ describe("W32 R0 P3 row events (A11)", () => {
     const store = path.join(parent, "store");
     const { rows } = event(store, () => withStoreDatabase(store, () => undefined));
     // Schema journal rows for versions 3 to 9 (W30 R0 P2 added 9).
-    expect(rows).toEqual({ store_schema_journal: { created: 7 } });
+    expect(rows).toEqual({ store_schema_journal: { created: 8 } });
     expect(register(store)).toEqual([]);
   });
 
@@ -491,9 +491,9 @@ describe("W32 R0 P3 row events (A11)", () => {
     const root = project(parent, "evidence", { projectId: "evidence-project", projectName: "evidence-docs" });
     const phase = workRecord(root);
     const { rows } = event(store, () => buildWorkEvidenceRecord({
-      target: phase, repoRoot: root, storeRoot: store, evidenceKind: "validation", payload: { status: "passed" },
+      target: phase, repoRoot: root, storeRoot: store, evidenceKind: "test-validation", payload: { status: "passed" },
     }));
-    expect(rows).toEqual({ work_evidence: { created: 1 }, project_register: { created: 1 } });
+    expect(rows).toEqual({ work_evidence_events: { created: 1 }, work_evidence_current: { created: 1 }, store_request_receipts: { created: 1 }, project_register: { created: 1 } });
     expect(register(store)).toEqual([{ project_id: "evidence-project", project_name: "evidence-docs" }]);
   });
 
@@ -520,7 +520,7 @@ describe("W32 R0 P3 row events (A11)", () => {
     installed(store, other, "kept-project");
     withStoreDatabase(store, (db) => {
       for (const projectId of ["pruned-project", "kept-project"]) {
-        upsertWorkEvidence(db, { projectId, waveSlug: "w1-r0", phasePath: "docs/work/x/01.md", evidenceKind: "validation", payload: { ok: true } });
+        upsertWorkEvidence(db, { projectId, waveSlug: "w1-r0", phasePath: "docs/work/x/01.md", evidenceKind: "test-validation", payload: { ok: true } });
         createLifecycleRun(db, { projectId, runId: "run-1", lifecycleStage: "work", committedAt: "2026-11-22T00:00:00.000Z" });
         attachLifecycleEvidence(db, {
           projectId, runId: "run-1", expectedVersion: 1, evidenceId: "e-1", evidenceKind: "test-report",
@@ -531,7 +531,7 @@ describe("W32 R0 P3 row events (A11)", () => {
       }
     });
     const { result, rows } = event(store, () => pruneProjectFromStore({ repoRoot: root, storeRoot: store }));
-    expect(rows).toEqual({ run_evidence: { removed: 1 }, runs: { removed: 1 }, work_evidence: { removed: 1 } });
+    expect(rows).toEqual({ run_evidence: { removed: 1 }, runs: { removed: 1 }, work_evidence_events: { removed: 1 }, work_evidence_current: { removed: 1 }, store_request_receipts: { removed: 1 } });
     expect(result).toMatchObject({
       status: "pruned", projectId: "pruned-project", remainingProjects: 1, registerRowKept: true,
       removed: { run_evidence: 1, runs: 1, work_evidence: 1, project_register: 0 },
@@ -542,9 +542,9 @@ describe("W32 R0 P3 row events (A11)", () => {
     const parent = base();
     const store = newStore(parent);
     const root = project(parent, "evidence-only", { projectId: "evidence-only" });
-    buildWorkEvidenceRecord({ target: workRecord(root), repoRoot: root, storeRoot: store, evidenceKind: "validation", payload: { ok: true } });
+    buildWorkEvidenceRecord({ target: workRecord(root), repoRoot: root, storeRoot: store, evidenceKind: "test-validation", payload: { ok: true } });
     const { result, rows } = event(store, () => pruneProjectFromStore({ repoRoot: root, storeRoot: store }));
-    expect(rows).toEqual({ work_evidence: { removed: 1 }, project_register: { removed: 1 } });
+    expect(rows).toEqual({ work_evidence_events: { removed: 1 }, work_evidence_current: { removed: 1 }, store_request_receipts: { removed: 1 }, project_register: { removed: 1 } });
     expect(result).toMatchObject({ remainingProjects: 0, registerRowKept: false });
   });
 });
@@ -574,7 +574,7 @@ describe("W32 R0 P3 project names (A12)", () => {
     // Work evidence and the backlog cache refuse the same name and leave no row.
     const phase = workRecord(beta);
     const evidenceBefore = storeRows(store);
-    expect(() => buildWorkEvidenceRecord({ target: phase, repoRoot: beta, storeRoot: store, evidenceKind: "validation", payload: {} })).toThrow(ProjectNameTakenError);
+    expect(() => buildWorkEvidenceRecord({ target: phase, repoRoot: beta, storeRoot: store, evidenceKind: "test-validation", payload: {} })).toThrow(ProjectNameTakenError);
     expect(rowEvents(evidenceBefore, storeRows(store))).toEqual({});
     const snapshot = buildBacklogSnapshot(beta);
     expect(() => writeBacklogReviewCache(beta, snapshot, fragments(snapshot), store)).toThrow(ProjectNameTakenError);

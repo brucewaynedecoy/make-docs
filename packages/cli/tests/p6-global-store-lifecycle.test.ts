@@ -1,3 +1,4 @@
+import { SCHEMA_TEN_TABLE_NAMES, SCHEMA_TEN_STATEMENTS } from "../src/store/schema-ten";
 import path from "node:path";
 import os from "node:os";
 import { createHash } from "node:crypto";
@@ -144,6 +145,7 @@ describe.skipIf(!sqliteAvailable)("W19 R1 P6 global Store lifecycle candidate", 
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
       ).all() as Array<{ name: string }>;
       expect(tables.map((row) => row.name)).toEqual([
+        ...SCHEMA_TEN_TABLE_NAMES,
         "backlog_review_cache",
         // Schema v9 (W30 R0 P2): the factory tables.
         "factory_assignments",
@@ -179,7 +181,7 @@ describe.skipIf(!sqliteAvailable)("W19 R1 P6 global Store lifecycle candidate", 
         "work_sync_conflicts",
         "work_sync_ledger",
         "work_units",
-      ]);
+      ].sort());
     } finally {
       open.db.close();
     }
@@ -259,6 +261,10 @@ describe.skipIf(!sqliteAvailable)("W19 R1 P6 global Store lifecycle candidate", 
         "factory_backups",
         "idx_factory_backups_time",
       ]);
+      for (const statement of SCHEMA_TEN_STATEMENTS) {
+        const name = /^CREATE (?:UNIQUE )?(?:TABLE|INDEX|TRIGGER) (\w+)/.exec(statement)?.[1];
+        if (name) migrationObjects.add(name);
+      }
       const preservedSchema = (db.prepare(
         "SELECT type, name, tbl_name, sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name",
       ).all() as Array<{ name: string }>).filter((entry) => !migrationObjects.has(entry.name) && !entry.name.startsWith("make_docs_guard_") && entry.name !== "store_schema_journal" && entry.name !== "tool_operations" && !entry.name.startsWith("installation_") && !entry.name.startsWith("idx_installation_"));

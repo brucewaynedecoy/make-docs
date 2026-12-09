@@ -8,6 +8,7 @@ import { insertEvidenceEvent, RESERVED_EVIDENCE_KINDS } from './evidence-events'
 import type { JsonValue } from '../operations/types';
 export const SCHEMA_TEN_MINIMUM_VERSION='2.2.0';
 const hash=(parts:unknown)=>createHash('sha256').update(canonicalEvidenceJson(parts)).digest('hex');
+export const legacyEvidenceEventId = (projectId:string,wave:string,phase:string,kind:string):string => `legacy:${hash([projectId,wave,phase,kind]).slice(0,32)}`;
 const targetIdentity=(projectId:string,wave:string,phase:string)=>canonicalEvidenceJson([projectId,wave,phase]);
 const fallbackTargetKey=(phase:string)=>`legacy-target:${createHash('sha256').update(path.posix.normalize(phase.replaceAll('\\','/')),'utf8').digest('hex')}`;
 function coordinateKey(wave:string,phase:string,repoRoot?:string|null):string|null {
@@ -67,7 +68,7 @@ export function convertSchemaTenRows(db:StoreDatabase):SchemaTenSummary {
     const key=targetKeys.get(targetIdentity(r.project_id,r.wave_slug,r.phase_path))!;
     const unit=db.prepare("SELECT store_id FROM work_units WHERE project_id=? AND source_path=? AND kind='phase'").get(r.project_id,r.phase_path) as {store_id:string}|undefined;
     if(unit && key!==unit.store_id) db.prepare("INSERT INTO work_evidence_unit_aliases VALUES (?,?,?,'promoted',?) ON CONFLICT DO NOTHING").run(r.project_id,key,unit.store_id,new Date().toISOString());
-    insertEvidenceEvent(db,{projectId:r.project_id,eventId:`legacy:${hash([r.project_id,r.wave_slug,r.phase_path,r.evidence_kind]).slice(0,32)}`,unitKey:key,waveSlug:r.wave_slug,phasePath:r.phase_path,targetCoordinate:key.split('#')[1],kind:r.evidence_kind,payload:JSON.parse(r.payload) as JsonValue,schema:RESERVED_EVIDENCE_KINDS.includes(r.evidence_kind)?'legacy-untyped':'free-form',origin:'legacy-baseline',legacyRepoRoot:r.repo_root,recordedAt:r.recorded_at});
+    insertEvidenceEvent(db,{projectId:r.project_id,eventId:legacyEvidenceEventId(r.project_id,r.wave_slug,r.phase_path,r.evidence_kind),unitKey:key,waveSlug:r.wave_slug,phasePath:r.phase_path,targetCoordinate:key.split('#')[1],kind:r.evidence_kind,payload:JSON.parse(r.payload) as JsonValue,schema:RESERVED_EVIDENCE_KINDS.includes(r.evidence_kind)?'legacy-untyped':'free-form',origin:'legacy-baseline',legacyRepoRoot:r.repo_root,recordedAt:r.recorded_at});
   }
   const subjects=db.prepare(`SELECT a.*,p.plan_json FROM factory_assignments a JOIN factory_workflow_plans p ON p.project_id=a.project_id AND p.workflow_name=a.workflow_name AND p.revision=a.plan_revision WHERE a.status NOT IN ('accepted','failed','cancelled') AND a.round_count>0 ORDER BY a.rowid`).all() as Array<Record<string,unknown>>;
   const atLimit:SchemaTenSummary['atLimit']=[];

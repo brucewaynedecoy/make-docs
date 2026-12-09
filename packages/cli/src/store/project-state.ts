@@ -1,4 +1,4 @@
-import { recordCompatEvidence } from './evidence-events';
+import { recordCompatEvidence, recordLegacyEvidence } from './evidence-events';
 import type { JsonValue } from "../operations/types";
 import type { StoreDatabase } from "./database";
 import { recordProjectInRegister } from "./project-register";
@@ -105,6 +105,15 @@ export function recordWorkEvidence(
     repoRoot: input.identity.repoRoot,
     now: input.now,
   });
+}
+
+/** Preserve the opaque payloads of a pre-Store checkpoint during conversion. */
+export function recordLegacyWorkEvidence(db: StoreDatabase, input: Parameters<typeof recordWorkEvidence>[1]): void {
+  if (Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version) < 10) {
+    recordWorkEvidence(db,input);
+    return;
+  }
+  recordLegacyEvidence(db,{projectId:input.projectId,waveSlug:input.identity.waveSlug,phasePath:input.identity.phasePath,evidenceKind:input.evidenceKind,payload:input.payload,now:input.now,repoRoot:input.identity.repoRoot},()=>recordProjectInRegister(db,{projectId:input.projectId,projectRoot:input.identity.repoRoot,now:input.now}));
 }
 
 /** Reads every evidence row recorded against one canonical work-item identity. */

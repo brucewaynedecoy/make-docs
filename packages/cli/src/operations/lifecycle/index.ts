@@ -1,3 +1,4 @@
+import { recordLegacyWorkEvidence } from "../../store/project-state";
 import { loadMakeDocsConfigOrThrow } from "../../config";
 import { validateInstallationStoreRoot } from "../../store/installation-state";
 import { existsSync, readdirSync, rmdirSync, rmSync } from "node:fs";
@@ -429,15 +430,15 @@ export function migrateLegacyCheckpointFile(
       if (Object.keys(record).length === 0) {
         continue;
       }
-      recordWorkEvidence(db, { projectId, identity, evidenceKind: kind, payload: record });
+      recordLegacyWorkEvidence(db, { projectId, identity, evidenceKind: kind, payload: record });
       ported = true;
     }
     if (existing.notes === undefined && Array.isArray(entry.notes) && entry.notes.length > 0) {
-      recordWorkEvidence(db, { projectId, identity, evidenceKind: "notes", payload: entry.notes });
+      recordLegacyWorkEvidence(db, { projectId, identity, evidenceKind: "notes", payload: entry.notes });
       ported = true;
     }
     if (existing["commit-policy"] === undefined && wavePolicy) {
-      recordWorkEvidence(db, {
+      recordLegacyWorkEvidence(db, {
         projectId,
         identity,
         evidenceKind: "commit-policy",

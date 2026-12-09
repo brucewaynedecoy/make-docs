@@ -2245,6 +2245,10 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number): v
 
 const schemaTenSummaries = new WeakMap<StoreDatabase,SchemaTenSummary>();
 function executeStoreMigrationStatements(db: StoreDatabase, migration: StoreMigration): void {
+  // Historical broken references remain readable and reportable; conversion
+  // must refuse only violations it introduces (STORE_BROKEN_REFERENCE_NEXT_ACTION;
+  // Store README broken-reference recovery rule).
+  const priorForeignKeyIssues = migration.version === 10 ? new Set(db.prepare('PRAGMA foreign_key_check').all().map((row) => JSON.stringify(row))) : new Set<string>();
   const checkouts = migration.version===10 ? db.prepare('SELECT * FROM installation_checkouts ORDER BY checkout_id').all() as Array<Record<string,unknown>> : [];
   for (const [index, statement] of migration.statements.entries()) {
     db.exec(statement);
@@ -2259,7 +2263,7 @@ function executeStoreMigrationStatements(db: StoreDatabase, migration: StoreMigr
     const expected=checkouts.map(r=>({...r,root_path_key:r.root_path_key??r.root_path,claim_state:'bound',claim_generation:0}));
     const stable=(value:unknown):string=>JSON.stringify(value, Object.keys((value as object)??{}).sort());
     if(after.length!==expected.length || after.some((r,i)=>stable(r)!==stable(expected[i]))) throw new Error('Schema 10 checkout equality failed.');
-    if(db.prepare('PRAGMA foreign_key_check').all().length) throw new Error('Schema 10 foreign key check failed.');
+    if(db.prepare('PRAGMA foreign_key_check').all().some((row) => !priorForeignKeyIssues.has(JSON.stringify(row)))) throw new Error('Schema 10 foreign key check failed.');
   }
   // The first guard migration guards every table that exists, also one that an
   // older process added, so the upgraded Store passes its own open check.

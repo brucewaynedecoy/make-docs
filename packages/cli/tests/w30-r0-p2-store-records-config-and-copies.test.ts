@@ -158,7 +158,16 @@ function columns(db: { prepare(sql: string): { all(...args: unknown[]): unknown[
 }
 
 function physical(): Record<string, string[]> {
-  return withStoreDatabase(store, (db) => readPhysicalStoreSchema(db).tables as Record<string, string[]>);
+  // This register owns the schema-9 fields. Schema-10 additions have a
+  // separate R-MIN row and catalog coverage in the P6 migration suite.
+  const db = new DatabaseSync(":memory:");
+  db.function("make_docs_write_guard", () => null);
+  try {
+    for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= 9)) {
+      for (const statement of migration.statements) db.exec(statement);
+    }
+    return readPhysicalStoreSchema(db).tables as Record<string, string[]>;
+  } finally { db.close(); }
 }
 
 function refusal(fn: () => unknown): FactoryStoreRefusalError {
@@ -302,10 +311,10 @@ function write<T>(ready: Ready, fn: (db: StoreDatabase) => T): T {
 /* ------------------------------------------------------------------------ */
 
 describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
-  it("creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry", () => {
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(9);
+  it("creates a fresh current Store including schema v9 tables with every factory table, its guard triggers, its journal row, and its catalog entry", () => {
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
     withStoreDatabase(store, (db) => {
-      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
       expect(inspectStoreWriteGuard(db)).toEqual([]);
       const triggers = new Set((db.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger'").all() as Array<{ name: string }>).map((row) => row.name));
       for (const table of FACTORY_STORE_TABLE_NAMES) {
@@ -344,18 +353,18 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
     expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-legacy", schemaVersion: 8 });
     const db = openStoreSqliteConnection(path.join(store, "store.db"), {}, "migrate");
     try {
-      expect(applyStoreMigrations(db, 8)).toBe(9);
-      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 9 });
+      expect(applyStoreMigrations(db, 8)).toBe(CURRENT_STORE_SCHEMA_VERSION);
+      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: CURRENT_STORE_SCHEMA_VERSION });
       expect(db.prepare("SELECT checkout_id FROM installation_checkouts").all()).toEqual([{ checkout_id: "checkout-old" }]);
-      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
       expect(inspectStoreWriteGuard(db)).toEqual([]);
     } finally {
       db.close();
     }
-    const backups = readdirSync(store).filter((file) => /^store\.db\.bridge-v8-to-v9-.*\.backup$/.test(file));
+    const backups = readdirSync(store).filter((file) => new RegExp(`^store\\.db\\.bridge-v8-to-v${CURRENT_STORE_SCHEMA_VERSION}-.*\\.backup$`).test(file));
     expect(backups).toHaveLength(1);
     expect(isVerifiedStoreBackupFile(path.join(store, backups[0]!))).toBe(true);
-    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-current", schemaVersion: 9 });
+    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-current", schemaVersion: CURRENT_STORE_SCHEMA_VERSION });
   });
 
   it("rolls the whole v9 migration back when one statement fails, and the v8 Store stays usable", () => {
@@ -379,12 +388,12 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
   it("refuses a newer schema with the existing typed error and changes no byte", () => {
     withStoreDatabase(store, () => undefined);
     const raw = new DatabaseSync(path.join(store, "store.db"));
-    raw.exec("PRAGMA user_version=10");
+    raw.exec(`PRAGMA user_version=${CURRENT_STORE_SCHEMA_VERSION + 1}`);
     raw.close();
     const bytes = readFileSync(path.join(store, "store.db"));
-    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: 10 });
+    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: CURRENT_STORE_SCHEMA_VERSION + 1 });
     expect(() => openStoreDatabase(store)).toThrow(StoreSchemaNewerError);
-    expect(() => openStoreDatabase(store)).toThrow(/schema version 10, but this CLI supports up to version 9/);
+    expect(() => openStoreDatabase(store)).toThrow(new RegExp(`schema version ${CURRENT_STORE_SCHEMA_VERSION + 1}, but this CLI supports up to version ${CURRENT_STORE_SCHEMA_VERSION}`));
     expect(readFileSync(path.join(store, "store.db")).equals(bytes)).toBe(true);
   });
 
@@ -402,7 +411,7 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
     withStoreDatabase(store, () => undefined);
     const raw = new DatabaseSync(path.join(store, "store.db"));
     try {
-      expect(() => raw.prepare("INSERT INTO factory_machine_tools VALUES ('tool-a','agent-harness','Tool A','available',NULL,'[]','2042-06-15T12:00:00.000Z',1)").run()).toThrow(/no such function/);
+      expect(() => raw.prepare("INSERT INTO factory_machine_tools (tool_id,tool_kind,tool_label,state,reported_version,capabilities_json,reported_at,entry_version) VALUES ('tool-a','agent-harness','Tool A','available',NULL,'[]','2042-06-15T12:00:00.000Z',1)").run()).toThrow(/no such function/);
       raw.exec(`DROP TRIGGER ${storeWriteGuardTriggerName("factory_grants", "update")}`);
     } finally {
       raw.close();

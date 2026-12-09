@@ -1,4 +1,4 @@
-import { legacyPhaseKey } from './schema-ten-conversion';
+import { legacyPhaseKey, legacyEvidenceEventId } from './schema-ten-conversion';
 import { randomUUID } from 'node:crypto';
 import type { StoreDatabase } from './database';
 import type { JsonValue } from '../operations/types';
@@ -48,7 +48,7 @@ function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput):void {
   const key=resolveEvidenceSubject(db,input.projectId,input.unitKey);
   const prior=db.prepare('SELECT projection FROM work_evidence_current WHERE project_id=? AND canonical_key=? AND evidence_kind=?').get(input.projectId,key,input.kind) as {projection:string}|undefined;
   let projection=input.payload;
-  if (input.kind==='notes' && input.origin!=='legacy-baseline') {
+  if (input.kind==='notes' && input.schema==='typed') {
     const notes=prior?JSON.parse(prior.projection):[];
     projection=[...(Array.isArray(notes)?notes:[]),{at:input.recordedAt,text:(input.payload as Record<string,JsonValue>).text??''}];
   }
@@ -66,8 +66,14 @@ function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput):void {
   refreshReviewFindings(db,input.projectId,key);
 }
 export function recordCompatEvidence(db:StoreDatabase,input:{projectId:string;waveSlug:string;phasePath:string;evidenceKind:string;payload:JsonValue;now?:string;repoRoot?:string|null}, beforeWrite?:()=>void): void {
-  checkTypedEvidence(input.evidenceKind,input.payload);
-  const eventId=`ev-${randomUUID()}`;
+  recordEvidence(db,input,beforeWrite,false);
+}
+export function recordLegacyEvidence(db: StoreDatabase, input: Parameters<typeof recordCompatEvidence>[1], beforeWrite?: () => void): void {
+  recordEvidence(db,input,beforeWrite,true);
+}
+function recordEvidence(db:StoreDatabase,input:{projectId:string;waveSlug:string;phasePath:string;evidenceKind:string;payload:JsonValue;now?:string;repoRoot?:string|null}, beforeWrite:(()=>void)|undefined, legacy:boolean): void {
+  if (!legacy) checkTypedEvidence(input.evidenceKind,input.payload);
+  const eventId=legacy ? legacyEvidenceEventId(input.projectId,input.waveSlug,input.phasePath,input.evidenceKind) : `ev-${randomUUID()}`;
   let unitKey:string;
   let checkout:{checkout_id:string}|undefined;
   const chooseSubject=(transaction:StoreDatabase):string=>{
@@ -77,7 +83,7 @@ export function recordCompatEvidence(db:StoreDatabase,input:{projectId:string;wa
       return unitKey;
     } catch(error) { throw new EvidenceTargetError(error); }
   };
-  runCompositeWrite(db,{projectId:input.projectId,operation:'work.evidence.record',requestId:eventId,requestDigest:payloadDigest(input.evidenceKind,input.payload),subjectKey:chooseSubject,checkShape:()=>{if(Buffer.byteLength(canonicalEvidenceJson(input.payload),'utf8')>65536) throw new EvidenceEventError('event-invalid','The payload exceeds 65536 bytes (64 KiB).');},write:()=>{beforeWrite?.();return [insertEvidenceEvent(db,{projectId:input.projectId,eventId,unitKey,waveSlug:input.waveSlug,phasePath:input.phasePath,kind:input.evidenceKind,payload:input.payload,schema:RESERVED_EVIDENCE_KINDS.includes(input.evidenceKind)?'typed':'free-form',origin:'compat',checkoutId:checkout?.checkout_id,recordedAt:input.now??new Date().toISOString()})];}});
+  runCompositeWrite(db,{projectId:input.projectId,operation:'work.evidence.record',requestId:eventId,requestDigest:payloadDigest(input.evidenceKind,input.payload),subjectKey:chooseSubject,checkShape:()=>{if(Buffer.byteLength(canonicalEvidenceJson(input.payload),'utf8')>65536) throw new EvidenceEventError('event-invalid','The payload exceeds 65536 bytes (64 KiB).');},write:()=>{beforeWrite?.();return [insertEvidenceEvent(db,{projectId:input.projectId,eventId,unitKey,targetCoordinate:unitKey.includes('#') ? unitKey.split('#')[1] : null,waveSlug:input.waveSlug,phasePath:input.phasePath,kind:input.evidenceKind,payload:input.payload,schema:RESERVED_EVIDENCE_KINDS.includes(input.evidenceKind)?(legacy?'legacy-untyped':'typed'):'free-form',origin:legacy?'legacy-baseline':'compat',legacyRepoRoot:legacy?(input.repoRoot??null):null,checkoutId:checkout?.checkout_id,recordedAt:input.now??new Date().toISOString()})];}});
 }
 
 function refreshReviewFindings(db:StoreDatabase,projectId:string,key:string):void {

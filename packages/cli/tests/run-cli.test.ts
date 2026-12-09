@@ -182,13 +182,13 @@ describe("registry command groups (W18 R11, W33 R0 P2, R-REG-2, R-TOP-1, R-TOP-3
         "--store-root",
         storeRoot,
         "--kind",
-        "review",
+        "custom-review",
         "--payload-json",
         payloadPath,
       ]);
       const ack = JSON.parse(recordStdout.output()) as Record<string, unknown>;
       expect(ack.projectId).toBe(fixture.projectId);
-      expect(ack.evidenceKind).toBe("review");
+      expect(ack.evidenceKind).toBe("custom-review");
       recordStdout.spy.mockRestore();
 
       // Inline JSON payloads are accepted as well as payload files.
@@ -234,7 +234,7 @@ describe("registry command groups (W18 R11, W33 R0 P2, R-REG-2, R-TOP-1, R-TOP-3
       expect(read.evidence).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
-            evidenceKind: "review",
+            evidenceKind: "custom-review",
             payload: { status: "waived", by: "coordinator" },
           }),
           expect.objectContaining({
@@ -259,7 +259,7 @@ describe("registry command groups (W18 R11, W33 R0 P2, R-REG-2, R-TOP-1, R-TOP-3
         "--repo-root",
         fixture.root,
         "--kind",
-        "review",
+        "custom-review",
         "--payload-json",
         "not json",
       ]),

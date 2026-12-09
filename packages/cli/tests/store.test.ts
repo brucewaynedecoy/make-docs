@@ -491,7 +491,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
 
       // Project pruning leaves every other project intact. W32 R0 P3: it keeps the
       // read-only legacy projects table and legacy Playbook rows (R-LIFE-2, R-PS-6).
-      expect(deleteProjectRows(db, "proj-a").removed).toEqual({ run_evidence: 0, runs: 0, work_evidence: 0, project_register: 0 });
+      expect(deleteProjectRows(db, "proj-a").removed).toEqual({ run_evidence: 0, runs: 0, work_evidence: 1, project_register: 0 });
       expect(readProjectRegistryEntry(db, "proj-a")).not.toBeNull();
       expect(readPlaybookRunRecord(db, "proj-a", "run-1")?.record).toEqual({ status: "running", currentStep: "step-2" });
       expect(listWorkEvidence(db, { projectId: "proj-a" })).toHaveLength(0);

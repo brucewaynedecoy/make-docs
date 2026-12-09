@@ -1,3 +1,4 @@
+import { SCHEMA_TEN_TABLE_NAMES } from '../src/store/schema-ten';
 import {
   mkdirSync,
   mkdtempSync,
@@ -246,6 +247,9 @@ describe("backlog review cache", () => {
     for (const { name } of db.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger'").all() as Array<{ name: string }>) {
       db.exec(`DROP TRIGGER "${name}"`);
     }
+    db.exec("PRAGMA foreign_keys=OFF");
+    for (const table of [...SCHEMA_TEN_TABLE_NAMES].reverse()) db.exec(`DROP TABLE IF EXISTS ${table}`);
+    db.exec("PRAGMA foreign_keys=ON");
     db.exec("DROP TABLE backlog_review_cache");
     db.exec("DROP TABLE IF EXISTS project_register");
     // Schema 9 (W30 R0 P2) factory tables first, children before parents, then the schema 8 work tables.

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { runCli } from '../src/cli';
 import { legacyPhaseKey } from '../src/store/schema-ten-conversion';
 import { takePreparedStoreMigration, withInstallationDatabase, withReviewedStoreCompatibilityBridge } from '../src/store/installation-state';
@@ -13,7 +14,7 @@ import { runCompositeWrite } from '../src/store/composite-write';
 import { payloadDigest } from '../src/store/evidence-identity';
 import { SCHEMA_TEN_TABLE_NAMES, SCHEMA_TEN_FACTORY_COLUMNS, SCHEMA_TEN_INDEXES } from '../src/store/schema-ten';
 import { insertEvidenceEvent } from '../src/store/evidence-events';
-import { STORE_TABLE_CATALOG } from '../src/store/table-catalog';
+import { parseStoreRMinRows, STORE_TABLE_CATALOG } from '../src/store/table-catalog';
 import { executeStoreCheckpoint9Migration } from '../src/migration';
 let root:string,db:StoreDatabase;
 const journal={receiptId:`sha256:${'a'.repeat(64)}`,checkpoint:9 as const,projectRootDigest:'0'.repeat(64),snapshotId:`sha256:${'b'.repeat(64)}`,committedAt:'2026-12-09T00:00:00.000Z',receiptJson:'{}'};
@@ -34,6 +35,48 @@ function seedHeldPhase(phase:string):void {
   db.prepare(`INSERT INTO work_units (${columns}) VALUES ('p','wu-held00001','phase','W36 R0 P6','wu-wave00001','Held phase','open','[]','[]','[]',?,'kept',1)`).run(phase);
 }
 describe('W36 P6 schema 10',()=>{
+ it('accepts a broken reference present before migration 10',()=>{
+   db.exec('PRAGMA foreign_keys=OFF');
+   db.prepare('INSERT INTO installation_steps VALUES (?,?,?,?,?,?)').run('missing-operation',1,'orphan.md','{"kind":"missing"}','{"kind":"file"}',0);
+   expect(migrate().schemaVersion).toBe(10);
+   expect(db.prepare('PRAGMA foreign_key_check').all()).toHaveLength(1);
+   expect(db.prepare("SELECT operation_id FROM installation_steps WHERE operation_id='missing-operation'").get()).toEqual({operation_id:'missing-operation'});
+ });
+ it('refuses a broken reference introduced during migration 10 and rolls back',()=>{
+   const migration=STORE_MIGRATIONS.find(entry=>entry.version===10)!;
+   migration.statements.push(`INSERT INTO installation_steps VALUES ('injected-missing-operation',1,'orphan.md','{"kind":"missing"}','{"kind":"file"}',0)`);
+   try { db.close(); expect(()=>migrateStoreDatabaseAtCheckpoint9(root,journal)).toThrow(/Schema 10 foreign key check failed/); }
+   finally { migration.statements.pop(); db=connect(path.join(root,'store.db')); }
+   expect(readUserVersion(db)).toBe(9);
+   expect(db.prepare("SELECT * FROM installation_steps WHERE operation_id='injected-missing-operation'").all()).toEqual([]);
+   expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+ });
+
+ it('maps every current schema-10 factory column to the PRD 38 R-MIN row',()=>{
+   migrate();
+   const prd = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../docs/prd/38-global-store-and-project-state.md'), 'utf8');
+   const rows = parseStoreRMinRows(prd).filter(row => row.label.startsWith('Schema version 10 columns on existing factory tables:'));
+   expect(rows).toHaveLength(1);
+   const fieldPhrases: Record<string, Record<string,string>> = {
+     factory_assignments: { launch_state:'launch state', launch_correlation:'launch correlation', requested_selection_json:'requested selection', observed_selection_json:'observed selection', attempt_kind:'attempt kind', request_id:'request ID' },
+     factory_grant_uses: { released_at:'release time', release_reason:'release reason', subject_ids_json:'subject IDs' },
+     factory_grants: { permitted_selection_json:'permitted selection' },
+     factory_machine_tools: { selection_catalog_json:'selection catalog' },
+   };
+   expect(Object.keys(fieldPhrases).sort()).toEqual(Object.keys(SCHEMA_TEN_FACTORY_COLUMNS).sort());
+   for (const [table, definitions] of Object.entries(SCHEMA_TEN_FACTORY_COLUMNS)) {
+     const mapped = fieldPhrases[table]!;
+     expect(Object.keys(mapped).sort()).toEqual(definitions.map(column => column.split(' ')[0]).sort());
+     const physical = db.prepare(`PRAGMA table_info(${table})`).all().map(row => String(row.name));
+     const section = rows[0]!.label.split(`\`${table}\``)[1]!.split(';')[0]!;
+     for (const [column, phrase] of Object.entries(mapped)) {
+       expect(physical, `${table}.${column}`).toContain(column);
+       expect(STORE_TABLE_CATALOG.find(entry => entry.table === table)!.columns).toContain(column);
+       expect(section, `${table}.${column} R-MIN field`).toContain(phrase);
+     }
+   }
+ });
+
  it('MD4-T7/T25: preserves every legacy value and checkout, creates catalogued guarded tables',()=>{
    db.prepare('INSERT INTO work_evidence VALUES (?,?,?,?,?,?,?)').run('p','2026-12-08-w36-r0-test','docs/work/test/06-test.md','notes',JSON.stringify([{at:'old',text:'keep'}]),'/old','old');
    db.prepare('INSERT INTO work_evidence VALUES (?,?,?,?,?,?,?)').run('p','2026-12-08-w36-r0-test','docs/work/test/06-test.md','review',JSON.stringify({status:'old-shape',extra:true}),null,'old');

@@ -342,7 +342,7 @@ describe("W30 R0 P6 record path through the built CLI", () => {
     try {
       const tables = (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND (name LIKE 'factory_%' OR name LIKE 'lifecycle_%') ORDER BY name").all() as Array<{ name: string }>).map((entry) => entry.name);
       const factoryTables = tables.filter((name) => name.startsWith("factory_"));
-      expect(factoryTables).toEqual(["factory_assignments", "factory_backups", "factory_capability_proofs", "factory_grant_uses", "factory_grants", "factory_machine_tools", "factory_proof_results", "factory_workflow_bindings", "factory_workflow_plans"]);
+      expect(factoryTables).toEqual(["factory_assignments", "factory_backups", "factory_capability_proofs", "factory_correction_subject_findings", "factory_correction_subjects", "factory_grant_uses", "factory_grants", "factory_machine_tools", "factory_pattern_blobs", "factory_pattern_revisions", "factory_patterns", "factory_proof_results", "factory_workflow_bindings", "factory_workflow_plans"]);
       for (const table of tables) {
         const rows = db.prepare(`SELECT * FROM ${table}`).all() as Value[];
         const text = JSON.stringify(rows);

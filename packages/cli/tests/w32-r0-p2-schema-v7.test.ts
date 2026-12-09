@@ -117,9 +117,8 @@ function replace(relative: string, content: string): void {
 
 describe("W32 R0 P2 schema v7 migration (A5, A25)", () => {
   it("moves v6 to v7 in one transaction, keeps every row and reference, and backfills terminal receipts", () => {
-    // W29 R0 P2 made schema v8 current, so a v6 Store moves through v7 to v8, each in its own transaction.
-    // W30 R0 P2 made schema v9 current, so a v6 Store moves through v7 and v8 to v9.
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(9);
+    // A v6 Store moves through v7 to the current schema.
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
     const db = seedV6(store);
     seedV6Rows(db);
     expect(previewStoreCompatibilityBridge(store).records).toEqual(expect.arrayContaining([
@@ -132,7 +131,7 @@ describe("W32 R0 P2 schema v7 migration (A5, A25)", () => {
     expect(columns(db, "project_register")).toEqual(["project_id", "project_name", "first_seen_at", "last_seen_at"]);
     expect(columns(db, "installation_operations")).toEqual(STORE_TABLE_CATALOG.find((entry) => entry.table === "installation_operations")!.columns);
     const journal = readStoreSchemaJournal(db as never);
-    expect(journal.journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+    expect(journal.journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
     expect(journal.missingVersions).toEqual([]);
 
     const rows = db.prepare("SELECT operation_id,status,before_ledger_digest,after_ledger_digest,step_count,applied_step_count,failure_code FROM installation_operations ORDER BY operation_id").all();
@@ -191,23 +190,23 @@ describe("W32 R0 P2 schema v7 migration (A5, A25)", () => {
   it("refuses a newer schema without reading or changing its bytes", () => {
     openStoreDatabase(store).db.close();
     const raw = new DatabaseSync(path.join(store, "store.db"));
-    raw.exec("PRAGMA user_version=10");
+    raw.exec(`PRAGMA user_version=${CURRENT_STORE_SCHEMA_VERSION + 1}`);
     raw.close();
     const bytes = readFileSync(path.join(store, "store.db"));
     expect(() => openStoreDatabase(store)).toThrow(StoreSchemaNewerError);
-    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: 10 });
+    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: CURRENT_STORE_SCHEMA_VERSION + 1 });
     expect(readFileSync(path.join(store, "store.db"))).toEqual(bytes);
   });
 
-  it("creates a fresh v7 Store with mode 0600, every guard trigger, and the full schema journal", () => {
+  it("creates a fresh current Store with mode 0600, every guard trigger, and the full schema journal", () => {
     withStoreDatabase(store, (db) => {
       expect(inspectStoreWriteGuard(db)).toEqual([]);
       const triggers = db.prepare("SELECT COUNT(*) AS count FROM sqlite_schema WHERE type='trigger' AND name LIKE 'make_docs_guard_%'").get() as { count: number };
       expect(triggers.count).toBe(V7_TABLES.length * STORE_WRITE_GUARD_EVENTS.length);
-      // Schema v9 (W30 R0 P2) adds two triggers that are not guard triggers: a saved plan revision and a final assignment never change.
+      // Each immutable-record trigger is required alongside the write guards.
       expect((db.prepare("SELECT name FROM sqlite_schema WHERE type='trigger' AND name NOT LIKE 'make_docs_guard_%' ORDER BY name").all() as Array<{ name: string }>).map((row) => row.name))
-        .toEqual(["factory_assignments_final_status", "factory_workflow_plans_never_change"]);
-      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+        .toEqual(["factory_assignments_final_status", "factory_workflow_plans_never_change", "factory_pattern_revisions_immutable", "factory_correction_subject_findings_immutable", "store_request_receipts_immutable", "decision_scopes_target_key_immutable", ...["work_evidence_events", "decision_log_entries", "decision_scope_end_conditions"].flatMap((table) => [`${table}_immutable_update`, `${table}_immutable_delete`]), "installation_checkout_releases_end_once"].sort());
+      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
     });
     if (POSIX) expect(statSync(path.join(store, "store.db")).mode & 0o777).toBe(0o600);
   });
@@ -221,11 +220,13 @@ describe("W32 R0 P2 write guard (A6, A7, A8)", () => {
     const before = readFileSync(path.join(store, "store.db"));
     const raw = new DatabaseSync(path.join(store, "store.db"));
     try {
-      expect(raw.prepare("SELECT evidence_kind FROM work_evidence").all()).toEqual([{ evidence_kind: "k" }]);
+      expect(raw.prepare("SELECT evidence_kind FROM work_evidence_current").all()).toEqual([{ evidence_kind: "k" }]);
       expect(() => raw.exec("INSERT INTO project_register VALUES ('p','name','now','now')")).toThrow(/no such function: make_docs_write_guard/);
       expect(() => raw.exec("UPDATE work_evidence SET payload='{}'")).toThrow(/no such function: make_docs_write_guard/);
       expect(() => raw.exec("DELETE FROM work_evidence")).toThrow(/no such function: make_docs_write_guard/);
-      expect(raw.prepare("SELECT payload FROM work_evidence").get()).toEqual({ payload: '{"ok":true}' });
+      expect(() => raw.exec("UPDATE work_evidence_current SET projection='{}'")).toThrow(/no such function: make_docs_write_guard/);
+      expect(() => raw.exec("DELETE FROM work_evidence_current")).toThrow(/no such function: make_docs_write_guard/);
+      expect(raw.prepare("SELECT projection AS payload FROM work_evidence_current").get()).toEqual({ payload: '{"ok":true}' });
       expect(raw.prepare("SELECT COUNT(*) AS count FROM project_register").get()).toEqual({ count: 0 });
     } finally {
       raw.close();
@@ -250,10 +251,10 @@ describe("W32 R0 P2 write guard (A6, A7, A8)", () => {
     // 5. applyStoreMigrations registers the guard on the connection it is given.
     const raw = new DatabaseSync(path.join(store, "store.db"));
     expect(applyStoreMigrations(raw, CURRENT_STORE_SCHEMA_VERSION)).toBe(CURRENT_STORE_SCHEMA_VERSION);
-    raw.prepare("UPDATE work_evidence SET evidence_kind='two'").run();
+    raw.prepare("UPDATE work_evidence_current SET evidence_kind='two'").run();
     raw.close();
     withStoreDatabase(store, (db) => {
-      expect(db.prepare("SELECT evidence_kind FROM work_evidence").all()).toEqual([{ evidence_kind: "two" }]);
+      expect(db.prepare("SELECT evidence_kind FROM work_evidence_current").all()).toEqual([{ evidence_kind: "two" }]);
       expect(db.prepare("SELECT COUNT(*) AS count FROM installation_operations WHERE status='completed'").get()).toEqual({ count: 1 });
     });
   });
@@ -405,16 +406,16 @@ describe("W32 R0 P2 defect fixes (A9, A10)", () => {
       expect(error).toBeInstanceOf(WorkEvidencePayloadTooLargeError);
       expect(serializeOperationError(error)).toMatchObject({ code: "work-evidence-payload-too-large", message: expect.stringContaining("65536 bytes (64 KiB)") });
       expect((error as WorkEvidencePayloadTooLargeError).payloadBytes).toBe(WORK_EVIDENCE_PAYLOAD_LIMIT_BYTES + 1);
-      expect(db.prepare("SELECT evidence_kind FROM work_evidence").all()).toEqual([{ evidence_kind: "k" }]);
+      expect(db.prepare("SELECT evidence_kind FROM work_evidence_current").all()).toEqual([{ evidence_kind: "k" }]);
     });
   });
 
   it("reads store_schema_journal in Store status and reports a missing version", () => {
     operation(() => replace("note.md", "text"));
-    expect(readInstallationStatus(project, store)).toMatchObject({ storeSchema: { schemaVersion: CURRENT_STORE_SCHEMA_VERSION, journalVersions: [3, 4, 5, 6, 7, 8, 9], missingVersions: [], warning: null } });
+    expect(readInstallationStatus(project, store)).toMatchObject({ storeSchema: { schemaVersion: CURRENT_STORE_SCHEMA_VERSION, journalVersions: STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version), missingVersions: [], warning: null } });
     withInstallationDatabase(project, (db) => db.prepare("DELETE FROM store_schema_journal WHERE schema_version=5").run(), { storeRoot: store });
     expect(readInstallationStatus(project, store)).toMatchObject({
-      storeSchema: { journalVersions: [3, 4, 6, 7, 8, 9], missingVersions: [5], warning: expect.stringContaining("no row for version 5") },
+      storeSchema: { journalVersions: STORE_MIGRATIONS.filter((migration) => migration.version >= 3 && migration.version !== 5).map((migration) => migration.version), missingVersions: [5], warning: expect.stringContaining("no row for version 5") },
     });
   });
 });
