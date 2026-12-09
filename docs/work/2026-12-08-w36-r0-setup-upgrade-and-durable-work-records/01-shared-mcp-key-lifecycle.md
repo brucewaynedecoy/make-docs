@@ -1,7 +1,7 @@
 ---
 title: "Phase 1: Shared MCP Key Lifecycle and Manual-Offer Gate"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P1"
 source:
   type: "prd"
