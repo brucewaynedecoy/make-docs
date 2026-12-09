@@ -612,7 +612,24 @@ export interface PlannedAction {
   disposition?: LifecyclePlanDisposition;
 }
 
+export interface OwnershipItem {
+  path: string;
+  priorAdoptionReceipt: ManifestAdoptionReceipt | null;
+  classification: "untracked" | "untrusted" | "project-owned";
+  missingProof: string[];
+  competingClaims: ManifestProvenanceClaim[];
+  allowedDispositions: Array<"keep" | "overwrite">;
+  disposition: "keep" | "overwrite" | null;
+  outcome: string;
+  argv: string[];
+}
+
 export interface InstallPlan {
+  resourceProposal?: {types: ProjectResourceType[] | undefined; paths: string[]; nextAction?: string};
+  resourcesSource?: string;
+  resourcesPending?: {applied: ProjectResourceType[]; desired: ProjectResourceType[]; removals: string[]};
+  ownershipItems?: OwnershipItem[];
+  installedAssets?: ReturnType<typeof import("./operations/installed-assets").classifyInstalledAssets>;
   packageName: string;
   packageVersion: string;
   profile: InstallProfile;

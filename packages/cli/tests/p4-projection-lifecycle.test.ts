@@ -349,7 +349,7 @@ describe("W19 R1 P4 projection and lifecycle", () => {
     expect(existsSync(path.join(targetDir, "docs/assets/CLAUDE.md"))).toBe(false);
   });
 
-  it("refreshes stale managed-snapshot manifest hashes when package bytes are already current", async () => {
+  it("requires explicit adoption when snapshot bytes equal the package but differ from the recorded baseline", async () => {
     const targetDir = mkdtempSync(path.join(os.tmpdir(), "make-docs-p4-stale-snapshot-proof-"));
     roots.push(targetDir);
     const installed = await installProjection(targetDir);
@@ -372,18 +372,10 @@ describe("W19 R1 P4 projection and lifecycle", () => {
       existingManifest: staleManifest,
       operation: "setup.reconfigure",
     });
-    expect(plan.actions.find((action) => action.relativePath === relativePath)?.type).toBe("noop");
-    expect(plan.forceManifestWrite).toBe(true);
-    const storeRoot = mkdtempSync(path.join(os.tmpdir(), "make-docs-p4-stale-snapshot-store-"));
-    roots.push(storeRoot);
-    const compatibility = await classifyCompatibilityState({ targetDir });
-    const result = executeInstallPlanMigration({
-      projectRoot: targetDir,
-      storeRoot: resolveStoreRoot(),
-      compatibility,
-      installPlan: plan,
-      existingManifest: staleManifest,
-    });
+    expect(plan.actions.find((action) => action.relativePath === relativePath)?.type).toBe("skip-conflict");
+    expect(() => applyInstallPlan({targetDir, plan, existingManifest: staleManifest})).toThrow("unresolved managed-file conflicts");
+    const reviewed = await planInstall({targetDir, selections, existingManifest: staleManifest, operation: "setup.reconfigure", managedFileConflictResolutions: {[relativePath]: "overwrite"}});
+    const result = applyInstallPlan({targetDir, plan: reviewed, existingManifest: staleManifest});
 
     expect(result.mutationApplied).toBe(true);
     expect(readFileSync(path.join(targetDir, relativePath), "utf8")).toBe(beforeBytes);
@@ -792,7 +784,7 @@ describe("W19 R1 P4 projection and lifecycle", () => {
       "project.surface.ensure",
       { surface: "assets", targetRoot: surfaceDir },
       createExecutionContext({ surface: "test", cwd: surfaceDir, writesAllowed: true }),
-    )).rejects.toThrow("symbolic link");
+    )).rejects.toThrow("managed-asset-unsafe");
     expect(readFileSync(outsideSentinel, "utf8")).toBe("outside surface bytes\n");
     expect(readFileSync(path.join(surfaceOutside, "AGENTS.md"), "utf8")).toBe(
       readPackageFile("docs/AGENTS.md"),
@@ -840,18 +832,12 @@ describe("W19 R1 P4 projection and lifecycle", () => {
     const modified = await installProjection(modifiedDir, ["prompt"]);
     const modifiedPath = firstProjectedPath(modified.manifest);
     writeFileSync(path.join(modifiedDir, modifiedPath), "local resource change\n", "utf8");
-    const modifiedPlan = await planInstall({
+    await expect(planInstall({
       targetDir: modifiedDir,
       selections: deselected,
       existingManifest: modified.manifest,
       operation: "setup.reconfigure",
-    });
-    expect(modifiedPlan.stops).toContain(modifiedPath);
-    expect(() => applyInstallPlan({
-      targetDir: modifiedDir,
-      plan: modifiedPlan,
-      existingManifest: modified.manifest,
-    })).toThrow("not trusted");
+    })).rejects.toThrow("Planned installation ledger");
     expect(readFileSync(path.join(modifiedDir, modifiedPath), "utf8")).toBe("local resource change\n");
 
     const missing = await installProjection(missingDir, ["prompt"]);
@@ -968,9 +954,8 @@ describe("W19 R1 P4 projection and lifecycle", () => {
     writeFileSync(path.join(targetDir, "AGENTS.md"), "<!-- make-docs:begin -->\nbroken\n", "utf8");
     const selections = defaultSelections();
     selections.resourceProjection = [];
-    const plan = await planInstall({ targetDir, selections, existingManifest: null });
-    expect(plan.stops).toContain("AGENTS.md");
-    expect(() => applyInstallPlan({ targetDir, plan, existingManifest: null })).toThrow("not trusted");
+    await expect(planInstall({ targetDir, selections, existingManifest: null })).rejects.toThrow("Planned installation ledger");
+    expect(readFileSync(path.join(targetDir, "AGENTS.md"), "utf8")).toBe("<!-- make-docs:begin -->\nbroken\n");
 
     const cleanDir = mkdtempSync(path.join(os.tmpdir(), "make-docs-p4-surface-"));
     roots.push(cleanDir);
@@ -984,7 +969,7 @@ describe("W19 R1 P4 projection and lifecycle", () => {
       "project.surface.ensure",
       { surface: "assets", targetRoot: cleanDir },
       createExecutionContext({ surface: "test", cwd: cleanDir, writesAllowed: true }),
-    )).rejects.toThrow("symbolic link");
+    )).rejects.toThrow("managed-asset-unsafe");
     expect(clean.manifest.files["AGENTS.md"]?.ownershipClass).toBe("managed-block");
   });
 

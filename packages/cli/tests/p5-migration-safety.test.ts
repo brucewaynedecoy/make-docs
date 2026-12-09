@@ -821,10 +821,14 @@ describe("W19 R1 P5 migration and safety fixtures", () => {
         : checkpoint === 6
           ? "resource:reference:failure"
           : `legacy:checkpoint-${checkpoint}`;
+      // A checkpoint-5 write fault must not first invalidate the router pair
+      // already created at checkpoint 4. Keep that path's reviewed metadata.
+      if (!(relativePath in product.plan.desiredFiles)) {
       product.plan.desiredFiles[relativePath] = {
         hash: createHash("sha256").update(content ?? "missing-content").digest("hex"),
         sourceId,
       };
+      }
       product.plan.actions.push({
         type: "create",
         relativePath,

@@ -1,3 +1,5 @@
+import { resolveResourceSelection } from "./resource-selection";
+import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
 import { importLegacyInstallationState, previewLegacyInstallationState } from "./store/legacy-installation";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
@@ -33,9 +35,10 @@ import {
 import {
   applyInstallPlan,
   findReviewableManagedFileConflicts,
+  validatePlannedInstallationLedger,
   planInstall,
 } from "./install";
-import { loadManifest, validateAndMigrateManifest } from "./manifest";
+import { loadManifest, validateAndMigrateManifest, RETIRED_PLAYBOOK_CONTRACT_PATH } from "./manifest";
 import {
   getInstallPlanMigrationReviewBlock,
   Checkpoint9ReceiptProjectionError,
@@ -239,6 +242,7 @@ interface ParsedArgs {
   /** W35 R0 P5: the explicit answer to the machine preference for git hooks (`setup system`). */
   gitHooksPreference?: boolean;
   conflicts?: "keep" | "overwrite";
+  conflictResolutions?: ManagedFileConflictResolutions;
   skillsManifest?: string;
   adoptExisting?: string[];
   review?: string;
@@ -1160,6 +1164,18 @@ async function runResolvedCli(
         (record.harness === "codex" || record.harness === "claude-code" || record.harness === "github-copilot"))
       .map(record => [record.harness, record.method]),
   ) as Partial<Record<"codex" | "claude-code" | "github-copilot", HarnessMethodSelection>>;
+  if (installIntent === "reconfigure" && parsed.yes) {
+    const machineMethods = loadGlobalConfig(storeRoot).config.settings.harnesses;
+    for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
+      const machine = machineMethods[harness]?.maximumMethod;
+      const project = makeDocsConfig.harnessIntegrations.find(record => record.harness === harness);
+      const explicit = harness === "codex" ? parsed.codexMethod : harness === "claude-code" ? parsed.claudeCodeMethod : parsed.githubCopilotMethod;
+      if (explicit !== undefined) continue;
+      if (project?.method && machine && project.method !== machine) throw new Error(`Recorded methods disagree for ${harness}. Run interactive setup reconfigure to choose the method.`);
+      if (project?.mode === "disable") savedMethods[harness] = "none";
+      else if (!savedMethods[harness] && machine) savedMethods[harness] = machine as HarnessMethodSelection;
+    }
+  }
   const systemOptions = {
     rotateMcp: parsed.rotateMcp,
     replaceMcpEntry: parsed.replaceMcpEntry,
@@ -1205,16 +1221,23 @@ async function runResolvedCli(
     : null;
 
   const packageMeta = readPackageMeta();
+  const resourceChoice = resolveResourceSelection({explicit: parsed.projectResources, configured: makeDocsConfig.resourceProjection, manifest: planningManifest, targetRoot: targetDir});
+  const resourceSelectionSource = interactive && selections.resourceProjection !== undefined ? "flag" : resourceChoice.source;
+  const resourceProposal = !interactive && ["unresolved", "proposed-from-files"].includes(resourceChoice.source) ? {types: resourceChoice.types, paths: resourceChoice.paths} : undefined;
   let plan = await planInstall({
     targetDir,
     selections,
     existingManifest: planningManifest,
     completedRemovalHandoff: completedRemovalHandoff.status === "ready",
     packageMeta,
+    managedFileConflictResolutions: parsed.conflictResolutions,
     skillRegistry: effectiveSkillRegistry.registry,
     preserveExistingSkills: skillReconciliation.routed,
+    resourceSelectionSource,
+    resourceProposal,
     operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
     adopt: parsed.adopt,
+    allowUnresolvedReview: true,
   });
 
   if (parsed.adopt && parsed.conflicts === "overwrite" && findReviewableManagedFileConflicts(plan).length > 0) {
@@ -1223,7 +1246,7 @@ async function runResolvedCli(
     if (jsonOutput) writeCanonicalSetupResult({
       status: "blocked", dryRun: parsed.dryRun, targetRoot: targetDir,
       storeBridge: storeBridgePreview, checkoutMove, storeMutationState: "none",
-      projectChanged: false, projectMutationState: "none", projectActions: plan.actions,
+      projectChanged: false, projectMutationState: "none", projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
       failedCondition, nextAction,
     });
     else output.write(`${failedCondition}\n${nextAction}\n`);
@@ -1232,8 +1255,8 @@ async function runResolvedCli(
 
   const conflictPolicy = parsed.conflicts ?? (parsed.adopt ? "keep" : undefined);
   let managedFileConflictResolutions: ManagedFileConflictResolutions | undefined;
-  if (conflictPolicy) {
-    managedFileConflictResolutions = resolveManagedFileConflictPolicy(plan, conflictPolicy);
+  if (conflictPolicy || parsed.conflictResolutions) {
+    managedFileConflictResolutions = { ...(conflictPolicy ? resolveManagedFileConflictPolicy(plan, conflictPolicy) : {}), ...parsed.conflictResolutions };
     plan = await planInstall({
       targetDir,
       selections,
@@ -1243,20 +1266,22 @@ async function runResolvedCli(
       managedFileConflictResolutions,
       skillRegistry: effectiveSkillRegistry.registry,
       preserveExistingSkills: skillReconciliation.routed,
+      resourceSelectionSource,
+    resourceProposal,
       operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
       adopt: parsed.adopt,
     });
   }
   if (interactive) {
-    const managedFileConflicts = findReviewableManagedFileConflicts(plan);
+    const managedFileConflicts = findReviewableManagedFileConflicts(plan, {includeKeptOwnership: true});
     if (managedFileConflicts.length > 0) {
-      managedFileConflictResolutions =
-        await promptForManagedFileConflictResolutions(managedFileConflicts) ?? undefined;
-      if (!managedFileConflictResolutions) {
+      const promptedResolutions = await promptForManagedFileConflictResolutions(managedFileConflicts);
+      if (!promptedResolutions) {
         output.write("Installer cancelled.\n");
         return;
       }
 
+      managedFileConflictResolutions = {...managedFileConflictResolutions, ...promptedResolutions, ...parsed.conflictResolutions};
       plan = await planInstall({
         targetDir,
         selections,
@@ -1266,12 +1291,22 @@ async function runResolvedCli(
         managedFileConflictResolutions,
         skillRegistry: effectiveSkillRegistry.registry,
         preserveExistingSkills: skillReconciliation.routed,
+        resourceSelectionSource,
+    resourceProposal,
         operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
         adopt: parsed.adopt,
       });
     }
   }
 
+  try { validatePlannedInstallationLedger(plan, planningManifest); }
+  catch(error) {
+    const failedCondition=error instanceof Error?error.message:String(error);
+    const nextAction=plan.resourceProposal?.nextAction ?? "Review and repair the named ownership item with an explicit --conflict-resolution <path>=overwrite where supported; no installation record was saved.";
+    if(jsonOutput) writeCanonicalSetupResult({status:"blocked",dryRun:parsed.dryRun,targetRoot:targetDir,prepared:preparedSystemSetup,storeBridge:storeBridgePreview,projectRecovery:priorProjectRecovery,projectChanged:recoveredProjectChanged,projectMutationState:recoveredProjectChanged?"applied":"none",projectActions:plan.actions,ownershipItems:plan.ownershipItems,installedAssets:plan.installedAssets,resourcesSource:plan.resourcesSource,resourceProposal:plan.resourceProposal,failedCondition,nextAction});
+    else output.write(`${failedCondition}\n${nextAction}\n`);
+    return;
+  }
   compatibilityClassification = scopeCompatibilityToInstallPlan({
     classification: compatibilityClassification,
     plan,
@@ -1340,7 +1375,7 @@ async function runResolvedCli(
     contentWhenMissing: plannedConfigContent,
   });
 
-  let hasPlannedChanges = plan.actions.some((action) => action.type !== "noop") || projectHarnessConfig.changed;
+  let hasPlannedChanges = Boolean(plan.forceManifestWrite) || plan.actions.some((action) => action.type !== "noop") || projectHarnessConfig.changed;
   let requiresProjectIdMigration = Boolean(existingManifest && !existingManifest.projectId);
   let hasInstallMutation = hasPlannedChanges || requiresProjectIdMigration || Boolean(parsed.adopt);
   let reviewedProjectFingerprint = setupProjectReviewFingerprint(
@@ -1402,6 +1437,8 @@ async function runResolvedCli(
       ...(managedFileConflictResolutions ? { managedFileConflictResolutions } : {}),
       skillRegistry: effectiveSkillRegistry.registry,
       preserveExistingSkills: skillReconciliation.routed,
+      resourceSelectionSource,
+    resourceProposal,
       operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
       adopt: parsed.adopt,
     });
@@ -1409,6 +1446,7 @@ async function runResolvedCli(
       managedFileConflictResolutions = {
         ...managedFileConflictResolutions,
         ...resolveManagedFileConflictPolicy(plan, conflictPolicy),
+        ...parsed.conflictResolutions,
       };
       plan = await planInstall({
         targetDir,
@@ -1419,13 +1457,15 @@ async function runResolvedCli(
         managedFileConflictResolutions,
         skillRegistry: effectiveSkillRegistry.registry,
         preserveExistingSkills: skillReconciliation.routed,
+        resourceSelectionSource,
+    resourceProposal,
         operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
         adopt: parsed.adopt,
       });
     }
 
     if (interactive) {
-      const refreshedConflicts = findReviewableManagedFileConflicts(plan);
+      const refreshedConflicts = findReviewableManagedFileConflicts(plan, {includeKeptOwnership: true});
       if (refreshedConflicts.length > 0) {
         const refreshedResolutions =
           await promptForManagedFileConflictResolutions(refreshedConflicts);
@@ -1446,6 +1486,8 @@ async function runResolvedCli(
           managedFileConflictResolutions,
           skillRegistry: effectiveSkillRegistry.registry,
           preserveExistingSkills: skillReconciliation.routed,
+          resourceSelectionSource,
+    resourceProposal,
           operation: installIntent === "reconfigure" ? "setup.reconfigure" : "setup",
           adopt: parsed.adopt,
         });
@@ -1490,7 +1532,7 @@ async function runResolvedCli(
         : undefined,
       contentWhenMissing: plannedConfigContent,
     });
-    hasPlannedChanges = plan.actions.some((action) => action.type !== "noop") || projectHarnessConfig.changed;
+    hasPlannedChanges = Boolean(plan.forceManifestWrite) || plan.actions.some((action) => action.type !== "noop") || projectHarnessConfig.changed;
     requiresProjectIdMigration = Boolean(existingManifest && !existingManifest.projectId);
     hasInstallMutation = hasPlannedChanges || requiresProjectIdMigration || Boolean(parsed.adopt);
     reviewedProjectFingerprint = setupProjectReviewFingerprint(
@@ -1556,10 +1598,12 @@ async function runResolvedCli(
     else if (gitHooksDecision.line) output.write(`${gitHooksDecision.line}\n`);
   }
 
+  if (!jsonOutput && plan.resourceProposal) note(`Keep these bodies: ${plan.resourceProposal.paths.join(", ")}. Choose --project-resources <types|none> explicitly; physical presence does not select types or prove ownership.`, "Resource selection");
+  if (!jsonOutput && plan.ownershipItems?.length) note(plan.ownershipItems.map(item => `${item.path}: ${item.classification}. ${item.outcome} Missing proof: ${item.missingProof.join(", ") || "none"}. Choices: ${item.allowedDispositions.join(", ")}.`).join("\n"), "File ownership");
   const unresolvedManagedFileConflicts = findReviewableManagedFileConflicts(plan);
   if (parsed.dryRun && unresolvedManagedFileConflicts.length === 0) {
     const skillRoute = skillChangesLeft.length > 0 ? ` ${skillChangesNextAction(skillChangesLeft.length, skillRouteTarget)}` : "";
-    if (jsonOutput) writeCanonicalSetupResult({ status: "planned", dryRun: true, targetRoot: targetDir, prepared: preparedSystemSetup, genericMcp: genericMcpPlan, storeBridge: storeBridgePreview, projectRecovery: priorProjectRecovery, projectChanged: hasInstallMutation, projectActions: shownProjectActions, failedCondition: null, nextAction: hasInstallMutation || hasMachineMutation ? `Run setup with the same choices and --yes to apply this plan.${skillRoute}` : null });
+    if (jsonOutput) writeCanonicalSetupResult({ status: "planned", dryRun: true, targetRoot: targetDir, prepared: preparedSystemSetup, genericMcp: genericMcpPlan, storeBridge: storeBridgePreview, projectRecovery: priorProjectRecovery, projectChanged: hasInstallMutation, projectActions: shownProjectActions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal, failedCondition: null, nextAction: hasInstallMutation || hasMachineMutation ? `Run setup with the same choices and --yes to apply this plan.${skillRoute}` : null });
     else output.write(`\nDry run complete.${skillRoute}\n`);
     return;
   }
@@ -1594,7 +1638,7 @@ async function runResolvedCli(
         storeMutationState: "none",
         projectChanged: recoveredProjectChanged,
         projectMutationState: recoveredProjectChanged ? "applied" : "none",
-        projectActions: plan.actions,
+        projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
         failedCondition,
         nextAction,
       });
@@ -1622,7 +1666,7 @@ async function runResolvedCli(
           storeMutationState: "none",
           projectChanged: recoveredProjectChanged,
           projectMutationState: recoveredProjectChanged ? "applied" : "none",
-          projectActions: plan.actions,
+          projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
           failedCondition: migrationReviewBlock.failedCondition,
           nextAction: migrationReviewBlock.nextAction,
         });
@@ -1677,7 +1721,7 @@ async function runResolvedCli(
   }
 
   if (!systemApproved) {
-    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, prepared: preparedSystemSetup, genericMcp: genericMcpPlan, storeBridge: storeBridgePreview, projectRecovery: priorProjectRecovery, storeMutationState: "none", projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, failedCondition: "Machine setup was not approved.", nextAction: "Run setup with --yes after you review the plan." });
+    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, prepared: preparedSystemSetup, genericMcp: genericMcpPlan, storeBridge: storeBridgePreview, projectRecovery: priorProjectRecovery, storeMutationState: "none", projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal, failedCondition: "Machine setup was not approved.", nextAction: "Run setup with --yes after you review the plan." });
     else output.write("Machine setup was not approved. No system or project files were changed.\n");
     return;
   }
@@ -1738,7 +1782,7 @@ async function runResolvedCli(
         storeMutationState,
         projectChanged: recoveredProjectChanged,
         projectMutationState: recoveredProjectChanged ? "applied" : "none",
-        projectActions: plan.actions,
+        projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
         failedCondition,
         nextAction,
       });
@@ -1789,7 +1833,7 @@ async function runResolvedCli(
           storeMutationState: storeBridgePreview.changes.store.length > 0 ? "applied" : "none",
           projectChanged: recoveredProjectChanged,
           projectMutationState: recoveredProjectChanged ? "applied" : "none",
-          projectActions: plan.actions,
+          projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
           failedCondition: "The refreshed computer setup was not approved.",
           nextAction,
         });
@@ -1865,13 +1909,13 @@ async function runResolvedCli(
   }
   if (systemSetup.projectMayProceed === false ||
       (systemSetup.projectMayProceed === undefined && ["blocked", "failed", "recovery"].includes(systemSetup.status))) {
-    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, system: systemSetup, prepared: preparedSystemSetup, genericMcp: appliedGenericMcpPlan, storeBridge: appliedStoreBridge, projectRecovery: priorProjectRecovery, projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, failedCondition: systemSetup.blocked[0]?.reason ?? systemSetup.status, nextAction: systemSetup.nextAction });
+    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, system: systemSetup, prepared: preparedSystemSetup, genericMcp: appliedGenericMcpPlan, storeBridge: appliedStoreBridge, projectRecovery: priorProjectRecovery, projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal, failedCondition: systemSetup.blocked[0]?.reason ?? systemSetup.status, nextAction: systemSetup.nextAction });
     else output.write(`Setup stopped at machine scope. ${systemSetup.nextAction ?? "Review the machine state."}\n`);
     return;
   }
 
   if (!projectApproved) {
-    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, system: systemSetup, prepared: preparedSystemSetup, genericMcp: appliedGenericMcpPlan, storeBridge: appliedStoreBridge, projectRecovery: priorProjectRecovery, projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, failedCondition: "Project setup was not approved.", nextAction: "Run setup with --yes after you review the project plan." });
+    if (jsonOutput) writeCanonicalSetupResult({ status: "blocked", dryRun: false, targetRoot: targetDir, system: systemSetup, prepared: preparedSystemSetup, genericMcp: appliedGenericMcpPlan, storeBridge: appliedStoreBridge, projectRecovery: priorProjectRecovery, projectChanged: recoveredProjectChanged, projectMutationState: recoveredProjectChanged ? "applied" : "none", projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal, failedCondition: "Project setup was not approved.", nextAction: "Run setup with --yes after you review the project plan." });
     else output.write("This computer remains configured. Project setup was not approved. Run `make-docs setup` to review the project change.\n");
     return;
   }
@@ -1950,7 +1994,7 @@ async function runResolvedCli(
             projectRecovery: priorProjectRecovery,
             projectChanged: true,
             projectMutationState: "applied",
-            projectActions: plan.actions,
+            projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
             failedCondition: "The current project plan was not approved after legacy transfer.",
             nextAction: "Run setup again to review the current project plan.",
           });
@@ -1966,7 +2010,16 @@ async function runResolvedCli(
   }
   let applied: ReturnType<typeof applyInstallPlan>;
   try {
-    applied = !parsed.adopt && !freshInstallTarget &&
+    const scopedManagedRepair = existingManifest?.schemaVersion === 4 && legacyState.sources.length === 0 && !plan.actions.some(action => action.type === "remove-managed" && action.relativePath === RETIRED_PLAYBOOK_CONTRACT_PATH);
+    const deferredSkills = new Set(scopedManagedRepair ? skillChangesLeftNow() : []);
+    const scopedPlan = deferredSkills.size === 0 ? plan : {
+      ...plan,
+      actions: plan.actions.map(action => deferredSkills.has(action)
+        ? { ...action, type: "skip" as const, reason: skillChangesNextAction(deferredSkills.size, skillRouteTarget) }
+        : action),
+      desiredSkillFiles: [...(existingManifest?.skillFiles ?? [])],
+    };
+    applied = !scopedManagedRepair && !parsed.adopt && !freshInstallTarget &&
         hasInstallMutation &&
         completedRemovalHandoff.status !== "ready"
       ? executeInstallPlanMigration({
@@ -1979,7 +2032,7 @@ async function runResolvedCli(
         })
       : applyInstallPlan({
           targetDir,
-          plan,
+          plan: scopedPlan,
           existingManifest,
           projectHarnessConfig,
         });
@@ -2003,7 +2056,7 @@ async function runResolvedCli(
         projectRecovery: priorProjectRecovery,
         projectChanged: projectMutationState !== "none",
         projectMutationState,
-        projectActions: plan.actions,
+        projectActions: plan.actions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
         failedCondition,
         nextAction: "Run make-docs setup again to review and recover the project change.",
       });
@@ -2064,6 +2117,9 @@ async function runResolvedCli(
     if (!jsonOutput) output.write(`${renderSetupGitHooksResult(appliedGitHooks)}\n`);
   }
 
+  const keptPaths = [...new Set([...(plan.ownershipItems?.filter(item => item.disposition === "keep" || (item.classification === "project-owned" && item.disposition !== "overwrite")).map(item => item.path) ?? []), ...plan.actions.filter(action => action.reviewedConflictResolution === "skip").map(action => action.relativePath)])];
+  const keptNextAction = keptPaths.length ? `${keptPaths.map(file => `${file} is kept unchanged.`).join(" ")} Guarded commands still refuse these paths. To return a path to management, run ${makeDocsInvocation()} setup reconfigure --target ${JSON.stringify(targetDir)} --conflict-resolution <path>=overwrite and review the plan.` : null;
+  if (keptNextAction && !jsonOutput) output.write(`${keptNextAction}\n`);
   const appliedSkillChangesLeft = skillChangesLeftNow();
   if (appliedSkillChangesLeft.length > 0 && !jsonOutput) {
     output.write(`${skillChangesNextAction(appliedSkillChangesLeft.length, skillRouteTarget)}\n`);
@@ -2089,9 +2145,9 @@ async function runResolvedCli(
       projectChanged: projectPrerequisiteChanged || applied.mutationApplied,
       projectMutationState:
         projectPrerequisiteChanged || applied.mutationApplied ? "applied" : "none",
-      projectActions: applied.appliedActions,
+      projectActions: applied.appliedActions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
       failedCondition: null,
-      nextAction: setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget),
+      nextAction: [setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget), keptNextAction].filter(Boolean).join(" ") || null,
     });
   } else if (systemSetup.status === "partial") {
     output.write("Project setup: ready. MCP setup still needs manual work for these platforms:\n");
@@ -2195,6 +2251,8 @@ async function runProjectPathHygieneCommand(
     }
     process.exitCode = result.ioErrors.length ? 2 : result.valid ? 0 : 1;
   } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (typeof code === "string" && (["upgrade-required", "managed-asset-conflict", "managed-asset-unsafe", "ledger-invalid"].includes(code))) throw error;
     process.stderr.write("Path check error: " + (error instanceof Error ? error.message : String(error)) + "\n");
     process.exitCode = 2;
   }
@@ -2221,6 +2279,7 @@ function setupProjectReviewFingerprint(
     systemAssetMaterialization: plan.systemAssetMaterialization,
     actions: plan.actions,
     desiredFiles: plan.desiredFiles,
+    ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
     desiredSkillFiles: plan.desiredSkillFiles,
     operation: plan.operation,
     stops: plan.stops,
@@ -2311,15 +2370,8 @@ function resolveSelections(options: {
       }
     }
   }
-  if (parsed.projectResources === undefined && config.resourceProjection !== undefined) {
-    selections.resourceProjection = [...config.resourceProjection];
-  }
-  if (
-    selections.resourceProjection === undefined &&
-    (!existingManifest || parsed.setupSubcommand === "reconfigure")
-  ) {
-    selections.resourceProjection = [];
-  }
+  const resourceChoice = resolveResourceSelection({explicit: parsed.projectResources, configured: config.resourceProjection, manifest: existingManifest, targetRoot: path.resolve(parsed.targetDir ?? process.cwd())});
+  if (resourceChoice.types !== undefined && resourceChoice.source !== "proposed-from-files" && resourceChoice.source !== "unresolved") selections.resourceProjection = resourceChoice.types;
 
   if (parsed.noDesigns) {
     selections.capabilities.designs = false;
@@ -2372,7 +2424,7 @@ function resolveManagedFileConflictPolicy(
   policy: "keep" | "overwrite",
 ): ManagedFileConflictResolutions {
   return Object.fromEntries(
-    findReviewableManagedFileConflicts(plan).map(conflict => [
+    findReviewableManagedFileConflicts(plan).filter(conflict => !plan.ownershipItems?.some(item => item.path === conflict.relativePath)).map(conflict => [
       conflict.relativePath,
       policy === "keep" ? "skip" : "overwrite",
     ]),
@@ -2701,6 +2753,19 @@ function parseArgs(argv: string[]): ParsedArgs {
           throw new Error("`--git-hooks-for-new-projects` was given two times with different values.");
         }
         parsed.gitHooksPreference = value === "yes";
+        break;
+      }
+      case "--conflict-resolution": {
+        const value = args.shift() ?? "";
+        const match = /^(.*)=(keep|overwrite)$/.exec(value);
+        if (!match || !match[1] || match[1].split(/[\\/]/).includes("..") || path.isAbsolute(match[1])) throw new Error("--conflict-resolution requires a relative path=keep or path=overwrite.");
+        const relativePath = path.posix.normalize(match[1].replaceAll("\\", "/"));
+        if (relativePath === "." || /^[A-Za-z]:/.test(relativePath)) throw new Error("--conflict-resolution requires a project-relative file path.");
+        const resolution = match[2] === "keep" ? "skip" : "overwrite";
+        parsed.conflictResolutions ??= {};
+        const prior = parsed.conflictResolutions[relativePath];
+        if (prior && prior !== resolution) throw new Error(`Contradictory conflict resolutions for ${relativePath}.`);
+        parsed.conflictResolutions[relativePath] = resolution;
         break;
       }
       case "--conflicts": {
@@ -3152,6 +3217,11 @@ function writeCanonicalSetupResult(input: {
   storeMutationState?: "none" | "planned" | "partial" | "applied";
   projectChanged: boolean;
   projectMutationState?: "none" | "planned" | "partial" | "applied";
+  resourcesSource?: string;
+  resourceProposal?: InstallPlan["resourceProposal"];
+  resourcesPending?: InstallPlan["resourcesPending"];
+  installedAssets?: InstallPlan["installedAssets"];
+  ownershipItems?: InstallPlan["ownershipItems"];
   projectActions: readonly PlannedAction[];
   failedCondition: string | null;
   nextAction: string | null;
@@ -3161,6 +3231,11 @@ function writeCanonicalSetupResult(input: {
   output.write(`${JSON.stringify({
     schemaVersion: 2,
     operation: "setup",
+    ownershipItems: input.ownershipItems ?? [],
+    installedAssets: input.installedAssets,
+    resourcesSource: input.resourcesSource,
+    resourceProposal: input.resourceProposal,
+    resourcesPending: input.resourcesPending,
     status: input.status,
     dryRun: input.dryRun,
     targetRoot: input.targetRoot,
@@ -3255,7 +3330,7 @@ function validateParsedArgs(parsed: ParsedArgs): void {
   if (parsed.adopt && (parsed.command !== "setup" || parsed.setupSubcommand !== undefined)) {
     throw new Error("`--adopt` is valid only with plain `make-docs setup`.");
   }
-  if (parsed.conflicts && (parsed.command !== "setup" || parsed.setupSubcommand === "system" || parsed.setupSubcommand === "skills" || parsed.setupSubcommand === "backup" || parsed.setupSubcommand === "remove")) {
+  if ((parsed.conflicts || parsed.conflictResolutions) && (parsed.command !== "setup" || parsed.setupSubcommand === "system" || parsed.setupSubcommand === "skills" || parsed.setupSubcommand === "backup" || parsed.setupSubcommand === "remove")) {
     throw new Error("`--conflicts` is valid only with project setup or reconfigure.");
   }
   // W35 R0 P5 (PRD 07 R-SETUP-CLI-18): conflicting hook input fails before any write.
@@ -3476,10 +3551,12 @@ function printPlan(options: {
       ...(compatibilityClassification
         ? [
             `Compatibility state: ${compatibilityClassification.state}`,
+            ...(compatibilityClassification.installedAssets ? [`Installed assets: ${compatibilityClassification.installedAssets.state}`] : []),
             `Disposition: ${compatibilityClassification.disposition}`,
           ]
         : []),
       `Selection source: ${selectionSource}`,
+      ...(config.resourceProjection !== undefined && existingManifest && JSON.stringify(config.resourceProjection) !== JSON.stringify(existingManifest.selections.resourceProjection) ? [`Your config selects ${config.resourceProjection.join(", ") || "none"}; last applied ${(existingManifest.selections.resourceProjection ?? []).join(", ") || "none"}.`] : []),
       `Project surface: ${selectedCapabilities.join(", ") || "none"}`,
       // PRD 38 R-ID-8: setup shows the name. For a new project it writes the proposed name
       // into the new config. For a config that exists it only proposes one.
@@ -3835,6 +3912,7 @@ const SETUP_SHARED_OPTIONS = `General options:
   --git-hooks                    Install the three Make Docs git hooks for this project.
   --no-git-hooks                 Install no git hook in this run.
   --conflicts <keep|overwrite>   Resolve changed managed files in this setup plan.
+  --conflict-resolution <path=keep|overwrite>  Choose ownership for one path.
   --recover <resume|restore>     Choose recovery for unfinished project work.
   --json                         Emit only the canonical setup result JSON.
   --help, -h                     Show help for this command.

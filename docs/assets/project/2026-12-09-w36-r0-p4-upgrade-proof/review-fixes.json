@@ -1,0 +1,1374 @@
+{
+  "baseCommit": "d508819c",
+  "testTimeout": 60000,
+  "requestedBatch": {
+    "passed": 267,
+    "failed": 2,
+    "skipped": 2
+  },
+  "finalFocusedRecheck": {
+    "passed": 3,
+    "failed": 0
+  },
+  "latestCaseOutcomes": {
+    "passed": 269,
+    "failed": 0
+  },
+  "tests": [
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "offers explicit paths for a portable checkout before a dry-run plan",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "uses the wizard for interactive setup without an existing manifest",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "uses the wizard for setup reconfigure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reviews and preserves saved partial selections on interactive setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "ignores root instruction headings outside managed blocks during CLI sync",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "renders configured labels in CLI summaries without changing selections",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "installs default selections on a non-interactive setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid project config before writing install outputs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "presents the pre-v2 warning-and-choice flow on setup against a v1 install and cancels non-interactively",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "allows first install into non-empty projects without make-docs ownership evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "cancels non-interactive modified-v1 migration at the pre-v2 gate before writing changes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "blocks backup-and-reinstall disposition from ordinary apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "blocks manual-review-required disposition for ambiguous first-install collisions",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "syncs saved selections on a non-interactive setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects document-type flags on a fresh non-interactive setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes an existing-install skill enabled-state change and continues other setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes existing-install skill source and provenance changes without changing Skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "transfers a legacy manifest to Store before unchanged setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "shows and reapproves the current project plan after legacy transfer",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes an imported pending legacy operation through plain setup review",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "completes a reviewed overwrite without leaving migration recovery state",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "returns a canonical JSON block for an unresolved managed router conflict",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "plain setup restores an incomplete project operation before it replans",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "plain setup applies reviewed computer changes after it restores project work",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "plain setup resumes a complete project operation before it replans",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "plain setup cancel keeps unfinished project work unchanged",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports no mutation when a reviewed recovery becomes stale before apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not apply a second pending operation during one setup invocation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "non-interactive setup needs an explicit recovery choice and emits the same review",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "uses the saved recovery action when no recovery choice is safe",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "blocks ambiguous missing-manifest conflicts before applying",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "fails non-interactive ambiguous missing-manifest conflicts before writing outputs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "renders planned file operations by final generate update skip and remove groups",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports canonical harness and skill flags for non-interactive apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "applies --no-claude-code to the harness selections",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "applies --no-codex to the harness selections",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports --no-skills for non-interactive apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports --selected-skills all and none for non-interactive apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "expands --selected-skills all against an alternate local skills manifest",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects remote skills manifests before writing install state",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects unpinned remote skill payloads from alternate manifests before writing install state",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports --skill-scope project for non-interactive apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports --skill-scope global for non-interactive apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes skills removal through the skills command boundary",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "parses skills sync options without entering the apply path",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "skills removal without a manifest does not create one",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "skills removal with no tracked skills is a no-op",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "skills sync output uses skills-specific language",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "skills sync honors --no-github-copilot",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports deprecated harness alias --no-claude",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports deprecated harness alias --no-agents",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "supports deprecated harness aliases for backward compatibility",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes a reconfigure skill enabled-state change and keeps saved Skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes reconfigure skill scope and selected-name changes without changing Skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects non-interactive setup reconfigure without selection flags",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects setup reconfigure without a manifest with first-run guidance",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects conflicting and invalid selected-skill selections",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects content selection flags under setup skills --no-designs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects removed asset-selection flag --no-prompts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects removed asset-selection flag --templates",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects removed asset-selection flag --references",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects removed asset-selection flag --optional-skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects selected skill selection during skills removal",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid root and cross-command skills flags for --remove",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid root and cross-command skills flags for setup,reconfigure,--remove",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid root and cross-command skills flags for --skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects dry-run on lifecycle command setup backup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects dry-run on lifecycle command setup remove",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "`--version` prints the package version and exits",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "`-v` is an alias for `--version`",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints the exact top-level help: the eleven groups by capability, in plain words",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs work --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs backlog --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs lifecycle --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs factory --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs check --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs project --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "W33 R0 P2: `make-docs resource --help` lists every registry command in its group",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not expose internal system asset materialization modes in --help help",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not expose internal system asset materialization modes in setup help",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not expose internal system asset materialization modes in setup help",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not expose internal system asset materialization modes in setup help",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "documents setup reconfigure selection-change behavior",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes setup system without entering project or Skill setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "passes the parsed target to direct setup system",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reviews a global-intent-only change and does not write it without approval",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "keeps excluded Claude Code machine intent unchanged",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "shows the grouped final review before system and project writes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "runs normal setup system scope once before project apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "applies and verifies the reviewed Store bridge before system setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "previews a schema-3 Store bridge for a target directory that does not exist yet",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rebuilds and reapproves the project plan after the Store bridge changes project state",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rebuilds and reapproves the computer plan after the Store bridge changes its review",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "previews the same final project actions that apply follows after a schema-3 Store bridge",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not ask for project approval again when the Store bridge leaves review facts unchanged",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "checks compatibility again after a predicted schema-3 ledger becomes current",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports a failed Store prerequisite without machine or project writes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports machine mutation state from the apply result instead of the reviewed plan",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not report an unchanged machine plan as applied",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "does not apply a Store-only machine prerequisite without This computer approval",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "closes the schema-3, Codex-drift, and new-Claude full-setup loop",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "keeps system success and gives project recovery after one project failure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "emits one canonical JSON result when project apply fails before mutation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "preserves project harness disable intent during setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "documents setup skills command help with skills-specific options",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints command-specific help for setup system",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints command-specific help for setup reconfigure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints command-specific help for setup skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints command-specific help for setup backup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints command-specific help for setup remove",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints setup help with the subcommand model",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface init,--yes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface reconfigure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface skills,--dry-run",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface backup,--yes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface operations,closeout,probe",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface --reconfigure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "reports migration guidance for removed command surface update,--reconfigure,--yes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects default compatibility alias makedocs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects default compatibility alias make-docs-js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects default compatibility alias make-docs-rs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "documents setup backup help with lifecycle-specific options",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "documents setup remove help with backup and yes options",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "keeps setup remove help on the help path without dispatching lifecycle work",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes backup through the implemented lifecycle flow",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "defaults backup to confirmation mode",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "uses --yes to skip backup confirmation prompts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "routes setup remove through the implemented lifecycle flow",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "defaults setup remove to confirmation mode",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "uses --yes to skip setup remove confirmation prompts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid cross-command flag mixes for setup,backup,--no-skills",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid cross-command flag mixes for setup,remove,--selected-skills,decompose-codebase",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid cross-command flag mixes for --permissions,confirm",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid cross-command flag mixes for --backup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "rejects invalid cross-command flag mixes for setup,reconfigure,--backup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation with an install prints status and never syncs",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation without an install and no TTY prints guided-setup guidance and writes nothing",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation without an install and a TTY starts the guided setup without writing on cancel",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation rejects install and sync flag --yes and names make-docs setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation rejects install and sync flag --dry-run and names make-docs setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "bare invocation rejects install and sync flag --no-work and names make-docs setup",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "top-level update reports without executing for remote execution and migrates the temp store",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "top-level uninstall refuses without confirmation and never runs project removal",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "top-level uninstall rejects --target as a project-removal confusion guard",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints machine-level self-management help for update without acting",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/cli.test.ts",
+      "name": "prints machine-level self-management help for uninstall without acting",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R10: equivalent quoting and spacing have equal semantic values",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R9/R12: updates preserve comments, unknown keys, and unrelated tables between markers",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R15/R33: duplicate definitions are malformed; hidden representations are unsupported",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R10: inline env matches standard env",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R25: a missing key can be restored without changing launch or extra settings",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "unknown multiline strings, arrays, quoted headers, and embedded fake tables stay byte-for-byte",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "restores all missing fields and an absent env without adding duplicate headers",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "MD12-R23: removes only owned statements from standard and inline env, retaining unknown bytes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "span byte offsets account for Unicode; owned literal strings may contain triple double quotes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "refuses multiline owned strings with a line, without exposing source excerpts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "quoted dotted keys in unrelated tables cannot masquerade as the Make Docs table",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "valid but incompatible mcp_servers parents never receive an invalid insertion",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "whole-file validation preserves TOML 64-bit integers, nonfinite floats, and dates",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-codex.test.ts",
+      "name": "refusal handoff reuses installed or package-runner invocation without exposing an executable path",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-interactive.test.ts",
+      "name": "replace asks once for the protected entry; answer true, invalid key true",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-interactive.test.ts",
+      "name": "replace asks once for the protected entry; answer true, invalid key false",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-interactive.test.ts",
+      "name": "replace asks once for the protected entry; answer false, invalid key true",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-interactive.test.ts",
+      "name": "replace asks once for the protected entry; answer false, invalid key false",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R10/R12/R13/R15/R21/R33: Codex semantic CLI and MCP decisions",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R8/R11/R29: saved real Codex 0.172 rewrite with candidate receipt",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic missing",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic other-harness",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic wrapper",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic different-valid-id",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic tampered-digest",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic bad-structure",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R22: failed post-edit validation leaves native bytes and time unchanged",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R23: real removal plan retains unknown settings after CLI/MCP inspection",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R34: persistIntent false leaves a linked legacy receipt identity-only with a different valid ID",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R21/R14/R6: replace authority is per harness in CLI and MCP; alternate Store needs rotation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R34: interruption after durable receipt, before intent, leaves the old intent and no guessed key link",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R28/R38: equal desired launch adopts a changed receipt without native writes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MA-2/MD12-R30: a caller-identity-only receipt falls back to key proof, without key-block reconstruction",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R9/R12: a path update changes only the command token amid unknown settings and moved markers",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "MD12-R15/R33: every unsupported representation and malformed duplicate reports file and line without a paste",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "missing launch settings restore safely with a separate review line; invalid key false",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p2-transport.test.ts",
+      "name": "missing launch settings restore safely with a separate review line; invalid key true",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "A14 invocation /maintainer/checkout/src/index.ts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D3: core refusal carries the same claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S4: explicit containment remains refused",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D8 D9: held name notice and exact path matching",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S12 CLI target flag is refused",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: newer Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-S11 nested production machine session never admits a contained project call",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 1: setup wording reflects an actual folder binding (false)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 1: setup wording reflects an actual folder binding (true)",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 4: machine denial uses the shared package-runner invocation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 5: project list remains diagnostic under a foreign claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 6: persisted package proof contains no absolute temporary paths",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p3.test.ts",
+      "name": "review 2: an unbound folder with invalid projectId has no path claim",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+      "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "separates an intact stale router from an edited router, including edited-to-current",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "does not turn equal bytes into trusted ownership",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "never reads a symlink target",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+      "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+      "status": "passed"
+    },
+    {
+      "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+      "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+      "status": "passed"
+    }
+  ],
+  "build": "passed",
+  "typecheck": "passed",
+  "fullSuite": "Not rerun, as requested.",
+  "checkpoint": "passed, no Store configured; work files authoritative",
+  "pathsValidation": {
+    "checkedFiles": 1194,
+    "valid": true,
+    "failingFindings": 0,
+    "ioErrors": []
+  }
+}

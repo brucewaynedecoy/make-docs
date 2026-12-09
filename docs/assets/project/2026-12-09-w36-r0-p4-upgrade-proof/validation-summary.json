@@ -1,0 +1,201 @@
+{
+  "candidateSha256": "01000f0b677b8bbc1218c44f8de1087a9176b99226afb74bd72e94f4dbd76e4f",
+  "baseCommit": "5f17c7d4",
+  "testTimeout": 60000,
+  "ownedCases": {
+    "passed": 49,
+    "failed": 0
+  },
+  "regressionRechecks": {
+    "passed": 7,
+    "failed": 0
+  },
+  "packedScenarios": {
+    "passed": 22,
+    "failed": 0
+  },
+  "cliTypecheck": "passed",
+  "upstreamDogfoodEquality": "passed",
+  "releaseFilesUnchanged": true,
+  "schema10TableAccessAdded": false,
+  "fullSuite": {
+    "status": "finished",
+    "total": 4698,
+    "passed": 4671,
+    "failed": 13,
+    "skipped": 14,
+    "newFailuresComparedWithBase": [],
+    "preExistingFailures": [
+      {
+        "file": "packages/cli/tests/cli.test.ts",
+        "name": "closes the schema-3, Codex-drift, and new-Claude full-setup loop"
+      },
+      {
+        "file": "packages/cli/tests/mcp-app-contract.test.ts",
+        "name": "opens the same factory and resource over real stdio"
+      },
+      {
+        "file": "packages/cli/tests/mcp-app-contract.test.ts",
+        "name": "gives a typed chat fallback for an unproved transport"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 52 Operations table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 53 Operations table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 25 R-MCP-PROFILE tool names"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "reads every row of each table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 52 list that differs: a changed path, a changed tool, or a missing row"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 53 list that differs: a dropped grouped operation or an unknown one"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+      },
+      {
+        "file": "packages/cli/tests/store-table-catalog.test.ts",
+        "name": "matches the physical schema and the PRD 38 R-MIN rows"
+      },
+      {
+        "file": "packages/cli/tests/store-table-catalog.test.ts",
+        "name": "states every R-MAINT-4 decision item"
+      },
+      {
+        "file": "packages/cli/tests/w33-r0-shipped-text-names.test.ts",
+        "name": "finds no former or unknown command or tool name"
+      }
+    ],
+    "failureMessageComparison": "Twelve normalized messages match the base. The schema-3 setup case fails at the same unchanged expected-object assertion; its current message adds sanitized diagnostic fields and counts the new result fields."
+  },
+  "baseCleanReplay": {
+    "passed": 6,
+    "failed": 14,
+    "failures": [
+      {
+        "file": "packages/cli/tests/backup.test.ts",
+        "name": "preserves completed backup paths and adds later ordinals"
+      },
+      {
+        "file": "packages/cli/tests/cli.test.ts",
+        "name": "closes the schema-3, Codex-drift, and new-Claude full-setup loop"
+      },
+      {
+        "file": "packages/cli/tests/mcp-app-contract.test.ts",
+        "name": "opens the same factory and resource over real stdio"
+      },
+      {
+        "file": "packages/cli/tests/mcp-app-contract.test.ts",
+        "name": "gives a typed chat fallback for an unproved transport"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 52 Operations table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 53 Operations table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "PRD 25 R-MCP-PROFILE tool names"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "reads every row of each table"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 52 list that differs: a changed path, a changed tool, or a missing row"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 53 list that differs: a dropped grouped operation or an unknown one"
+      },
+      {
+        "file": "packages/cli/tests/name-catalog.test.ts",
+        "name": "a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+      },
+      {
+        "file": "packages/cli/tests/store-table-catalog.test.ts",
+        "name": "matches the physical schema and the PRD 38 R-MIN rows"
+      },
+      {
+        "file": "packages/cli/tests/store-table-catalog.test.ts",
+        "name": "states every R-MAINT-4 decision item"
+      },
+      {
+        "file": "packages/cli/tests/w33-r0-shipped-text-names.test.ts",
+        "name": "finds no former or unknown command or tool name"
+      }
+    ]
+  },
+  "filesChanged": [
+    ".make-docs/archive/history/2026-12-09-w36-r0-p4-upgrade-classifier.md",
+    ".make-docs/system/references/lifecycle.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "docs/assets/project/2026-12-09-w36-r0-p4-upgrade-proof/packed-proof.json",
+    "docs/assets/project/2026-12-09-w36-r0-p4-upgrade-proof/targeted-tests.json",
+    "docs/assets/project/2026-12-09-w36-r0-p4-upgrade-proof/validation-summary.json",
+    "docs/work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/04-upgrade-compatibility-classifier.md",
+    "docs/work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md",
+    "packages/cli/src/cli.ts",
+    "packages/cli/src/compatibility.ts",
+    "packages/cli/src/install.ts",
+    "packages/cli/src/manifest.ts",
+    "packages/cli/src/mcp/tools.ts",
+    "packages/cli/src/operations/context.ts",
+    "packages/cli/src/operations/installed-assets.ts",
+    "packages/cli/src/operations/project/ops.ts",
+    "packages/cli/src/operations/resource/ops.ts",
+    "packages/cli/src/path-hygiene.ts",
+    "packages/cli/src/planner.ts",
+    "packages/cli/src/resource-selection.ts",
+    "packages/cli/src/store/installation-state.ts",
+    "packages/cli/src/store/layout-state.ts",
+    "packages/cli/src/types.ts",
+    "packages/cli/tests/cli.test.ts",
+    "packages/cli/tests/compatibility.test.ts",
+    "packages/cli/tests/install.test.ts",
+    "packages/cli/tests/p4-projection-lifecycle.test.ts",
+    "packages/cli/tests/p5-migration-safety.test.ts",
+    "packages/cli/tests/w19-r4-guide-resource-upgrade.test.ts",
+    "packages/cli/tests/w22-r0-p7-authentic-upgrade.test.ts",
+    "packages/cli/tests/w22-r2-portable-adoption.test.ts",
+    "packages/cli/tests/w35-r0-p3-routers-and-mcp-instructions.test.ts",
+    "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+    "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+    "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+    "packages/docs/template/.make-docs/system/references/lifecycle.md",
+    "packages/docs/template/AGENTS.md",
+    "packages/docs/template/CLAUDE.md",
+    "scripts/w36-p4-upgrade-proof.mjs"
+  ],
+  "remainingOwnerTask": "T20 cross-provider review and phase close; implementation evidence, checkpoint and history are worker-owned.",
+  "pathsValidation": {
+    "valid": true,
+    "checkedFiles": 1194,
+    "failingFindings": 0,
+    "ioErrors": [],
+    "exitCode": 0
+  },
+  "diffCheck": "passed",
+  "checkpoint": {
+    "exitCode": 0,
+    "result": "No Store configured; docs/work files remain authoritative; no Store sync performed."
+  }
+}

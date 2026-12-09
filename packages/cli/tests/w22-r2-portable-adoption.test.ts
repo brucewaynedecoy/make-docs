@@ -230,14 +230,11 @@ test("a kept two-Store adoption has a clean first saved-choice sync", async () =
   for (const router of Object.values(withoutAdoptionProof.routerOwnership?.routers ?? {})) {
     router.adoptionReceipt = null;
   }
-  const untrustedPlan = await planInstall({
+  // P4 refuses a defective kept record rather than synthesizing a receipt.
+  await expect(planInstall({
     targetDir: projectB, selections: manifest!.selections, existingManifest: withoutAdoptionProof,
     operation: "setup",
-  });
-  for (const relativePath of onDemandRouters) {
-    expect(untrustedPlan.actions.find(action => action.relativePath === relativePath)?.type)
-      .toBe(relativePath === "docs/assets/AGENTS.md" ? "noop" : "skip-conflict");
-  }
+  })).rejects.toThrow(/adoptionReceipt|coherent ownership pair/);
   const markerFreePath = path.join(projectB, "docs/assets/AGENTS.md");
   const priorRouterContent = readFileSync(markerFreePath, "utf8");
   writeFileSync(markerFreePath, "Project asset instructions.\n");
@@ -254,6 +251,12 @@ test("a kept two-Store adoption has a clean first saved-choice sync", async () =
     db.prepare("UPDATE installation_ledgers SET manifest_json=? WHERE checkout_id=?")
       .run(JSON.stringify(priorAdoption), row.checkout_id);
   }, { storeRoot: storeB });
+  const gap = await inStore(storeB, ["setup", "--target", projectB, "--yes", "--json"], hostB);
+  expect(gap.status).toBe("blocked");
+  expect((gap as {ownershipItems?:{classification:string}[]}).ownershipItems?.some(item=>item.classification==="untracked")).toBe(true);
+  // P4 does not infer receipts for omitted paths. Restore the coherent adoption
+  // fixture for the independent ordinary saved-choice sync proof below.
+  withInstallationDatabase(projectB, db => db.prepare("UPDATE installation_ledgers SET manifest_json=? WHERE checkout_id=(SELECT checkout_id FROM installation_checkouts WHERE project_id=?)").run(JSON.stringify(manifest),projectId), {storeRoot:storeB});
   const upgradeDryRun = await inStore(storeB, ["setup", "--target", projectB, "--dry-run", "--json"], hostB);
   expect(upgradeDryRun.status, JSON.stringify(upgradeDryRun)).toBe("planned");
   expect(upgradeDryRun.project?.actions?.every(action => action.action === "noop")).toBe(true);
@@ -262,9 +265,9 @@ test("a kept two-Store adoption has a clean first saved-choice sync", async () =
   expect(readInstallationStatus(projectB, storeB)).toMatchObject({ status: "ready", projectId });
   const repairedManifest = readInstallationManifest(projectB, storeB);
   for (const relativePath of onDemandRouters) {
-    expect(repairedManifest?.files[relativePath]?.ownershipClass).toBe("project-owned");
-    expect(repairedManifest?.routerOwnership?.routers[relativePath]?.adoptionReceipt?.priorOwnershipClass)
-      .toBe("unregistered");
+    expect(repairedManifest?.files[relativePath]?.ownershipClass).toBe(manifest!.files[relativePath]?.ownershipClass);
+    expect(repairedManifest?.routerOwnership?.routers[relativePath]?.adoptionReceipt)
+      .toEqual(manifest!.routerOwnership?.routers[relativePath]?.adoptionReceipt);
   }
   expect(git("-C", projectB, "status", "--porcelain")).toBe("");
   const afterUpgrade = await inStore(storeB, ["setup", "--target", projectB, "--dry-run", "--json"], hostB);

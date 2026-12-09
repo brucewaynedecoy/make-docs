@@ -1,3 +1,6 @@
+import { resolveStoreRoot } from "./store/paths";
+import { LedgerInvalidError, loadManifest } from "./manifest";
+import { classifyInstalledAssets } from "./operations/installed-assets";
 import { previewLegacyInstallationState } from "./store/legacy-installation";
 import { readInstallationManifest } from "./store/installation-state";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -24,6 +27,8 @@ import type {
 } from "./types";
 
 export interface CompatibilityClassification {
+  installation?: {projectId?: string | null; projectRoot: string; storeHome: string; missingLocalInstallationFiles: boolean};
+  installedAssets?: ReturnType<typeof classifyInstalledAssets>;
   state: CompatibilitySourceState;
   disposition: CompatibilityDisposition;
   targetDir: string;
@@ -142,13 +147,20 @@ export async function classifyCompatibilityState(options: {
     });
   }
 
-  return classifyManifestPresent({
+  const installedAssets = classifyInstalledAssets(targetDir, rawManifest.manifest);
+  const installation = {projectId: rawManifest.manifest.projectId, projectRoot: targetDir, storeHome: resolveStoreRoot(), missingLocalInstallationFiles: installedAssets.items.some(item => item.integrity === "missing")};
+  if (installedAssets.state === "unsafe") {
+    const evidence = createFallbackEvidence({present: true, parseable: true, schemaVersion: rawManifest.manifest.schemaVersion, manifestReason: "The installation record loads; unsafe paths were inspected without reading through links.", fallback: {recognizableManagedPaths: [], ambiguousFallbackPaths: installedAssets.items.filter(item => item.integrity === "unsafe").map(item => item.path), nonMakeDocsPathCollisions: [], reasons: ["Unsafe managed paths require review before file reads."]}});
+    return {...createClassification({state: "partial-install", disposition: "migrate-with-review", targetDir, manifestPath, auditReport: null, evidence}), installedAssets, installation};
+  }
+  const classification = await classifyManifestPresent({
     targetDir,
     homeDir,
     manifestPath,
     rawManifest,
     manifest: rawManifest.manifest,
   });
+  return { ...classification, installedAssets, installation };
 }
 
 export function scopeCompatibilityToInstallPlan(options: {
@@ -786,15 +798,8 @@ function evaluateFallbackRecognition(targetDir: string): {
 function readRawManifest(targetDir: string): RawManifestRead {
   // Store availability errors must stop classification. Malformed ledger
   // contents remain a reviewable classification, with no local fallback.
-  const installed = readInstallationManifest(targetDir);
-  if (installed) {
-    try {
-      const manifest = validateAndMigrateManifest(installed, "Make Docs Store installation ledger");
-      return { present: true, parseable: true, schemaVersion: manifest.schemaVersion, manifest };
-    } catch (error) {
-      return { present: true, parseable: false, schemaVersion: null, manifest: null, errorMessage: error instanceof Error ? error.message : String(error) };
-    }
-  }
+  const installed = loadManifest(targetDir);
+  if (installed) return { present: true, parseable: true, schemaVersion: installed.schemaVersion, manifest: installed };
   assertManagedPathHasNoSymlinks(targetDir, MANIFEST_RELATIVE_PATH);
   const manifestPath = getManifestPath(targetDir);
   if (!existsSync(manifestPath)) {

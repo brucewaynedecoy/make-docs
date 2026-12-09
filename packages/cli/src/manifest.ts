@@ -1,4 +1,4 @@
-import { readInstallationManifest, saveInstallationManifest } from "./store/installation-state";
+import { readInstallationManifest, saveInstallationManifest, readInstallationStatus } from "./store/installation-state";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import { existsSync } from "node:fs";
@@ -152,9 +152,28 @@ export function getManifestFileHashForSourceSchema(
     : null;
 }
 
-export function loadManifest(targetDir: string): InstallManifest | null {
-  const manifest = readInstallationManifest(targetDir);
-  return manifest ? validateAndMigrateManifest(manifest, "Make Docs Store installation ledger") : null;
+export class LedgerInvalidError extends Error {
+  readonly code = "ledger-invalid";
+  readonly compatibility = null;
+  readonly recovery = null;
+  readonly ledgerDefect: { rule: string; recordPath: string };
+  readonly details: Record<string, unknown>;
+  constructor(error: unknown, targetRoot?: string, storeRoot?: string) {
+    const status = targetRoot ? readInstallationStatus(targetRoot, storeRoot) : null;
+    const rule = (error instanceof Error ? error.message : String(error)).replace(/\. Fix or remove[\s\S]*$/, "");
+    super(`The installation record for this project cannot be read: ${rule}. Nothing was changed. Work that does not need this record can continue. Keep this output and report it to the Make Docs maintainers as a defect.`);
+    this.details = status ? {projectRoot: status.projectRoot, projectId: "projectId" in status ? status.projectId : null, checkoutId: "checkoutId" in status ? status.checkoutId : null, store: status.store} : {};
+    this.ledgerDefect = {rule, recordPath: /manifest[.][^ :]+/.exec(rule)?.[0] ?? "manifest"};
+  }
+}
+
+export function loadManifest(targetDir: string, storeRoot?: string): InstallManifest | null {
+  let manifest: InstallManifest | null;
+  try { manifest = readInstallationManifest(targetDir, storeRoot); }
+  catch (error) { if (error instanceof SyntaxError) throw new LedgerInvalidError(error, targetDir, storeRoot); throw error; }
+  if (!manifest) return null;
+  try { return validateAndMigrateManifest(manifest, "Make Docs Store installation ledger"); }
+  catch (error) { throw new LedgerInvalidError(error, targetDir, storeRoot); }
 }
 
 /** Legacy input only. Setup must verify and transfer it before managed mutation. */

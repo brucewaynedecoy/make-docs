@@ -1,3 +1,4 @@
+import { assertInstalledAssetsCompatible } from "../installed-assets";
 import path from "node:path";
 import { Buffer } from "node:buffer";
 import { z } from "zod";
@@ -315,6 +316,7 @@ async function ensureHandler(
 ): Promise<ResourceEnsureOperationOutput> {
   const root = path.resolve(input.targetRoot ?? context.cwd);
   const runtime = loadRuntime(root, true);
+  assertInstalledAssetsCompatible(root);
   const ensured = unwrap(
     ensureSystemResource({
       uri: input.uri,

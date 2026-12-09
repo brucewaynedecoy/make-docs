@@ -1,3 +1,4 @@
+import { resolveResourceSelection } from "../resource-selection";
 import path from "node:path";
 import { loadGlobalConfig } from "../store/global-config";
 import { resolveStoreRoot } from "../store/paths";
@@ -5,8 +6,8 @@ import { prepareSystemSetupCommand, projectSystemHarnessPlan, type RunSystemSetu
 import { z } from "zod";
 import { classifyCompatibilityState } from "../compatibility";
 import { getConfigRenderingLabels, loadMakeDocsConfigOrThrow } from "../config";
-import { findReviewableManagedFileConflicts, planInstall } from "../install";
-import { loadManifest } from "../manifest";
+import { findReviewableManagedFileConflicts, validatePlannedInstallationLedger, planInstall } from "../install";
+import { loadManifest, LedgerInvalidError } from "../manifest";
 import { HARNESS_CALLER_IDENTITY_ENV } from "../harness-access/contract";
 import { createExecutionContext } from "../operations/context";
 import { listOperationDomains } from "../operations/index";
@@ -512,14 +513,16 @@ async function readInstalledState(targetDir: string, args: McpToolInput): Promis
     package: readPackageMeta(),
     manifest: readManifest(targetDir),
     config: readConfig(targetDir),
-    compatibility: await classifyCompatibilityState({ targetDir }),
+    compatibility: (readManifest(targetDir).ledgerDefect ? null : await classifyCompatibilityState({ targetDir })),
     operationDomains: listOperationDomains(),
     machine: await readMachineSetupPlan(targetDir, args),
   };
 }
 
 function readManifest(targetDir: string): Record<string, unknown> {
-  const manifest = loadManifest(targetDir);
+  let manifest;
+  try { manifest = loadManifest(targetDir); }
+  catch (error) { if (error instanceof LedgerInvalidError) return {targetDir, present: true, manifest: null, ledgerDefect: error.ledgerDefect, details: error.details}; throw error; }
   return {
     targetDir,
     present: manifest !== null,
@@ -546,8 +549,14 @@ async function buildInstallPlan(
 ): Promise<Record<string, unknown>> {
   const existingManifest = loadManifest(targetDir);
   const selections = resolveSelections(existingManifest?.selections, args.selections);
+  const resourceChoice = resolveResourceSelection({explicit: (args.selections as Partial<InstallSelections> | undefined)?.resourceProjection, configured: loadMakeDocsConfigOrThrow(targetDir).config.resourceProjection, manifest: existingManifest, targetRoot: targetDir});
+  const resourceProposal = ["unresolved", "proposed-from-files"].includes(resourceChoice.source) ? {types: resourceChoice.types, paths: resourceChoice.paths} : undefined;
+  if (resourceChoice.types !== undefined && !resourceProposal) selections.resourceProjection = resourceChoice.types;
   const plan = await planInstall({
     targetDir,
+    allowUnresolvedReview: true,
+    resourceSelectionSource: resourceChoice.source,
+    resourceProposal,
     selections,
     existingManifest,
     packageMeta: readPackageMeta(),
@@ -558,7 +567,10 @@ async function buildInstallPlan(
   });
   const conflicts = findReviewableManagedFileConflicts(plan);
 
-  return { ...summarizeInstallPlan(plan, conflicts), machine: await readMachineSetupPlan(targetDir, args) };
+  let ledgerValidation: {valid: boolean; failedCondition?: string} = {valid:true};
+  try { validatePlannedInstallationLedger(plan, existingManifest); }
+  catch(error) { ledgerValidation={valid:false,failedCondition:error instanceof Error?error.message:String(error)}; }
+  return { ...summarizeInstallPlan(plan, conflicts), ledgerValidation, ...(ledgerValidation.valid?{}:{projectDisposition:"blocked"}), machine: await readMachineSetupPlan(targetDir, args) };
 }
 
 function summarizeInstallPlan(
@@ -608,6 +620,11 @@ function summarizeInstallPlan(
     profile: plan.profile,
     systemAssetMaterialization: plan.systemAssetMaterialization,
     actionCounts: counts,
+    installedAssets: plan.installedAssets,
+    resourcesSource: plan.resourcesSource,
+    resourceProposal: plan.resourceProposal,
+    resourcesPending: plan.resourcesPending,
+    ownershipItems: plan.ownershipItems ?? [],
     actions: plan.actions.map(summarizeAction),
     reviewableManagedFileConflicts: conflicts,
     writesFiles: false,
@@ -654,7 +671,7 @@ function resolveOperationTargetDir(args: McpToolInput): string {
 }
 
 function resolveTargetDir(args: McpToolInput): string {
-  return path.resolve(optionalString(args, "targetDir") ?? process.cwd());
+  return path.resolve(optionalString(args, "targetDir") ?? optionalString(args, "targetRoot") ?? process.cwd());
 }
 
 function optionalString(args: McpToolInput, key: string): string | undefined {

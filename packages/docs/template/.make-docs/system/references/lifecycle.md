@@ -158,3 +158,9 @@ stage.
 This anchor does not replace the phase backlog, PRD, plan, or stage-specific
 contracts.
 It does not require creating every artifact for every request.
+
+## Managed Instruction Compatibility
+
+A newer package can contain different managed instructions while the installed block is intact. The command checks ownership, safe paths, installed integrity, and then freshness. An intact stale block needs a reviewed setup refresh; a changed block remains a conflict even when it matches the running template. Never edit a managed block or an ownership record to make a refusal disappear. Without CLI access, describe the instructions as different from the version the person runs; call them older only when that order is known. Do not claim a file is managed or trusted. Offer interactive setup reconfigure using the person’s own tool choices, or the exact per-path disposition they already chose. Add no wait to ordinary content work.
+
+Report the command's state and affected paths, then ask the person to run its printed recovery command and review the plan. Keep every printed tool method, resource selection, and project target. After recovery, retry the original command. Unsafe paths receive no write command. An unreadable installation record requires the command's stated recovery or maintainer defect route; never edit the Store or invent a setup repair. Other work that does not require that record can continue.

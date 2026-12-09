@@ -1436,11 +1436,8 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
     try {
         const bound = withInstallationDatabase(root, db => transaction(db, () => {
             const row = bindCheckout(db, root, options.projectId);
-            const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as {
-                operation_id: string;
-            } | undefined;
-            if (pending)
-                fail('recovery-required', `Run make-docs project state recover ${pending.operation_id} --resume --dry-run --target-root ${JSON.stringify(root)}.`);
+            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. ` + installationRecoveryChoices(root, pending, row.project_id, detachedSnapshot(db, pending)?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]).nextAction);
             const ledger = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
             } | undefined)?.manifest_json ?? null;
@@ -1875,22 +1872,25 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
                 const prior = id ? db.prepare('SELECT 1 FROM installation_checkouts WHERE project_id=? LIMIT 1').get(id) : null;
                 return { ...base, status: prior ? 'ownership-unverified' : id ? 'portable-unregistered' : 'unregistered', projectId: id, storeAvailable: true, storeSchema, storeIntegrity, nextAction: prior ? 'Review checkout move or separate checkout registration before setup.' : id ? 'Run make-docs setup --adopt to register this checkout.' : 'Run make-docs setup and review this checkout.' };
             }
-            assertCheckoutIdentity(row, root, db);
             const lock = findInstallationLocks(db, root)[0];
             const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
             const prepared = pending ? detachedSnapshot(db, pending) : null;
             const manifest = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
             } | undefined)?.manifest_json;
-            const pendingAction = pending
-                ? prepared
-                    ? detachedHooks.get(pending.operation)!.nextAction(root, pending.operation_id, prepared.mode)
-                    : pending.plan_complete
-                        ? `make-docs project state recover ${pending.operation_id} --resume --dry-run --target-root ${JSON.stringify(root)}`
-                        : `make-docs project state recover ${pending.operation_id} --rollback --dry-run --target-root ${JSON.stringify(root)}`
-                : null;
+            if (manifest && !id && !existsSync(path.join(root, '.make-docs/config.yaml'))) return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: 'ownership-unverified', missingLocalInstallationFiles: true, nextAction: `This checkout belongs to project ${row.project_id}, but its local installation files are missing. Restore this checkout's .make-docs/config.yaml and installation files, then inspect project state status again. No parent project configuration was used.`};
+            assertCheckoutIdentity(row, root, db);
+            const choices = pending ? installationRecoveryChoices(root, pending, row.project_id, prepared?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]) : null;
+            const pendingAction = choices?.nextAction ?? null;
+            const candidates = choices?.candidates ?? [];
+            const admitted = choices?.admitted;
+            const ledgerDefect = installationLedgerDefect(manifest ?? null, row.project_id);
+            const candidateDefect = !admitted ? candidates.find(candidate => candidate.ledger === "invalid") : undefined;
+            if (!(lock && !isDead(lock.pid, lock.hostname)) && (ledgerDefect || candidateDefect)) {
+                return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: pending && admitted ? "recovery-required" : "ledger-invalid", ledgerDefect: ledgerDefect ?? (candidateDefect ? {rule: candidateDefect.rule, recordPath: candidateDefect.recordPath} : null), recovery: null, pendingOperation: pending ? {operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), candidates, ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, nextAction: choices?.nextAction ?? "The installation record cannot be read. Nothing was changed. Independent work that does not need this record can continue. Keep this output and report the failed rule to the Make Docs maintainers as a defect."};
+            }
             const removed = !manifest && hasCompletedRemoval(db, row.checkout_id);
-            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest ? JSON.parse(manifest).packageVersion : null, pendingOperation: pending ? {operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: lock && !isDead(lock.pid, lock.hostname) ? 'writer-active' : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
+            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest && !ledgerDefect ? JSON.parse(manifest).packageVersion : null, ...(ledgerDefect ? {ledgerDefect, recovery: null} : {}), pendingOperation: pending ? {candidates, operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: lock && !isDead(lock.pid, lock.hostname) ? 'writer-active' : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
         }, { storeRoot: store, readOnly: true });
     }
     catch (e) {
@@ -2199,6 +2199,30 @@ function listCompletedRemovalBackupFiles(root: string, backupRoot: string): stri
     }
     return files.sort();
 }
+/** Read-only candidate admission; a defective record cannot authorize replay. */
+export function installationLedgerDefect(candidate: string | null, projectId?: string): { rule: string; recordPath: string } | null {
+    if (candidate === null || candidate === 'null') return null;
+    try {
+        const manifest = validateAndMigrateManifest(JSON.parse(candidate), 'Recovery candidate installation ledger');
+        if (projectId && manifest.projectId !== projectId) return {rule: 'Candidate projectId differs from the checkout projectId.', recordPath: 'manifest.projectId'};
+        return null;
+    } catch (error) { const rule = (error instanceof Error ? error.message : String(error)).replace(/\. Fix or remove[\s\S]*$/, ""); return {rule, recordPath: /manifest[.][^ :]+/.exec(rule)?.[0] ?? 'manifest'}; }
+}
+
+export function installationRecoveryAdmission(op: Pick<Operation, "after_ledger" | "before_ledger">, projectId: string, mode: "resume" | "rollback") {
+    const candidate = mode === "resume" ? op.after_ledger : op.before_ledger;
+    const defect = installationLedgerDefect(candidate, projectId);
+    return {mode, ledger: defect ? "invalid" as const : candidate === null || candidate === "null" ? "none" as const : "valid" as const, ...(defect ?? {})};
+}
+function installationRecoveryChoices(root: string, op: Operation, projectId: string, detachedMode?: DetachedInstallationPlan["mode"], steps: readonly Step[] = []) {
+    const candidates = (["resume", "rollback"] as const).map(mode => installationRecoveryAdmission(op, projectId, mode));
+    const allowed = (candidate: typeof candidates[number]) => candidate.ledger !== "invalid" && op.operation !== "legacy.recovery" && (candidate.mode !== "resume" || !!op.plan_complete) && !steps.some(step => isRetiredSkillPath(root, step.relative_path) && JSON.parse(candidate.mode === "resume" ? step.after_json : step.before_json).kind !== "missing");
+    const preferred = op.plan_complete ? "resume" : "rollback";
+    const admitted = candidates.find(candidate => candidate.mode === preferred && allowed(candidate)) ?? candidates.find(allowed);
+    const nextAction = admitted ? (admitted.mode === "resume" && detachedMode && detachedHooks.has(op.operation) ? detachedHooks.get(op.operation)!.nextAction(root, op.operation_id, detachedMode) : `${makeDocsInvocation()} project state recover ${op.operation_id} --${admitted.mode} --dry-run --target-root ${JSON.stringify(root)}`) : `The installation record cannot be read. Nothing was changed. Work that does not need this record can continue. Keep this output and report it to the Make Docs maintainers as a defect. ${candidates.filter(candidate => candidate.ledger === "invalid").map(candidate => `${candidate.mode}: ${candidate.rule}`).join("; ")}`;
+    return {candidates, admitted, nextAction};
+}
+
 export function recoverInstallationOperation(projectRoot: string, operationId: string, mode: 'resume' | 'rollback', dryRun: boolean, storeRoot?: string) {
     if (mode !== 'resume' && mode !== 'rollback')
         return fail('recovery-required', 'Choose exactly one recovery mode.');
@@ -2216,7 +2240,7 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         const detached = detachedSnapshot(db, op);
         if (detached) assertDetachedPaths(root, detached, false, op.operation);
         const temporary = detached ? atomicTemporaryStates(db, root, op, steps) : undefined;
-        return { op, steps, detached, temporary };
+        return { op, steps, detached, temporary, projectId: row.project_id };
     }, { storeRoot: store, readOnly: true });
     const select = (state: ReturnType<typeof read>) => {
         const ordered = mode === 'rollback' ? [...state.steps].reverse() : state.steps;
@@ -2251,6 +2275,9 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         return { ordered, remaining, conflicts };
     };
     const state = read();
+    const admission = installationRecoveryAdmission(state.op, state.projectId, mode);
+    const ledgerDefect = isRecoverableStatus(state.op.status) && admission.ledger === "invalid" ? {rule: admission.rule!, recordPath: admission.recordPath!} : null;
+    if (ledgerDefect) return {schemaVersion: 1 as const, operationId, mode, dryRun, status: 'blocked', changes: [], conflicts: [ledgerDefect.rule], ledgerDefect, recovery: null, nextAction: installationRecoveryChoices(root, state.op, state.projectId, state.detached?.mode, state.steps).nextAction};
     if (isRecoverableStatus(state.op.status) && mode === 'resume' && state.steps.some(step=>isRetiredSkillPath(root,step.relative_path) && JSON.parse(step.after_json).kind !== 'missing')) return {schemaVersion:1 as const,operationId,mode,dryRun,status:'blocked',changes:[],conflicts:['This saved plan writes retired .make-docs/agentics paths. Preserve its Store evidence and saved bytes; a current reviewed Skill layout cutover is required.']};
     if (isRecoverableStatus(state.op.status) && mode === 'rollback' && state.steps.some(step=>isRetiredSkillPath(root,step.relative_path) && JSON.parse(step.before_json).kind !== 'missing')) return {schemaVersion:1 as const,operationId,mode,dryRun,status:'blocked',changes:[],conflicts:['Rollback would recreate retired .make-docs/agentics paths. This cutover supports forward resume only. Preserve the reviewed backup and Store bytes; inspect --resume --dry-run.']};
     const { ordered, remaining, conflicts } = select(state);

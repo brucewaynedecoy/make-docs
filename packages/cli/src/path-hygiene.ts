@@ -1,7 +1,9 @@
+import { assertInstalledAssetsCompatible } from "./operations/installed-assets";
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { assertManagedPathHasNoSymlinks } from "./utils";
 import { readInstallationManifest } from "./store/installation-state";
+import { getStoreDatabasePath, resolveStoreRoot } from "./store/paths";
 
 export const PATH_HYGIENE_ALLOW_TOKEN = "make-docs-path-hygiene: allow";
 
@@ -297,6 +299,8 @@ export function repairProjectPathHygiene(input: PathHygieneInput & { apply?: boo
     return { file, before, after: fixRepositoryRootPaths(before, result.targetRoot, file, input.allowToken) };
   }).filter(change => change.before !== change.after);
   if (!input.apply || result.ioErrors.length) return { ...result, dryRun: !input.apply, proposedChanges };
+  const manifest = proposedChanges.length && existsSync(getStoreDatabasePath(resolveStoreRoot())) ? readInstallationManifest(result.targetRoot) : null;
+  if (manifest && proposedChanges.some(change => manifest.files[change.file])) assertInstalledAssetsCompatible(result.targetRoot);
   const check = (change: typeof proposedChanges[number]) => {
     assertManagedPathHasNoSymlinks(result.targetRoot, change.file);
     if (readFileSync(path.join(result.targetRoot, change.file), "utf8") !== change.before) throw new Error("Content changed before repair: " + change.file);

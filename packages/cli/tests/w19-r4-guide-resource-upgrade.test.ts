@@ -57,18 +57,18 @@ describe('W19 R4 canonical guide resource names', () => {
   });
   it('public setup replaces verified old resources, removes old ownership, and repeats cleanly', async () => {
     const selections = await legacyFixture();
-    const plan = await planInstall({targetDir: root, selections, existingManifest: loadManifest(root)});
+    const plan = await planInstall({targetDir: root, selections, existingManifest: loadManifest(root), resourceSelectionSource:"flag"});
     for (const [oldName, currentName] of names) {
       expect(plan.actions.findIndex(action => action.relativePath === `.make-docs/system/${currentName}`)).toBeLessThan(plan.actions.findIndex(action => action.relativePath === `.make-docs/system/${oldName}`));
       expect(plan.actions.find(action => action.relativePath === `.make-docs/system/${oldName}`)?.type).toBe('remove-managed');
     }
-    await runCli(['setup', '--yes', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
+    await runCli(['setup', '--yes', '--project-resources', 'template,prompt', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
     for (const [oldName, currentName] of names) {
       expect(existsSync(file(oldName))).toBe(false);
       expect(existsSync(file(currentName))).toBe(true);
       expect(JSON.stringify(loadManifest(root))).not.toContain(path.basename(oldName));
     }
-    await runCli(['setup', '--yes', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
+    await runCli(['setup', '--yes', '--project-resources', 'template,prompt', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
     expect(existsSync(path.join(root, '.make-docs/state'))).toBe(false);
   });
   it.each(names)('preserves edited retired resource %s and reports the conflict', async (oldName) => {
@@ -76,7 +76,7 @@ describe('W19 R4 canonical guide resource names', () => {
     writeFileSync(file(oldName), '# User changes must survive\n');
     const outputSpy = vi.mocked(process.stdout.write);
     outputSpy.mockClear();
-    await runCli(['setup', '--yes', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
+    await runCli(['setup', '--yes', '--project-resources', 'template,prompt', '--codex-method', 'none', '--claude-code-method', 'none', '--target', root]);
     const output = outputSpy.mock.calls.map(([chunk]) => String(chunk)).join('');
     const result = JSON.parse(output);
     expect(result).toMatchObject({

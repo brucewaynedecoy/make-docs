@@ -1097,6 +1097,7 @@ personas:
     try {
       writeConflictingRootInstruction(targetDir);
       const agentsPath = path.join(targetDir, "AGENTS.md");
+      const priorBytes=readFileSync(agentsPath,"utf8");
       runSelectionWizardMock.mockResolvedValue(defaultSelections());
       promptForManagedFileConflictResolutionsMock.mockResolvedValue({
         "AGENTS.md": "overwrite",
@@ -1114,7 +1115,9 @@ personas:
       });
       expect(existsSync(path.join(targetDir, ".make-docs/manifest.json"))).toBe(false);
       expect(existsSync(path.join(targetDir, ".make-docs/state"))).toBe(false);
-      expect(listConflictFiles(targetDir)).toEqual([]);
+      const exports=listConflictFiles(targetDir);
+      expect(exports).toHaveLength(1);
+      expect(readFileSync(path.join(targetDir,exports[0]),"utf8")).toBe(priorBytes);
     } finally {
       cleanupTempDir(targetDir);
     }
@@ -1170,7 +1173,7 @@ personas:
         nextAction: expect.stringContaining("Review and repair"),
       });
       expect(applySystem).not.toHaveBeenCalled();
-      expect(result.failedCondition).toContain("ambiguous-ownership");
+      expect(result.failedCondition).toContain("coherent ownership pair");
       expect(readFileSync(path.join(targetDir, "AGENTS.md"), "utf8")).toContain(
         "Locally edited make-docs routing",
       );
@@ -1583,6 +1586,7 @@ personas:
         ".make-docs/system/contracts/guide-contract.md": "overwrite",
       });
       const reviewedSelections = defaultSelections();
+      reviewedSelections.resourceProjection=["contract","prompt","reference","template"];
       reviewedSelections.capabilities.work = false;
       runSelectionWizardMock.mockResolvedValue(reviewedSelections);
       confirmMock.mockResolvedValue(false);
@@ -3275,7 +3279,8 @@ Use --help or -h with a group to list its commands.
         "--target",
         targetDir,
       ]);
-      expect(JSON.parse(previewOutput)).toMatchObject({
+      const previewResult=JSON.parse(previewOutput);
+      expect(previewResult,JSON.stringify({status:previewResult.status,failedCondition:previewResult.failedCondition,nextAction:previewResult.nextAction})).toMatchObject({
         status: "planned",
         dryRun: true,
         store: {

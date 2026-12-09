@@ -8,4 +8,5 @@
 - When the work store is in charge of this project's work (`make-docs work status` says which side is), find work with `make-docs work next`, not with file searches, and run `make-docs project checkpoint` after you change a file under `docs/work/` and after you close a phase. Otherwise, or without the CLI, the `docs/work/` files are the authority.
 - Before staging or committing changes, use a valid local `.make-docs/system/contracts/commit-message-convention.md` first. If that body is absent, read `make-docs://system/contract/commit-message-convention.md` with `make-docs resource read`.
 - Do not infer optional Skills, plugins, Playbooks, Protocols, or unavailable policy from this router.
+- When a command reports out-of-date, conflicting, or unsafe managed instructions, never edit the managed block or an ownership record. Preserve the reported files, show the refusal and its printed recovery command, and ask the person to run that command and review its plan. An unsafe path or unreadable installation record has no automatic setup repair; preserve the output and follow its stated next action. Independent content work can continue.
 <!-- make-docs:end -->

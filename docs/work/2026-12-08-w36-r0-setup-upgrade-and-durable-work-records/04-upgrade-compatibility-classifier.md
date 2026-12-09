@@ -72,8 +72,8 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T1: Re-run the plan's reference search for writers of managed project assets and for router evidence checks against the branch head, and compare with the [operation inventory](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/01-track-a-setup-and-upgrade.md#p4-guarded-operation-inventory-source) at base `4aabf926`. A new writer found is added to the guarded table by an in-place backlog edit with its source reference; the search does not reopen the existing dispositions.
-- [ ] T2: Find in-repo callers and tests that match the old router evidence message text, and list them for change in T10.
+- [x] T1: Re-run the plan's reference search for writers of managed project assets and for router evidence checks against the branch head, and compare with the [operation inventory](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/01-track-a-setup-and-upgrade.md#p4-guarded-operation-inventory-source) at base `4aabf926`. A new writer found is added to the guarded table by an in-place backlog edit with its source reference; the search does not reopen the existing dispositions.
+- [x] T2: Find in-repo callers and tests that match the old router evidence message text, and list them for change in T10.
 
 ### Acceptance criteria
 
@@ -87,10 +87,10 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T3: Build `classifyInstalledAssets` in the operations layer: pure, no write, `lstat` only, never follows a link; Steps 0 to 4 of D2 in order, over routers, system resources, and every `other-managed` asset kind of the plan's table; the D2 summary (`unsafe`, then `conflict`, then `upgrade-required`; `not-checked` changes nothing).
-- [ ] T4: Build one Step 1 function used by the guard, the diagnostics, and the setup plan step, with exactly the trust predicates of the plan's trust table and the project-owned classification predicates of D2. Matching hashes never make an `untrusted` record trusted; a `project-owned` record that is not `verified` and `active` is `untrusted`.
-- [ ] T5: Map `recordedSourceVersion` from existing fields only (D6), with the reading rule: a version only for a trusted, intact, fresh record read by the version that published the ledger; else `unknown`. Add no stored field. If a field is proved necessary, stop and edit P6 in this backlog (joint item); never store it elsewhere.
-- [ ] T6: Show the same classification on every diagnostic surface (D3): `setup_compatibility_check`, `project state status`, `setup_status`, and the plan step of `setup` and `setup reconfigure`.
+- [x] T3: Build `classifyInstalledAssets` in the operations layer: pure, no write, `lstat` only, never follows a link; Steps 0 to 4 of D2 in order, over routers, system resources, and every `other-managed` asset kind of the plan's table; the D2 summary (`unsafe`, then `conflict`, then `upgrade-required`; `not-checked` changes nothing).
+- [x] T4: Build one Step 1 function used by the guard, the diagnostics, and the setup plan step, with exactly the trust predicates of the plan's trust table and the project-owned classification predicates of D2. Matching hashes never make an `untrusted` record trusted; a `project-owned` record that is not `verified` and `active` is `untrusted`.
+- [x] T5: Map `recordedSourceVersion` from existing fields only (D6), with the reading rule: a version only for a trusted, intact, fresh record read by the version that published the ledger; else `unknown`. Add no stored field. If a field is proved necessary, stop and edit P6 in this backlog (joint item); never store it elsewhere.
+- [x] T6: Show the same classification on every diagnostic surface (D3): `setup_compatibility_check`, `project state status`, `setup_status`, and the plan step of `setup` and `setup reconfigure`.
 
 ### Acceptance criteria
 
@@ -106,11 +106,11 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T7: Gate exactly the four guarded operations of the inventory, after Step 0 and before any project or Store write, and no other operation. Replace the per-router evidence loop of `project.surface.ensure` with the classifier. Keep every existing guard named in the inventory.
-- [ ] T8: Build the repair path of D3.1 in `setup reconfigure`, the project step of `setup`, and `setup --adopt`: classify in the plan step, plan a scoped repair with the existing dispositions, and keep the plan snapshot compare-and-swap.
-- [ ] T9: Write the refusal shape and texts of D4 with codes `upgrade-required`, `managed-asset-conflict`, and `managed-asset-unsafe`, and the version wording of D4.
-- [ ] T10: Change each in-repo caller and test from T2 that matches the old message text.
-- [ ] T11: Build the recovery command of D5 with every method flag, the project target option, and the P3 invocation helper: `recovery.argv` and shell-quoted `recovery.command` per platform. Build the reconfigure recorded-method fallback under `--yes`.
+- [x] T7: Gate exactly the four guarded operations of the inventory, after Step 0 and before any project or Store write, and no other operation. Replace the per-router evidence loop of `project.surface.ensure` with the classifier. Keep every existing guard named in the inventory.
+- [x] T8: Build the repair path of D3.1 in `setup reconfigure`, the project step of `setup`, and `setup --adopt`: classify in the plan step, plan a scoped repair with the existing dispositions, and keep the plan snapshot compare-and-swap.
+- [x] T9: Write the refusal shape and texts of D4 with codes `upgrade-required`, `managed-asset-conflict`, and `managed-asset-unsafe`, and the version wording of D4.
+- [x] T10: Change each in-repo caller and test from T2 that matches the old message text.
+- [x] T11: Build the recovery command of D5 with every method flag, the project target option, and the P3 invocation helper: `recovery.argv` and shell-quoted `recovery.command` per platform. Build the reconfigure recorded-method fallback under `--yes`.
 
 ### Acceptance criteria
 
@@ -126,8 +126,8 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T12: Build the ownership items of D3.2 in the frozen per-path map: plan, preview, machine output (`missingProof`, allowed dispositions, exact argv), interactive review, the non-interactive per-path input `--conflict-resolution <path>=<keep|overwrite>` with its precedence and duplicate refusal, export-and-replace for adoption, equal-body adoption (RC2), compare-and-swap of bytes and records, and the guard on the early unchanged return (`install.ts:207`). Make `project-owned` and `untrusted` routers reachable by the per-path input through the planner's `overwrite` branch (`planner.ts:438`). Keep batch `--conflicts` at its current reach.
-- [ ] T13: Build the record outcomes of D3.3: carry kept records instead of the rebuild at `project-projection.ts:196` and `planner.ts:837` (only the three source fields move; `expectedSourceHash` is not rewritten for a carried record); limit the `--adopt` keep receipt at `planner.ts:846` to D3.3 row 4; validate the planned ledger before `writeManifest` (`install.ts:275`) and before any project write; refuse an unresolved non-interactive item with no saved `after_ledger`; refuse when no coherent pair exists. The record-only changes are exactly RC1 to RC5.
+- [x] T12: Build the ownership items of D3.2 in the frozen per-path map: plan, preview, machine output (`missingProof`, allowed dispositions, exact argv), interactive review, the non-interactive per-path input `--conflict-resolution <path>=<keep|overwrite>` with its precedence and duplicate refusal, export-and-replace for adoption, equal-body adoption (RC2), compare-and-swap of bytes and records, and the guard on the early unchanged return (`install.ts:207`). Make `project-owned` and `untrusted` routers reachable by the per-path input through the planner's `overwrite` branch (`planner.ts:438`). Keep batch `--conflicts` at its current reach.
+- [x] T13: Build the record outcomes of D3.3: carry kept records instead of the rebuild at `project-projection.ts:196` and `planner.ts:837` (only the three source fields move; `expectedSourceHash` is not rewritten for a carried record); limit the `--adopt` keep receipt at `planner.ts:846` to D3.3 row 4; validate the planned ledger before `writeManifest` (`install.ts:275`) and before any project write; refuse an unresolved non-interactive item with no saved `after_ledger`; refuse when no coherent pair exists. The record-only changes are exactly RC1 to RC5.
 
 ### Acceptance criteria
 
@@ -142,10 +142,10 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T14: Build the ledger defect boundary of D3.4: the shared loader in status and diagnostics; the `ledger-invalid` value and its placement per D4; read-only candidate admission inside the shared recovery core (`recoverInstallationOperation`, `store/installation-state.ts:2138`) for a dry run and an apply, before any lease cleanup, lock cleanup, lock, or replay; one read-only admission helper used by status (`:1821`), the pending-operation refusal (`:1385`), detached next actions, and the setup recovery review; wrappers pass the core's block through and name no retry (`store/layout-state.ts:87`); the item 5 text. Leave the apply steps after admission unchanged.
-- [ ] T15: Prove the D3.4 admission proof for admission refusals and dry runs: project files, Store rows, and Store lock files are unchanged; session entries follow PRD 38 R-DB-3 unchanged. Offer record repair only if P4 proves an evidence class that meets MD-7 D3.2; otherwise do not build it, and record that result.
-- [ ] T16: Build the resource selection table of D5 in `resolveSelections` (`cli.ts:2286`) and in the recovery builder: only an explicit current or saved choice removes a resource; physical evidence only proposes; remove the absent-to-`[]` default at `cli.ts:2305`; turn the inference's unsafe-path throw into a preflight refusal.
-- [ ] T17: Diagnose a nested project as itself on both diagnostic tools (MD7-U42).
+- [x] T14: Build the ledger defect boundary of D3.4: the shared loader in status and diagnostics; the `ledger-invalid` value and its placement per D4; read-only candidate admission inside the shared recovery core (`recoverInstallationOperation`, `store/installation-state.ts:2138`) for a dry run and an apply, before any lease cleanup, lock cleanup, lock, or replay; one read-only admission helper used by status (`:1821`), the pending-operation refusal (`:1385`), detached next actions, and the setup recovery review; wrappers pass the core's block through and name no retry (`store/layout-state.ts:87`); the item 5 text. Leave the apply steps after admission unchanged.
+- [x] T15: Prove the D3.4 admission proof for admission refusals and dry runs: project files, Store rows, and Store lock files are unchanged; session entries follow PRD 38 R-DB-3 unchanged. Offer record repair only if P4 proves an evidence class that meets MD-7 D3.2; otherwise do not build it, and record that result.
+- [x] T16: Build the resource selection table of D5 in `resolveSelections` (`cli.ts:2286`) and in the recovery builder: only an explicit current or saved choice removes a resource; physical evidence only proposes; remove the absent-to-`[]` default at `cli.ts:2305`; turn the inference's unsafe-path throw into a preflight refusal.
+- [x] T17: Diagnose a nested project as itself on both diagnostic tools (MD7-U42).
 
 ### Acceptance criteria
 
@@ -160,9 +160,9 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 ### Tasks
 
-- [ ] T18: Write the agentic twin of D7 upstream first (the router and reference text for out-of-date managed instructions: never edit a managed block; report and ask the person to run the printed command), then copy it byte for byte into the installed instance.
-- [ ] T19: Run every owned case MD7-U1 to MD7-U42, W36-I8, W36-I9, and W36-I13 at its P4 boundaries, through CLI and MCP. MD7-U23 runs here against a synthetic newer journal (EB1). U1 uses its amended version wording. Name the candidate by its tarball SHA-256.
-- [ ] T20: Record results, the drift search, and the twin review in the P4 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P4.
+- [x] T18: Write the agentic twin of D7 upstream first (the router and reference text for out-of-date managed instructions: never edit a managed block; report and ask the person to run the printed command), then copy it byte for byte into the installed instance.
+- [x] T19: Run every owned case MD7-U1 to MD7-U42, W36-I8, W36-I9, and W36-I13 at its P4 boundaries, through CLI and MCP. MD7-U23 runs here against a synthetic newer journal (EB1). U1 uses its amended version wording. Name the candidate by its tarball SHA-256.
+- [x] T20: Record results, the drift search, and the twin review in the P4 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P4.
 
 ### Acceptance criteria
 
@@ -176,8 +176,8 @@ Human Experience Review is separate and recorded in P14 on the real refusal, rec
 
 - Four testing decisions: Automated `required`; the other three `not-needed-now`.
 - Performance evidence: none.
-- Human Experience Review: recorded in P14.
-- Optional experience handoff: given in the P14 readiness report.
+- Human Experience Review: remains scheduled in P14.
+- Optional experience handoff: belongs to the P14 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P4 section](evidence.md#p4-upgrade-compatibility-classifier-and-recovery).
-- Phase / capability status: not started. The deferred recovery cleanup guarantee (MD-9) stays unresolved and outside W36.
+- Phase / capability status: complete; the orchestrator closed P4 on 2026-12-09 on `w36/track-a`. Cross-provider review (Claude Opus 5.5) PASS: the reviewer re-ran the real published 2.1.0 to 2.1.1 regression (2.1.1 fails with "Router evidence changed or is malformed"; the candidate refuses `upgrade-required` with the running version, the differing files, and a P3 invocation recovery command, mutates nothing, recovers through `setup reconfigure --project-resources none --yes`, and a second retry is a no-op with user content kept) and the edited-block companion case (`managed-asset-conflict`, protected and distinguishable from staleness). Three minor findings fixed (269 passed, 0 failed, 2 skipped). MD-9 recovery cleanup stays deferred outside W36.

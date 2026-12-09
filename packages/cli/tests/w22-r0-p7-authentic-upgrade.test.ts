@@ -452,11 +452,11 @@ describe("W22 R0 P7 and P8 authentic older-package upgrades", () => {
         .map(([chunk]) => String(chunk))
         .join("");
       expect(blockedOutput).toContain(
-        "does not permit migration (ambiguous-ownership)",
+        "coherent ownership pair",
       );
       expect(blockedOutput).toContain("AGENTS.md");
       expect(blockedOutput).toContain(
-        "Next: Review and repair the listed files without deleting project content",
+        "Review and repair the named ownership item",
       );
       expect(snapshotProjectFiles(targetDir)).toEqual(projectBefore);
       expect(snapshotProjectFiles(homeDir)).toEqual(homeBefore);
@@ -505,8 +505,10 @@ describe("W22 R0 P7 and P8 authentic older-package upgrades", () => {
       }
 
       const preservedManagedFiles = new Map<string, string>();
+      const priorBaselineHashes = new Map<string,string>();
       for (const [index, relativePath] of MODIFIED_MANAGED_PATHS.entries()) {
         const file = path.join(targetDir, relativePath);
+        priorBaselineHashes.set(relativePath,digest(file));
         const modified = `${readFileSync(file, "utf8")}\nUser-owned change ${index + 1}.\n`;
         writeFileSync(file, modified, "utf8");
         preservedManagedFiles.set(file, modified);
@@ -554,14 +556,14 @@ describe("W22 R0 P7 and P8 authentic older-package upgrades", () => {
       for (const relativePath of MODIFIED_MANAGED_PATHS) {
         const file = upgradedManifest.files[relativePath];
         expect(file).toMatchObject({
-          ownershipClass: "project-owned",
-          hash: digest(path.join(targetDir, relativePath)),
+          ownershipClass: "managed-projection",
+          hash: priorBaselineHashes.get(relativePath),
         });
         expect(file.sourceId.startsWith("resource:")).toBe(true);
         const uri = file.sourceId.slice("resource:".length);
         expect(upgradedManifest.resourceProjection?.resources[uri]).toMatchObject({
           managedDestination: relativePath,
-          ownershipClass: "project-owned",
+          ownershipClass: "managed-snapshot",
           installedDigest: file.hash,
         });
       }
@@ -582,7 +584,7 @@ describe("W22 R0 P7 and P8 authentic older-package upgrades", () => {
         targetDir,
       ]);
       expect(promptForManagedFileConflictResolutionsMock).toHaveBeenCalledTimes(
-        reviewedConflictCalls,
+        reviewedConflictCalls + 1,
       );
       for (const [file, expected] of preservedManagedFiles) {
         expect(readFileSync(file, "utf8")).toBe(expected);
