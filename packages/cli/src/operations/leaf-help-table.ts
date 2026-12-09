@@ -117,11 +117,17 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     arguments: [{ name: "<coordinate-or-path>", text: "A coordinate such as 'W33 R0 P5', or a path to a backlog or phase file." }],
     options: [REPO_ROOT, JSON_OPTION],
   },
+  "work.evidence.checkpoint": {
+    summary:"Save one atomic typed checkpoint. Reuse its ID on retry.",usage:"<unit> [--checkpoint-id <value>] [--validation-status <value>] [--review-status <value>] [--closeout-status <value>] [--commit-status <value>] [--commit-sha <value>] [--push-status <value>] [--commit-policy <value>] [--reason <value>] [--findings-json <value>] [--note <value>] [--resolve <value>] [--supersede <value>] [--validation-command <value>] [--review-required] [--no-review-required] [--repo-root <path>] [--store-root <path>] [--json]",
+    arguments:[{name:'<unit>',text:'Phase coordinate or path.'}],
+    options:[...['checkpoint-id','validation-status','review-status','closeout-status','commit-status','commit-sha','push-status','commit-policy','reason','findings-json','note','resolve','supersede','validation-command'].map(k=>({name:`--${k} <value>`,text:`Checkpoint ${k}.`})),{name:'--review-required',text:'Require review.'},{name:'--no-review-required',text:'Do not require review.'},REPO_ROOT,STORE_ROOT,JSON_OPTION],
+  },
   "work.evidence.record": {
     summary: "Save one piece of work evidence for a work item in the Make Docs Store.",
-    usage: "<coordinate-or-path> --kind <kind> --payload-json <file-or-json> [--repo-root <path>] [--store-root <path>] [--json]",
+    usage: "<coordinate-or-path> --kind <kind> --payload-json <file-or-json> [--event-id <id>] [--repo-root <path>] [--store-root <path>] [--json]",
     arguments: [{ name: "<coordinate-or-path>", text: "The work item, as a coordinate or a path." }],
     options: [
+      {name:"--event-id <id>",text:"Reuse this ID on retry."},
       { name: "--kind <kind>", text: "The kind of evidence, such as a test run." },
       { name: "--payload-json <file-or-json>", text: "The evidence, as a JSON file or inline JSON." },
       REPO_ROOT,
@@ -131,9 +137,9 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "work.evidence.read": {
     summary: "Show the work evidence saved for a phase or a whole wave. Changes nothing.",
-    usage: "<coordinate-or-path> [--repo-root <path>] [--store-root <path>] [--json]",
+    usage: "<coordinate-or-path> [--history] [--before <event-id>] [--repo-root <path>] [--store-root <path>] [--json]",
     arguments: [{ name: "<coordinate-or-path>", text: "The phase or wave, as a coordinate or a path." }],
-    options: [REPO_ROOT, STORE_ROOT, JSON_OPTION],
+    options: [{name:"--history",text:"Read all events, 50 per page."},{name:"--before <event-id>",text:"Read the next history page."},REPO_ROOT, STORE_ROOT, JSON_OPTION],
   },
   "work.backlog.snapshot": {
     summary: "Read every live and archived work record into one backlog snapshot. Changes nothing.",

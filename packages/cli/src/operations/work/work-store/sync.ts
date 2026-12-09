@@ -1,3 +1,4 @@
+import { writeEvidenceAlias } from '../../../store/evidence-checkpoint';
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -1634,10 +1635,18 @@ function runImports(
     counts.set(plan.view.path, count);
     if (!current) {
       putWorkUnit(db, input, { expectedVersion: null, now });
+      if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10){
+       const events=db.prepare(`SELECT DISTINCT unit_key,wave_slug FROM work_evidence_events WHERE project_id=? AND phase_path=? AND (target_coordinate=? OR (target_coordinate IS NULL AND ?='phase'))`).all(projectId,input.sourcePath,input.coordinate,input.kind) as {unit_key:string;wave_slug:string}[];
+       for(const e of events) writeEvidenceAlias(db,projectId,e.unit_key,input.storeId,'promoted',now.toISOString());
+      }
       count.created += 1;
       continue;
     }
     const fresh = readWorkUnit(db, current.storeId)!;
+    if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10 && plan.movedFrom){
+      const events=db.prepare(`SELECT DISTINCT unit_key,wave_slug FROM work_evidence_events WHERE project_id=? AND phase_path=? AND (target_coordinate=? OR (target_coordinate IS NULL AND ?='phase'))`).all(projectId,plan.movedFrom.path,input.coordinate,input.kind) as {unit_key:string;wave_slug:string}[];
+      for(const e of events)writeEvidenceAlias(db,projectId,e.unit_key,input.storeId,'moved',now.toISOString());
+    }
     if (sameUnit(input, fresh)) continue;
     // The import guards stopped every file that closes a unit with a live claim, so no claim ID is needed.
     putWorkUnit(db, input, { expectedVersion: fresh.revision, now });

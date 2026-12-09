@@ -1,0 +1,558 @@
+{
+  "coordinate": "W36 R0 P7",
+  "baseHead": "b12d921860c83705b1a2dfbb92494b5e0ad45a1a",
+  "boundary": "EB1 source and built CLI; no installed-candidate or authenticated P7 transport claim",
+  "candidate": {
+    "files": 71,
+    "passed": 2188,
+    "failed": 15,
+    "skipped": 6
+  },
+  "halves": [
+    {
+      "files": 36,
+      "passed": 725,
+      "failed": 14,
+      "skipped": 0
+    },
+    {
+      "files": 35,
+      "passed": 1463,
+      "failed": 1,
+      "skipped": 6
+    }
+  ],
+  "comparisonCases": 55,
+  "remainingFailuresAlsoFailOnNewBase": 15,
+  "previousFailureSet": {
+    "oldBase": "b2ee73769c09872166da0509bf7c82ec9f29b7c5",
+    "count": 53,
+    "clearedOnBoth": 40,
+    "stillFailOnBoth": 13,
+    "renamedCasesExplicitlyMapped": 3
+  },
+  "focus": {
+    "passed": 631,
+    "failed": 5,
+    "note": "five later-phase catalog cases; P7/P9 inventories, writer, identity, and patterns pass"
+  },
+  "extraCountPins": {
+    "passed": 3,
+    "failed": 0
+  },
+  "cases": [
+    {
+      "file": "tests/backlog-cache.test.ts",
+      "test": "backlog review cache does not create or migrate cache schema during lookup",
+      "title": "does not create or migrate cache schema during lookup",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/backlog-cache.test.ts",
+      "test": "backlog review cache does not migrate a legacy Store during cache write",
+      "title": "does not migrate a legacy Store during cache write",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/backup.test.ts",
+      "test": "backup command copies global managed files into the _home backup subtree",
+      "title": "copies global managed files into the _home backup subtree",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/backup.test.ts",
+      "test": "backup command does not classify a managed directory as its own removable descendant",
+      "title": "does not classify a managed directory as its own removable descendant",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/backup.test.ts",
+      "test": "backup command preserves completed backup paths and adds later ordinals",
+      "title": "preserves completed backup paths and adds later ordinals",
+      "candidateStatus": "failed",
+      "category": "timing",
+      "previouslyRemaining": false,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/cli.test.ts",
+      "test": "cli interactive flows supports canonical harness and skill flags for non-interactive apply",
+      "title": "supports canonical harness and skill flags for non-interactive apply",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/cli.test.ts",
+      "test": "cli interactive flows routes reconfigure skill scope and selected-name changes without changing Skills",
+      "title": "routes reconfigure skill scope and selected-name changes without changing Skills",
+      "candidateStatus": "failed",
+      "category": "timing",
+      "previouslyRemaining": false,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/cli.test.ts",
+      "test": "cli interactive flows closes the schema-3, Codex-drift, and new-Claude full-setup loop",
+      "title": "closes the schema-3, Codex-drift, and new-Claude full-setup loop",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/install.test.ts",
+      "test": "installer integration installs global-scoped skills under the mocked home directory",
+      "title": "installs global-scoped skills under the mocked home directory",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/install.test.ts",
+      "test": "installer integration skills-only sync writes global skill files under the home directory",
+      "title": "skills-only sync writes global skill files under the home directory",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/mcp-app-contract.test.ts",
+      "test": "P2 static MCP Apps resource boundary opens the same factory and resource over real stdio",
+      "title": "opens the same factory and resource over real stdio",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/mcp-app-contract.test.ts",
+      "test": "P2 static MCP Apps resource boundary gives a typed chat fallback for an unproved transport",
+      "title": "gives a typed chat fallback for an unproved transport",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+      "title": "PRD 52 Operations table",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 53 Operations table",
+      "title": "PRD 53 Operations table",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+      "title": "PRD 25 R-MCP-PROFILE tool names",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+      "title": "reads every row of each table",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+      "title": "a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 53 list that differs: a dropped grouped operation or an unknown one",
+      "title": "a PRD 53 list that differs: a dropped grouped operation or an unknown one",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+      "title": "a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/p6-global-store-lifecycle.test.ts",
+      "test": "W19 R1 P6 global Store lifecycle candidate 1: fresh Store reaches checkpoint-9 schema with both new relations",
+      "title": "1: fresh Store reaches checkpoint-9 schema with both new relations",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/p6-global-store-lifecycle.test.ts",
+      "test": "W19 R1 P6 global Store lifecycle candidate 2: version-1 migration preserves legacy rows byte-semantically and unrelated rows",
+      "title": "2: version-1 migration preserves legacy rows byte-semantically and unrelated rows",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/run-cli.test.ts",
+      "test": "registry command groups (W18 R11, W33 R0 P2, R-REG-2, R-TOP-1, R-TOP-3) work evidence record/read round-trips through the run command",
+      "title": "work evidence record/read round-trips through the run command",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/store-lifecycle.test.ts",
+      "test": "pruneProjectFromStore (R-LIFE-2) prunes all rows for one project and leaves other projects untouched",
+      "title": "prunes all rows for one project and leaves other projects untouched",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/store-verification.test.ts",
+      "test": "D11 verification suite (PRD 38 R-TEST-1..4) R-TEST-2: project-scoped state survives a directory move or clone (identity, not path) state written before a move is fully readable after it via the declared project identifier",
+      "title": "state written before a move is fully readable after it via the declared project identifier",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w29-r0-p2-store-schema-and-records.test.ts",
+      "test": "W29 R0 P2 schema v8 migration (A5) moves v7 to v8 after one verified backup, keeps every row, and leaves the v7 Store readable until then",
+      "title": "moves v7 to v8 after one verified backup, keeps every row, and leaves the v7 Store readable until then",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w29-r0-p2-store-schema-and-records.test.ts",
+      "test": "W29 R0 P2 schema v8 migration (A5) refuses a newer schema without a write",
+      "title": "refuses a newer schema without a write",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w29-r0-p2-store-schema-and-records.test.ts",
+      "test": "W29 R0 P2 schema v8 migration (A5) reports a v8 Store set back to schema 7 as changed outside Make Docs",
+      "title": "reports a v8 Store set back to schema 7 as changed outside Make Docs",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w29-r0-p2-store-schema-and-records.test.ts",
+      "test": "W29 R0 P2 Store service (T5, A6) returns the existing typed Store results for an absent, legacy, unsafe, newer, or denied Store (A6)",
+      "title": "returns the existing typed Store results for an absent, legacy, unsafe, newer, or denied Store (A6)",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w29-r0-p3-parser-import-and-sync.test.ts",
+      "test": "W29 R0 P3 re-check fix 2: the first sync of a checkout is recorded adds work_sync_checkouts to schema v8 with its guard triggers, catalog entry, and rollback check",
+      "title": "adds work_sync_checkouts to schema v8 with its guard triggers, catalog entry, and rollback check",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p2-store-records-config-and-copies.test.ts",
+      "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) moves v8 to v9 after one verified backup, keeps every row, and leaves the v8 Store readable until then",
+      "title": "moves v8 to v9 after one verified backup, keeps every row, and leaves the v8 Store readable until then",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p2-store-records-config-and-copies.test.ts",
+      "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) refuses a newer schema with the existing typed error and changes no byte",
+      "title": "refuses a newer schema with the existing typed error and changes no byte",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p2-store-records-config-and-copies.test.ts",
+      "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) guards every factory table: a connection that Make Docs did not open cannot write",
+      "title": "guards every factory table: a connection that Make Docs did not open cannot write",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p2-store-records-config-and-copies.test.ts",
+      "test": "W30 R0 P2 R-MIN parity (T1, T6, A10) has a PRD 38 R-MIN row for every factory column, and the register matches the physical schema",
+      "title": "has a PRD 38 R-MIN row for every factory column, and the register matches the physical schema",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p6-proofs-and-acceptance.test.ts",
+      "test": "W30 R0 P6 record path through the built CLI runs two units with one correction, the backup outside git, both drift tests, a two-tool unit with one grant, and the never-log scan (A43 to A47, A71, A72: record path only)",
+      "title": "runs two units with one correction, the backup outside git, both drift tests, a two-tool unit with one grant, and the never-log scan (A43 to A47, A71, A72: record path only)",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-old-store-checkout-move.test.ts",
+      "test": "W32 R0 P2 follow-up: checkout move with an older Store schema applies the reviewed move to a schema 6 Store without a schema change, and a later reviewed setup still converts it to the current schema",
+      "title": "applies the reviewed move to a schema 6 Store without a schema change, and a later reviewed setup still converts it to the current schema",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-old-store-checkout-move.test.ts",
+      "test": "W32 R0 P2 follow-up: checkout move with an older Store schema refuses a v7 Store set back to schema 6 when it still has a newer schema journal row (R-WRITE-GUARD-4)",
+      "title": "refuses a v7 Store set back to schema 6 when it still has a newer schema journal row (R-WRITE-GUARD-4)",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 schema v7 migration (A5, A25) moves v6 to v7 in one transaction, keeps every row and reference, and backfills terminal receipts",
+      "title": "moves v6 to v7 in one transaction, keeps every row and reference, and backfills terminal receipts",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 schema v7 migration (A5, A25) refuses a newer schema without reading or changing its bytes",
+      "title": "refuses a newer schema without reading or changing its bytes",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 write guard (A6, A7, A8) refuses every write from a connection without the guard function, changes nothing, and still reads",
+      "title": "refuses every write from a connection without the guard function, changes nothing, and still reads",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 write guard (A6, A7, A8) lets every Make Docs Store open path write",
+      "title": "lets every Make Docs Store open path write",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 defect fixes (A9, A10) refuses an oversized work_evidence payload with a typed result that names the limit",
+      "title": "refuses an oversized work_evidence payload with a typed result that names the limit",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 defect fixes (A9, A10) reads store_schema_journal in Store status and reports a missing version",
+      "title": "reads store_schema_journal in Store status and reports a missing version",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 review fixes keeps and reports a reference that was broken before the migration, and does not block setup",
+      "title": "keeps and reports a reference that was broken before the migration, and does not block setup",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p3-project-register.test.ts",
+      "test": "W32 R0 P3 row events (A11) Store create: writes only the schema journal and leaves the register empty",
+      "title": "Store create: writes only the schema journal and leaves the register empty",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p3-project-register.test.ts",
+      "test": "W32 R0 P3 row events (A11) work evidence record: writes the evidence row and the register row together",
+      "title": "work evidence record: writes the evidence row and the register row together",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p3-project-register.test.ts",
+      "test": "W32 R0 P3 row events (A11) project prune: removes only the project's current rows, keeps playbook_runs and the legacy table, and counts the register",
+      "title": "project prune: removes only the project's current rows, keeps playbook_runs and the legacy table, and counts the register",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p3-project-register.test.ts",
+      "test": "W32 R0 P3 row events (A11) project prune: removes the register row once no checkout of the project is bound",
+      "title": "project prune: removes the register row once no checkout of the project is bound",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p3-project-register.test.ts",
+      "test": "W32 R0 P3 project names (A12) refuses a name that another project holds, names that project, and changes no row",
+      "title": "refuses a name that another project holds, names that project, and changes no row",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p4-store-maintenance.test.ts",
+      "test": "W32 R0 P4 review fixes leaves no store-clean file and no partial file when any step of a clean fails (finding 3)",
+      "title": "leaves no store-clean file and no partial file when any step of a clean fails (finding 3)",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p4-store-maintenance.test.ts",
+      "test": "W32 R0 P4 review fixes refuses inside the transaction when the schema version is not the current one, and changes nothing (finding 6)",
+      "title": "refuses inside the transaction when the schema version is not the current one, and changes nothing (finding 6)",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p5-store-wording.test.ts",
+      "test": "W32 R0 P5 Store wording states the clean dry run summary, Store line, and next action once",
+      "title": "states the clean dry run summary, Store line, and next action once",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w33-r0-shipped-text-names.test.ts",
+      "test": "W33 R0 P4 shipped text names only current commands and tools (PRD 39 R-NAME-6) finds no former or unknown command or tool name",
+      "title": "finds no former or unknown command or tool name",
+      "candidateStatus": "failed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "baseStatus": "failed"
+    },
+    {
+      "file": "tests/w29-r0-p2-store-schema-and-records.test.ts",
+      "test": "W29 R0 P2 schema v8 migration (A5) creates a fresh current Store including schema v8 tables with every work table, its guard triggers, its journal row, and its catalog entry",
+      "title": "creates a fresh current Store including schema v8 tables with every work table, its guard triggers, its journal row, and its catalog entry",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "previousTestName": "W29 R0 P2 schema v8 migration (A5) creates a fresh Store at schema v8 with every work table, its guard triggers, its journal row, and its catalog entry",
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w30-r0-p2-store-records-config-and-copies.test.ts",
+      "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) creates a fresh current Store including schema v9 tables with every factory table, its guard triggers, its journal row, and its catalog entry",
+      "title": "creates a fresh current Store including schema v9 tables with every factory table, its guard triggers, its journal row, and its catalog entry",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "previousTestName": "W30 R0 P2 schema v9 migration (T2, T5, A9) creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry",
+      "baseStatus": "passed"
+    },
+    {
+      "file": "tests/w32-r0-p2-schema-v7.test.ts",
+      "test": "W32 R0 P2 schema v7 migration (A5, A25) creates a fresh current Store with mode 0600, every guard trigger, and the full schema journal",
+      "title": "creates a fresh current Store with mode 0600, every guard trigger, and the full schema journal",
+      "candidateStatus": "passed",
+      "category": "assertion",
+      "previouslyRemaining": true,
+      "previousTestName": "W32 R0 P2 schema v7 migration (A5, A25) creates a fresh v7 Store with mode 0600, every guard trigger, and the full schema journal",
+      "baseStatus": "passed"
+    }
+  ],
+  "validation": {
+    "cliTypecheck": "passed",
+    "projectPaths": {
+      "valid": true,
+      "checkedFiles": 1223,
+      "findings": 0,
+      "ioErrors": 0
+    },
+    "diffCheck": "passed",
+    "P7OnlyDiff": true,
+    "unmergedIndexEntries": 0,
+    "factoryTwinCopies": "upstream equals .agents and .claude",
+    "workStoreTwin": "upstream equals installed reference",
+    "isolatedProjectCheckpoint": "No Store; work files authoritative; synced nothing"
+  }
+}

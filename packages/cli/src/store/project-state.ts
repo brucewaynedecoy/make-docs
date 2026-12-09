@@ -82,16 +82,18 @@ export interface WorkItemIdentity {
 export function recordWorkEvidence(
   db: StoreDatabase,
   input: {
+    targetCoordinate?:string;
+    unitKey?:string;
+    eventId?:string;
     projectId: string;
     identity: WorkItemIdentity;
     evidenceKind: string;
     payload: JsonValue;
     now?: string;
   },
-): void {
+) {
   if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10) {
-    recordCompatEvidence(db,{projectId:input.projectId,waveSlug:input.identity.waveSlug,phasePath:input.identity.phasePath,evidenceKind:input.evidenceKind,payload:input.payload,now:input.now,repoRoot:input.identity.repoRoot},()=>recordProjectInRegister(db,{projectId:input.projectId,projectRoot:input.identity.repoRoot,now:input.now}));
-    return;
+    return recordCompatEvidence(db,{targetCoordinate:input.targetCoordinate,unitKey:input.unitKey,eventId:input.eventId,projectId:input.projectId,waveSlug:input.identity.waveSlug,phasePath:input.identity.phasePath,evidenceKind:input.evidenceKind,payload:input.payload,now:input.now,repoRoot:input.identity.repoRoot},()=>recordProjectInRegister(db,{projectId:input.projectId,projectRoot:input.identity.repoRoot,now:input.now}));
   }
   // R-REGISTER-1: a work evidence write records its project first, so a refused
   // project name leaves no evidence row.

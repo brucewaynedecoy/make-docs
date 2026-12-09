@@ -308,9 +308,18 @@ const RUN_CLI_ADAPTERS: Record<string, RunCliAdapter> = {
       ...optionalPathValue(options, "repo-root", "repoRoot"),
     },
   }),
+  "work.evidence.checkpoint": (options) => ({input:{
+    target:requiredPositionals(options,operationPath('work.evidence.checkpoint')).join(' '),
+    ...Object.fromEntries(['checkpoint-id','validation-status','review-status','closeout-status','commit-status','commit-sha','push-status','commit-policy','reason'].filter(k=>options.values[k]!==undefined).map(k=>[k.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase()),options.values[k]])),
+    ...(options.values['findings-json']?{findings:parseJsonPayload(options.values['findings-json'],'findings-json')}:{}),
+    ...(options.booleans.has('review-required')?{reviewRequired:true}:options.booleans.has('no-review-required')?{reviewRequired:false}:{}),
+    notes:options.arrays.note??[],resolve:options.arrays.resolve??[],supersede:options.arrays.supersede??[],validationCommands:options.arrays['validation-command'],
+    ...optionalPathValue(options,'repo-root','repoRoot'),...optionalPathValue(options,'store-root','storeRoot'),
+  }}),
   "work.evidence.record": (options) => ({
     input: {
       target: requiredPositionals(options, operationPath("work.evidence.record")).join(" "),
+      eventId:options.values["event-id"],
       evidenceKind: requiredValue(options, "kind", operationPath("work.evidence.record")),
       payload: parseJsonPayload(
         requiredValue(options, "payload-json", operationPath("work.evidence.record")),
@@ -322,6 +331,7 @@ const RUN_CLI_ADAPTERS: Record<string, RunCliAdapter> = {
   }),
   "work.evidence.read": (options) => ({
     input: {
+      history:options.booleans.has("history"),before:options.values.before,
       target: requiredPositionals(options, operationPath("work.evidence.read")).join(" "),
       ...optionalPathValue(options, "repo-root", "repoRoot"),
       ...optionalPathValue(options, "store-root", "storeRoot"),
@@ -872,7 +882,7 @@ export function adaptRunCliArgv(argv: string[]): AdaptedRunCliInvocation {
     );
   }
   refuseUnknownWriteOptions(operationId, rest);
-  const options = parseOperationOptions(rest, COMMAND_VALUE_FLAGS[operationId] ?? []);
+  const options = parseOperationOptions(rest, COMMAND_VALUE_FLAGS[operationId] ?? [], operationId === "work.evidence.checkpoint" ? ["note"] : []);
   return {
     id,
     operationId,

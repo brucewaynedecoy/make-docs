@@ -404,7 +404,7 @@ const PRD_39 = readFileSync(path.join(REPO, "docs/prd/39-cli-command-model-and-o
 describe("W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4)", () => {
   it("comes from the registry: each active operation in a project with a Store read, without the four excluded ones", () => {
     const set = listReminderOperationIds();
-    expect(set).toHaveLength(48);
+    expect(set).toHaveLength(51);
     for (const operation of listOperations()) {
       const expected = operation.status === "active" && operation.access.store !== "none" && operation.access.project !== "none" &&
         !["work.queue.status", "work.queue.next", "work.queue.sync", "project.checkpoint.run"].includes(operation.id);
@@ -418,11 +418,11 @@ describe("W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4)", () => {
       expect(set, id).not.toContain(id);
     }
     for (const id of SYNC_FIRST) expect(set, id).toContain(id);
-    expect(set.filter((id) => !SYNC_FIRST.includes(id))).toHaveLength(42);
+    expect(set.filter((id) => !SYNC_FIRST.includes(id))).toHaveLength(45);
     // One of the 41 runs no check of its own: the snapshot shows the reminder only with the work store option.
     expect([...WORK_REMINDER_OWN_CHECK_ONLY_OPERATION_IDS]).toEqual(OWN_CHECK_ONLY);
     for (const id of OWN_CHECK_ONLY) expect(set, id).toContain(id);
-    expect(set.filter((id) => !SYNC_FIRST.includes(id) && !OWN_CHECK_ONLY.includes(id))).toHaveLength(41);
+    expect(set.filter((id) => !SYNC_FIRST.includes(id) && !OWN_CHECK_ONLY.includes(id))).toHaveLength(44);
   });
 
   it("the six operations that sync first are the ones that call syncFirst", () => {
@@ -435,7 +435,7 @@ describe("W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4)", () => {
   });
 
   it("equals the PRD 39 list, and a list that differs fails", () => {
-    expect(prdReminderRows(PRD_39)).toHaveLength(48);
+    expect(prdReminderRows(PRD_39)).toHaveLength(51);
     expect(reminderSetProblems(PRD_39)).toEqual([]);
     const row = "| `lifecycle.list` | `make-docs lifecycle list` | No | On each run |\n";
     expect(PRD_39).toContain(row);
@@ -467,7 +467,7 @@ describe("W35 R0 P2 the reminder check (T3, A16, A18, A21)", () => {
       expect(result, id).toEqual({ returned: true, reminder: WORK_REMINDER_LINE, held: WORK_REMINDER_LINE });
       shown.push(id);
     }
-    expect(shown).toHaveLength(41);
+    expect(shown).toHaveLength(44);
     // The 41st: the snapshot shows the line with the work store option, from its own sync check, and never by default.
     const before = workReminderOwnCheckCount();
     for (const id of OWN_CHECK_ONLY) {

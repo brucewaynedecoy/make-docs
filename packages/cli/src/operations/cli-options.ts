@@ -16,6 +16,7 @@ export interface OperationOptions {
 }
 
 const BOOLEAN_FLAGS = [
+  "history",
   "json",
   "run",
   "print-only",
@@ -59,6 +60,7 @@ const BOOLEAN_FLAGS = [
 ];
 
 const ARRAY_FLAGS = [
+  "resolve", "supersede",
   "validation-command",
   "changed",
   "requires-capability",
@@ -84,7 +86,7 @@ const ARRAY_FLAGS = [
  * shared list treats them as booleans: `factory status --run <run-id>`
  * (W30 R0 P3, register D-073).
  */
-export function parseOperationOptions(argv: string[], valueFlags: readonly string[] = []): OperationOptions {
+export function parseOperationOptions(argv: string[], valueFlags: readonly string[] = [], arrayFlags: readonly string[] = []): OperationOptions {
   const positionals: string[] = [];
   const values: Record<string, string> = {};
   const arrays: Record<string, string[]> = {};
@@ -106,7 +108,7 @@ export function parseOperationOptions(argv: string[], valueFlags: readonly strin
       throw new OperationError(`\`${arg}\` requires a value.`);
     }
     index += 1;
-    if (ARRAY_FLAGS.includes(key)) {
+    if (ARRAY_FLAGS.includes(key) || arrayFlags.includes(key)) {
       arrays[key] = [...(arrays[key] ?? []), next];
     } else {
       values[key] = next;

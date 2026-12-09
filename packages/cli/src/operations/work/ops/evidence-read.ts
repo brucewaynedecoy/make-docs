@@ -6,6 +6,8 @@ import { buildWorkEvidenceRead } from "../index";
 
 const inputSchema = z.object({
   /** Coordinate like `W18 R11 P1`/`W18 R11` or a wave/phase path. */
+  history:z.boolean().optional(),
+  before:z.string().optional(),
   target: z.string().min(1, "target is required"),
   repoRoot: z.string().min(1).optional(),
   /** Explicit store root override (tests/sandboxes); defaults to the global store. */
@@ -31,6 +33,7 @@ export const workEvidenceReadOperation: OperationDefinition<
   inputSchema,
   handler(input, context) {
     return buildWorkEvidenceRead({
+      history:input.history,before:input.before,
       target: input.target,
       repoRoot: input.repoRoot ?? context.cwd,
       ...(input.storeRoot ? { storeRoot: input.storeRoot } : {}),

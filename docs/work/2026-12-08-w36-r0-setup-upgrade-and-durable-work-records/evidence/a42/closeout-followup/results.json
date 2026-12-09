@@ -1,0 +1,29 @@
+{
+  "coordinate": "W36 R0 P7",
+  "baseHead": "70391dbde158f1803e15f0a09d241b33d4dbc93f",
+  "review": "orchestrator reported re-review PASS with three small followups",
+  "command": "npx vitest run tests/w36-typed-checkpoint.test.ts tests/operations.test.ts tests/registry-work-ops.test.ts --testTimeout=60000 --reporter=json",
+  "isolation": "new nonempty HOME, MAKE_DOCS_HOME, CODEX_HOME, Claude/Copilot config homes, npm prefix and TMPDIR",
+  "runs": 1,
+  "passed": 36,
+  "failed": 0,
+  "skipped": 0,
+  "files": [
+    {
+      "file": "tests/operations.test.ts",
+      "passed": 14,
+      "failed": 0
+    },
+    {
+      "file": "tests/registry-work-ops.test.ts",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "file": "tests/w36-typed-checkpoint.test.ts",
+      "passed": 16,
+      "failed": 0
+    }
+  ],
+  "regression": "report accepted with open finding; unauthorized and stale closes refuse before revealing findings; done refuses open findings; cancelled and superseded remain allowed; resolved finding permits done"
+}

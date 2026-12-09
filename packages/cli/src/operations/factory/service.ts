@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseDocument } from 'yaml';
 import { readPattern, PatternError } from './patterns';
+import { assertNoOpenFindings } from '../../store/evidence-checkpoint';
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 
@@ -759,6 +760,7 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
       if (status !== current.status && input.reason === undefined) {
         refuse("invalid-record", "A status move needs a reason code.", "Give --reason with a status history code from the factory contract.", { field: "reason" });
       }
+      if(status==="accepted" && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) assertNoOpenFindings(db,project.projectId,current.unitStoreId);
       const updated = updateFactoryAssignment(db, project.projectId, input.assignmentId, {
         observed: input.observed,
         status,

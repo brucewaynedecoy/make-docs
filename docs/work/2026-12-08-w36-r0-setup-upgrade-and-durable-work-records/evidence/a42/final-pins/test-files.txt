@@ -1,0 +1,14 @@
+tests/mcp-derivation.test.ts
+tests/mcp-profiles.test.ts
+tests/mcp-profile-discovery.test.ts
+tests/mcp.test.ts
+tests/operation-domains.test.ts
+tests/p3-operation-surfaces.test.ts
+tests/registry-contract.test.ts
+tests/reorganization-verification.test.ts
+tests/w33-r0-p5-leaf-help.test.ts
+tests/w35-r0-p2-reminder.test.ts
+tests/w35-r0-p7-unknown-write-option.test.ts
+tests/name-catalog.test.ts
+tests/w36-typed-checkpoint.test.ts
+tests/w36-evidence-identity.test.ts

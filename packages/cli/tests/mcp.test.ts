@@ -30,6 +30,8 @@ describe("make-docs MCP runtime", () => {
       // Derived from the operation registry (R-REG-2, R-MIG-3).
       "check_prd",
       "check_performance_evidence",
+      "project_release_preview",
+      "project_release_apply",
       "project_checkout_preview",
       "project_checkout_apply",
       "project_move_preview",
@@ -49,6 +51,7 @@ describe("make-docs MCP runtime", () => {
       "project_doctor_fix",
       "setup_store_check",
       "setup_store_clean",
+      "work_evidence_checkpoint",
       "work_item_resolve",
       "work_evidence_record",
       "work_evidence_read",

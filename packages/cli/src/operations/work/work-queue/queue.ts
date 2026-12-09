@@ -1,3 +1,5 @@
+import { EvidenceEventError } from '../../../store/evidence-events';
+import { assertNoOpenFindings } from '../../../store/evidence-checkpoint';
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -763,6 +765,8 @@ function updateRefusalText(refusal: WorkUpdateRefusal, state: ClaimState, operat
       return "The unit's claim ran out. Check the old task handle first, then send what you saw with --handle: stopped, finished, or not-found, or no-handle when the claim has no task handle.";
     case "previous-holder-still-working":
       return "The old task still runs, so its expired claim stays. Wait for it to stop or finish.";
+    case "open-findings":
+      return "Open findings block closeout. Resolve or supersede each finding, then retry.";
     case "factory-assignment-open":
       return "A factory assignment is still open for this unit. Finish or cancel it first, then close the unit.";
   }
@@ -971,6 +975,16 @@ export function workClose(
     if (unit.revision !== input.expectedVersion) return refuse("version-conflict");
     const claimRefusal = checkWorkUnitWriteClaim(db, unit.storeId, input.claimId, env.now, { closing: true, handleObservation: input.handleObservation ?? null });
     if (claimRefusal) return refuse(claimRefusal);
+    if(input.outcome === "done" && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) {
+      try { assertNoOpenFindings(db,project.projectId,unit.storeId); }
+      catch(error) {
+        if(!(error instanceof EvidenceEventError) || error.code!=="open-findings") throw error;
+        const result=refuse("open-findings");
+        result.lines.splice(1,0,error.message);
+        result.summary=result.lines.join("\n");
+        return result;
+      }
+    }
     // W30 R0 P2 review: closing ends the claim, and an open factory assignment changes only through it.
     if (hasOpenFactoryAssignment(db, unit.storeId)) return refuse("factory-assignment-open");
     putWorkUnit(db, { ...unitInput(unit), status: "closed", closeOutcome: input.outcome }, {

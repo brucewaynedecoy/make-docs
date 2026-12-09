@@ -301,3 +301,7 @@ Without the CLI, there is no checkpoint to run. Without a usable Store, a run sy
 
 - Use `project-doctor.md` for the `phase-status-line` check, which adds a status line to an older phase whose tasks are all checked.
 - Use `wave-model.md` for coordinates, and `execution-workflow.md` for writing backlogs.
+
+## Durable evidence
+
+Evidence is append-only. Reuse the same event ID or checkpoint ID on retry; `already-recorded` means the records already exist in this Store. Read every event with `make-docs work evidence read <unit> --history`, and use `--before <event-id>` for the next page. A passed review with open findings is `passed-with-open-findings`; resolve or supersede each finding by ID with a reason before closing a unit as done. Cancellation and superseding remain allowed with open findings after the normal version and claim checks. Without the CLI, keep evidence in the work files and say Store capture was unavailable. Create no local operational fallback.

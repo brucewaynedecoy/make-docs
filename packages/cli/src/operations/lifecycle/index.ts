@@ -1,4 +1,5 @@
 import { recordLegacyWorkEvidence } from "../../store/project-state";
+import { buildWorkEvidenceCheckpoint } from '../work';
 import { loadMakeDocsConfigOrThrow } from "../../config";
 import { validateInstallationStoreRoot } from "../../store/installation-state";
 import { existsSync, readdirSync, rmdirSync, rmSync } from "node:fs";
@@ -128,75 +129,15 @@ export function buildCheckpoint(options: {
     droppedFields.push("mode (resolution metadata, re-derivable; not recorded as evidence)");
   }
 
-  return withCheckpointStore(validateInstallationStoreRoot(resolution.repoRoot, resolveStoreRoot(options.storeRoot ? {storeRoot:options.storeRoot}:{})), (db) => {
-    const legacyMigration = migrateLegacyCheckpointFile(db, resolution, projectId);
-
-    const existingByKind = evidenceByKind(db, projectId, identity);
-    const mergePatch = (kind: WorkEvidenceKind, patch: Record<string, JsonValue>) => {
-      const payload = { ...valueAsRecord(existingByKind[kind]), ...patch };
-      recordWorkEvidence(db, { projectId, identity, evidenceKind: kind, payload });
-    };
-
-    if (
-      options.validationStatus ||
-      (options.validationCommands && options.validationCommands.length > 0)
-    ) {
-      const patch: Record<string, JsonValue> = {};
-      if (options.validationStatus) {
-        patch.status = options.validationStatus;
-      }
-      if (options.validationCommands && options.validationCommands.length > 0) {
-        patch.commands = options.validationCommands;
-      }
-      mergePatch("validation", patch);
-    }
-    if (options.reviewStatus || options.reviewRequired !== undefined) {
-      const patch: Record<string, JsonValue> = {};
-      if (options.reviewStatus) {
-        patch.status = options.reviewStatus;
-      }
-      if (options.reviewRequired !== undefined) {
-        patch.required = options.reviewRequired;
-      }
-      mergePatch("review", patch);
-    }
-    if (options.closeoutStatus) {
-      mergePatch("closeout", { status: options.closeoutStatus });
-    }
-    if (options.commitStatus || options.commitSha) {
-      const patch: Record<string, JsonValue> = {};
-      if (options.commitStatus) {
-        patch.status = options.commitStatus;
-      }
-      if (options.commitSha) {
-        patch.sha = options.commitSha;
-      }
-      mergePatch("commit", patch);
-    }
-    if (options.pushStatus) {
-      mergePatch("push", { status: options.pushStatus });
-    }
-    if (options.commitPolicy) {
-      mergePatch("commit-policy", { policy: options.commitPolicy });
-    }
-    if (options.note) {
-      const notes = Array.isArray(existingByKind.notes)
-        ? [...(existingByKind.notes as JsonValue[])]
-        : [];
-      notes.push({ at: utcNow(), text: options.note });
-      recordWorkEvidence(db, { projectId, identity, evidenceKind: "notes", payload: Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 ? {text:options.note} : notes });
-    }
-
-    return {
-      projectId,
-      waveSlug: resolution.waveSlug,
-      phasePath: phaseRelative,
-      evidenceSource: "global-store",
-      evidence: evidenceByKind(db, projectId, identity) as unknown as JsonValue,
-      droppedFields,
-      legacyMigration: legacyMigration as unknown as JsonValue,
-    };
-  });
+  const storeRoot=validateInstallationStoreRoot(repoRoot,resolveStoreRoot(options.storeRoot?{storeRoot:options.storeRoot}:{}));
+  const legacyMigration=withCheckpointStore(storeRoot,db=>migrateLegacyCheckpointFile(db,resolution,projectId));
+  const {target:_target,phase:_phase,mode:_mode,status:_status,note:_note,...requested}=options;
+  const receipt=buildWorkEvidenceCheckpoint({...requested,target:activePhasePath,repoRoot,notes:options.note?[options.note]:[]});
+  return withCheckpointStore(storeRoot,db=>({
+    ...receipt,projectId,waveSlug:resolution.waveSlug,phasePath:phaseRelative,evidenceSource:"global-store",
+    evidence:evidenceByKind(db,projectId,identity) as unknown as JsonValue,droppedFields,
+    legacyMigration:legacyMigration as unknown as JsonValue,
+  }));
 }
 
 export function buildScopeReport(target: string, explicitChanged?: string[]): Record<string, JsonValue> {
@@ -268,6 +209,7 @@ export function buildPhaseGateReport(
   }
   const files = changedFilesForWork(resolution.repoRoot);
   const review = valueAsRecord(view.evidence.review);
+  if(Array.isArray(review.openFindings)&&review.openFindings.length)blockers.push("open-findings: resolve tracked findings with make-docs work evidence checkpoint before closeout");
   const reviewRequired = Boolean(review.required) || hasCodeChanges(files);
   if (reviewRequired && review.status !== "passed" && review.status !== "waived") {
     blockers.push("code review is required and has not passed or been waived");

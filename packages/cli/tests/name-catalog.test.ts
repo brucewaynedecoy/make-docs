@@ -140,7 +140,7 @@ describe("W33 R0 P1 name catalog", () => {
     const plannedOperations = NAME_CATALOG.filter((item) => item.status === "planned");
     expect(currentOperations).toHaveLength(ADMITTED_OPERATION_IDS.length);
     // W33 R0 named 48. W34 R0 P1 planned and landed 4 more, W29 R0 P4 landed 9, W30 R0 P3 landed 10, the W30 R0 follow-up landed 3, the W30 R0 Store lifecycle fixes landed 1, and W35 R0 P1 landed 1.
-    expect(currentOperations).toHaveLength(84);
+    expect(currentOperations).toHaveLength(85);
     expect(currentOperations.filter((item) => item.addedBy === "W35 R0").map((item) => item.id)).toEqual(["project.checkpoint.run"]);
     expect(currentOperations.filter((item) => item.addedBy === "W30 R0").map((item) => item.newCli).sort()).toEqual([
       "factory assignment list", "factory assignment save", "factory assignment start", "factory file-backup save", "factory grant-use record",

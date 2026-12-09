@@ -32,7 +32,7 @@ const EXPECTED_PROFILES: Record<McpProfile, string[]> = {
   workflow: [
     "lifecycle_abandon", "lifecycle_attach_evidence", "lifecycle_checkpoint", "lifecycle_complete",
     "lifecycle_fail", "lifecycle_list", "lifecycle_pause", "lifecycle_resume", "lifecycle_show",
-    "lifecycle_start", "project_persona_list", "work_evidence_read", "work_evidence_record",
+    "lifecycle_start", "project_persona_list", "work_evidence_read", "work_evidence_record", "work_evidence_checkpoint",
     "work_item_resolve",
     "project_relations_list",
     // W29 R0 P4 work queue (PRD 52 R-WORK-QUEUE-12).
@@ -109,7 +109,7 @@ describe("W33 R0 P2 profile membership", () => {
         return next!;
       });
       const members = ready.filter((tool) => tool.mcp!.profiles.includes(profile)).map((tool) => tool.name);
-      expect(members.filter((name) => !name.startsWith("project_release_") && !W34_R0_P1_TOOLS.has(name) && !W35_R0_P1_TOOLS.has(name) && !W29_R0_P4_TOOLS.has(name) && !W30_R0_P3_TOOLS.has(name)).sort(), profile).toEqual(expected.sort());
+      expect(members.filter((name) => name !== "work_evidence_checkpoint" && !name.startsWith("project_release_") && !W34_R0_P1_TOOLS.has(name) && !W35_R0_P1_TOOLS.has(name) && !W29_R0_P4_TOOLS.has(name) && !W30_R0_P3_TOOLS.has(name)).sort(), profile).toEqual(expected.sort());
       expect(members.sort(), profile).toEqual([...EXPECTED_PROFILES[profile]].sort());
     }
   });
@@ -125,8 +125,8 @@ describe("W24 R0 P1 MCP metadata", () => {
     const ready = listMakeDocsMcpTools().filter((tool) => tool.mcpReady !== false);
     const names = ready.map((tool) => tool.name);
     // 54 before W34 R0 P1, which added 4 (PRD 25 R-MCP-PROFILE-11), W29 R0 P4 added 9, W30 R0 P3 added 10, the W30 R0 follow-up added 3, and W35 R0 P1 added 1 (PRD 25 R-MCP-PROFILE-12).
-    expect(names).toHaveLength(90);
-    expect(new Set(names).size).toBe(90);
+    expect(names).toHaveLength(91);
+    expect(new Set(names).size).toBe(91);
     for (const tool of ready) {
       expect(() => assertMcpToolMetadata(tool.name, tool.mcp)).not.toThrow();
     }

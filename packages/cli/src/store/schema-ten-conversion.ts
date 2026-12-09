@@ -24,7 +24,7 @@ function heldTargetKey(db:StoreDatabase,projectId:string,wave:string,phase:strin
   return unit ? unit.coordinate ? `${wave}#${unit.coordinate}` : unit.store_id : null;
 }
 function existingTargetKey(db:StoreDatabase,projectId:string,wave:string,phase:string):string|null {
-  const event=db.prepare('SELECT unit_key FROM work_evidence_events WHERE project_id=? AND wave_slug=? AND phase_path=? ORDER BY seq LIMIT 1').get(projectId,wave,phase) as {unit_key:string}|undefined;
+  const event=db.prepare(`SELECT unit_key FROM work_evidence_events WHERE project_id=? AND wave_slug=? AND phase_path=? AND (target_coordinate IS NULL OR (target_coordinate NOT LIKE '% T%' AND target_coordinate NOT LIKE '% S%')) ORDER BY seq LIMIT 1`).get(projectId,wave,phase) as {unit_key:string}|undefined;
   return event?.unit_key??null;
 }
 /** Decision log #10: an existing event key always wins over later work-unit identity. */

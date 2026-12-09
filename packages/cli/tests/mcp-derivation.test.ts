@@ -28,6 +28,7 @@ const EXPECTED_DERIVED_TOOL_NAMES: Record<string, string> = {
   "performance.evidence.validate": "check_performance_evidence",
   "work.item.resolve": "work_item_resolve",
   "work.evidence.record": "work_evidence_record",
+  "work.evidence.checkpoint": "work_evidence_checkpoint",
   "work.evidence.read": "work_evidence_read",
   "work.backlog.snapshot": "backlog_snapshot",
   "work.backlog-cache.lookup": "backlog_cache_lookup",
