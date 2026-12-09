@@ -1,7 +1,7 @@
 ---
 title: "Phase 5: Release Guards"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P5"
 source:
   type: "prd"
