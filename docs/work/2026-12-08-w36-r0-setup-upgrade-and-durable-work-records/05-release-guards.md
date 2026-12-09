@@ -62,8 +62,8 @@ Human Experience Review is separate and recorded in P14 for each failure message
 
 ### Tasks
 
-- [ ] T1: Add regression checks MD6-V1 to MD6-V4 that keep the PR #74 behavior: ordinary pull requests report the digest and do not compare; a manual run compares only with `check_release_digest` on.
-- [ ] T2: Add one Node script under `scripts/` (proposed `scripts/release-guards.mjs`) with no new npm dependency. Inputs: base ref, head ref, event type, branch name, manual input, all as environment values and never interpolated into shell text. Output: one JSON decision; non-zero exit on refusal. Both workflows call it, on `pull_request` with read-only permissions; nothing runs under `pull_request_target` or with write or publish credentials.
+- [x] T1: Add regression checks MD6-V1 to MD6-V4 that keep the PR #74 behavior: ordinary pull requests report the digest and do not compare; a manual run compares only with `check_release_digest` on.
+- [x] T2: Add one Node script under `scripts/` (proposed `scripts/release-guards.mjs`) with no new npm dependency. Inputs: base ref, head ref, event type, branch name, manual input, all as environment values and never interpolated into shell text. Output: one JSON decision; non-zero exit on refusal. Both workflows call it, on `pull_request` with read-only permissions; nothing runs under `pull_request_target` or with write or publish credentials.
 
 ### Acceptance criteria
 
@@ -77,9 +77,9 @@ Human Experience Review is separate and recorded in P14 for each failure message
 
 ### Tasks
 
-- [ ] T3: G1, published digest immutability (D3): the published signal is npm or a non-draft GitHub Release; lookups fail closed only when needed. Droppable.
-- [ ] T4: G2, explicit release intent by branch `release/v<version>` (D4). Droppable. When it ships, the same pull request updates `RELEASING.md` step 2 and the repository `AGENTS.md` section "Package Version and Release Digest" (twin rule, D6).
-- [ ] T5: G3, `latest` never moves backward in `publish-npm.yml` (D5). Droppable.
+- [x] T3: G1, published digest immutability (D3): the published signal is npm or a non-draft GitHub Release; lookups fail closed only when needed. Droppable.
+- [x] T4: G2, explicit release intent by branch `release/v<version>` (D4). Droppable. When it ships, the same pull request updates `RELEASING.md` step 2 and the repository `AGENTS.md` section "Package Version and Release Digest" (twin rule, D6).
+- [x] T5: G3, `latest` never moves backward in `publish-npm.yml` (D5). Droppable.
 
 ### Acceptance criteria
 
@@ -95,8 +95,8 @@ Human Experience Review is separate and recorded in P14 for each failure message
 
 ### Tasks
 
-- [ ] T6: Run MD6-V1 to MD6-V18 at EB7. For a guard the owner drops at backlog review, record its cases as not built with the drop source.
-- [ ] T7: Record results in the P5 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P5.
+- [x] T6: Run MD6-V1 to MD6-V18 at EB7. For a guard the owner drops at backlog review, record its cases as not built with the drop source.
+- [x] T7: Record results in the P5 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P5.
 
 ### Acceptance criteria
 
@@ -114,4 +114,7 @@ Human Experience Review is separate and recorded in P14 for each failure message
 - Optional experience handoff: not applicable (maintainer workflow); the P14 report names the change.
 - Explicit human acceptance gate: none.
 - Evidence report: [P5 section](evidence.md#p5-release-guards).
-- Phase / capability status: not started.
+- Phase / capability status: complete. Implementation and EB7 tests complete (24 passed, 0 failed). The independent cross-provider review (Claude Opus 5.5) failed the first build with two blockers and three minor findings; correction attempt 1 fixed all five, and the re-review passed with no findings on 2026-12-09.
+- Validation: `node --test scripts/release-guards.test.mjs` — 24 passed, 0 failed (MD6-V1 to V18, workflow wiring, and five correction-attempt-1 regression tests; single targeted run).
+- Picks: built G1, G2, and G3 as designed; no guard dropped. Branch declaration selected over label/title/intent-file signals because it ties intent to the version without extra permissions.
+- History: [W36 R0 P5 implementation](../../../.make-docs/archive/history/2026-12-09-w36-r0-p5-release-guards.md).

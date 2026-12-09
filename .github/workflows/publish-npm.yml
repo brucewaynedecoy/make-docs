@@ -112,6 +112,11 @@ jobs:
             exit 1
           fi
 
+      - name: Keep latest from moving backward
+        env:
+          GUARD_MODE: publish
+        run: node scripts/release-guards.mjs
+
       - name: Stage the inspected package with npm OIDC
         env:
           TARBALL: ${{ runner.temp }}/${{ steps.pack.outputs.filename }}
