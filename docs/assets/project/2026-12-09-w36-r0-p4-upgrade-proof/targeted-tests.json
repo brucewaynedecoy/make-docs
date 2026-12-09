@@ -1,0 +1,1341 @@
+{
+  "candidateSha256": "01000f0b677b8bbc1218c44f8de1087a9176b99226afb74bd72e94f4dbd76e4f",
+  "testTimeout": 60000,
+  "latestOwnedCaseOutcomes": {
+    "passed": 49,
+    "failed": 0
+  },
+  "runs": [
+    {
+      "run": "final-targeted18",
+      "passed": 49,
+      "failed": 0,
+      "pending": 0,
+      "tests": [
+        {
+          "file": "packages/cli/tests/w36-r0-p4-adoption-recovery.test.ts",
+          "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "separates an intact stale router from an edited router, including edited-to-current",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "does not turn equal bytes into trusted ownership",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "never reads a symlink target",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-installed-assets.test.ts",
+          "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w36-r0-p4-newer-journal.test.ts",
+          "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "run": "final-followup",
+      "passed": 7,
+      "failed": 0,
+      "pending": 207,
+      "tests": [
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "offers explicit paths for a portable checkout before a dry-run plan",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "uses the wizard for interactive setup without an existing manifest",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "uses the wizard for setup reconfigure",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reviews and preserves saved partial selections on interactive setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "ignores root instruction headings outside managed blocks during CLI sync",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "renders configured labels in CLI summaries without changing selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "installs default selections on a non-interactive setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid project config before writing install outputs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "presents the pre-v2 warning-and-choice flow on setup against a v1 install and cancels non-interactively",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "allows first install into non-empty projects without make-docs ownership evidence",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "cancels non-interactive modified-v1 migration at the pre-v2 gate before writing changes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "blocks backup-and-reinstall disposition from ordinary apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "blocks manual-review-required disposition for ambiguous first-install collisions",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "syncs saved selections on a non-interactive setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects document-type flags on a fresh non-interactive setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes an existing-install skill enabled-state change and continues other setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes existing-install skill source and provenance changes without changing Skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "transfers a legacy manifest to Store before unchanged setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "shows and reapproves the current project plan after legacy transfer",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes an imported pending legacy operation through plain setup review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "completes a reviewed overwrite without leaving migration recovery state",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "returns a canonical JSON block for an unresolved managed router conflict",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "plain setup restores an incomplete project operation before it replans",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "plain setup applies reviewed computer changes after it restores project work",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "plain setup resumes a complete project operation before it replans",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "plain setup cancel keeps unfinished project work unchanged",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports no mutation when a reviewed recovery becomes stale before apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not apply a second pending operation during one setup invocation",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "non-interactive setup needs an explicit recovery choice and emits the same review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "uses the saved recovery action when no recovery choice is safe",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "blocks ambiguous missing-manifest conflicts before applying",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "fails non-interactive ambiguous missing-manifest conflicts before writing outputs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "renders planned file operations by final generate update skip and remove groups",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports canonical harness and skill flags for non-interactive apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "applies --no-claude-code to the harness selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "applies --no-codex to the harness selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports --no-skills for non-interactive apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports --selected-skills all and none for non-interactive apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "expands --selected-skills all against an alternate local skills manifest",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects remote skills manifests before writing install state",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects unpinned remote skill payloads from alternate manifests before writing install state",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports --skill-scope project for non-interactive apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports --skill-scope global for non-interactive apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes skills removal through the skills command boundary",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "parses skills sync options without entering the apply path",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "skills removal without a manifest does not create one",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "skills removal with no tracked skills is a no-op",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "skills sync output uses skills-specific language",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "skills sync honors --no-github-copilot",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports deprecated harness alias --no-claude",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports deprecated harness alias --no-agents",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "supports deprecated harness aliases for backward compatibility",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes a reconfigure skill enabled-state change and keeps saved Skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes reconfigure skill scope and selected-name changes without changing Skills",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects non-interactive setup reconfigure without selection flags",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects setup reconfigure without a manifest with first-run guidance",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects conflicting and invalid selected-skill selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects content selection flags under setup skills --no-designs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects removed asset-selection flag --no-prompts",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects removed asset-selection flag --templates",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects removed asset-selection flag --references",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects removed asset-selection flag --optional-skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects selected skill selection during skills removal",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid root and cross-command skills flags for --remove",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid root and cross-command skills flags for setup,reconfigure,--remove",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid root and cross-command skills flags for --skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects dry-run on lifecycle command setup backup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects dry-run on lifecycle command setup remove",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "`--version` prints the package version and exits",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "`-v` is an alias for `--version`",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints the exact top-level help: the eleven groups by capability, in plain words",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs work --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs backlog --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs lifecycle --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs factory --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs check --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs project --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "W33 R0 P2: `make-docs resource --help` lists every registry command in its group",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not expose internal system asset materialization modes in --help help",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not expose internal system asset materialization modes in setup help",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not expose internal system asset materialization modes in setup help",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not expose internal system asset materialization modes in setup help",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "documents setup reconfigure selection-change behavior",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes setup system without entering project or Skill setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "passes the parsed target to direct setup system",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reviews a global-intent-only change and does not write it without approval",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "keeps excluded Claude Code machine intent unchanged",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "shows the grouped final review before system and project writes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "runs normal setup system scope once before project apply",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "applies and verifies the reviewed Store bridge before system setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "previews a schema-3 Store bridge for a target directory that does not exist yet",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rebuilds and reapproves the project plan after the Store bridge changes project state",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rebuilds and reapproves the computer plan after the Store bridge changes its review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "previews the same final project actions that apply follows after a schema-3 Store bridge",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not ask for project approval again when the Store bridge leaves review facts unchanged",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "checks compatibility again after a predicted schema-3 ledger becomes current",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports a failed Store prerequisite without machine or project writes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports machine mutation state from the apply result instead of the reviewed plan",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not report an unchanged machine plan as applied",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "does not apply a Store-only machine prerequisite without This computer approval",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "closes the schema-3, Codex-drift, and new-Claude full-setup loop",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "keeps system success and gives project recovery after one project failure",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "emits one canonical JSON result when project apply fails before mutation",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "preserves project harness disable intent during setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "documents setup skills command help with skills-specific options",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints command-specific help for setup system",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints command-specific help for setup reconfigure",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints command-specific help for setup skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints command-specific help for setup backup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints command-specific help for setup remove",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints setup help with the subcommand model",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface init,--yes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface reconfigure",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface skills,--dry-run",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface backup,--yes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface operations,closeout,probe",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface --reconfigure",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "reports migration guidance for removed command surface update,--reconfigure,--yes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects default compatibility alias makedocs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects default compatibility alias make-docs-js",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects default compatibility alias make-docs-rs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "documents setup backup help with lifecycle-specific options",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "documents setup remove help with backup and yes options",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "keeps setup remove help on the help path without dispatching lifecycle work",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes backup through the implemented lifecycle flow",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "defaults backup to confirmation mode",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "uses --yes to skip backup confirmation prompts",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "routes setup remove through the implemented lifecycle flow",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "defaults setup remove to confirmation mode",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "uses --yes to skip setup remove confirmation prompts",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid cross-command flag mixes for setup,backup,--no-skills",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid cross-command flag mixes for setup,remove,--selected-skills,decompose-codebase",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid cross-command flag mixes for --permissions,confirm",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid cross-command flag mixes for --backup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "rejects invalid cross-command flag mixes for setup,reconfigure,--backup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation with an install prints status and never syncs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation without an install and no TTY prints guided-setup guidance and writes nothing",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation without an install and a TTY starts the guided setup without writing on cancel",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation rejects install and sync flag --yes and names make-docs setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation rejects install and sync flag --dry-run and names make-docs setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "bare invocation rejects install and sync flag --no-work and names make-docs setup",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "top-level update reports without executing for remote execution and migrates the temp store",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "top-level uninstall refuses without confirmation and never runs project removal",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "top-level uninstall rejects --target as a project-removal confusion guard",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints machine-level self-management help for update without acting",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/cli.test.ts",
+          "name": "prints machine-level self-management help for uninstall without acting",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "fresh installs omit retired editorial PRD templates",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "sync removes unchanged retired PRD templates but preserves and reports modified copies",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs the correct instruction files for both harnesses",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs the full default profile",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "preserves project config across install and reconfigure without manifest ownership",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "keeps local bootstrap assets materialized for internal provider-backed mode",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "keeps local bootstrap assets materialized for internal hybrid-pinned-cache mode",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "routes provider-backed local bootstrap refresh conflicts through managed-file review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects manifests with removed asset selection fields",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects manifests with deprecated optionalSkills selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "migrates schema 1 manifests without system asset provenance",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects manifests missing required current fields",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "migrates legacy instructionKinds manifests to harness selections",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs selected skill assets when selected",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "uses a managed copy mirror when native skill symlinks are disabled",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skips skill installation when skills are disabled",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs only Claude Code harness instructions when Codex is disabled",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs only Codex harness instructions when Claude Code is disabled",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "keeps installed skill references valid inside the shared skill payloads",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs project-scoped skills under the target directory",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "installs global-scoped skills under the mocked home directory",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "disabling plans automatically disables prd and work",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "disabling prd automatically disables work",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "includes guide files even when all capabilities are disabled",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "retires a proved child router but preserves legacy Playbook project content",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "adopts retired shipped Playbooks as project-owned without changing their bytes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects retired Playbook adoption through a symlinked parent",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects retired child-router removal through a symlinked parent",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects a symlink swap before retired child-router removal is applied",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "supports a designs-only install without planning routes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "supports a plans-only install with required prompts",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "supports plans and prd without work",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "inserts router blocks but treats existing non-router diffs as reviewable before apply",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "ignores user edits outside instruction managed blocks",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "migrates legacy whole-file instruction ownership to the block model",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "refreshes clean block-model root routers and removes stale dedicated instruction files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "surfaces instruction block edits as block-scoped review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "reasserts the root instruction block while preserving outside content",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "creates update actions when overwriting reviewable managed-file conflicts",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "keeps explicitly skipped managed-file conflicts as final skip actions",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "orders reviewable managed-file conflicts by group and path",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "overwrites conflicting instruction files when overwrite is selected",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "plans a noop update for unchanged managed files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "preserves planner actions for create update and noop",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "blocks apply for unresolved managed-block router diffs",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "supports update reconfiguration from full to partial and back",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "strips a clean deselected router block and preserves exact outside bytes",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects a symlinked legacy capability router before block-strip planning",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "rejects a symlink swap before a legacy capability block strip is applied",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "fails closed and preserves a changed managed router block during deselection",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "routes a native layout change on reconfigure to reviewed adoption",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "migrates managed flat archive-docs files into the directory layout",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "refreshes clean manifest-owned duplicated Skill files in the selected direct native directory",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "refreshes clean manifest-owned generated Skill stubs into direct native files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "preserves modified manifest-owned generated skill stubs for review",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "syncs skills with the required router skeleton on first run",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync writes global skill files under the home directory",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync respects disabled harness selections on first run",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "preserves non-skill manifest files during skills-only sync",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync cleans up deselected skill files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync prunes deselected project skill payloads while preserving siblings",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync prunes empty global selected-agentics parents",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only sync removes previously installed skills withdrawn from the registry",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only removal removes tracked skills and leaves unrelated files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/install.test.ts",
+          "name": "skills-only removal preserves modified managed skill files",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/w28-r0-setup-sync-safety.test.ts",
+          "name": "a sync of an older install with no saved resource choice keeps that choice unset",
+          "status": "skipped"
+        },
+        {
+          "file": "packages/cli/tests/w28-r0-setup-sync-safety.test.ts",
+          "name": "a full setup sync names Skill changes it leaves to setup skills instead of reporting them as applied",
+          "status": "passed"
+        },
+        {
+          "file": "packages/cli/tests/w28-r0-setup-sync-safety.test.ts",
+          "name": "the applied setup result names both a blocked platform and the Skill route when both remain",
+          "status": "skipped"
+        }
+      ]
+    }
+  ]
+}

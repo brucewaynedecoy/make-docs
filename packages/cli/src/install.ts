@@ -1,3 +1,5 @@
+import { resolveResourceSelection } from "./resource-selection";
+import { loadMakeDocsConfigOrThrow } from "./config";
 import { isDeepStrictEqual } from "node:util";
 import { removeInstallationPath, pruneInstallationParents, prepareInstallationRemoval } from "./installation-files";
 import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
@@ -11,6 +13,8 @@ import {
   MANIFEST_RELATIVE_PATH,
   RETIRED_PLAYBOOK_CONTRACT_PATH,
   writeManifest,
+  validateAndMigrateManifest,
+  mintProjectId,
 } from "./manifest";
 import {
   assertStandardSkillLayout,
@@ -56,6 +60,10 @@ export async function planInstall(options: {
   completedRemovalHandoff?: boolean;
   packageMeta?: PackageMeta;
   managedFileConflictResolutions?: ManagedFileConflictResolutions;
+  /** Internal review only; apply always validates before reserving an operation. */
+  allowUnresolvedReview?: boolean;
+  resourceSelectionSource?: string;
+  resourceProposal?: {types: import("./types").ProjectResourceType[] | undefined; paths: string[]};
   systemAssetMaterializationMode?: SystemAssetMaterializationMode;
   skillRegistry?: SkillRegistry;
   preserveExistingSkills?: boolean;
@@ -63,21 +71,35 @@ export async function planInstall(options: {
   adopt?: boolean;
 }): Promise<InstallPlan> {
   const packageMeta = options.packageMeta ?? readPackageMeta();
+  const configured = loadMakeDocsConfigOrThrow(options.targetDir).config.resourceProjection;
+  const selection = resolveResourceSelection({configured, manifest: options.existingManifest, targetRoot: options.targetDir});
+  const resourcesSource = options.resourceSelectionSource ?? (options.selections.resourceProjection !== undefined && JSON.stringify(selection.types) !== JSON.stringify(options.selections.resourceProjection) ? "flag" : selection.source);
+  const resourceProposal = options.resourceProposal ?? (["unresolved", "proposed-from-files"].includes(resourcesSource) ? {types: selection.types, paths: selection.paths} : undefined);
   const profile = resolveInstallProfile(options.selections);
 
-  return createInstallPlan({
+  const plan = await createInstallPlan({
     targetDir: options.targetDir,
     packageMeta,
     profile,
     existingManifest: options.existingManifest,
     completedRemovalHandoff: options.completedRemovalHandoff,
+    allowResourceRemoval: resourcesSource === "flag" || resourcesSource === "config",
+    // An explicit legacy snapshot request retains its per-file review workflow.
+    preserveResourcePaths: options.systemAssetMaterializationMode === "full-snapshot" ? undefined : resourceProposal?.paths,
     managedFileConflictResolutions: options.managedFileConflictResolutions,
-    systemAssetMaterializationMode: options.systemAssetMaterializationMode,
+    systemAssetMaterializationMode: options.systemAssetMaterializationMode ?? (options.resourceSelectionSource === "unset" && options.selections.resourceProjection === undefined ? "provider-backed" : undefined),
     skillRegistry: options.skillRegistry,
     preserveExistingSkills: options.preserveExistingSkills,
     operation: options.operation,
     adopt: options.adopt,
   });
+  plan.resourceProposal = resourceProposal ? {...resourceProposal,nextAction:"Choose --project-resources <types|none> explicitly. Existing bodies are kept; physical presence is not ownership proof."} : undefined;
+  plan.resourcesSource = resourcesSource;
+  if (plan.resourcesSource === "unset") plan.resourcesSource = "unresolved";
+  const appliedResources = options.existingManifest ? resolveResourceSelection({manifest: options.existingManifest}).types : undefined;
+  if (plan.resourcesSource === "config" && options.existingManifest && appliedResources !== undefined && JSON.stringify(configured) !== JSON.stringify(appliedResources)) plan.resourcesPending = {applied: appliedResources, desired: options.selections.resourceProjection ?? [], removals: plan.actions.filter(action => action.type === "remove-managed" && action.sourceId?.startsWith("resource:")).map(action => action.relativePath)};
+  if (!options.allowUnresolvedReview) validatePlannedInstallationLedger(plan, options.existingManifest);
+  return plan;
 }
 
 export async function planSkillsOnlyInstall(options: {
@@ -105,11 +127,12 @@ export async function planSkillsOnlyInstall(options: {
 
 export function findReviewableManagedFileConflicts(
   plan: InstallPlan,
+  options: {includeKeptOwnership?: boolean} = {},
 ): ReviewableManagedFileConflict[] {
   return plan.actions
     .flatMap((action) => {
       if (
-        action.type !== "skip-conflict" ||
+        (action.type !== "skip-conflict" && !(options.includeKeptOwnership && plan.ownershipItems?.some(item => item.path === action.relativePath && item.classification === "project-owned" && item.disposition === null))) ||
         action.content === undefined ||
         !action.reason
       ) {
@@ -137,17 +160,42 @@ export function findReviewableManagedFileConflicts(
     .sort(compareReviewableManagedFileConflicts);
 }
 
+/** Validate without publishing a pending ledger or reserving installation identity. */
+export function validatePlannedInstallationLedger(plan: InstallPlan, existingManifest: InstallManifest | null): void {
+  const files = { ...existingManifest?.files };
+  const skills = new Set(existingManifest?.skillFiles ?? []);
+  const desiredSkills = new Set(plan.desiredSkillFiles);
+  for (const action of plan.actions) {
+    if (["remove-managed", "strip-managed-block", "update-conflict"].includes(action.type)) { delete files[action.relativePath]; skills.delete(action.relativePath); }
+    else if (["create", "update", "generate", "noop"].includes(action.type) && plan.desiredFiles[action.relativePath]) {
+      files[action.relativePath] = plan.desiredFiles[action.relativePath];
+      if (desiredSkills.has(action.relativePath)) skills.add(action.relativePath);
+    }
+  }
+  if (!plan.routerOwnership || !plan.resourceProjection) throw new Error("Planned installation has no coherent ownership pair.");
+  try {
+    validateAndMigrateManifest(createManifest({name: plan.packageName, version: plan.packageVersion}, plan.profile, files, [...skills], plan.systemAssetMaterialization, existingManifest?.projectId ?? mintProjectId(), plan.routerOwnership, plan.resourceProjection), "Planned installation ledger");
+  } catch (error) {
+    throw new Error(`The plan cannot preserve a coherent ownership pair: ${(error instanceof Error ? error.message : String(error)).replace(/\. Fix or remove[\s\S]*$/, "")}. Nothing was changed. Review the named path and choose explicit adoption where supported.`);
+  }
+}
+
 export function applyInstallPlan(options: {
   targetDir: string;
   plan: InstallPlan;
   existingManifest: InstallManifest | null;
   projectHarnessConfig?: ProjectHarnessIntegrationWritePlan;
 }): ApplyResult {
+  if (!isDeepStrictEqual(loadManifest(options.targetDir), options.existingManifest)) throw new Error("Installation state changed after plan review. Create and review a fresh plan before writing.");
+  if (options.plan.classificationSnapshot) assertLifecyclePlanSnapshotCurrent(options.targetDir, options.plan.classificationSnapshot);
   if ((options.plan.stops?.length ?? 0) > 0) {
     throw new Error(
       `Cannot apply install plan because ownership or managed-block evidence is not trusted: ${options.plan.stops!.join(", ")}.`,
     );
   }
+  validatePlannedInstallationLedger(options.plan, options.existingManifest);
+  const unresolvedItems = options.plan.ownershipItems?.filter(item => item.disposition === null && item.classification !== "project-owned") ?? [];
+  if (unresolvedItems.length) throw new Error(`Ownership needs a per-path choice before any change: ${unresolvedItems.map(item => item.path).join(", ")}.`);
   const unresolvedConflicts = findReviewableManagedFileConflicts(options.plan);
   if (unresolvedConflicts.length > 0) {
     const paths = unresolvedConflicts.map((conflict) => conflict.relativePath).join(", ");
@@ -193,6 +241,9 @@ function applyInstallPlanInternal(options: {
         assertManagedPathHasNoSymlinks(targetDir, action.relativePath);
       }
     }
+  }
+  for (const action of plan.actions) {
+    if (!plan.desiredSkillFiles.includes(action.relativePath) && !existingManifest?.skillFiles.includes(action.relativePath) && !action.skillExposure && !action.sourceId?.startsWith("skill:") && !action.agenticOwnership) assertManagedPathHasNoSymlinks(targetDir, action.relativePath);
   }
   if (plan.classificationSnapshot) {
     assertLifecyclePlanSnapshotCurrent(targetDir, plan.classificationSnapshot);
@@ -288,6 +339,7 @@ function applyInstallPlanInternal(options: {
       routerOwnership,
       resourceProjection,
     );
+    validateAndMigrateManifest(manifest, "Planned installation ledger");
     writeManifest(targetDir, manifest);
     // Ordinary file plans have a complete intent set before the first apply.
     // Native skill exposure fallback needs runtime evidence, so that path stays
@@ -378,7 +430,15 @@ function prepareInstallAction(targetDir: string, plan: InstallPlan, action: Plan
   const absolute = relativePathToTarget(targetDir, action.relativePath);
   if (["create", "update", "generate", "update-conflict", "strip-managed-block"].includes(action.type)) {
     if (action.content === undefined) throw new Error(`Missing content for ${action.relativePath}.`);
-    return [preparePlannedFileChange(targetDir, action.relativePath, { kind: "file", content: action.content }, () => writeContentFile(absolute, action.content!))];
+    const writes: Array<() => void> = [];
+    if (action.reviewedConflictResolution === "overwrite" && existsSync(absolute)) {
+      const content = readFileSync(absolute, "utf8");
+      const relative = path.join(CONFLICTS_RELATIVE_DIR, plan.conflictsRunId ?? `adoption-${plan.packageVersion}`, toConflictRelativePath(action.relativePath));
+      const exported = path.join(targetDir, relative);
+      writes.push(preparePlannedFileChange(targetDir, relative, {kind: "file", content}, () => { writeContentFile(exported, content); conflictFiles.push(exported); }));
+    }
+    writes.push(preparePlannedFileChange(targetDir, action.relativePath, { kind: "file", content: action.content }, () => writeContentFile(absolute, action.content!)));
+    return writes;
   }
   if (action.type === "remove-managed") return prepareInstallationRemoval(targetDir, action.relativePath);
   if (action.type === "skip-conflict" && action.content !== undefined && plan.conflictsRunId) {

@@ -154,7 +154,9 @@ export interface SerializedOperationError {
   operation?: string;
   pendingLineage?: string;
   handlerAvailable?: boolean;
-  recovery?: string;
+  recovery?: string | object | null;
+  compatibility?: object | null;
+  ledgerDefect?: object;
   reason?: string;
   nextAction?: string;
   /** The new command or tool name when an old name was used (PRD 39 R-MIG-1). */
@@ -218,7 +220,9 @@ export function serializeOperationError(error: unknown): SerializedOperationErro
     ...(typeof record.handlerAvailable === "boolean"
       ? { handlerAvailable: record.handlerAvailable }
       : {}),
-    ...(typeof record.recovery === "string" ? { recovery: record.recovery } : {}),
+    ...(typeof record.recovery === "string" || record.recovery === null || typeof record.recovery === "object" ? { recovery: record.recovery as string | object | null } : {}),
+    ...(record.compatibility === null || typeof record.compatibility === "object" ? { compatibility: record.compatibility as object | null } : {}),
+    ...(record.ledgerDefect && typeof record.ledgerDefect === "object" ? { ledgerDefect: record.ledgerDefect as object } : {}),
     ...(typeof record.reason === "string" ? { reason: record.reason } : {}),
     ...(typeof record.nextAction === "string" ? { nextAction: record.nextAction } : {}),
     ...(record.pathClaim ? {pathClaim: record.pathClaim} : {}),

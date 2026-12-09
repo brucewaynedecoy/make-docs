@@ -141,17 +141,13 @@ describe("compatibility classifier", () => {
       const missingOwnership = structuredClone(baseline);
       delete missingOwnership.routerOwnership;
       writeRawStoreLedger(fixture.targetDir, missingOwnership);
-      const missing = await classifyCompatibilityState({ targetDir: fixture.targetDir });
-      expect(missing.state).toBe("malformed-manifest");
-      expect(missing.evidence.manifestTrust.parseable).toBe(false);
+      await expect(classifyCompatibilityState({ targetDir: fixture.targetDir })).rejects.toMatchObject({code:"ledger-invalid",recovery:null});
 
       const malformedOwnership = structuredClone(baseline);
       malformedOwnership.routerOwnership!.routers["AGENTS.md"]!.sourceId =
         "router:codex:wrong.md";
       writeRawStoreLedger(fixture.targetDir, malformedOwnership);
-      const malformed = await classifyCompatibilityState({ targetDir: fixture.targetDir });
-      expect(malformed.state).toBe("malformed-manifest");
-      expect(malformed.evidence.manifestTrust.parseable).toBe(false);
+      await expect(classifyCompatibilityState({ targetDir: fixture.targetDir })).rejects.toMatchObject({code:"ledger-invalid",recovery:null});
     } finally {
       cleanupTempDir(fixture.targetDir);
     }

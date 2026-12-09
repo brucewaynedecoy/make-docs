@@ -1,3 +1,4 @@
+import { classifyInstalledAssets, installedAssetTrust, installedAssetMissingProof, installedAssetRecovery } from "./operations/installed-assets";
 import { planRetiredPathHelper, RETIRED_PATH_HELPER } from "./retired-path-helper";
 import { isDeepStrictEqual } from "node:util";
 import { resolveInstallProfile } from "./profile";
@@ -73,6 +74,8 @@ export async function createInstallPlan(options: {
   profile: InstallProfile;
   existingManifest: InstallManifest | null;
   completedRemovalHandoff?: boolean;
+  allowResourceRemoval?: boolean;
+  preserveResourcePaths?: readonly string[];
   reviewedSkillAdoption?: boolean;
   managedFileConflictResolutions?: ManagedFileConflictResolutions;
   systemAssetMaterializationMode?: SystemAssetMaterializationMode;
@@ -137,6 +140,15 @@ export async function createInstallPlan(options: {
     profile,
     DEFAULT_SYSTEM_ASSET_MATERIALIZATION_MODE,
   );
+  // A selected resource type owns its complete provider inventory, including
+  // bodies outside the chosen document capabilities.
+  for (const asset of selectedProjection.assets) {
+    if (!(asset.relativePath in systemAssetMaterialization.materializationClasses)) {
+      systemAssetMaterialization.materializationClasses[asset.relativePath] = "deferred-system-asset";
+      systemAssetMaterialization.deferredSystemAssetPaths.push(asset.relativePath);
+    }
+  }
+
   const preserveManagedSnapshotAssets = p4ProjectionSelected && existingManifest !== null;
   const preservedFullSnapshotAssets = preserveManagedSnapshotAssets
     ? fullSnapshotAssets.filter((asset) =>
@@ -209,7 +221,7 @@ export async function createInstallPlan(options: {
     deferredSystemAssetPaths: systemAssetMaterialization.deferredSystemAssetPaths,
     materializationClasses: systemAssetMaterialization.materializationClasses,
     expectedFiles: Object.fromEntries(
-      fullSnapshotAssets.map((asset) => [
+      [...fullSnapshotAssets, ...selectedProjection.assets].map((asset) => [
         asset.relativePath,
         {
           hash: getManifestHashForAsset(asset),
@@ -238,8 +250,9 @@ export async function createInstallPlan(options: {
       !isDeepStrictEqual(existingManifest.files[relativePath] ?? null, entry),
     );
 
+  const ownershipItems: import("./types").OwnershipItem[] = [];
   const actions: PlannedAction[] = [];
-  let conflictsRunId: string | undefined;
+  let conflictsRunId: string | undefined = Object.values(managedFileConflictResolutions ?? {}).includes("overwrite") ? createRunId() : undefined;
   const existingSkillFiles = new Set(existingManifest?.skillFiles ?? []);
 
   for (const asset of allDesiredAssets) {
@@ -251,6 +264,10 @@ export async function createInstallPlan(options: {
         existingSkillFiles,
         previousSkillContent,
       });
+      if (existingManifest?.schemaVersion === 4 && action.type === "noop" && !["trusted", "project-owned"].includes(installedAssetTrust(existingManifest, asset.relativePath))) {
+        action.type = "skip-conflict";
+        action.reason = "The selected Skill has no trusted recorded baseline. Review it through setup skills.";
+      }
       if (action.type === "skip-conflict") {
         conflictsRunId ??= createRunId();
       }
@@ -264,12 +281,20 @@ export async function createInstallPlan(options: {
       );
     }
     assertTextDocumentAsset(asset);
-    if (p4ProjectionSelected) {
-      assertManagedPathHasNoSymlinks(targetDir, asset.relativePath);
-    }
+    assertManagedPathHasNoSymlinks(targetDir, asset.relativePath);
 
     const absolutePath = relativePathToTarget(targetDir, asset.relativePath);
     const desiredHash = getManifestHashForAsset(asset);
+    if (options.preserveResourcePaths && (options.preserveResourcePaths.includes(asset.relativePath) || (/^\.make-docs\/system\/(contracts|prompts|references|templates)\//.test(asset.relativePath) && !isInstructionPath(asset.relativePath)))) {
+      const prior = existingManifest?.files[asset.relativePath];
+      if(prior) desiredFiles[asset.relativePath] = prior; else delete desiredFiles[asset.relativePath];
+      if(prior?.sourceId.startsWith("resource:")) {
+        const uri=prior.sourceId.slice(9), record=existingManifest?.resourceProjection?.resources[uri];
+        if(record) selectedProjection.state.resources[uri]=carryResourceProjectionEntry(record);
+      }
+      actions.push({type:"noop",relativePath:asset.relativePath,sourceId:asset.sourceId,reason:"Keep this body until you choose --project-resources <types|none> explicitly; physical presence is not a selection or ownership proof."});
+      continue;
+    }
 
     if (!existsSync(absolutePath)) {
       actions.push({
@@ -289,6 +314,35 @@ export async function createInstallPlan(options: {
       currentContent,
       existingManifest?.schemaVersion ?? null,
     );
+    if (existingManifest?.schemaVersion === 4) {
+      const trust = installedAssetTrust(existingManifest, asset.relativePath, currentHash);
+      if (trust !== "trusted") {
+        const resolution = managedFileConflictResolutions?.[asset.relativePath];
+        const priorRouter = existingManifest.routerOwnership?.routers[asset.relativePath];
+        const resourceUri = asset.sourceId.startsWith("resource:") ? asset.sourceId.slice(9) : null;
+        const priorResource = resourceUri ? existingManifest.resourceProjection?.resources[resourceUri] : undefined;
+        ownershipItems.push({path: asset.relativePath, priorAdoptionReceipt: priorRouter?.adoptionReceipt ?? null, classification: trust, missingProof: installedAssetMissingProof(existingManifest, asset.relativePath, currentHash), competingClaims: priorRouter?.competingClaims ?? [], allowedDispositions: ["keep", "overwrite"], disposition: resolution === "skip" ? "keep" : resolution ?? null, outcome: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : trust === "project-owned" ? "Kept as your file." : "Kept without new ownership proof; guarded commands still refuse this path.", argv: [...installedAssetRecovery(targetDir, existingManifest).argv, "--conflict-resolution", `${asset.relativePath}=overwrite`]});
+        if (resolution === "overwrite") {
+          forceManifestWrite = true;
+          const content = getPlannedUpdateContent(asset, currentContent);
+          actions.push({type: currentHash === desiredHash ? "noop" : "update", relativePath: asset.relativePath, sourceId: asset.sourceId, content, contentHash: desiredHash, reviewedConflictResolution: "overwrite", reason: "Adopt a new managed baseline; history before adoption is unavailable."});
+        } else {
+          if (manifestEntry) desiredFiles[asset.relativePath] = manifestEntry;
+          else delete desiredFiles[asset.relativePath];
+          if (priorResource && resourceUri) selectedProjection.state.resources[resourceUri] = carryResourceProjectionEntry(priorResource);
+          actions.push({type: resolution === "skip" || trust === "project-owned" ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: trust === "project-owned" ? "Kept as your file." : "Ownership proof is missing. Choose --conflict-resolution <path>=keep or overwrite. Guarded commands remain blocked when kept."});
+        }
+        continue;
+      }
+      // Equality with a new template does not erase an edit against the installed baseline.
+      if (manifestEntry && currentHash !== manifestEntry.hash && currentHash === desiredHash) {
+        const resolution = managedFileConflictResolutions?.[asset.relativePath];
+        if (resolution === "skip") desiredFiles[asset.relativePath] = manifestEntry;
+        if (resolution === "overwrite") forceManifestWrite = true;
+        actions.push({type: resolution ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : resolution === "skip" ? "Keep the edited file and its earlier recorded baseline; guarded commands remain blocked." : "You edited the managed block, even though it equals the running template. Review keep or overwrite."});
+        continue;
+      }
+    }
     const schemaOneInstructionStop = getSchemaOneInstructionOwnershipStop(
       existingManifest,
       asset.relativePath,
@@ -416,6 +470,12 @@ export async function createInstallPlan(options: {
       isInstructionPath(asset.relativePath) &&
       parseManagedBlock(currentContent).state === "malformed"
     ) {
+      if (conflictResolution === "skip" && manifestEntry) {
+        desiredFiles[asset.relativePath] = manifestEntry;
+        actions.push({type: "noop", relativePath: asset.relativePath, sourceId: asset.sourceId, reviewedConflictResolution: "skip", reason: "Keep the malformed block without changing its recorded baseline. Guarded commands still refuse this path."});
+        continue;
+      }
+
       conflictsRunId ??= createRunId();
       actions.push({
         type: "skip-conflict",
@@ -425,6 +485,11 @@ export async function createInstallPlan(options: {
         contentHash: desiredHash,
         reason: "The managed block is malformed or duplicated. Repair it before setup can continue.",
       });
+      continue;
+    }
+
+    if (existingManifest?.schemaVersion === 4 && isInstructionPath(asset.relativePath) && installedAssetTrust(existingManifest, asset.relativePath, currentHash) === "untrusted" && !conflictResolution) {
+      actions.push({ type: "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, contentHash: desiredHash, reason: "Ownership proof is incomplete. Review this path with --conflict-resolution <path>=keep or overwrite." });
       continue;
     }
 
@@ -507,8 +572,7 @@ export async function createInstallPlan(options: {
       const projectedResource = resourceUri
         ? selectedProjection.state.resources[resourceUri]
         : undefined;
-      if (currentHash !== null && (options.adopt ||
-          (manifestEntry && resourceUri && projectedResource?.managedDestination === asset.relativePath))) {
+      if (currentHash !== null && options.adopt) {
         desiredFiles[asset.relativePath] = {
           hash: currentHash,
           sourceId: asset.sourceId,
@@ -572,6 +636,15 @@ export async function createInstallPlan(options: {
     for (const [relativePath, manifestEntry] of Object.entries(existingManifest.files)) {
       if (relativePath === RETIRED_PATH_HELPER) continue;
       if (relativePath in desiredFiles) {
+        continue;
+      }
+
+      if (manifestEntry.sourceId.startsWith("resource:") && options.allowResourceRemoval === false) {
+        const uri = manifestEntry.sourceId.slice(9);
+        const prior = existingManifest.resourceProjection?.resources[uri];
+        if (prior) selectedProjection.state.resources[uri] = carryResourceProjectionEntry(prior);
+        desiredFiles[relativePath] = manifestEntry;
+        actions.push({type: "noop", relativePath, sourceId: manifestEntry.sourceId, reason: "Preserve the applied resource: only an explicit current or saved config choice can remove it."});
         continue;
       }
 
@@ -834,13 +907,33 @@ export async function createInstallPlan(options: {
       .filter((action) => action.reason?.includes("managed block is malformed"))
       .map((action) => action.relativePath),
   ])).sort();
+  for (const action of annotatedActions) {
+    if (!["skip", "skip-conflict"].includes(action.type) && action.reviewedConflictResolution !== "skip") continue;
+    const priorFile = existingManifest?.files[action.relativePath];
+    if (!priorFile?.sourceId.startsWith("resource:")) continue;
+    const uri = priorFile.sourceId.slice(9);
+    const priorResource = existingManifest?.resourceProjection?.resources[uri];
+    if (priorResource && (!desiredFiles[action.relativePath] || desiredFiles[action.relativePath].sourceId === priorFile.sourceId) && profile.selections.resourceProjection?.some(type => uri.startsWith(`make-docs://system/${type}/`)) && !(options.adopt && desiredFiles[action.relativePath]?.ownershipClass === "project-owned" && priorResource.ownershipClass !== "project-owned")) {
+      desiredFiles[action.relativePath] ??= priorFile;
+      selectedProjection.state.resources[uri] = carryResourceProjectionEntry(priorResource);
+    }
+  }
   const routerOwnership = createRouterOwnershipManifestState(profile, routerAssets, {
     packageMeta,
     verifiedAt,
     existingState: existingManifest?.routerOwnership,
   });
   for (const [relativePath, router] of Object.entries(routerOwnership.routers)) {
+    const prior = existingManifest?.routerOwnership?.routers[relativePath];
+    const keptAction = annotatedActions.find(action => action.relativePath === relativePath);
+    const kept = keptAction?.reviewedConflictResolution === "skip" || keptAction?.type === "skip" || keptAction?.type === "skip-conflict";
+    const ownershipItem = ownershipItems.find(item => item.path === relativePath);
+    if (prior && ownershipItem?.disposition !== "overwrite" && !(options.adopt && desiredFiles[relativePath]?.ownershipClass === "project-owned" && prior.ownershipClass !== "project-owned") && (kept || ownershipItem || desiredFiles[relativePath]?.ownershipClass === "project-owned")) {
+      routerOwnership.routers[relativePath] = { ...prior, sourcePackage: packageMeta.name, sourceVersion: packageMeta.version, sourceImmutableRef: `package:${packageMeta.name}@${packageMeta.version}` };
+      continue;
+    }
     const file = desiredFiles[relativePath];
+    if (!file && ownershipItem) { delete routerOwnership.routers[relativePath]; continue; }
     if (options.adopt && !file) {
       delete routerOwnership.routers[relativePath];
       continue;
@@ -858,7 +951,20 @@ export async function createInstallPlan(options: {
     }
   }
 
+  if (existingManifest) {
+    const effectiveFiles = {...existingManifest.files};
+    for (const action of annotatedActions) {
+      if (["remove-managed", "strip-managed-block", "update-conflict"].includes(action.type)) delete effectiveFiles[action.relativePath];
+      else if (["create", "update", "generate", "noop"].includes(action.type) && desiredFiles[action.relativePath]) effectiveFiles[action.relativePath] = action.skillExposure ? {...desiredFiles[action.relativePath], skillExposure: action.skillExposure} : desiredFiles[action.relativePath];
+      const kept = desiredFiles[action.relativePath] === existingManifest.files[action.relativePath] || ["skip", "skip-conflict"].includes(action.type) || action.reviewedConflictResolution === "skip" || ownershipItems.some(item => item.path === action.relativePath && item.disposition !== "overwrite");
+      if (kept && existingManifest.systemAssetMaterialization.assets[action.relativePath]) systemAssetManifestState.assets[action.relativePath] = existingManifest.systemAssetMaterialization.assets[action.relativePath];
+    }
+    forceManifestWrite = existingManifest.packageVersion !== packageMeta.version || existingManifest.packageName !== packageMeta.name || !isDeepStrictEqual(existingManifest.files, effectiveFiles) || !isDeepStrictEqual(existingManifest.routerOwnership, routerOwnership) || !isDeepStrictEqual(existingManifest.resourceProjection, selectedProjection.state) || !isDeepStrictEqual(existingManifest.systemAssetMaterialization, systemAssetManifestState) || !isDeepStrictEqual(existingManifest.selections, profile.selections);
+  }
+
   return {
+    ownershipItems,
+    ...(existingManifest ? { installedAssets: classifyInstalledAssets(targetDir, existingManifest) } : {}),
     packageName: packageMeta.name,
     packageVersion: packageMeta.version,
     profile,
@@ -2171,4 +2277,10 @@ function assertStandardSkillDestinations(manifest: InstallManifest | null, asset
     : entries.some(([p, entry]) => entry.skillExposure && asset.relativePath.startsWith(p + "/")))) {
     throw new Error("The selected Skill tools change a native link or canonical directory. Run setup skills --adopt-existing <selected names> --dry-run with the new target, scope, and tools; review the result, then repeat with --review <digest>. Existing content is preserved.");
   }
+}
+
+/** Legacy mirrors duplicate provider/config authority; keep the baseline in the current compact shape. */
+function carryResourceProjectionEntry(record: import("./types").ManifestResourceProjectionEntry): import("./types").ManifestResourceProjectionEntry {
+  if (!("type" in record)) return record;
+  return {uri:record.uri,managedDestination:record.managedDestination,ownershipClass:record.ownershipClass,installedDigest:record.installedDigest,hashAlgorithm:record.hashAlgorithm,lastVerifiedAt:record.lastVerifiedAt,lifecycleDisposition:record.lifecycleDisposition};
 }
