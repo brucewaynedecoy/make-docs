@@ -102,12 +102,41 @@ This glossary defines the typed and operational vocabulary used across the activ
 | Escalation floor | The fixed minimum set of events that always reach the person: an action outside the granted authority, a scope change, a stopped correction loop, a missing tool or permission, and work ready to accept. A workflow can add events but cannot remove these. | [PRD 53](53-factory-setup-and-orchestration.md) |
 | Grant | One person's Store-only permission on one machine for a factory action outside the default authority, such as a merge, deploy, publish, or spend. Its scope is `once`, `run`, or `standing`, and it can have an expiry time. It is never committed. | [PRD 53](53-factory-setup-and-orchestration.md), [PRD 38](38-global-store-and-project-state.md) |
 | Resolved plan | The record that the CLI generates for one factory workflow by joining its config entry, its Store binding, and its workflow type. The Store keeps it as immutable revisions with a digest. Each assignment names the revision it runs under. It is data, not a program, and it is not a plan under `docs/plans/`. | [PRD 53](53-factory-setup-and-orchestration.md), [PRD 38](38-global-store-and-project-state.md) |
-| Correction round | One return of a factory job to its builder after review found defects. The CLI counts rounds on each assignment and refuses a round past the workflow's limit. | [PRD 53](53-factory-setup-and-orchestration.md) |
+| Correction round | One return of work to its builder after review found an issue. The CLI counts rounds per correction subject and refuses a round past the plan's limit. | [PRD 53](53-factory-setup-and-orchestration.md) |
+| Evidence event | One immutable work evidence record for one unit and kind, with its event ID, payload digest, origin, and original recorded time. A new record never removes or changes an earlier one. | [PRD 52](52-work-store-and-work-queue.md), [PRD 38](38-global-store-and-project-state.md) |
+| Current view | The rebuildable projection of evidence events that the default `work evidence read` shows: the newest applied value of each kind, the notes list, and the findings. | [PRD 52](52-work-store-and-work-queue.md), [PRD 38](38-global-store-and-project-state.md) |
+| Unit alias | A Store record that joins an older unit key, such as a coordinate, to the unit's current canonical key, written when the work store takes charge of a unit or moves it. | [PRD 52](52-work-store-and-work-queue.md), [PRD 38](38-global-store-and-project-state.md) |
+| Finding | A tracked issue on a unit, opened by a review with a finding ID and closed only by a resolution that names it. An open finding blocks closeout. | [PRD 52](52-work-store-and-work-queue.md) |
+| Correction subject | One issue that a reviewer sends back for correction, rooted in a finding. Its round count and final allowance survive takeovers, resumes, new roles, parts, plan revisions, and aliases. | [PRD 53](53-factory-setup-and-orchestration.md) |
+| Pattern | An immutable, definition-only factory workflow shape in the Store, with revisions and digests, that can be pinned by a workflow and moved between installations. It holds no tool, proof, grant, or permission. | [PRD 53](53-factory-setup-and-orchestration.md), [PRD 38](38-global-store-and-project-state.md) |
+| Launch reservation | The `offered` assignment, grant use, and allowance that `factory assignment start` records before an agent launch. It never tells the foreman to launch by itself. | [PRD 53](53-factory-setup-and-orchestration.md) |
+| Decision scope | An owner's recorded delegation of named choice categories for one run, coordinate, or named piece of work, with extra stops, a mode, and an end. It is not a grant and adds no permission. | [PRD 54](54-decision-authority-and-operating-modes.md) |
+| Decision log | The append-only, numbered list of owner answers, agent decisions, overrules, and scope changes of one decision scope (`DL-1`, `DL-2`, and so on). | [PRD 54](54-decision-authority-and-operating-modes.md) |
+| Governing set | The applicable decision scopes for a piece of work that have no other applicable scope inside them. A category is delegated only when every scope of the set delegates it. | [PRD 54](54-decision-authority-and-operating-modes.md) |
+| Check-in | The operating mode in which an agent asks owner-type choices as they come up, in the project's question style. It is the fallback when no instruction or readable scope applies. | [PRD 54](54-decision-authority-and-operating-modes.md) |
+| Decision-log | The operating mode in which an agent settles owner-type choices in delegated categories, logs each with its reason and the option not picked, and sends one end report. Mandatory stops still reach the owner. | [PRD 54](54-decision-authority-and-operating-modes.md) |
+| Key decision | The per-harness setup result for an MCP key: `keep`, `mint`, `rotate`, or `none`, with a reason code. A valid key for this Store and harness is kept. | [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) |
+| Upgrade-required | The refusal code of a guarded command when every managed asset is trusted and intact but at least one differs from the running package's template. Its recovery is one copyable `setup reconfigure` command. | [PRD 18](18-compatibility-classification-and-migration-safety.md), [PRD 07](07-cli-command-surface-and-lifecycle.md) |
+| Ownership item | One path in setup's per-path resolution map whose ownership records fail the shared ownership rule. It needs an explicit per-path disposition. | [PRD 18](18-compatibility-classification-and-migration-safety.md), [PRD 05](05-installation-profile-and-manifest-lifecycle.md), [PRD 07](07-cli-command-surface-and-lifecycle.md) |
+| Return to management | An explicit per-path adoption that makes Make Docs manage a kept or untrusted file from now on as a new baseline. History before it is unavailable. | [PRD 05](05-installation-profile-and-manifest-lifecycle.md), [PRD 07](07-cli-command-surface-and-lifecycle.md) |
+| Record repair | A record-only restore of managed metadata. It is offered only when independent evidence meets its bar; until then it is not built. | [PRD 18](18-compatibility-classification-and-migration-safety.md), [PRD 05](05-installation-profile-and-manifest-lifecycle.md) |
+| Carried record | A file or router record that a kept or unresolved path keeps unchanged in a new ledger, except the three router source fields that the loader requires. It never gains trust. | [PRD 05](05-installation-profile-and-manifest-lifecycle.md) |
+| Ledger defect | A committed or candidate installation ledger that fails the unchanged ledger loader. It is reported as `ledger-invalid`, not as an ownership state. | [PRD 18](18-compatibility-classification-and-migration-safety.md), [PRD 38](38-global-store-and-project-state.md) |
+| Candidate ledger | The exact ledger that the terminal commit of a recovery mode would publish: the saved after-ledger for resume, or the saved before-ledger for rollback. Recovery admits a mode only when its candidate loads. | [PRD 38](38-global-store-and-project-state.md) |
 | Checkpoint (project) | `make-docs project checkpoint`, one command that does all that is due for the work of a project: it finds who is in charge, syncs the work files, names each conflict, lists each claim that ended or ends soon, and lists the next ready work. It is not the lifecycle checkpoint. | [PRD 52](52-work-store-and-work-queue.md), [PRD 39](39-cli-command-model-and-operation-registry.md) |
 | Checkpoint (lifecycle) | `make-docs lifecycle checkpoint`, which records one step of one lifecycle run. It is not the project checkpoint. | [PRD 38](38-global-store-and-project-state.md), [PRD 39](39-cli-command-model-and-operation-registry.md) |
 | Direct run | A run of the project checkpoint with no event. A person or an agent starts it. It runs the same two-way sync as `make-docs work sync` and always gives its result. | [PRD 52](52-work-store-and-work-queue.md) |
 | Trigger run | A run of the project checkpoint with an event. Only a hook starts it. It imports changed work files, writes and removes no project file, and is quiet when nothing is due. | [PRD 52](52-work-store-and-work-queue.md) |
 | Event (checkpoint) | The name of what happened before a trigger run: `session-start`, `files-changed`, `turn-end`, `commit`, `branch-change`, or `phase-closed`. Every event runs the project checkpoint. | [PRD 39](39-cli-command-model-and-operation-registry.md), [PRD 52](52-work-store-and-work-queue.md) |
+| Path claim | A bound checkout row whose platform path key matches a folder. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-16 |
+| Foreign path claim | A path claim whose project ID differs from the valid `projectId` that the folder declares now. Status, previews, and refusals report it as one `pathClaim` object with one next action. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-16, [PRD 39](39-cli-command-model-and-operation-registry.md) R-CHECKOUT-14 |
+| Claim holder | The project of a foreign path claim's checkout row. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-16 |
+| Occupant | The project that a folder with a foreign path claim declares. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-16 |
+| Path claim release | One reviewed Store change that frees a foreign path claim's path lookup and keeps every record of the holder. It never sets up, adopts, renames, or merges. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-17, R-CHECKOUT-18 |
+| Released checkout | A checkout row in claim state `released`. It claims no path; its former path lives only in release history. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-18, R-CHECKOUT-19 |
+| Claim generation | The counter on a checkout row that each release and reclaim increases, used for compare-and-swap and to tell an old replay from the current state. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-18 |
+| Reclaim | Binding a released checkout again through checkout move with a typed released source, only with the full move proof. | [PRD 38](38-global-store-and-project-state.md) R-CHECKOUT-20 |
+| Machine-scoped Store operation | A Store operation whose declared access is `project: none`, such as `setup store check` and `setup store clean`. It takes a containment target only when the caller names one. | [PRD 38](38-global-store-and-project-state.md) R-STORE-8, [PRD 25](25-typescript-runtime-cli-mcp-operation-boundaries.md) R-ACCESS-20 |
 
 ## Requirement History
 
@@ -167,8 +196,27 @@ This glossary defines the typed and operational vocabulary used across the activ
 - Rationale: two commands end with the word `checkpoint`, so plans, work, and guides need one name for each.
 - Source: [Agent checkpoints and triggers design](../designs/2026-11-27-agent-checkpoints-and-triggers.md), [W35 R0 P1](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/01-checkpoint-command.md), and its [evidence report](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#p1-checkpoint-command).
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: `Correction round`; twenty new terms from `Evidence event` to `Candidate ledger`.
+- Previous contract: A correction round was counted on each assignment. The new terms were not defined.
+- Replacement contract: A correction round is counted per correction subject. The new evidence, factory, decision, setup, and upgrade terms are defined with their owning PRDs.
+- Rationale: The accepted W36 designs and their PRD owners use these terms.
+- Source: The [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md#prd-change-obligations).
+
+### 2026-12-08 — W36 R0 Checkout Path Claim Release and Machine Store Scope
+
+- Affected requirement or section: `Terms` — path claim, foreign path claim, claim holder, occupant, path claim release, released checkout, claim generation, reclaim, machine-scoped Store operation.
+- Previous contract: Not specified.
+- Replacement contract: The nine terms above, as PRD 38, PRD 39, and PRD 25 use them.
+- Rationale: The owner-requested MD-10 amendment of W36 R0.
+- Source: [Checkout Path Claim Release and Machine Store Scope design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md).
+
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [Proportionate Testing and Human-Centered Validation](50-proportionate-testing-and-human-centered-validation.md)
 - [Unassisted Goal Testing](46-naive-end-user-acceptance-testing.md)
 - [Performance Evidence Governance](48-performance-evidence-governance.md)

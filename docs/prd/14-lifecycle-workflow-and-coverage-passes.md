@@ -105,6 +105,8 @@ Plans and work backlogs carry a `W{W} R{R}` coordinate, and their phases carry `
   - a revision Phase whose R-COORD-8 result is borderline.
 
   The agent decides alone when it edits unfinished work that fits the plan, and when it adds a clear revision Phase.
+
+- R-GATE-SCOPE-1 (MUST): lifecycle stage approvals, the owner gates of R-COORD-11, and the phase-close gates of this PRD are level-1 stops for decision scopes ([PRD 54](54-decision-authority-and-operating-modes.md) R-DECISION-12). A decision scope, an operating mode, and a decision log entry never satisfy, skip, or move one of them, and they add no new gate. The "agent decides alone" cases of R-COORD-11 may be logged with basis `existing-authority`; the "ask the owner first" cases stay stops in both operating modes. An existing explicit authorization that covers the exact action satisfies its stop within its actual scope, and the agent reports it instead of asking again.
 - R-COORD-12 (MUST): an owner question for an R-COORD-11 action names the choice, the reason, and the effect, and follows the user action request rules of the [Human Experience Contract](../../.make-docs/system/contracts/human-experience-contract.md). For a coordinate choice that the agent makes alone, the agent's reply names the choice and the reason. A coordinate choice is never silent.
 - R-COORD-13 (MUST): after a plan or work backlog has been committed once, each later scope edit adds one entry to a `## Change History` section. The section sits at the end of the work `00-index.md`, or at the end of the plan `00-overview.md` when the plan changes. A scope edit adds, removes, or rewrites tasks, acceptance criteria, or Phases. Checked tasks, status changes, closeout notes, and evidence links are progress, not scope edits, and need no entry. A plan or backlog that has not been committed is a draft and needs no entries.
 - R-COORD-14 (MUST): Change History follows the requirement-history shape. It has one dated `### {{DATE}} — {{COORDINATE}}` entry per coherent change, with the newest entry last. The coordinate is the most specific one affected. Each entry records these fields:
@@ -212,6 +214,8 @@ When Unassisted Goal Testing activates, the phase record links the exact scenari
 
 When performance qualification is applicable, the same phase-close record separately consumes the exact profile and supported scope, normalized outcome and evidence validity, material findings and reproducibility, waiver scope and expiry, deferred `O-###` outcomes, finite-budget and diminishing-return status, unchanged-check compliance, and gate effect. A performance result affects only the current accepted requirement or bounded claim. `waived` is not success and never replenishes the evidence budget or creates an unlimited rerun.
 
+Decision scopes and operating modes change none of these phase-close rules. They define no human acceptance gate, and a missing owner response to a decision-log end report or an optional experience handoff is not missing evidence (R-GATE-SCOPE-1).
+
 ## Rebuild Notes
 
 A rebuild must preserve the requirement identifiers, stable semantic anchors, ownership boundaries, and failure-safe behavior stated here. Implementation evidence does not silently weaken this authority.
@@ -302,8 +306,19 @@ R-ASSET-LIFECYCLE-1 (MUST): optional pre-design inputs and shared project materi
 - Rationale: the owner wants one coordinate form, with upper-case letters like every other coordinate part.
 - Source: [Task ID case and project doctor design](../designs/2026-11-22-task-id-case-and-project-doctor.md) and [W31 R0 plan](../plans/2026-11-22-w31-r0-task-id-case-and-project-doctor/00-overview.md).
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: `Coordinate Selection and Amendment` (new R-GATE-SCOPE-1); `Phase-Close Obligation and UAT Gates`.
+- Previous contract: Not specified. No decision scope or operating mode existed, so this PRD did not say how its gates relate to delegated choices.
+- Replacement contract: Stage approvals, owner gates, and phase-close gates are level-1 stops for decision scopes and operating modes, which never satisfy or move them and add no gate.
+- Rationale: The accepted MD-5 and MD-8 designs. Delegation must not weaken an existing stop or create a new permission layer. These are target requirements.
+- Source: [Scoped Decision Authority design](../designs/2026-12-08-scoped-decision-authority-and-log.md#what-still-stops-precedence) and the [W36 R0 decision authority plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/06-decision-authority-and-modes.md).
+
 ## Source Anchors
 
+- [Scoped Decision Authority and Decision Log design](../designs/2026-12-08-scoped-decision-authority-and-log.md)
 - [Human Experience Standard and Intent design](../designs/2026-08-28-human-experience-standard-and-intent.md)
 - [W20 R0 Human Experience Standard and Intent plan](../plans/2026-08-28-w20-r0-human-experience-standard-and-intent/00-overview.md)
 - [Human Experience Standard and Intent](49-human-experience-standard-and-intent.md)

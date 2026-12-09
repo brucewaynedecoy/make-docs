@@ -1608,6 +1608,230 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **Evidence**: `packages/cli/tests/setup-new-project-name.test.ts` proves each case with a temporary Store: a new project gets the name, an existing config with no name does not change, a folder with no usable name gets no name, a name that another project holds is not written and setup completes, a dry run writes nothing, and a linked git worktree uses the folder name of its main checkout. The code is in `packages/cli/src/store/project-register.ts` (`decideProjectNameForNewConfig`), `packages/cli/src/store/installation-state.ts` (`findProjectNameHolderForSetup`), and `packages/cli/src/cli.ts`.
 
+### D-082 Store Schema Version 10 Locks Out Older Clients
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Accepted design decision (DR-2, SD-14): one schema step from version 9 to 10 carries the evidence, request receipt, factory pattern, correction subject, and decision records, and ships in one release. | Backlog phases P6 and P15 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-DB-8 and R-LIFE-8 state the rule. |
+
+**Issue**: After the migration, every older Make Docs CLI refuses the whole Store with its newer-schema message, also for work that does not use the new records. A person with an older CLI on the same machine must upgrade it.
+
+**Why it matters**: A person can be locked out of every Store-backed command until they upgrade. A partial release of the schema without all of its features would lock people out for no benefit.
+
+**Recommendation**: Ship the schema step once, with every feature that uses it, behind the explicit migration route with a verified backup. State the lockout and the minimum version in the release notes.
+
+**To close**: A published older CLI refuses a migrated Store with its newer-schema message (MD-4 T8 and MD-7 U23 real form), the refusal stays distinct from `upgrade-required`, the release notes name the minimum version, and the release ships every schema version 10 feature together.
+
+### D-083 Setup Rotates Working MCP Keys and Blocks Reformatted Codex Entries
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect. The accepted MD-1/2 design keeps a key valid for this Store and harness and decides Codex entry ownership by meaning. | Backlog phases P1, P2, and P14 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-MCP-KEY and R-CODEX-ENTRY state the rule. |
+
+**Issue**: A real move of the Make Docs executable rotates the MCP key of every MCP harness with no rotate request, so running clients stop working; the matcher accepts a key that another harness owns. A Codex rewrite drops the entry's comment marker, after which setup blocks a working entry, and setup offers a manual paste that makes a duplicate table. Proven in fixtures; see the [evidence record](../assets/project/2026-12-08-setup-upgrade-and-release-design-evidence/md1-md2-native-entry-and-key-evidence.md).
+
+**Why it matters**: A normal setup run breaks working agent connections, and the suggested fix can corrupt the person's Codex config.
+
+**Recommendation**: Keep valid keys, rotate only on request or for an invalid key, decide Codex ownership by meaning with exact span writes, and offer a manual entry only for a missing entry in a file setup cannot write.
+
+**To close**: MD-1/2 cases R1 to R38 pass at their required boundaries, including the relocated installed executable with a real MCP client (R32), on the Windows, macOS, and Linux matrix ([D-041](#d-041-core-platform-parity-is-broader-than-current-windows-proof)).
+
+### D-084 Upgrade Refuses Intact Older Router Blocks and Its Recovery Refuses Too
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect. The accepted MD-7 design classifies by trust and integrity before freshness and gives one recovery that keeps harness choices. | Backlog phases P3, P4, and P14 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS and [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-30 to R-SETUP-CLI-32 state the rule. |
+
+**Issue**: After the published 2.1.0 to 2.1.1 upgrade, a project command refused an intact, unedited 2.1.0 router block with one message for edited, malformed, and older blocks, and the named `setup reconfigure` then refused for missing harness methods. See the [evidence record](../assets/project/2026-12-08-setup-upgrade-and-release-design-evidence/md7-upgrade-evidence.md).
+
+**Why it matters**: People cannot keep working after an upgrade, and the printed fix does not work.
+
+**Recommendation**: Use the shared classifier, refuse only the four guarded operations, and print one complete recovery command that keeps every harness method, including `none`, and the resource selection.
+
+**To close**: MD-7 cases U1 to U26 pass, with U1 to U4 on the published packages at EB3, CLI and MCP parity, and the platform matrix.
+
+### D-085 Work Evidence Overwrites Earlier Records
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect. The accepted MD-4 design replaces the overwrite with append-only events, aliases, a current view, and tracked findings. | Backlog phases P6 to P8 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE and [PRD 38](38-global-store-and-project-state.md) R-DB-8 state the rule. |
+
+**Issue**: The Store keeps one evidence row per kind and phase, so a new record replaces the old one, task and stage records collapse to their phase, and a later `passed` review hides earlier defects.
+
+**Why it matters**: Review and closeout decisions can rest on lost history, and a defect can disappear without a resolution.
+
+**Recommendation**: Migrate each row to a baseline event, append every later record, and block closeout on open tracked findings. State plainly that history lost before the upgrade cannot be recovered.
+
+**To close**: MD-4 cases T1 to T49 pass at their boundaries, and the migration summary says that overwritten history cannot be recovered.
+
+### D-086 Release Digest and Version Guards Are Optional Maintainer Checks
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Accepted design decision (MD-6): G1 digest immutability, G2 explicit release intent, and G3 a `latest` that never moves backward are optional and droppable one by one; the pull request #74 behavior is kept. | Backlog phase P5 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 10](10-packaging-validation-and-release-reference.md) R-RELEASE-GUARD states the rules. |
+
+**Issue**: A version or digest change alone made a pull request a release pull request, which is a circular signal; published digest files and the `latest` order have no guard. See the [evidence record](../assets/project/2026-12-08-setup-upgrade-and-release-design-evidence/md6-release-guard-evidence.md).
+
+**Why it matters**: A maintainer can change published evidence or move `latest` backward by mistake. A dropped guard leaves its risk in place.
+
+**Recommendation**: Plan all three guards as separate tasks. Drop a guard only by an explicit backlog decision that records the remaining risk here.
+
+**To close**: MD-6 cases V1 to V18 pass on fixture repositories for each shipped guard, and each dropped guard is recorded with its reason.
+
+### D-087 Older Clients Cannot Name a Minimum Version for a Newer Store Schema
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Plan maintenance action MA-7: released CLIs keep their existing text; the new CLI records the minimum version for schema version 10 and names it for any later schema. | Backlog phase P6 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-LIFE-8 states the rule. |
+
+**Issue**: The existing newer-schema message of a released CLI says only that the Store uses a newer schema; it cannot name the package version that reads it.
+
+**Why it matters**: A person locked out by D-082 does not learn from the message which version to install.
+
+**Recommendation**: Record the minimum version in the schema journal description and the release notes now, and make the new CLI's own newer-schema message name the minimum version for any later schema.
+
+**To close**: The schema version 10 journal row and the release notes name the minimum version, and a test proves that the new CLI names it for a synthetic later schema.
+
+### D-088 Legacy Correction Round Counts Need a Subject Migration
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Accepted design decision (MD-3 DR-10): the migration creates one legacy correction subject per non-final job with a round count above 0, with the real count, no cap, and no invented finding. | Backlog phases P6 and P11 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-81 states the rule. |
+
+**Issue**: Round counts at schema version 9 belong to jobs, not issues. Jobs cannot be summed, because independent jobs were not always one issue.
+
+**Why it matters**: A wrong migration either gives an issue a new budget or merges unrelated issues.
+
+**Recommendation**: Migrate per job, report each unit with a legacy subject at or past its limit, and let a new finding continue a legacy subject explicitly.
+
+**To close**: MD-3 case C9 passes and the migration summary names each unit at or past its limit.
+
+### D-089 Setup No-Op and Guard Disagree on Router Ownership
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Confirming | Reported by the owner; not reproduced. The accepted subset of the MD-7 ownership amendment gives setup, the guard, and diagnostics one ownership rule. | Backlog phases P4 and P14 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md), including the finite historical route probe MD-7 U43. [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-2 and R-UPGRADE-CLASS-6 state the rule. |
+
+**Issue**: A project ready at 2.1.0 upgraded to 2.1.1, completed an explicit-method reconfigure, and then every setup preview was a no-op while `project surface ensure` still refused `.make-docs/AGENTS.md` for untrusted ownership. A router recorded as `project-owned` is a strong conditional explanation, not a diagnosis. See the [reported ownership evidence](../assets/project/2026-12-08-setup-upgrade-and-release-design-evidence/md7-reported-ownership-evidence.md).
+
+**Why it matters**: Setup says nothing is wrong while a guarded command refuses, so the person has no route to fix the project.
+
+**Recommendation**: Use one Step 1 function for setup, the guard, and diagnostics, and make every ownership item reviewable with a per-path disposition.
+
+**To close**: MD-7 U28 to U31 pass, and U43 records each supported route that makes the reported state or names the route it could not find as a limit.
+
+### D-090 A Kept Router Is Unreachable by Any CLI Input
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect found by source reading. The accepted amendment adds a per-path return to management. | Backlog phase P4 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-34 and [PRD 05](05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-PLAN-1 state the rule. |
+
+**Issue**: Setup preserves a `project-owned` router as a no-op that neither `--conflicts keep` nor `--conflicts overwrite` reaches, so a kept file can never return to management.
+
+**Why it matters**: A person who kept a file once cannot undo that choice with any supported command.
+
+**Recommendation**: Add `--conflict-resolution <path>=<keep|overwrite>` and the interactive per-path disposition.
+
+**To close**: MD-7 U29 passes in its interactive and headless forms, including the duplicate refusal.
+
+### D-091 Setup Promotes Unresolved Router Records When Bytes Equal the Running Body
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect found by source reading. The accepted amendment carries records and never promotes them from equal bytes. | Backlog phase P4 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 05](05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-PLAN-2 and R-INSTALL-PLAN-3 state the rule. |
+
+**Issue**: When a router's bytes equal the running body, setup rebuilds its records as verified and managed, also when the earlier records were untrusted and no one chose to adopt the file.
+
+**Why it matters**: An unproven file silently becomes managed, and a later setup can overwrite content that was never Make Docs content.
+
+**Recommendation**: Carry the earlier records, change only the three source fields the loader requires, and promote only through an explicit per-path adoption.
+
+**To close**: MD-7 U30 (g) passes, and the record-only changes of a run are exactly RC1 to RC5.
+
+### D-092 A Kept Router Outside `--adopt` Plans a Ledger That Fails Final Validation After Writes Start
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect found by source reading. The accepted amendment checks every planned ledger with the loader before any write. | Backlog phase P4 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 05](05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-PLAN-5 states the rule. |
+
+**Issue**: A kept router outside `--adopt` can produce a planned ledger that the loader rejects only at the final commit, after project writes began.
+
+**Why it matters**: A run can stop half-way with project changes and an invalid pending ledger.
+
+**Recommendation**: Validate the planned ledger before any project or Store write and never save an invalid pending after-ledger.
+
+**To close**: MD-7 U33 passes with no project or Store write before the refusal.
+
+### D-093 Status Reports Ready for a Ledger That Does Not Load
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect found by source reading. The accepted amendment makes status run the loader before `ready` and adds `ledger-invalid`. | Backlog phase P4 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-XFER-12 states the rule. |
+
+**Issue**: `project state status` can report `ready` from row presence while the committed ledger fails the loader.
+
+**Why it matters**: The person is told the project is ready, and the next command fails with no useful route.
+
+**Recommendation**: Load the ledger before reporting `ready`, report `ledger-invalid` with the failed rule and record path, and offer no command that cannot help.
+
+**To close**: MD-7 U32 (a) to (c) pass for status and every guarded and setup surface.
+
+### D-094 A Direct Recovery Replays Files Before the Commit Rejects Its Ledger
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Defect found by source reading. The accepted amendment admits a recovery mode read-only in the shared recovery core before any cleanup, lock, or replay. | Backlog phase P4 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-XFER-11 states the rule. |
+
+**Issue**: A direct `project state recover` of a pending operation whose candidate ledger does not load runs its cleanup, lock, and file replay, and only the terminal commit rejects the ledger.
+
+**Why it matters**: A recovery that cannot succeed changes project files and Store state first.
+
+**Recommendation**: Check the candidate of the requested mode before anything that could change state, for a dry run and an apply, in every caller.
+
+**To close**: MD-7 U32 (d) to (f) and U34 pass for their in-scope parts: admission refusals and dry runs leave project files, Store rows, and the named lock files equal.
+
+### D-095 No Guarantee Yet for Refusals After Admission of a Recovery Apply
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Deferred | Owner-approved scope split of 2026-12-08 (plan decision record PD-27): the cleanup redesign is deferred as separate tracked work and is not fixed in W36. | Tracked outside W36 as board item MD-9; see the [ownership amendment integration record](../assets/project/2026-12-08-w36-r0-plan-records/ownership-amendment-integration-record.md#deferred-recovery-cleanup-work). [PRD 38](38-global-store-and-project-state.md) R-XFER-11 and [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-11 state the limit. |
+
+**Issue**: After a recovery apply is admitted, its existing dead lease cleanup, dead lock row cleanup, writer lock, and replay steps keep today's order and effects. A refusal after admission, or a candidate that changes after admission, can leave changed Store state, lock files, or session entries, and on Windows a session entry or empty session folder can remain under PRD 38 R-DB-3. The proposed fix failed its final verification for three stated reasons.
+
+**Why it matters**: A person can see a recovery refuse after it already changed state outside the admission guarantee.
+
+**Recommendation**: Keep the limit stated in PRD 38 and PRD 18 and never describe such a refusal as changing nothing. Solve it in a later design that fits the existing coordination and platform rules.
+
+**To close**: A later accepted design and its implementation give a proven guarantee for refusals after admission, including Windows session cleanup, with the deferred cases MD-7 U32 (g) and (g2) passing.
+
+### D-096 A Replaced Folder Path Keeps a Foreign Checkout Claim
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. The MD-10 amendment of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md) adds diagnostics in Track A and a reviewed release in the schema 10 release unit. | Track A part: backlog phases P3 and P14 (MD10-D cases). Release part: P6, P16, and P15 (MD10-K cases, W36-I14). |
+
+**Issue**: When one project's folder is moved aside and another project with a different project ID is placed at the same path, the Store still binds the path to the first project. Status names no action, previews block with no candidates, Store clean does not help, no supported release exists, and a held project name can block adoption.
+
+**Why it matters**: The person has no supported way forward and can loop on printed steps.
+
+**Recommendation**: Report the claim with one truthful next action now. Add a reviewed release that frees only the path lookup and keeps every record, with a conditional reclaim. Make setup convert a schema version 9 Store before any checkout identity check, so the release route is reachable. See the [MD-10 design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md).
+
+**To close**: The MD10-D cases pass in P14 for the Track A part; the MD10-K cases and W36-I14 pass in P15 for the release part.
+
+### D-097 Machine Store Maintenance Inherits Project Containment From the Current Folder
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. | Backlog phases P3 and P14 (MD10-S cases). |
+
+**Issue**: `setup store check` and `setup store clean` declare no project access, but the registry takes the current folder as their target. Run from the home folder, Store check can refuse with a containment error. The direct CLI policy also loads the current folder's config.
+
+**Why it matters**: A person cannot check or clean the Store from a normal folder, and the refusal names no working step.
+
+**Recommendation**: Keep Store scope, an explicit containment target, and the authorization context apart, as the [MD-10 design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md) Part S says.
+
+**To close**: The MD10-S cases pass in P14.
+
 ## Open Questions
 
 ### Q-001 What Is the Long-Term Skills Delivery Contract?
@@ -3255,6 +3479,7 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - `docs/designs/2026-09-18-store-architecture-recovery-and-platform-neutral-foundation.md`
 - `docs/plans/2026-09-18-w22-r0-store-architecture-recovery-and-platform-neutral-foundation/00-overview.md`
 - `docs/designs/2026-08-28-human-experience-standard-and-intent.md`
