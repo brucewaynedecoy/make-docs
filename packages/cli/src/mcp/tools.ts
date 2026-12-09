@@ -154,6 +154,7 @@ const HAND_DEFINED_MCP_TOOLS: (MakeDocsMcpToolDescriptor & {
       targetDir: targetDirSchema,
       selections: z.unknown().optional().describe("Optional InstallSelections override."),
       methods: machineMethodsSchema,
+      replaceMcpEntry: z.array(z.enum(["codex", "claude-code", "github-copilot"])).optional().describe("Authorize replacement of the selected MCP entries."),
       rotateMcp: z.boolean().optional().describe("Review rotation for the selected MCP harnesses; this plan writes nothing."),
       systemAssetMaterializationMode:
         systemAssetMaterializationModeSchema.optional(),
@@ -674,6 +675,6 @@ async function readMachineSetupPlan(targetDir: string, args: McpToolInput) {
     }
   }
   const prepared = await prepareSystemSetupCommand({ targetRoot: targetDir, dryRun: true, yes: true,
-    harnesses, methods, projectHarnessIntegrations: loadMakeDocsConfigOrThrow(targetDir).config.harnessIntegrations, rotateMcp: args.rotateMcp === true });
+    harnesses, methods, projectHarnessIntegrations: loadMakeDocsConfigOrThrow(targetDir).config.harnessIntegrations, rotateMcp: args.rotateMcp === true, replaceMcpEntry: args.replaceMcpEntry as import("../types").Harness[] | undefined });
   return { schemaVersion: 2 as const, states: prepared.plans.map(projectSystemHarnessPlan) };
 }

@@ -792,7 +792,7 @@ describe("Codex native access lifecycle", () => {
     const plan = CODEX_HARNESS_ADAPTER.plan({ method: "mcp", scope: "machine", root, executable });
 
     expect(plan).toMatchObject({ state: "blocked", changes: [{ action: "none" }] });
-    expect(plan.changes[0].blockedReason).toContain(reason);
+    expect(plan.changes[0].blockedReason).toContain("not valid TOML");
     expect(readFileSync(configPath, "utf8")).toBe(content);
   });
 
@@ -827,7 +827,7 @@ describe("Codex native access lifecycle", () => {
       receipt: applied.receipt,
     });
     expect(drift).toMatchObject({ state: "drifted", changes: [{ action: "none" }] });
-    expect(drift.changes[0].blockedReason).toContain("Preserve it");
+    expect(drift.changes[0].blockedReason).toContain("--replace-mcp-entry codex");
   });
 
   it("blocks malformed Codex TOML without rewriting it", () => {
@@ -837,7 +837,7 @@ describe("Codex native access lifecycle", () => {
     writeFileSync(configPath, "features = [\n");
     const plan = CODEX_HARNESS_ADAPTER.plan({ method: "mcp", scope: "machine", root, executable });
     expect(plan).toMatchObject({ state: "blocked", changes: [{ action: "none" }] });
-    expect(plan.changes[0].blockedReason).toContain("unfinished collection");
+    expect(plan.changes[0].blockedReason).toContain("not valid TOML");
     expect(readFileSync(configPath, "utf8")).toBe("features = [\n");
   });
 
@@ -851,7 +851,7 @@ describe("Codex native access lifecycle", () => {
     const plan = CODEX_HARNESS_ADAPTER.plan({ method: "mcp", scope: "machine", root, executable });
 
     expect(plan).toMatchObject({ state: "blocked", changes: [{ action: "none" }] });
-    expect(plan.changes[0].blockedReason).toContain("invalid TOML value");
+    expect(plan.changes[0].blockedReason).toContain("not valid TOML");
     expect(readFileSync(configPath, "utf8")).toBe(malformed);
   });
 
@@ -863,7 +863,7 @@ describe("Codex native access lifecycle", () => {
     writeFileSync(configPath, malformed);
     const plan = CODEX_HARNESS_ADAPTER.plan({ method: "mcp", scope: "machine", root, executable });
     expect(plan).toMatchObject({ state: "blocked", changes: [{ action: "none" }] });
-    expect(plan.changes[0].blockedReason).toContain("multiline TOML");
+    expect(plan.changes[0].blockedReason).toContain("not valid TOML");
     expect(readFileSync(configPath, "utf8")).toBe(malformed);
   });
 

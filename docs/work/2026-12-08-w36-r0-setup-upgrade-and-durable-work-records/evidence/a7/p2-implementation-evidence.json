@@ -1,0 +1,202 @@
+{
+  "coordinate": "W36 R0 P2",
+  "status": "review-pass-followups-complete-phase-open",
+  "candidate": {
+    "version": "2.1.1",
+    "tarballSha256": "8acb2a039a4ba1501c93939ced25a2e77df717f474c8afef5f2c52382fb40b2f",
+    "packedDistFiles": 90,
+    "packedDistEqualsTestedBuild": true,
+    "baseCommit": "5f17c7d4fd6b9067558101aa0b2d3fc800401678",
+    "baseBranch": "w36/track-a"
+  },
+  "published": {
+    "package": "@brucewaynedecoy/make-docs",
+    "version": "2.1.1",
+    "tarballSha256": "e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7"
+  },
+  "parser": {
+    "package": "smol-toml",
+    "version": "1.6.1",
+    "license": "BSD-3-Clause",
+    "runtimeDependencies": 0,
+    "engines": ">=18",
+    "publishedAt": "2026-03-23",
+    "integersAsBigInt": true,
+    "upstreamNode24Matrix": [
+      "windows-latest",
+      "macos-latest",
+      "ubuntu-latest"
+    ],
+    "localPlatform": "macOS",
+    "localThreePlatformExecutionClaim": false
+  },
+  "rewriteFixture": {
+    "path": "packages/cli/tests/fixtures/w36/codex-0.172-rewrite.toml",
+    "sha256": "6002be3a8b923dcab111a16fc553de6f1ed60b562dd6f01282736446a297dd61",
+    "writer": "@openai/codex@0.172.0",
+    "operation": "mcp add unrelated",
+    "keys": "controlled fixture text only"
+  },
+  "isolation": {
+    "HOME": "<fixture-home>",
+    "MAKE_DOCS_HOME": "<fixture-store> (nonempty)",
+    "CODEX_HOME": "<fixture-home>/.codex",
+    "otherHarnessHomes": "<fixture-home>",
+    "npmPrefix": "<fixture-prefix>",
+    "realHostConfigStoreKeysAccessed": false
+  },
+  "testRuns": [
+    {
+      "name": "eleven-file targeted regression",
+      "passed": 215,
+      "failed": 7,
+      "skipped": 4,
+      "failures": "exactly the seven known pre-existing name-catalog failures",
+      "candidateTarballSha256": "fe79a71f57e811a1596644b3ec95998b9aa60f00928cc9eff49faed7b7a5ed36"
+    },
+    {
+      "name": "focused P1/P2 after insertion and unreadable-receipt guards",
+      "passed": 55,
+      "failed": 0,
+      "skipped": 2,
+      "candidateTarballSha256": "4c05e846b3117977d927dcaeca791ff67c6a6e8339d45ff7ee237bbe3f0b6c27"
+    },
+    {
+      "name": "same-path published-binary upgrade",
+      "passed": 1,
+      "failed": 0,
+      "filtered": 25,
+      "candidateTarballSha256": "4c05e846b3117977d927dcaeca791ff67c6a6e8339d45ff7ee237bbe3f0b6c27"
+    },
+    {
+      "name": "expanded interactive authority scope",
+      "passed": 4,
+      "failed": 0,
+      "candidateTarballSha256": "4c05e846b3117977d927dcaeca791ff67c6a6e8339d45ff7ee237bbe3f0b6c27"
+    },
+    {
+      "name": "final routing and same-path probes",
+      "passed": 6,
+      "failed": 0,
+      "filtered": 24,
+      "candidateTarballSha256": "6c1a1f9f862246094dd4754ca6545641ba3a21373112c93ea42e3bf739b15244"
+    },
+    {
+      "name": "missing launch restore review",
+      "passed": 2,
+      "failed": 0,
+      "filtered": 26,
+      "candidateTarballSha256": "745b7b452297cbb1f27dcbbb763233e28e7262f1f3f14daf9483551ee8c2b15c"
+    },
+    {
+      "name": "final integer/date and source-preservation probes",
+      "passed": 7,
+      "failed": 0,
+      "filtered": 34,
+      "candidateTarballSha256": "b78afe057d1a48a3691a8e5f944737adf6bb1ebb3ba70d6e695c21a586c6ed7e"
+    },
+    {
+      "name": "final installed/runner refusal handoff and CLI/MCP refusal probes",
+      "passed": 3,
+      "failed": 0,
+      "filtered": 39,
+      "candidateTarballSha256": "2402f9270b7c35c92fbc502c6f64d878570ba47a9e5b0029bfa4e1fbdaa5b0dc"
+    },
+    {
+      "name": "typed invocation fixture correction",
+      "passed": 1,
+      "failed": 0,
+      "filtered": 13,
+      "candidateTarballSha256": "2402f9270b7c35c92fbc502c6f64d878570ba47a9e5b0029bfa4e1fbdaa5b0dc"
+    },
+    {
+      "name": "Track A requested five-file run --testTimeout=60000",
+      "passed": 225,
+      "failed": 3,
+      "skipped": 0,
+      "candidateTarballSha256": "8acb2a039a4ba1501c93939ced25a2e77df717f474c8afef5f2c52382fb40b2f",
+      "baseCommit": "5f17c7d4fd6b9067558101aa0b2d3fc800401678",
+      "failures": [
+        "semantic CLI fixture recovery/partial expectation (corrected)",
+        "outer Claude config-home override affecting global-skill fixture (focused isolated-HOME rerun passed)",
+        "unrelated skill-reconfigure test retains explicit 15000ms timeout"
+      ]
+    },
+    {
+      "name": "Track A focused semantic CLI loop and fixture-isolation checks",
+      "passed": 2,
+      "failed": 0,
+      "filtered": 144,
+      "candidateTarballSha256": "8acb2a039a4ba1501c93939ced25a2e77df717f474c8afef5f2c52382fb40b2f",
+      "baseCommit": "5f17c7d4fd6b9067558101aa0b2d3fc800401678"
+    }
+  ],
+  "testRunCountsOverlap": true,
+  "fullSlowSuiteRuns": 0,
+  "requiredCases": [
+    "MD12-R3",
+    "MD12-R6",
+    "MD12-R7",
+    "MD12-R8",
+    "MD12-R9",
+    "MD12-R10",
+    "MD12-R11",
+    "MD12-R12",
+    "MD12-R13",
+    "MD12-R14",
+    "MD12-R15",
+    "MD12-R21",
+    "MD12-R22",
+    "MD12-R23",
+    "MD12-R25",
+    "MD12-R26",
+    "MD12-R27",
+    "MD12-R28",
+    "MD12-R29",
+    "MD12-R30",
+    "MD12-R31",
+    "MD12-R33",
+    "MD12-R34",
+    "MD12-R35",
+    "MD12-R36",
+    "MD12-R37",
+    "MD12-R38"
+  ],
+  "caseBoundaryDetails": "evidence.md#p2-codex-semantic-ownership-and-legacy-receipts",
+  "r31": {
+    "receiptSchemaVersion": 2,
+    "normalOldClientStatus": "unchanged",
+    "changedLaunchAndRotateProbe": "native bytes and mtime unchanged; older adapter desired command proved different",
+    "decision": "No overwrite observed; schema 3 not selected under orchestrator decision 12.",
+    "releaseNote": "Already-published 2.1.1 has a wording gap: unchanged can describe a refused change."
+  },
+  "checks": {
+    "cliBuild": "passed",
+    "cliTypecheck": "passed",
+    "diffCheck": "passed",
+    "twinByteComparisons": "passed",
+    "pathsValidation": {
+      "valid": true,
+      "checkedFiles": 1194,
+      "findings": [],
+      "ioErrors": [],
+      "failingFindings": 0
+    },
+    "projectCheckpoint": {
+      "result": "no configured Store in isolated MAKE_DOCS_HOME; docs/work authority; synced nothing",
+      "base": "Track A"
+    }
+  },
+  "remaining": "Phase close remains with orchestrator. No commit or work claim/report/close performed.",
+  "reviewFollowups": {
+    "reportedIndependentVerdict": "PASS, no blockers",
+    "cliLoop": "semantic receipt, comment-only current/no-change, immutable config, schema-3 and new-Claude checks retained",
+    "r31": "both 2.1.1 probes preserve semantic receipt format, operationId, global config bytes, native bytes and mtime",
+    "olderClientFalseReport": [
+      "configured codex",
+      "verified codex"
+    ],
+    "branchMove": "decision 16: stash -u, reset to Track A, stash pop; no textual conflicts; no P6 code",
+    "remainingTestFailure": "unrelated skill-reconfigure explicit 15-second timeout; left unchanged"
+  }
+}

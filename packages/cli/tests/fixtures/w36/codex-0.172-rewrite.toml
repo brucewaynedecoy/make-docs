@@ -1,0 +1,11 @@
+[mcp_servers.make_docs]
+command = "<fixture-command>"
+args = ["mcp"]
+
+[mcp_servers.make_docs.env]
+MAKE_DOCS_MCP_CONNECTION_ID = "00000000-0000-0000-0000-000000000001"
+MAKE_DOCS_MCP_CONNECTION_KEY = "fixture-key-only"
+
+[mcp_servers.unrelated]
+command = "<fixture-program>"
+# make-docs:end harness-access codex mcp

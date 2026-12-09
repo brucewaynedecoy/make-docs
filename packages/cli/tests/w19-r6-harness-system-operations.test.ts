@@ -78,7 +78,7 @@ describe("W19 R6 Store-owned harness system operations", () => {
       .find(line => line.startsWith("MAKE_DOCS_MCP_CONNECTION_KEY = "))!;
     const rawKey = JSON.parse(keyLine.split(" = ")[1]!) as string;
     expect(JSON.stringify(pending)).not.toContain(rawKey);
-    expect(JSON.stringify(pending)).toContain("<redacted-mcp-connection-key>");
+    expect(JSON.stringify(pending)).toContain("codex-mcp-semantic-v1");
 
     const applied = CODEX_HARNESS_ADAPTER.apply({
       plan: input.plan,

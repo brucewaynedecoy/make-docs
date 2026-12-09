@@ -1,3 +1,4 @@
+import { inspectCodex } from '../harness-access/codex-mcp';
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -331,6 +332,14 @@ function assertReceiptOwnedDrift(
   plan: HarnessAccessPlan,
   receipt: HarnessAccessReceipt | null,
 ): void {
+  if (plan.connectionMethod === 'mcp' && plan.replaceMcpEntry === true) return;
+  if (plan.harnessId === 'codex' && plan.connectionMethod === 'mcp') {
+    const report = plan.codexOwnership;
+    const change = plan.changes[0];
+    const entry = receipt?.entries[0];
+    if (report?.fieldPermission.command && report.fieldPermission.args && change &&
+        (report.receiptIdentity ? entry?.path === change.path && entry?.entryId === change.entryId && receipt?.result === 'verified' : report.receiptState === 'none' || report.receiptState === 'receipt-unreadable')) return;
+  }
   if (
     !receipt ||
     (receipt.schemaVersion !== 1 && receipt.schemaVersion !== 2) ||
@@ -491,6 +500,10 @@ function sameEntryValue(
   method: HarnessMethodId,
 ): boolean {
   if (left === null || right === null) return left === right;
+  if (method === "mcp") {
+    const semantic = (value: NativeEntryValue) => typeof value === "string" && value.includes("[mcp_servers.make_docs]") ? inspectCodex(value).value : value;
+    if (canonicalJson(semantic(left)) === canonicalJson(semantic(right))) return true;
+  }
   return isHarnessHookMethod(method)
     ? canonicalJson(left) === canonicalJson(right)
     : JSON.stringify(left) === JSON.stringify(right);
@@ -503,6 +516,7 @@ function entryMatches(
 ): boolean {
   return value === null ? fingerprint === null :
     fingerprint === fingerprintEntry(value) ||
+    (method === "mcp" && typeof value === "string" && value.includes("[mcp_servers.make_docs]") && fingerprint === fingerprintEntry(inspectCodex(value).value)) ||
     (method === "mcp" && isRedactedMcpNativeValue(value) && isFingerprint(fingerprint, false));
 }
 
@@ -512,8 +526,8 @@ function redactHarnessPlan(plan: HarnessAccessPlan): HarnessAccessPlan {
     ...plan,
     changes: plan.changes.map(change => ({
       ...change,
-      beforeEntryValue: redactMcpNativeValue(change.beforeEntryValue),
-      afterEntryValue: redactMcpNativeValue(change.afterEntryValue),
+      beforeEntryValue: redactPlanValue(change.beforeEntryValue),
+      afterEntryValue: redactPlanValue(change.afterEntryValue),
     })),
   };
 }
@@ -543,4 +557,8 @@ function isCreatedFolderList(value: unknown, nativePath: string): boolean {
   const file = nativePath.split(path.sep).join("/");
   return Array.isArray(value) && value.every(entry => typeof entry === "string" && entry !== "" && !entry.startsWith("/") &&
     !entry.split("/").some(segment => segment === "" || segment === "." || segment === "..") && file.startsWith(`${entry}/`));
+}
+
+function redactPlanValue(value: NativeEntryValue): NativeEntryValue {
+  return typeof value === 'string' && value.includes('[mcp_servers.make_docs]') ? inspectCodex(value).value : redactMcpNativeValue(value);
 }

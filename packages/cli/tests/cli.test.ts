@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { applyInstallPlan, planInstall } from "../src/install";
 import { loadMakeDocsConfig } from "../src/config";
 import { CODEX_HARNESS_ADAPTER, fingerprintEntry, sha256, verifyMakeDocsExecutable } from "../src/harness-access";
+import { readNativeMcpConnection } from "../src/harness-access/native";
+import { hashMcpConnectionKey } from "../src/mcp-connection";
 import { loadGlobalConfig, writeGlobalConfig } from "../src/store/global-config";
 import { CURRENT_STORE_SCHEMA_VERSION, STORE_MIGRATIONS } from "../src/store";
 import { readPendingHarnessSystemOperation } from "../src/store/harness-system-operations";
@@ -3217,22 +3219,24 @@ Use --help or -h with a group to list its commands.
         verifiedAt: "2026-09-22T12:00:00.000Z",
       });
       const codexPath = path.join(isolatedSetupHome, initial.receipt.entries[0]!.path);
-      const desiredEntry = initial.receipt.entries[0]!.value as string;
-      const priorEntry = desiredEntry.replace(
+      const priorContent = readFileSync(codexPath, "utf8").replace(
         "# make-docs:end harness-access codex mcp",
         "# Prior Make Docs package\n# make-docs:end harness-access codex mcp",
       );
-      const priorContent = readFileSync(codexPath, "utf8").replace(desiredEntry, priorEntry);
       writeFileSync(codexPath, priorContent, "utf8");
       const priorReceipt = {
         ...initial.receipt,
-        entries: [{
-          ...initial.receipt.entries[0]!,
-          value: priorEntry,
-          entryFingerprint: fingerprintEntry(priorEntry),
-          fileFingerprint: sha256(priorContent),
-        }],
+        entries: [{ ...initial.receipt.entries[0]!, fileFingerprint: sha256(priorContent) }],
       };
+      const connection = readNativeMcpConnection(CODEX_HARNESS_ADAPTER, isolatedSetupHome)!;
+      const global = loadGlobalConfig(storeRoot).config;
+      global.settings.harnesses.codex = {
+        selected: true, maximumMethod: "mcp",
+        accessCeiling: { store: "write", project: "read", hostConfig: "none" },
+        mcpConnection: { id: connection.id, keySha256: hashMcpConnectionKey(connection.key), owner: "codex", active: true, method: "mcp" },
+      };
+      writeGlobalConfig(storeRoot, global);
+      const priorGlobalConfig = readFileSync(path.join(storeRoot, "config.json"), "utf8");
 
       seedSchemaThreeStore(storeRoot);
       const legacy = new DatabaseSync(path.join(storeRoot, "store.db"));
@@ -3281,7 +3285,7 @@ Use --help or -h with a group to list its commands.
         },
         machine: {
           states: expect.arrayContaining([
-            expect.objectContaining({ harness: "codex", state: "drifted" }),
+            expect.objectContaining({ harness: "codex", state: "current", detail: expect.stringContaining("No change is needed") }),
             expect.objectContaining({ harness: "claude-code", state: "incomplete" }),
           ]),
         },
@@ -3305,12 +3309,14 @@ Use --help or -h with a group to list its commands.
       ]);
       const directJson = JSON.parse(directJsonOutput);
       expect(directJson).toMatchObject({
-        status: "recovery",
+        status: "partial",
+        configured: ["codex"],
+        blocked: [expect.objectContaining({ harness: "claude-code" })],
         failedCondition: expect.stringContaining("supported legacy schema 3"),
         nextAction: expect.stringContaining("`make-docs setup`"),
       });
       expect(directJson.nextAction).not.toContain("setup system");
-      expect(existsSync(path.join(storeRoot, "config.json"))).toBe(false);
+      expect(readFileSync(path.join(storeRoot, "config.json"), "utf8")).toBe(priorGlobalConfig);
 
       setTTY(true);
       const directHuman = await captureCliOutput([
@@ -3324,7 +3330,7 @@ Use --help or -h with a group to list its commands.
         "--target",
         targetDir,
       ]);
-      expect(directHuman).toContain("Machine setup: recovery.");
+      expect(directHuman).toContain("Machine setup: partial.");
       expect(directHuman).toContain("Run `make-docs setup`");
       expect(directHuman).not.toContain("Run `make-docs setup system`");
       setTTY(false);
@@ -3348,8 +3354,8 @@ Use --help or -h with a group to list its commands.
       });
       expect(readFileSync(codexPath, "utf8")).toContain('model = "user-model"');
       expect(readFileSync(codexPath, "utf8")).toContain("# make-docs:begin harness-access codex mcp");
-      expect(readFileSync(codexPath, "utf8")).not.toContain(desiredEntry);
-      expect(readFileSync(codexPath, "utf8")).not.toContain("Prior Make Docs package");
+      expect(readFileSync(codexPath, "utf8")).toBe(priorContent);
+      expect(first.machine.states).toEqual(expect.arrayContaining([expect.objectContaining({ harness: "codex", state: "current", detail: expect.stringContaining("No change is needed") })]));
       expect(JSON.parse(readFileSync(path.join(isolatedSetupHome, ".claude.json"), "utf8")))
         .toMatchObject({ theme: "user-theme", mcpServers: { "make-docs": expect.any(Object) } });
       expect(readPendingHarnessSystemOperation(targetDir, storeRoot)).toBeNull();
