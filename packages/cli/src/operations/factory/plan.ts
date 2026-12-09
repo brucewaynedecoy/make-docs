@@ -126,6 +126,7 @@ export function normalizeFactoryDefinition(definition: FactoryWorkflowDefinition
   for (const [role, entry] of Object.entries(definition.roles)) {
     const context: readonly FactoryContextKind[] = entry.context ?? FACTORY_DEFAULT_CONTEXT[role] ?? [];
     roles[role] = {
+      ...(entry.selection ? { selection: entry.selection } : {}),
       job: entry.job,
       capabilities: [...new Set(entry.capabilities)].sort(),
       returns: entry.returns,

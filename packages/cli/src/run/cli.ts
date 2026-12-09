@@ -590,6 +590,7 @@ Object.assign(RUN_CLI_ADAPTERS, {
       ...optionalText(options, "status", "status"),
       ...optionalText(options, "reason", "reason"),
       ...optionalText(options, "task-handle", "taskHandle"),
+      ...(options.values["observed-json"] === undefined ? {} : { observed: parseJsonPayload(requiredValue(options, "observed-json", operationPath("factory.assignment.save")), "observed-json") }),
       ...optionalText(options, "grant-use", "grantUse"),
       ...factoryProject(options),
     },

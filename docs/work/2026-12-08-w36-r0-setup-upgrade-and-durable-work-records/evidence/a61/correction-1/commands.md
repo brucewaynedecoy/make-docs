@@ -1,0 +1,7 @@
+# P10 correction attempt 1
+
+Base `b12d9218` was extracted with `git archive HEAD` into a temporary directory, using the same installed dependency tree. Candidate is the uncommitted P10 diff on that base. Run `sh checks.sh <checkout> <output>` on each; set `P10_EXTRA_NAME=w36-p10-routing` for the candidate. Build and typecheck run once per checkout. Each listed test file runs once, separately, with `--testTimeout=60000` and a fresh nonempty temporary HOME and MAKE_DOCS_HOME plus isolated native/npm homes. The shipped-text-names file is explicitly included. No full suite or post-result test re-run was made.
+
+The comparison retains every file's counts, exact failed case names and first failure messages without machine paths. Candidate: 931 passed, six failed; base: 903 passed, the same six failed. P10 routing/correction tests: 27/27. Patterns: 27/27. All requested count/help pins pass. The six unchanged failures are five name-catalog cases and the shipped-text-names case. The earlier five schema-9 failures are fixed in the integrated base, so the prior eleven known failures are not claimed as current failures.
+
+Store-free final checks use the built CLI with isolated nonempty homes: `project checkpoint` and `project paths validate --target <checkout>`. Checkpoint syncs nothing because that temporary home has no Store. Content-path validation and diff check are reported in the P10 evidence section; neither is an installation or live-human proof.

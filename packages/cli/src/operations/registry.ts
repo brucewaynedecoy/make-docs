@@ -1,3 +1,4 @@
+import { nestedHomeOrientation } from "./nested-home-orientation";
 import type { ZodType } from "zod";
 import path from "node:path";
 import type {
@@ -762,7 +763,16 @@ export async function invokeOperation(
     }
   }
   const run = async () => {
-    return (await handler(parsed.data, context)) as JsonValue;
+    const result = (await handler(parsed.data, context)) as JsonValue;
+    if (/^(factory|work)\./.test(id) && result && typeof result === "object" && !Array.isArray(result)) {
+      const line = nestedHomeOrientation(context.cwd, context.storeRoot);
+      if (line) {
+        result.orientation = line;
+        if (Array.isArray(result.lines)) result.lines.push(line);
+        if (typeof result.summary === "string") result.summary += `\n${line}`;
+      }
+    }
+    return result;
   };
   let value: JsonValue;
   // W35 R0 P2: an operation that runs inside another one leaves the reminder to the outermost one.
@@ -821,7 +831,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
         : typeof record.nextAction === "string" && record.nextAction
         ? record.nextAction
         : "Restore access to the configured Make Docs Store, then retry only this operation.",
-      details: { projectRoot: targetRoot, ...(issue ? { issue: { ...issue } } : {}) },
+      details: { projectRoot: targetRoot, ...(typeof record.cause === "string" ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
     });
   }
   if (["writer-active", "ownership-unverified", "recovery-required", "snapshot-drift"].includes(code)) {

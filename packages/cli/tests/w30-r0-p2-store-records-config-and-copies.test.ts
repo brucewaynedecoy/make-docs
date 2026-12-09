@@ -540,7 +540,7 @@ describe("W30 R0 P2 assignments (T3, T17, A11, A52)", () => {
     write(ready, (db) => {
       const assignment = start(ready, db);
       expect(Object.keys(assignment).sort()).toEqual([
-        "assignmentId", "checkedAt", "checkoutId", "history", "partLabel", "planDigest", "planRevision", "projectId", "role", "roundCount", "runId", "status", "taskHandle", "toolId", "unitStoreId", "version", "workflowName",
+        "assignmentId", "checkedAt", "checkoutId", "history", "observedSelection", "partLabel", "planDigest", "planRevision", "projectId", "requestedSelection", "role", "roundCount", "runId", "status", "taskHandle", "toolId", "unitStoreId", "version", "workflowName",
       ]);
       expect(assignment).toMatchObject({ partLabel: "main", roundCount: 0, planRevision: 1, planDigest: ready.planDigest, status: "offered", history: [{ status: "offered", at: T0.toISOString(), reason: "assigned" }] });
       expect(FACTORY_ASSIGNMENT_STATUSES).toContain(assignment.status);

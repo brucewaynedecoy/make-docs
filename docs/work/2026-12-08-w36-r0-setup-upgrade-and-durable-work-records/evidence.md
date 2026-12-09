@@ -448,8 +448,65 @@ No new design pick or out-of-scope change was made. Phase close remains orchestr
 
 ## P10 Model Routing, Observation, and Store Access Causes
 
-Planned: A61 to A65 in [P10](10-model-routing-and-store-causes.md). Owned cases MD3-R1 to MD3-R9 and MD3-D1 to MD3-D4 (EB1; MD3-R9 also EB8). No result yet.
+T1 to T7 are implemented on integrated base `b12d9218` (after correction attempt 1); Stage 3 is now included. P10 uses P6's existing schema 10 columns and P9's portable pattern definition. No schema, package version, release digest, work claim/report/close, or commit changed. The phase is not closed; independent review is awaiting correction recheck, and the phase is not releasable alone.
 
+### Implementation and choice
+
+The tool API stores agent-reported selection catalogs without contacting tools. Role selection is part of config and the portable plan digest, validated against the bound tool's catalog. The same role schema carries configured values and `tool-default` through pattern save, export, import and destination adoption; no parallel routing record was introduced. Assignment save (CLI `--observed-json`, MCP `observed`) persists requested and observed separately, normalizes missing parts to unknown, and compares each part before acceptance. Later saves preserve the recorded observation when none is supplied.
+
+Accepted loss entries use `<role>:model-unattested` and `<role>:effort-unattested` in the existing machine binding, pinned by the assignment's plan revision and binding digest. Picked this existing-data representation rather than schema additions or an unscoped loss that could authorize an older assignment. Mismatches always refuse. Store errors expose causes with safe next actions and retain their prior codes. Known lock start times are included. No lock-removal path was added or changed. Factory/work results add the nested-home line without changing ownership or project selection.
+
+Twins were authored upstream in the factory contract Capability Catalog and Assignments sections and the setup listing, setup binding and run-loop references; the installed factory contract and run-loop are copied byte for byte. Setup references are tested against package source; the untracked half-installed setup Skill was removed under review correction 1. Text explains tool-owned listings, portable pattern preferences, selection validation, per-part observation and role-scoped accepted losses. It names no shipped provider, model or effort value.
+
+### Case evidence and open boundaries
+
+| Cases | Result and boundary |
+| --- | --- |
+| MD3-R1/R2 | EB1: arbitrary configured catalog round-trip; valid model; unavailable model; unsupported effort; real CLI/MCP adapter saves and matching selection refusals. |
+| MD3-R3 | **Open, waiting on P11** for the launch-unavailable proof. P10 never launches a tool. |
+| MD3-R4/R5 | EB1: different effort/provider refuses model-mismatch and names the part. |
+| MD3-R6/R7 | EB1: missing, partial and self-reported observations refuse without the matching loss; self-reported mismatch still refuses; accepted losses retain unknown without claiming attestation. |
+| MD3-R8 | EB1: default selection accepts missing observation and records unknown. |
+| MD3-R9 EB1 | Real built CLI and MCP adapter saves produce the same digest for the same catalog/selection. Pattern transfer and destination adoption preserve the role preferences and default effort in the destination plan. Installed factory contract/run-loop texts equal their upstream bytes, and setup twin instructions are checked against package source. This is adapter coverage, not MCP transport. |
+| MD3-R9 EB8 | **Open, orchestrator-owned agent run**, as directed. No fixture substitutes for that boundary. |
+| MD3-D1/D2 | EB1 deterministic error injection verifies all four causes and exact safe steps. Existing lock ownership/removal logic remains unchanged. No live sandbox denial or live multi-process lock claim is made. |
+| MD3-D3 | EB1: two bound nested homes show the line; a single home shows none. |
+| MD3-D4 | EB1: existing config tests cover absent preflight=false and explicit preflight=true. Preflight implementation is unchanged. |
+
+### Initial validation and comparison against 8a6f006e
+
+The [comparison](evidence/a61/comparison.json), [commands and limits](evidence/a61/commands.md), and [executable check selection](evidence/a61/checks.sh) record the requested files and exact failed case names. Both base and P10 typecheck/build passed. All tests use `--testTimeout=60000` and isolated nonempty homes. No full suite or performance run was made.
+
+- Base matrix: **887 passed, 11 failed**. Initial P10 matrix: **910 passed, 13 failed**. The initial matrix captured ten common failures: five name-catalog checks (PRD 52 operations, PRD 25 profile names, their fixture checks and row count) and five old schema-9 assumptions in P2. The review also identified the omitted `w33-r0-shipped-text-names` failure, bringing the known common failures on that base to **11**. That omitted file is included in correction attempt 1's base and candidate checks below. P10 adds no operation name; PRD 53 factory name lines pass on both heads.
+- The operation-surface file had one base failure and two different candidate failures caused by legacy Store state in the mixed-file run. A fresh-home recheck of that file on each head passed **8/8**, resolving the apparent difference without product or test changes.
+- The initial new adoption test used `workflow` instead of P9's `fromWorkflow`. Corrected P10/pattern recheck: **51 passed, 0 failed** (P10 24; patterns 27), including the adapter, destination plan and twin-equality checks.
+- All requested MCP, registry, operation-domain, reminder, leaf-help and unknown-write count pins pass. The name and operation-surface exceptions above are explicitly compared with base. There is no new unresolved P10 failure.
+- Final path validation: **valid=true, 1,216 checked files, no findings or I/O errors**. Diff check passes. Isolated checkpoint returns exit 0, reports no configured Store and syncs nothing; no real Store synchronization is claimed.
+
+Automated testing remains required; Performance, Guided Progress Review and Unassisted Goal Testing remain not-needed-now. P15 owns Human Experience Review. Normal-use inspection: record a tool's own listing, adopt or configure a role selection, save the plan, then record assignment observations. Refusals name the part and safe next step. This is an agent-inspected implementation account, not lived-human evidence. The [implementation history](../../../.make-docs/archive/history/2026-12-09-w36-r0-p10-selection-routing-and-store-causes.md) is written; independent cross-provider review and phase close remain with the orchestrator.
+
+### Review correction attempt 1
+
+Review reported one blocker and three minor findings. All four are addressed; independent re-review remains required.
+
+1. Informational nested-home orientation now catches a failed checkout lookup and returns null. The no-Store nested-home regression passes and confirms that the absent Store is not created. An optional orientation lookup cannot turn a successful operation into a Store error.
+2. Non-retryable/self-owned contention is distinguished as `self-owned-lock`, with the action to finish the enclosing Store operation before opening another session. Both retryability forms of the known self-owner message are tested; neither tells the caller to wait or delete a lock. Retryable live foreign contention retains `lock-held`. Picked the explicit self-owner diagnostic instead of mislabelling a confirmed self-owner as uncertain.
+3. Omitted `selectionCatalog` preserves the stored catalog; an explicit empty catalog replaces it. The same save regression proves both behaviors.
+4. Removed the untracked half-installed setup Skill folder. Setup twin tests read package source; the installed contract and run-loop still compare byte for byte with upstream.
+
+Fast-forwarded with the requested stash/ff-only/restore sequence to `b12d9218`, preserving the integration regression fixes and P10 diff without conflicts. The [correction comparison](evidence/a61/correction-1/comparison.json), [commands](evidence/a61/correction-1/commands.md), and [check script](evidence/a61/correction-1/checks.sh) supersede the earlier candidate run. Every selected file ran **once**, with `--testTimeout=60000`, each in a separate process and fresh isolated nonempty homes. No full suite ran.
+
+- Base: **903 passed, 6 failed**. Corrected P10: **931 passed, the same 6 failed**, no skipped tests and no new failures.
+- P10 routing/correction cases: **27 passed, 0 failed**. Pattern cases: **27 passed, 0 failed**. The four review fixes have passing regressions.
+- All requested count/help pins and operation-surface checks pass. The six common failures are five name-catalog checks and `w33-r0-shipped-text-names` (listed by exact case name in the comparison). The old base had **11** known common failures including shipped-text names; the new integrated base fixed the five old schema assumptions. The historical comparison now explicitly lists all eleven rather than omitting shipped-text names.
+- Build and CLI typecheck pass on base and candidate. Final isolated path validation passes (1,217 files; no findings or I/O errors), diff check passes, and checkpoint syncs nothing because the temporary home has no Store. No schema, version or release digest was changed. No work claim/report/close or commit was made.
+
+MD3-R3 launch proof still waits for P11, MD3-R9 EB8 still belongs to the orchestrator, and final phase review/close remain open. These corrections introduce no additional proof claim for those boundaries.
+
+
+MD3-R9 at EB8 (orchestrator run, 2026-12-09). Fixture: P10 candidate packed into a fixed temp npm prefix, isolated HOME and MAKE_DOCS_HOME, a project with a saved tool catalog and workflow `ship`. A naive agent was asked in plain words to give the `builder` role the catalog entry fixture-provider / model-beta / careful and keep everything else. It read Make Docs resource guidance and used `factory tools list`, `factory workflow show`, and `factory workflow save`. RESULT: PASS. Plan digest 08e72f596b3ef514d2f9b208571f483e40269f52f16e86a2e2809b07c499ff31 equals the CLI reference digest, and the stored plan revisions, tool catalog, proofs, and binding are identical to the CLI reference records (save timestamps excluded).
+
+Phase close (orchestrator, 2026-12-09): re-review PASS; MD3-R3 handed to P11 (decision #20).
 ## P11 Correction Subjects, Final Escalation, and Launch Boundary
 
 Planned: A66 to A72 in [P11](11-correction-subjects-and-launch-boundary.md). Owned cases MD3-C1 to MD3-C8, MD3-C10 to MD3-C14, MD3-L1 to MD3-L8, and W36-I5 to W36-I7 (EB1; W36-I6 and W36-I7 also EB8). No result yet.

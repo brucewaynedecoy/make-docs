@@ -191,6 +191,7 @@ function count(value: number, word: string): string {
 /* ------------------------------------------------------------------------ */
 
 export interface FactoryToolSaveInput {
+  selectionCatalog?: import("../../store/factory-store").FactorySelectionCatalogEntry[];
   toolId: string;
   kind: FactoryToolKind;
   label: string;
@@ -210,6 +211,7 @@ function toolView(tool: FactoryMachineToolRecord) {
     state: tool.state,
     reportedVersion: tool.reportedVersion,
     capabilities: tool.capabilities,
+    selectionCatalog: tool.selectionCatalog,
     proofs: tool.proofs,
     reportedAt: tool.reportedAt,
     version: tool.version,
@@ -226,6 +228,7 @@ export function factoryToolsSave(env: FactoryEnv, input: { tools: FactoryToolSav
   const actedOn = FACTORY_MACHINE_ACTED_ON;
   return refusable(operation, actedOn, () => {
     const saved = withStoreWriteDatabase(env.storeRoot, (db) => input.tools.map((tool) => saveFactoryMachineTool(db, {
+      selectionCatalog: tool.selectionCatalog,
       toolId: tool.toolId,
       kind: tool.kind,
       label: tool.label,
@@ -630,6 +633,8 @@ export function factoryAssignmentView(db: StoreDatabase, assignment: FactoryAssi
     planDigest: assignment.planDigest,
     runId: assignment.runId,
     checkoutId: assignment.checkoutId,
+    requestedSelection: assignment.requestedSelection,
+    observedSelection: assignment.observedSelection,
     history: assignment.history,
     version: assignment.version,
   };
@@ -726,6 +731,7 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
 }
 
 export interface FactoryAssignmentSaveInput {
+  observed?: import("../../store/factory-store").FactoryAssignmentUpdateInput["observed"];
   assignmentId: string;
   expectedVersion: number;
   claimId?: string;
@@ -754,6 +760,7 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
         refuse("invalid-record", "A status move needs a reason code.", "Give --reason with a status history code from the factory contract.", { field: "reason" });
       }
       const updated = updateFactoryAssignment(db, project.projectId, input.assignmentId, {
+        observed: input.observed,
         status,
         reason: input.reason ?? "handle-checked",
         ...(input.taskHandle === undefined ? {} : { taskHandle: input.taskHandle }),

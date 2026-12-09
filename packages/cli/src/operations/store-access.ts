@@ -24,6 +24,7 @@ export class StoreAccessStateError extends OperationError {
   readonly scope = "operation" as const;
   readonly taskCanContinue = true;
   readonly reason: string;
+  get cause(): string | undefined { return typeof this.details.cause === "string" ? this.details.cause : undefined; }
 
   constructor(
     readonly code: StoreAccessState,

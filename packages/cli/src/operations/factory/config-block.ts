@@ -82,6 +82,7 @@ export const FactoryRoleDefinitionSchema = z
     capabilities: z.array(capabilityIdForm).min(1).max(16),
     returns: portableText,
     /** Omitted: the contract default for `builder` and `reviewer`, and no context for any other role. */
+    selection: z.object({ provider: portableText.default("tool-default"), model: portableText.default("tool-default"), effort: portableText.default("tool-default") }).strict().optional(),
     context: z.array(contextKind).max(FACTORY_CONTEXT_KINDS.length).optional(),
   })
   .strict();
@@ -165,7 +166,8 @@ const FACTORY_CONFIG_KEYS: Readonly<Record<string, readonly string[] | "names">>
   "workflows.*.finalEscalation.selection": ["provider", "model", "effort"],
   "workflows.*": ["finalEscalation", "pattern", "type", "typeVersion", "roles", "roundLimit", "limits", "gates", "escalations", "steps", "integrationOwner", "humanChannel"],
   "workflows.*.roles": "names",
-  "workflows.*.roles.*": ["job", "capabilities", "returns", "context"],
+  "workflows.*.roles.*": ["job", "capabilities", "returns", "context", "selection"],
+  "workflows.*.roles.*.selection": ["provider", "model", "effort"],
   "workflows.*.limits": ["parallelWorkers", "claimSize"],
   "workflows.*.steps": ["preflight"],
 });

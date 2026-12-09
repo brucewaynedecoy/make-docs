@@ -72,6 +72,13 @@ A custom role uses a new name. It never replaces a standard role.
 
 ## Capability Catalog
 
+### Selection Catalog and Role Routing
+
+At setup, read each bound tool's own help, model listing, or MCP listing. Record each selectable entry as `{provider, model, efforts[], source, observedAt, toolVersion}` in `selectionCatalog` with `factory_tools_save` or `make-docs factory tools save --tools-json <json>`. `source` identifies the tool's own listing, `observedAt` is its observation time, and `toolVersion` is the version observed. Include the complete catalog when saving the tool again. The CLI stores the agent's report; it never contacts a tool. No provider, model, or effort list ships with Make Docs.
+
+Each role may carry `selection: {provider, model, effort}`. Each part is a configured value or `tool-default`; an absent selection means three defaults. A pattern preserves these portable routing preferences through save, export, import and adoption. They select no destination tool and grant no permission: setup binds the destination tool separately and validates its catalog. Selection is in the plan digest. Save refuses `model-not-in-catalog` or `effort-not-supported`, names the part, and lists the available entries. Preserve the person's chosen names exactly; never substitute a different selection.
+
+
 Setup gives a role to a tool because of what the tool can do, not because of its name.
 
 | Capability ID | What it means | How setup proves it |
@@ -370,6 +377,21 @@ An assignment links one job to the tool doing it. A job is one work unit, one ro
 - a short status history.
 
 It holds no prompt, no transcript, and no task graph. The tool keeps those.
+
+### Requested and Observed Selection
+
+Record the tool's actual selection on `factory_assignment_save` with `observed: {provider, model, effort, source}`, or with `make-docs factory assignment save <assignment> --observed-json <json>` and the normal claim and version inputs. Sources are `tool-reported`, `harness-metadata`, `agent-self-report`, and `none`. Requested and observed stay separate. Missing observation, missing parts, source `none`, and parts the harness cannot attest normalize to `unknown` for each such part. A later save without an observation keeps the recorded observation.
+
+| Requested part | Observed part | Comparison |
+| --- | --- | --- |
+| A value | Same value from tool-reported or harness-metadata | match |
+| A value | Different value from any source, including agent-self-report | mismatch |
+| A value | Same value from agent-self-report, or unknown | unattested |
+| tool-default | Any value or unknown | not-requested |
+
+Acceptance refuses `model-mismatch` if any part mismatches, naming that part. Stop and escalate floor event 4. An unattested provider or model needs an accepted `<role>:model-unattested` known-loss entry; an unattested effort needs `<role>:effort-unattested`. The person accepts these in the machine binding at setup, scoped to that workflow and role. The binding digest and plan revision pin the acceptance; a later binding does not authorize an older assignment. Without the matching loss, acceptance refuses `model-unattested` or `effort-unattested`. With it, retain `unknown` or the value marked `agent-self-report`; never call it attested.
+
+Before reserving a job, observe outside the Store transaction that the bound tool still offers the exact requested selection. If unavailable, start no assignment and escalate floor event 4. If the tool refuses at launch, record not started with `selection-unavailable` through the launch boundary. Never switch selections. Launch reservation and recovery follow the launch-boundary operations when available; their proof is separate from selection observation.
 
 | Status | Meaning |
 | --- | --- |

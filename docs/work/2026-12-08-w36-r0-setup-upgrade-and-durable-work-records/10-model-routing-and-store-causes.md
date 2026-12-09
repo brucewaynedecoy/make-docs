@@ -62,8 +62,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T1: Write catalog entries `{provider, model, efforts[], source, observedAt, toolVersion}` from each bound tool's own listing into `factory_machine_tools.selection_catalog_json`, written by the agent at setup. Ship no list of providers or models.
-- [ ] T2: Add plan `selection` per role, each part a value or `tool-default`, inside the plan digest. Refuse at save with `model-not-in-catalog` and `effort-not-supported`.
+- [x] T1: Write catalog entries `{provider, model, efforts[], source, observedAt, toolVersion}` from each bound tool's own listing into `factory_machine_tools.selection_catalog_json`, written by the agent at setup. Ship no list of providers or models.
+- [x] T2: Add plan `selection` per role, each part a value or `tool-default`, inside the plan digest. Refuse at save with `model-not-in-catalog` and `effort-not-supported`.
 
 ### Acceptance criteria
 
@@ -77,9 +77,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T3: Record observation on `assignment save`, normalized per part, and compare with the design's table; refuse with `model-mismatch`, `model-unattested`, `effort-unattested`; record known losses in the machine binding, so `unknown` appears only under an accepted loss.
-- [ ] T4: Add Store access `cause` values `write-permission-denied`, `lock-held`, `owner-uncertain`, and `unsafe-path` to the `database.ts` errors, each with the design's next step. Never delete a lock.
-- [ ] T5: Add the nested-home orientation line to factory and work results.
+- [x] T3: Record observation on `assignment save`, normalized per part, and compare with the design's table; refuse with `model-mismatch`, `model-unattested`, `effort-unattested`; record known losses in the machine binding, so `unknown` appears only under an accepted loss.
+- [x] T4: Add Store access `cause` values `write-permission-denied`, `lock-held`, `owner-uncertain`, and `unsafe-path` to the `database.ts` errors, each with the design's next step. Never delete a lock.
+- [x] T5: Add the nested-home orientation line to factory and work results.
 
 ### Acceptance criteria
 
@@ -94,8 +94,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T6: Carry a pattern's routing preferences into plan selection as values or `tool-default`, never as a fixed provider or model.
-- [ ] T7: Write the agentic twins upstream first, then copy them: the factory contract Capability Catalog and Assignments sections; `packages/skills/factory-setup/references/find-and-read.md` and `wire-and-prove.md`; `packages/skills/factory/references/run-loop.md`.
+- [x] T6: Carry a pattern's routing preferences into plan selection as values or `tool-default`, never as a fixed provider or model.
+- [x] T7: Write the agentic twins upstream first, then copy them: the factory contract Capability Catalog and Assignments sections; `packages/skills/factory-setup/references/find-and-read.md` and `wire-and-prove.md`; `packages/skills/factory/references/run-loop.md`.
 
 ### Acceptance criteria
 
@@ -110,8 +110,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T8: Run every owned case MD3-R1 to R9 and MD3-D1 to D4 at its boundary.
-- [ ] T9: Record results in the P10 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P10.
+- [x] T8: Run every builder-owned case MD3-R1 to R9 and MD3-D1 to D4 at its boundary, with MD3-R3 waiting on P11 and MD3-R9 EB8 left open for the orchestrator as directed.
+- [x] T9: Record results in the P10 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P10.
 
 ### Acceptance criteria
 
@@ -129,4 +129,4 @@ Human Experience Review is separate and recorded in P15.
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P10 section](evidence.md#p10-model-routing-observation-and-store-access-causes).
-- Phase / capability status: not started. Not releasable alone.
+- Phase / capability status: complete; the orchestrator closed P10 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (the nested-home orientation line threw with no Store after a committed write; three minor); correction 1 fixed all four; re-review PASS, plus a registry-level no-Store test (28 of 28). MD3-R9 at EB8 PASS (orchestrator agent run: the agent's plan digest and stored records equal the CLI reference). MD3-R3 is handed to P11 with its launch-boundary cases (decision #20). Not releasable alone (release unit P6 to P13 and P16).

@@ -219,3 +219,11 @@ When the backlog review action "Work on this wave" hands you a wave, the wave is
 ## 6. Escalate and Ask to Accept
 
 Send each floor event and each added event to the person through the human channel. See [the messages](messages.md). Go on with independent work while you wait for an answer. Pause only the work that the answer blocks.
+
+## Observe the Requested Selection
+
+Before reservation, read the bound tool's own current listing outside a Store transaction. Check the role's exact provider, model and effort, treating `tool-default` as unspecified. If unavailable, start no assignment, use no substitute, and escalate floor event 4. If launch refuses the selection after reservation, use the launch-boundary not-started path with `selection-unavailable`; never retry on a different selection. Follow launch-boundary recovery rather than starting another job after a lost reply.
+
+When the tool reports a result, record its actual selection on assignment save as `observed: {provider, model, effort, source}` (CLI `--observed-json <json>`). Use source `tool-reported`, `harness-metadata`, `agent-self-report`, or `none`, according to the evidence. Leave unattestable parts absent; they become `unknown`. Keep the requested values separate. A later save without an observation preserves the recorded observation.
+
+Before acceptance, compare each part as the factory contract's Requested and Observed Selection table requires. A different value from any source refuses `model-mismatch`; stop and escalate floor event 4. Equal self-reported values and unknown parts are unattested. They require the person's matching role loss already pinned in this assignment's plan revision: `<role>:model-unattested` for provider/model or `<role>:effort-unattested` for effort. Otherwise acceptance refuses `model-unattested` or `effort-unattested`. Retain the source and unknown values without claiming attestation. A `tool-default` part is not-requested and needs no loss.

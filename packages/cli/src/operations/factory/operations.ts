@@ -97,6 +97,7 @@ const toolInput = z.object({
   state: z.enum(FACTORY_TOOL_STATES).describe("available, missing, or blocked, as the agent found it."),
   reportedVersion: text.nullable().describe("The version that the tool reports, or null."),
   capabilities: z.array(name).describe("The capability IDs from the factory contract's capability catalog."),
+  selectionCatalog: z.array(z.object({ provider: text, model: text, efforts: z.array(text), source: text, observedAt: z.string(), toolVersion: text }).strict()).optional(),
   proofs: z.array(z.object({
     capabilityId: name,
     method: text.describe("How setup proved it, as one short line."),
@@ -177,6 +178,7 @@ const assignmentStartInput = z.object({
 }).strict();
 
 const assignmentUpdateInput = z.object({
+  observed: z.object({ provider: text.optional(), model: text.optional(), effort: text.optional(), source: z.enum(["tool-reported", "harness-metadata", "agent-self-report", "none"]) }).strict().optional(),
   targetRoot,
   project,
   assignmentId: name.describe("The assignment ID from assignment start or assignment list."),

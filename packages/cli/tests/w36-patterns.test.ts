@@ -34,3 +34,13 @@ it('unchanged saves do not add revisions or receipts',()=>{const s=save();const 
 it('reports exported and destination names for a known pattern',()=>{const s=save();const text=edit(patternFile(db,s.patternId),v=>{v.manifest.revision=2;v.manifest.displayName='Exported name';});expect(importPattern(db,text)).toMatchObject({displayName:'Example',exportedName:'Exported name'});});
 
 it('never resolves an invalid revision as latest',()=>{const s=save();for(const revision of [NaN,0,-1])expect(()=>readPattern(db,s.patternId,revision)).toThrow('pattern-format-invalid');});
+it('P10 routing preferences survive export and import with open configured values and defaults',()=>{
+ const selection={provider:'fixture-provider',model:'fixture-model'};
+ const s=savePattern(db,{name:'Routing',definition:{...def,roles:{builder:{...def.roles.builder,selection}}},type:{name:'custom-flow',version:1,origin:'custom',body:'Type version: 1\n'}});
+ const text=patternFile(db,s.patternId);
+ const file=validatePatternFile(text);
+ expect(file.manifest.definition.roles.builder!.selection).toEqual({...selection,effort:'tool-default'});
+ const renamed=edit(text,v=>{v.manifest.patternId='fp-33333333-3333-4333-8333-333333333333';v.manifest.displayName='Imported routing';});
+ const imported=importPattern(db,renamed);
+ expect(readPattern(db,imported.patternId).manifest.definition.roles.builder!.selection).toEqual({...selection,effort:'tool-default'});
+});

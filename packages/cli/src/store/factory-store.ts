@@ -78,6 +78,7 @@ import { checkWorkUnitWriteClaim } from "./work-store";
 
 /** Service refusals besides the contract's reason codes. They follow the work store service. */
 export const FACTORY_STORE_SERVICE_REFUSALS = [
+  "model-not-in-catalog", "effort-not-supported", "model-mismatch", "model-unattested", "effort-unattested",
   "version-conflict",
   "record-not-found",
   "invalid-record",
@@ -225,7 +226,9 @@ export interface FactoryCapabilityProof {
   notCovered: string[];
 }
 
+export interface FactorySelectionCatalogEntry { provider: string; model: string; efforts: string[]; source: string; observedAt: string; toolVersion: string; }
 export interface FactoryMachineToolInput {
+  selectionCatalog?: FactorySelectionCatalogEntry[];
   toolId: string;
   kind: FactoryToolKind;
   label: string;
@@ -236,6 +239,7 @@ export interface FactoryMachineToolInput {
 }
 
 export interface FactoryMachineToolRecord {
+  selectionCatalog: FactorySelectionCatalogEntry[];
   toolId: string;
   kind: FactoryToolKind;
   label: string;
@@ -248,6 +252,7 @@ export interface FactoryMachineToolRecord {
 }
 
 interface ToolRow {
+  selection_catalog_json: string | null;
   tool_id: string;
   tool_kind: FactoryToolKind;
   tool_label: string;
@@ -277,6 +282,7 @@ function toTool(db: StoreDatabase, row: ToolRow): FactoryMachineToolRecord {
     notCovered: JSON.parse(proof.not_covered_json) as string[],
   }));
   return {
+    selectionCatalog: JSON.parse(row.selection_catalog_json ?? "[]"),
     toolId: row.tool_id,
     kind: row.tool_kind,
     label: row.tool_label,
@@ -330,6 +336,14 @@ export function saveFactoryMachineTool(
     refuse("unknown-capability", `The capability IDs ${unknown.join(", ")} are not in the capability catalog.`, "Use a capability ID from make-docs://system/contract/factory-contract.md.", { capabilityIds: unknown });
   }
   if (new Set(proofs.map((proof) => proof.capabilityId)).size !== proofs.length) refuse("invalid-record", "A tool has one proof for each capability.", "Give each capability one proof.");
+  const catalog = (input.selectionCatalog ?? []).map((entry, index) => ({
+    provider: checkText(`selectionCatalog[${index}].provider`, entry.provider),
+    model: checkText(`selectionCatalog[${index}].model`, entry.model),
+    efforts: checkTextList(`selectionCatalog[${index}].efforts`, entry.efforts, 64),
+    source: checkText(`selectionCatalog[${index}].source`, entry.source),
+    observedAt: checkTime(`selectionCatalog[${index}].observedAt`, new Date(entry.observedAt)),
+    toolVersion: checkText(`selectionCatalog[${index}].toolVersion`, entry.toolVersion),
+  }));
   const now = (options.now ?? new Date()).toISOString();
   return atomic(db, () => {
     const current = db.prepare("SELECT entry_version FROM factory_machine_tools WHERE tool_id = ?").get(toolId) as { entry_version: number | bigint } | undefined;
@@ -346,6 +360,7 @@ export function saveFactoryMachineTool(
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(toolId, kind, label, state, reportedVersion, JSON.stringify(capabilities), now, entryVersion);
     }
+    if (input.selectionCatalog !== undefined) db.prepare("UPDATE factory_machine_tools SET selection_catalog_json = ? WHERE tool_id = ?").run(JSON.stringify(catalog), toolId);
     db.prepare("DELETE FROM factory_capability_proofs WHERE tool_id = ?").run(toolId);
     const insert = db.prepare(
       `INSERT INTO factory_capability_proofs (tool_id, capability_id, method, tool_version, proved_at, result, not_covered_json)
@@ -644,6 +659,16 @@ export function saveFactoryPlanRevision(
   const createdAt = (options.now ?? new Date()).toISOString();
   return atomic(db, () => {
     if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Save the workflow binding in the same write.");
+    const definition = plan.definition as { roles?: Record<string, { selection?: Record<string, string> }> };
+    const binding = plan.binding as { roles?: Record<string, string> };
+    for (const [role, entry] of Object.entries(definition.roles ?? {})) {
+      const selection = entry.selection ?? {};
+      const catalog = readFactoryMachineTool(db, binding.roles?.[role] ?? "")?.selectionCatalog ?? [];
+      const named = (part: string) => selection[part] !== undefined && selection[part] !== "tool-default";
+      const models = catalog.filter(item => (!named("provider") || item.provider === selection.provider) && (!named("model") || item.model === selection.model));
+      if ((named("provider") || named("model")) && !models.length) refuse("model-not-in-catalog", `Selection for ${role} is not in the catalog.`, "Read the bound tool's listing and save its catalog.", { role, part: named("provider") && !catalog.some(item => item.provider === selection.provider) ? "provider" : "model", catalog });
+      if (named("effort") && !models.some(item => item.efforts.includes(selection.effort!))) refuse("effort-not-supported", `Effort for ${role} is not supported.`, "Choose an effort listed for this selection.", { role, part: "effort", catalog: models });
+    }
     const existing = findFactoryPlanRevisionByDigest(db, projectId, workflowName, planDigest);
     let revision: FactoryPlanRevisionRecord;
     let created = false;
@@ -983,11 +1008,15 @@ export interface FactoryAssignmentRecord {
   roundCount: number;
   planRevision: number;
   planDigest: string;
+  requestedSelection: Record<string, string>;
+  observedSelection: Record<string, unknown>;
   history: FactoryStatusHistoryEntry[];
   version: number;
 }
 
 interface AssignmentRow {
+  requested_selection_json: string | null;
+  observed_selection_json: string | null;
   assignment_id: string;
   project_id: string;
   workflow_name: string;
@@ -1009,6 +1038,8 @@ interface AssignmentRow {
 
 function toAssignment(row: AssignmentRow): FactoryAssignmentRecord {
   return {
+    requestedSelection: JSON.parse(row.requested_selection_json ?? "{}"),
+    observedSelection: JSON.parse(row.observed_selection_json ?? "{}"),
     assignmentId: row.assignment_id,
     projectId: row.project_id,
     workflowName: row.workflow_name,
@@ -1147,6 +1178,7 @@ export function startFactoryAssignment(
 }
 
 export interface FactoryAssignmentUpdateInput {
+  observed?: { provider?: string; model?: string; effort?: string; source: "tool-reported" | "harness-metadata" | "agent-self-report" | "none" };
   /** The new status. The same status only records a check. */
   status: FactoryAssignmentStatus;
   /** The status history reason code of a move. */
@@ -1193,6 +1225,27 @@ export function updateFactoryAssignment(
       if (limit === null) refuse("invalid-record", "The assignment's plan revision has no round limit.", "Check the workflow with factory workflow show.");
       if (rounds > limit) refuse("round-limit-reached", `This job has reached its round limit of ${limit}.`, "Escalate to the person: the correction loop stops here.", { roundLimit: limit, roundCount: Number(row.round_count) });
     }
+    const plan = readFactoryPlanRevision(db, row.project_id, row.workflow_name, Number(row.plan_revision));
+    const saved = JSON.parse(plan?.planJson ?? "{}") as { definition?: { roles?: Record<string, { selection?: Record<string, string> }> }; binding?: { knownLosses?: string[] } };
+    const requested = saved.definition?.roles?.[row.role]?.selection ?? {};
+    const observation = update.observed ?? (row.observed_selection_json ? JSON.parse(row.observed_selection_json) : undefined);
+    const observed: Record<string, string> = { source: observation?.source ?? "none" };
+    const comparison: Record<string, string> = {};
+    for (const part of ["provider", "model", "effort"] as const) {
+      const want = requested[part] ?? "tool-default";
+      const value = observation?.source === "none" ? "unknown" : observation?.[part] ?? "unknown";
+      observed[part] = value;
+      comparison[part] = want === "tool-default" ? "not-requested" : value === "unknown" ? "unattested" : value !== want ? "mismatch" : observed.source === "agent-self-report" ? "unattested" : "match";
+    }
+    if (status === "accepted") {
+      const mismatch = Object.keys(comparison).find(part => comparison[part] === "mismatch");
+      if (mismatch) refuse("model-mismatch", `Observed ${mismatch} differs from the requested selection.`, "Stop and escalate floor event 4.", { part: mismatch });
+      for (const part of Object.keys(comparison).filter(part => comparison[part] === "unattested")) {
+        const code = part === "effort" ? "effort-unattested" : "model-unattested";
+        if (!saved.binding?.knownLosses?.includes(`${row.role}:${code}`)) refuse(code, `The ${part} is not attested.`, `Accept the known loss ${row.role}:${code} in this workflow binding and save a new plan revision.`, { part });
+      }
+    }
+    db.prepare("UPDATE factory_assignments SET requested_selection_json = ?, observed_selection_json = ? WHERE assignment_id = ?").run(JSON.stringify(requested), JSON.stringify({ ...observed, comparison }), assignmentId);
     const moved = status !== row.status;
     const history = moved ? appendFactoryStatusHistory(JSON.parse(row.history_json) as FactoryStatusHistoryEntry[], { status, at: nowText, reason }) : (JSON.parse(row.history_json) as FactoryStatusHistoryEntry[]);
     const nextHandle = taskHandle === undefined ? row.task_handle : taskHandle;

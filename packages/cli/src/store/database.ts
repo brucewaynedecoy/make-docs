@@ -931,7 +931,20 @@ export interface StoreIssue {
 }
 
 /** Thrown when the Store cannot be used safely. */
+export function storeAccessCause(issue: StoreIssue): { cause: string; nextAction: string } | null {
+  switch (issue.code) {
+    case "access-denied": case "read-only-filesystem": return { cause: "write-permission-denied", nextAction: "Run the command where writes to the Store folder are allowed, or allow that folder." };
+    case "contention-timeout":
+      if (!issue.retryable || issue.cause.includes("This process already owns")) return { cause: "self-owned-lock", nextAction: "Finish the enclosing Store operation before opening another Store session. Never delete the lock by hand." };
+      return { cause: "lock-held", nextAction: "Wait and run again." };
+    case "owner-unverified": return { cause: "owner-uncertain", nextAction: "Run make-docs setup store check. Never delete the lock by hand." };
+    case "unsafe-path": return { cause: "unsafe-path", nextAction: "Correct the unsafe path and run the command again." };
+    default: return null;
+  }
+}
 export class StoreUnavailableError extends Error {
+  readonly cause: string | undefined;
+  readonly nextAction: string | undefined;
   readonly code = "store-unavailable";
   readonly issue: StoreIssue;
 
@@ -940,6 +953,8 @@ export class StoreUnavailableError extends Error {
       ? makeStoreIssue("io-error", "Store", "open", new Error(reason))
       : reason;
     super(formatStoreIssue(issue));
+    this.cause = storeAccessCause(issue)?.cause;
+    this.nextAction = storeAccessCause(issue)?.nextAction;
     this.name = "StoreUnavailableError";
     this.issue = issue;
   }
@@ -986,7 +1001,7 @@ export function formatStoreIssue(
   if (context.projectMutationStarted) {
     return `${summary} Project files may have changed.${context.pendingOperationId ? ` ${context.operationFailed ? "Failed" : "Pending"} operation: ${context.pendingOperationId}.` : ""} Run make-docs project state status before recovery.`;
   }
-  const action = issue.code === "access-denied"
+  const action = storeAccessCause(issue)?.nextAction ?? (issue.code === "access-denied"
     ? "Give this process Store access, then run the command again."
     : issue.code === "contention-timeout"
       ? "Wait for the owner to finish, then run the command again."
@@ -1000,7 +1015,7 @@ export function formatStoreIssue(
               ? "Repair or restore this Store before you run the command again. Do not create a replacement Store."
               : issue.code === "changed-outside"
                 ? storeChangedOutsideNextAction(path.dirname(issue.path))
-          : "Correct the Store condition and run the command again.";
+          : "Correct the Store condition and run the command again.");
   return `${summary} No project files changed. ${action}`;
 }
 
@@ -1150,6 +1165,7 @@ export function openStoreDatabase(
 }
 
 interface StoreLeaseSnapshot {
+  startedAt?: string;
   file: string;
   stat: Stats;
   bytes: Buffer;
@@ -1281,7 +1297,7 @@ function readOwnerLease(file: string, operation: string, expectedVersion?: numbe
     if (expectedVersion !== undefined && (typeof record.startedAt !== "string" || Number.isNaN(Date.parse(record.startedAt)))) {
       throw new StoreUnavailableError(makeStoreIssue("owner-unverified", file, operation, new Error("The Store session start time is missing or invalid.")));
     }
-    return { file, stat, bytes, token: record.token, pid: record.pid, hostname: record.hostname };
+    return { file, stat, bytes, token: record.token, pid: record.pid, hostname: record.hostname, startedAt: typeof record.startedAt === "string" ? record.startedAt : undefined };
   } catch (error) {
     if (isTransientWindowsAccessError(systemCode(error))) {
       throw new StoreUnavailableError(makeStoreIssue("io-error", file, operation, error));
@@ -1592,7 +1608,7 @@ export function acquireStoreAccess(storeRoot: string, preparing = false, timeout
           throw new StoreUnavailableError(makeStoreIssue("owner-unverified", blocker.file, "wait for Store maintenance", new Error("A stopped maintenance owner requires lease recovery.")));
         }
         if (Date.now() >= deadline) {
-          throw new StoreUnavailableError({ code: "contention-timeout", path: blocker.file, operation: "wait for Store maintenance", retryable: true, attempts: attempt + 1, waitedMs: Date.now() - started, cause: `Process ${blocker.pid} is still active.` });
+          throw new StoreUnavailableError({ code: "contention-timeout", path: blocker.file, operation: "wait for Store maintenance", retryable: true, attempts: attempt + 1, waitedMs: Date.now() - started, cause: `Process ${blocker.pid} is still active.${blocker.startedAt ? ` Started ${blocker.startedAt}.` : ""}` });
         }
         pause(attempt++, deadline);
         continue;
@@ -1702,7 +1718,7 @@ export function acquireStoreAccess(storeRoot: string, preparing = false, timeout
             throw new StoreUnavailableError(makeStoreIssue("owner-unverified", lateBlocker.file, "wait for Store maintenance", new Error("A stopped maintenance owner requires lease recovery.")));
           }
           if (Date.now() >= deadline) {
-            throw new StoreUnavailableError({ code: "contention-timeout", path: lateBlocker.file, operation: "wait for Store maintenance", retryable: true, attempts: attempt + 1, waitedMs: Date.now() - started, cause: `Process ${lateBlocker.pid} is still active.` });
+            throw new StoreUnavailableError({ code: "contention-timeout", path: lateBlocker.file, operation: "wait for Store maintenance", retryable: true, attempts: attempt + 1, waitedMs: Date.now() - started, cause: `Process ${lateBlocker.pid} is still active.${lateBlocker.startedAt ? ` Started ${lateBlocker.startedAt}.` : ""}` });
           }
           pause(attempt++, deadline);
           continue;

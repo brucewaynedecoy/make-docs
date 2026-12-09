@@ -716,7 +716,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "factory.assignment.save": {
     summary: "Move an assignment along the status move table, record a check, or record the use of a grant. Only the holder of the unit's claim updates it.",
-    usage: "<assignment> --expected-version <n> [--claim-id <id>] [--status <status>] [--reason <code>] [--task-handle <text>] [--grant-use <action>] [--target-root <path>] [--project <name>] [--json]",
+    usage: "<assignment> --expected-version <n> [--claim-id <id>] [--status <status>] [--reason <code>] [--task-handle <text>] [--observed-json <json>] [--grant-use <action>] [--target-root <path>] [--project <name>] [--json]",
     arguments: [{ name: "<assignment>", text: "The assignment ID from assignment start or assignment list." }],
     options: [
       { name: "--expected-version <n>", text: "The assignment version that you read." },
@@ -724,6 +724,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
       { name: "--status <status>", text: "The new status. Leave it out to record a check only." },
       { name: "--reason <code>", text: "The status history reason code of a move, from the factory contract." },
       { name: "--task-handle <text>", text: "A new task handle." },
+      { name: "--observed-json <json>", text: "Observed provider, model, effort and source; missing parts remain unknown." },
       { name: "--grant-use <action>", text: "Record the use of a grant for this action, such as merge." },
       FACTORY_WRITE_TARGET,
       FACTORY_WRITE_PROJECT,

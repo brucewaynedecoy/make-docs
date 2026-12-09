@@ -56,3 +56,7 @@ Give each tool a short tool ID: lower-case letters, digits, and single hyphens, 
 ## What Not to Ask
 
 Do not ask the person which tools they have, what a tool can do, its version, its path, or how to call it. Find these facts. Ask the person only when a fact is hidden from you and only the person can give it, for example whether they got a test message.
+
+## Read the Selection Listing
+
+Read each bound tool's own listing of selectable providers, models and efforts. Use its help, its model-list command, or its MCP listing; never infer offerings from a product name or an engagement default. Record every entry as `{provider, model, efforts[], source, observedAt, toolVersion}` in the tool's `selectionCatalog` with `factory_tools_save` or `make-docs factory tools save --tools-json <json>`. Name the listing in `source`, record its time and tool version, and send the complete catalog on later tool saves. The CLI stores this report without contacting the tool. An unreadable listing leaves a named selection unproved; do not invent an entry.
