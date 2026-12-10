@@ -16,6 +16,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import {
   comparisonKeyForPath,
+  sameWindowsFileIdentity,
   createPlatformService,
   normalizePathSyntax,
   platform,
@@ -177,4 +178,16 @@ describe("W22 R0 P3 platform safety contract", () => {
       migrated.close();
     }
   });
+});
+
+// UNC share and drive paths retain different canonical names on Windows.
+it("Windows path equality recognizes file identity across namespaces", () => {
+  const root = temporaryRoot();
+  const first = path.join(root, "first"), second = path.join(root, "second");
+  mkdirSync(first); mkdirSync(second);
+  const alias = path.join(root, "share-alias");
+  symlinkSync(first, alias, process.platform === "win32" ? "junction" : "dir");
+  expect(sameWindowsFileIdentity(first, alias)).toBe(true);
+  expect(sameWindowsFileIdentity(first, second)).toBe(false);
+  expect(sameWindowsFileIdentity(first, path.join(root, "missing"))).toBe(false);
 });

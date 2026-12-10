@@ -244,7 +244,9 @@ try {
                     assert.equal(opened.status, 0, 'Required UNC boundary unavailable: ' + opened.stderr);
                     const unc = '\\\\localhost\\' + share + '\\project';
                     uncPrefix = unc.slice(0, unc.lastIndexOf(path.win32.sep));
-                    assert.deepEqual(ok(f, candidate, ['project', 'state', 'status', '--target-root', unc, '--json']).pathClaim, claim);
+                    const response = ok(f, candidate, ['project', 'state', 'status', '--target-root', unc, '--json']);
+                    if (!response.pathClaim) console.error('UNC status missing pathClaim:', JSON.stringify(response));
+                    assert.deepEqual(response.pathClaim, claim);
                 }
                 finally {
                     spawnSync('net.exe', ['share', share, '/delete', '/y'], { encoding: 'utf8' });
