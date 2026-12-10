@@ -1,3 +1,4 @@
+import { proofPathContains } from './lib/canonical-proof-paths.mjs';
 // W36 P14: only packed executables run product operations. The checkout supplies
 // proof dependencies, never source implementations. All mutable state is temporary.
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ let candidate, baseline, failure, uncPrefix;
 try {
     candidate = options['candidate-cli'] ? path.resolve(options['candidate-cli']) : install('candidate', tarball);
     baseline = options.baseline210 ? path.resolve(options.baseline210) : install('published210', packageName + '@2.1.0');
-    assert(!realpathSync(candidate).startsWith(realpathSync(process.cwd()) + path.sep), 'Product must run outside the source checkout');
+    assert(!proofPathContains(process.cwd(), candidate), 'Product must run outside the source checkout');
     // EB4: published setup, real installed relocation, exact native launch, same key.
     {
         const f = fixture('relocation');
