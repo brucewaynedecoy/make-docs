@@ -141,3 +141,7 @@ Human Experience Review is separate. The agent records it on the real output in 
 - Explicit human acceptance gate: none.
 - Evidence report: [P2 section](evidence.md#p2-codex-semantic-ownership-and-legacy-receipts).
 - Phase / capability status: complete; the orchestrator closed P2 on 2026-12-09 on `w36/track-a`. The cross-provider review (Claude Opus 5.5) passed with no blockers; its three minor findings (the `cli.test.ts` Codex-drift flow for semantic receipts, the R31 receipt and global-config checks, and the 2.1.1 "verified" wording in the R31 row and release-notes input) were fixed. On the Track A base the requested run passed 225 with 3 failures: 2 passed on a focused rerun and 1 is the known 15-second timeout in the Skills-scope reconfigure flow.
+
+## Change History
+
+- 2026-12-09, decision #38: bundle `smol-toml` for copied-dist startup/update; the only remaining external runtime package is the SDK in the lazy MCP branch, unreachable from copied update. Candidate `f1f8dd3f354025b1317607fd103301d194d3c93a130c5944f2def258fc1f3779` passes local smoke (including copied update) and the workflow-equivalent macOS Track A installed proof. [Evidence](../../assets/project/2026-12-09-w36-r0-p2-bundle-proof.json).
