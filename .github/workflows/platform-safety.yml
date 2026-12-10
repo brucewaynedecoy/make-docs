@@ -319,13 +319,14 @@ jobs:
           path: .p6-candidate
 
       - name: Run installed-package proof
-        shell: bash
+        # On Windows, Git Bash's tar treats drive letters as remote hosts.
+        shell: pwsh
         env:
           TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
         run: >-
           node scripts/w22-p6-package-proof.mjs verify
           --candidate .p6-candidate/candidate.json
-          --tarball ".p6-candidate/$TARBALL_NAME"
+          --tarball ".p6-candidate/$env:TARBALL_NAME"
           --platform ${{ matrix.platform }}
           --source-matrix passed
           --output .p6-evidence/${{ matrix.platform }}.json
