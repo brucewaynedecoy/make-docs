@@ -27,12 +27,14 @@ jobs:
         run: |
           args=(--no-global --no-exit --output=line)
           probe() {
-            printf '# Check\n\nThis is the the example.\n' |
+            printf '# Check\n\nThis is the the example. Meet at 9am.\n' |
               vale "${args[@]}" --path="$1"
           }
           included=$(probe docs/prd/vale-pilot-probe.md)
           excluded=$(probe docs/work/vale-pilot-probe.md)
-          [[ $included == *':3:9:Vale.Repetition:'* && -z $excluded ]]
+          [[ $included == *':3:9:Vale.Repetition:'* ]]
+          [[ $included == *':Google.AMPM:'* ]]
+          [[ -z $excluded ]]
           report="$RUNNER_TEMP/vale-report.txt"
           git ls-files -z -- README.md CONTRIBUTING.md RELEASING.md \
             SECURITY.md 'docs/prd/*.md' 'packages/docs/template/*.md' |
