@@ -1,0 +1,46 @@
+name: Documentation prose
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vale 3.30.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          base=https://github.com/vale-cli/vale/releases/download/v3.30.0
+          curl -fsSLo vale.tar.gz "$base/vale_3.30.0_Linux_64-bit.tar.gz"
+          sha=7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
+          echo "$sha  vale.tar.gz" | sha256sum --check
+          tar -xzf vale.tar.gz vale
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: vale --no-global sync
+      - name: Check scope and report prose findings
+        shell: bash
+        run: |
+          args=(--no-global --no-exit --output=line)
+          probe() {
+            printf '# Check\n\nThis is the the example.\n' |
+              vale "${args[@]}" --path="$1"
+          }
+          included=$(probe docs/prd/vale-pilot-probe.md)
+          excluded=$(probe docs/work/vale-pilot-probe.md)
+          [[ $included == *':3:9:Vale.Repetition:'* && -z $excluded ]]
+          report="$RUNNER_TEMP/vale-report.txt"
+          git ls-files -z -- README.md CONTRIBUTING.md RELEASING.md \
+            SECURITY.md 'docs/prd/*.md' 'packages/docs/template/*.md' |
+            xargs -0 vale "${args[@]}" > "$report"
+          echo "$(wc -l < "$report") advisory findings. Download vale-report." \
+            >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vale-report
+          path: ${{ runner.temp }}/vale-report.txt
+          if-no-files-found: error

@@ -15,6 +15,19 @@ Pull requests run automated checks. Code owners may review and ask for changes. 
 
 Maintainers can follow [RELEASING.md](RELEASING.md) to publish a new npm version.
 
+## Check documentation prose
+
+Install Vale 3.30.0 and run these commands from the repository root:
+
+```sh
+vale --no-global sync
+vale --no-global --no-exit CONTRIBUTING.md
+```
+
+Replace `CONTRIBUTING.md` with the relative path to your document. The root `.vale.ini` enables the Vale and Google styles for the four contributor guides (README, CONTRIBUTING, RELEASING, and SECURITY), current product requirements, and shipped template Markdown. The downloaded style lives under `.cache/`, outside the shipped template. With Vale on your `PATH` and the style synced, pi-lens uses its built-in Vale runner.
+
+The **Documentation prose** pull request check attaches a `vale-report` with findings across those documents. Findings are advisory during the pilot. If a rule recommends a change that would make a passage worse, bring the passage and rule name to review before adding an exception.
+
 ## Report a security issue
 
 Do not open a public issue for a suspected security flaw. Follow [SECURITY.md](SECURITY.md) instead.
