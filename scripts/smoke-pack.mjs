@@ -1,3 +1,4 @@
+import { canonicalProofPath, proofPathContains, containsPrivateProofPath } from './lib/canonical-proof-paths.mjs';
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -465,9 +466,9 @@ function runLocalPackedSmoke() {
     throw new Error("Installed package identity does not match the recorded tarball identity.");
   }
   if (suppliedInstalledPackageRoot) {
-    const installedRoot = realpathSync(executionPackageRoot);
-    const sourceRoot = realpathSync(repoRoot);
-    if (installedRoot === sourceRoot || installedRoot.startsWith(`${sourceRoot}${path.sep}`)) {
+    const installedRoot = executionPackageRoot;
+    const sourceRoot = repoRoot;
+    if (proofPathContains(sourceRoot, installedRoot)) {
       throw new Error("P6 installed-package execution root is inside the source checkout.");
     }
   }
@@ -977,11 +978,10 @@ function assertPackedCliIdentity(packageRoot, packageJson, packedMakeDocs) {
   if (packageJson.name !== EXPECTED_PACKAGE_NAME) {
     throw new Error(`Packed package name was ${packageJson.name}, expected ${EXPECTED_PACKAGE_NAME}.`);
   }
-  const resolvedPackageRoot = realpathSync(packageRoot);
-  const resolvedPackedMakeDocs = realpathSync(packedMakeDocs);
+  const resolvedPackageRoot = realpathSync.native(packageRoot);
+  const resolvedPackedMakeDocs = realpathSync.native(packedMakeDocs);
   if (
-    resolvedPackedMakeDocs !== resolvedPackageRoot &&
-    !resolvedPackedMakeDocs.startsWith(`${resolvedPackageRoot}${path.sep}`)
+    !proofPathContains(resolvedPackageRoot, resolvedPackedMakeDocs)
   ) {
     throw new Error(`Packed make-docs bin resolved outside the extracted package: ${resolvedPackedMakeDocs}.`);
   }
@@ -1486,9 +1486,9 @@ function assertOperationPayloads(installation) {
         if (!state.payload.startsWith(".make-docs/backup/operations/") || state.kind !== "file" || !/^[a-f0-9]{64}$/.test(state.digest ?? "")) {
           throw new Error("Smoke pack Store references an invalid backup payload.");
         }
-        const absolute = realpathSync(path.join(installation.targetDir, state.payload));
-        const payloadRoot = realpathSync(path.join(installation.targetDir, ".make-docs/backup/operations"));
-        if (!absolute.startsWith(`${payloadRoot}${path.sep}`)) throw new Error("Smoke pack backup payload escapes its protected directory.");
+        const absolute = realpathSync.native(path.join(installation.targetDir, state.payload));
+        const payloadRoot = realpathSync.native(path.join(installation.targetDir, ".make-docs/backup/operations"));
+        if (!proofPathContains(payloadRoot, absolute) || canonicalProofPath(payloadRoot) === canonicalProofPath(absolute)) throw new Error("Smoke pack backup payload escapes its protected directory.");
         const digest = createHash("sha256").update(readFileSync(absolute)).digest("hex");
         if (digest !== state.digest) throw new Error(`Smoke pack backup payload differs from Store evidence: ${state.payload}`);
         expected.set(state.payload, digest);
@@ -1565,12 +1565,12 @@ function assertPackedStateStatus(packedMakeDocs, installation, expectedStatus) {
   }
   // MD-10 D.1 deliberately names the selected database. Other private Store
   // paths must still stay out of an ordinary ready status.
-  const expectedDatabase = path.join(realpathSync(installation.storeRoot), "store.db");
-  if (status.store?.databasePath !== expectedDatabase) {
+  const expectedDatabase = canonicalProofPath(path.join(installation.storeRoot, "store.db"));
+  if (typeof status.store?.databasePath !== "string" || canonicalProofPath(status.store.databasePath) !== expectedDatabase) {
     throw new Error("Packed state status named the wrong Store database.");
   }
   const { store, ...publicStatus } = status;
-  if (JSON.stringify(publicStatus).includes(realpathSync(installation.storeRoot))) {
+  if (containsPrivateProofPath(publicStatus, installation.storeRoot)) {
     throw new Error("Packed state status leaked a private Store path outside store.databasePath.");
   }
   if (snapshotTree(installation.targetDir) !== before) throw new Error("Packed state status changed project files.");
