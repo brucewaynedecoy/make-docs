@@ -10,6 +10,7 @@ import {
   realpathSync,
   renameSync,
   statfsSync,
+  statSync,
   type Stats,
 } from "node:fs";
 import os from "node:os";
@@ -189,6 +190,15 @@ function hasObjectNumbers(stats: Stats): boolean {
     (stats.dev !== 0 || stats.ino !== 0);
 }
 
+/** Compare existing Windows drive/UNC aliases without guessing from their names. */
+export function sameWindowsFileIdentity(left: string, right: string): boolean {
+    try {
+        const a = statSync(left, { bigint: true });
+        const b = statSync(right, { bigint: true });
+        return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
+    } catch { return false; }
+}
+
 export function createPlatformService(
   platformValue: NodeJS.Platform = process.platform,
   hostname = os.hostname(),
@@ -277,7 +287,13 @@ export function createPlatformService(
       return describePath(input).comparisonKey;
     },
     samePath(left, right) {
-      return service.comparisonKey(left) === service.comparisonKey(right);
+      if (service.comparisonKey(left) === service.comparisonKey(right)) return true;
+      // Native realpath retains a local SMB share's UNC namespace. Windows
+      // volume/file IDs identify the same directory reached through a drive.
+      if (kind === "win32") {
+        return sameWindowsFileIdentity(left, right);
+      }
+      return false;
     },
     isPathInside(root, candidate) {
       const rootPath = describePath(root);
