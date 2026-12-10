@@ -21,9 +21,11 @@ jobs:
       release: ${{ steps.detect.outputs.release }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Find changes that need package proof
         id: detect
@@ -80,10 +82,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
@@ -146,10 +152,14 @@ jobs:
       tarball_name: ${{ steps.package.outputs.tarball_name }}
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
@@ -179,9 +189,11 @@ jobs:
           echo "tarball_name=$(basename "$tarball_path")" >> "$GITHUB_OUTPUT"
 
       - name: Record candidate identity
+        env:
+          TARBALL: ${{ steps.package.outputs.tarball_path }}
         run: >-
           node scripts/w22-p6-package-proof.mjs candidate
-          --tarball ${{ steps.package.outputs.tarball_path }}
+          --tarball "$TARBALL"
           --package-json packages/cli/package.json
           --source-revision ${{ github.sha }}
           --output .p6-candidate/candidate.json
@@ -214,7 +226,8 @@ jobs:
           fi
 
       - name: Upload the exact candidate
-        uses: actions/upload-artifact@v4
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: w22-p6-package-candidate
           path: .p6-candidate/
@@ -240,10 +253,14 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out proof harness
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
@@ -295,23 +312,28 @@ jobs:
           tests/w35-r0-p7-store-hook-run-files.test.ts
 
       - name: Download the exact candidate
-        uses: actions/download-artifact@v4
+        # actions/download-artifact v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: w22-p6-package-candidate
           path: .p6-candidate
 
       - name: Run installed-package proof
+        shell: bash
+        env:
+          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
         run: >-
           node scripts/w22-p6-package-proof.mjs verify
           --candidate .p6-candidate/candidate.json
-          --tarball .p6-candidate/${{ needs.package-candidate.outputs.tarball_name }}
+          --tarball ".p6-candidate/$TARBALL_NAME"
           --platform ${{ matrix.platform }}
           --source-matrix passed
           --output .p6-evidence/${{ matrix.platform }}.json
 
       - name: Upload platform evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: w22-p6-evidence-${{ matrix.platform }}
           path: .p6-evidence/
@@ -325,15 +347,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out proof harness
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Use Node.js 24
-        uses: actions/setup-node@v4
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
 
       - name: Download platform evidence
-        uses: actions/download-artifact@v4
+        # actions/download-artifact v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: w22-p6-evidence-*
           path: .p6-evidence
@@ -346,7 +373,8 @@ jobs:
           --output .p6-comparison/comparison.json
 
       - name: Upload comparison
-        uses: actions/upload-artifact@v4
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: w22-p6-platform-comparison
           path: .p6-comparison/
