@@ -32,8 +32,9 @@ jobs:
         shell: bash
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "package=true" >> "$GITHUB_OUTPUT"
-            echo "release=${{ inputs.check_release_digest == true }}" >> "$GITHUB_OUTPUT"
+            echo "package=true" >> "${GITHUB_OUTPUT}"
+            echo "release=${{ inputs.check_release_digest == true }}" \
+              >> "${GITHUB_OUTPUT}"
             exit 0
           fi
 
@@ -41,28 +42,28 @@ jobs:
           # digest file. Only such a pull request must match the digest.
           base_version="$(git show HEAD^1:packages/cli/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
           head_version="$(node -p 'require("./packages/cli/package.json").version')"
-          if [ "$base_version" != "$head_version" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
+          if [ "${base_version}" != "${head_version}" ]; then
+            echo "release=true" >> "${GITHUB_OUTPUT}"
           elif git diff --quiet HEAD^1 HEAD -- .github/release-candidates; then
-            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "${GITHUB_OUTPUT}"
           else
             result=$?
-            if [ "$result" -ne 1 ]; then
-              exit "$result"
+            if [ "${result}" -ne 1 ]; then
+              exit "${result}"
             fi
-            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "${GITHUB_OUTPUT}"
           fi
 
           if git diff --quiet HEAD^1 HEAD -- \
             packages/cli packages/docs/template packages/skills scripts \
             package.json package-lock.json .github/workflows .github/release-candidates; then
-            echo "package=false" >> "$GITHUB_OUTPUT"
+            echo "package=false" >> "${GITHUB_OUTPUT}"
           else
             result=$?
-            if [ "$result" -ne 1 ]; then
-              exit "$result"
+            if [ "${result}" -ne 1 ]; then
+              exit "${result}"
             fi
-            echo "package=true" >> "$GITHUB_OUTPUT"
+            echo "package=true" >> "${GITHUB_OUTPUT}"
           fi
 
   platform-contract:
@@ -184,16 +185,17 @@ jobs:
           npm pack --json --ignore-scripts --pack-destination ../../.p6-candidate
           cd ../..
           tarball_path="$(find .p6-candidate -maxdepth 1 -type f -name '*.tgz' -print -quit)"
-          test -n "$tarball_path"
-          echo "tarball_path=$tarball_path" >> "$GITHUB_OUTPUT"
-          echo "tarball_name=$(basename "$tarball_path")" >> "$GITHUB_OUTPUT"
+          test -n "${tarball_path}"
+          echo "tarball_path=${tarball_path}" >> "${GITHUB_OUTPUT}"
+          echo "tarball_name=$(basename "${tarball_path}")" \
+            >> "${GITHUB_OUTPUT}"
 
       - name: Record candidate identity
         env:
           TARBALL: ${{ steps.package.outputs.tarball_path }}
         run: >-
           node scripts/w22-p6-package-proof.mjs candidate
-          --tarball "$TARBALL"
+          --tarball "${TARBALL}"
           --package-json packages/cli/package.json
           --source-revision ${{ github.sha }}
           --output .p6-candidate/candidate.json
@@ -204,7 +206,7 @@ jobs:
           TARBALL: ${{ steps.package.outputs.tarball_path }}
         run: |
           echo "This is not a release pull request. The digest is not compared."
-          echo "Candidate SHA-256: $(sha256sum "$TARBALL" | cut -d ' ' -f 1)"
+          echo "Candidate SHA-256: $(sha256sum "${TARBALL}" | cut -d ' ' -f 1)"
 
       - name: Match the reviewed candidate digest
         if: needs.changes.outputs.release == 'true'
@@ -213,14 +215,14 @@ jobs:
         run: |
           version="$(node -p 'require("./packages/cli/package.json").version')"
           expected_file=".github/release-candidates/v${version}.sha256"
-          test -f "$expected_file"
-          expected="$(cat "$expected_file")"
-          if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+          test -f "${expected_file}"
+          expected="$(cat "${expected_file}")"
+          if ! [[ "${expected}" =~ ^[a-f0-9]{64}$ ]]; then
             echo "The reviewed candidate digest is missing or invalid."
             exit 1
           fi
-          actual="$(sha256sum "$TARBALL" | cut -d ' ' -f 1)"
-          if [ "$actual" != "$expected" ]; then
+          actual="$(sha256sum "${TARBALL}" | cut -d ' ' -f 1)"
+          if [ "${actual}" != "${expected}" ]; then
             echo "The package candidate differs from the reviewed digest."
             exit 1
           fi
@@ -398,12 +400,12 @@ jobs:
           INSTALLED_RESULT: ${{ needs.installed-package.result }}
           COMPARE_RESULT: ${{ needs.compare-installed-package.result }}
         run: |
-          test "$CHANGES_RESULT" = success
-          if [ "$PACKAGE_CHANGED" = true ]; then
-            test "$PLATFORM_RESULT" = success
-            test "$CANDIDATE_RESULT" = success
-            test "$INSTALLED_RESULT" = success
-            test "$COMPARE_RESULT" = success
+          test "${CHANGES_RESULT}" = success
+          if [ "${PACKAGE_CHANGED}" = true ]; then
+            test "${PLATFORM_RESULT}" = success
+            test "${CANDIDATE_RESULT}" = success
+            test "${INSTALLED_RESULT}" = success
+            test "${COMPARE_RESULT}" = success
           else
-            test "$PACKAGE_CHANGED" = false
+            test "${PACKAGE_CHANGED}" = false
           fi
