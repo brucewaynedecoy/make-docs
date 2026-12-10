@@ -191,3 +191,19 @@ it("Windows path equality recognizes file identity across namespaces", () => {
   expect(sameWindowsFileIdentity(first, second)).toBe(false);
   expect(sameWindowsFileIdentity(first, path.join(root, "missing"))).toBe(false);
 });
+
+// The claim lookup uses samePath. Reach the drive folder through the local
+// admin share so the canonical names differ and only file identity matches.
+it.runIf(process.platform === "win32")("Windows samePath matches a UNC admin-share alias by file identity", ({ skip }) => {
+  const root = temporaryRoot();
+  const first = path.join(root, "first"), second = path.join(root, "second");
+  mkdirSync(first); mkdirSync(second);
+  const parsed = path.win32.parse(first);
+  const drive = parsed.root.slice(0, 1);
+  const uncFirst = `\\\\localhost\\${drive}$\\${first.slice(parsed.root.length)}`;
+  if (!existsSync(uncFirst)) skip();
+  const platform = createPlatformService("win32", "test-host");
+  if (platform.comparisonKey(first) === platform.comparisonKey(uncFirst)) skip();
+  expect(platform.samePath(first, uncFirst)).toBe(true);
+  expect(platform.samePath(second, uncFirst)).toBe(false);
+});
