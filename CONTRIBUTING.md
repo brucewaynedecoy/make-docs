@@ -24,7 +24,7 @@ vale --no-global sync
 vale --no-global --no-exit CONTRIBUTING.md
 ```
 
-Replace `CONTRIBUTING.md` with the relative path to your document. The root `.vale.ini` enables Vale and Google for the root guides and agent instructions, guides under `docs/assets/`, designs, plans, product requirements, work records, and package Markdown, including shipped docs and skill sources. Archives, test fixtures, generated Markdown, and installed copies of shipped docs and skills are out of scope. The downloaded style lives under `.cache/`, outside the shipped template. With Vale on your `PATH` and the style synced, pi-lens uses its built-in Vale runner.
+Replace `CONTRIBUTING.md` with the relative path to your document. The root `.vale.ini` enables Vale and Google for the root guides and agent instructions, guides under `docs/assets/`, designs, plans, product requirements, work records, and package Markdown, including shipped docs and skill sources. Archives, test fixtures, generated Markdown, and installed copies of shipped docs and skills are out of scope. `vale sync` downloads the style to `.github/vale/`. That directory also holds the project vocabulary, which is tracked in Git. With Vale on your `PATH` and the style synced, pi-lens uses its built-in Vale runner.
 
 The **Documentation prose** check attaches a `vale-report` for changed, in-scope Markdown files on pull requests. It checks each changed file in full. To scan all tracked, in-scope Markdown, run **Documentation prose** manually from the **Actions** tab. Findings are advisory during the pilot. If a rule recommends a change that would make a passage worse, bring the passage and rule name to review before adding an exception.
 
