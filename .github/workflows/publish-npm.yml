@@ -16,20 +16,38 @@ jobs:
       id-token: write
     steps:
       - name: Check out the release tag
-        uses: actions/checkout@v4
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.event.release.tag_name }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Use Node.js 24
-        uses: actions/setup-node@v4
+      - name: Use Node.js 24 # zizmor: ignore[cache-poisoning]
+        # v4.4.0 restores only with `cache` set and saves only from that state.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      - name: Use an npm version that supports trusted publishing
-        run: npm install --global npm@11.17.0
+      - name: Install the verified npm CLI for trusted publishing
+        shell: bash
+        run: |
+          version=11.17.0
+          # Registry dist.integrity for this release, in hexadecimal.
+          sha512=3eeaf18997b11070d313849268b23766b9db0068997dec9471073170fe43fa\
+          17f2b4d0337bf0f52330ee2274e7f5754b21b01052742e48f5c9c74d8b1e32ef43
+          npm_dir="$(mktemp -d "${RUNNER_TEMP}/npm.XXXXXX")"
+          archive="${npm_dir}/npm.tgz"
+          curl --fail --silent --show-error --location --proto '=https' \
+            "https://registry.npmjs.org/npm/-/npm-${version}.tgz" \
+            -o "${archive}"
+          printf '%s  %s\n' "${sha512}" "${archive}" | sha512sum --check
+          tar -xzf "${archive}" --strip-components=1 -C "${npm_dir}"
+          ln -sf npm-cli.js "${npm_dir}/bin/npm"
+          ln -sf npx-cli.js "${npm_dir}/bin/npx"
+          test "$("${npm_dir}/bin/npm" --version)" = "${version}"
+          echo "${npm_dir}/bin" >> "${GITHUB_PATH}"
 
       - name: Check tag, main, and package version
         env:
@@ -78,7 +96,8 @@ jobs:
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
           cd packages/cli
-          npm pack --json --ignore-scripts --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/make-docs-pack.json"
+          npm pack --json --ignore-scripts --pack-destination "${RUNNER_TEMP}" \
+            > "${RUNNER_TEMP}/make-docs-pack.json"
           cd ../..
           node --input-type=module <<'NODE'
           import { appendFileSync, readFileSync } from 'node:fs';
@@ -100,14 +119,14 @@ jobs:
           TARBALL: ${{ runner.temp }}/${{ steps.pack.outputs.filename }}
         run: |
           expected_file=".github/release-candidates/${RELEASE_TAG}.sha256"
-          test -f "$expected_file"
-          expected="$(cat "$expected_file")"
-          if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+          test -f "${expected_file}"
+          expected="$(cat "${expected_file}")"
+          if ! [[ "${expected}" =~ ^[a-f0-9]{64}$ ]]; then
             echo "The reviewed candidate digest is missing or invalid."
             exit 1
           fi
-          actual="$(sha256sum "$TARBALL" | cut -d ' ' -f 1)"
-          if [ "$actual" != "$expected" ]; then
+          actual="$(sha256sum "${TARBALL}" | cut -d ' ' -f 1)"
+          if [ "${actual}" != "${expected}" ]; then
             echo "The release package differs from the reviewed candidate."
             exit 1
           fi
@@ -116,7 +135,9 @@ jobs:
         env:
           TARBALL: ${{ runner.temp }}/${{ steps.pack.outputs.filename }}
           DIST_TAG: ${{ steps.pack.outputs.dist_tag }}
-        run: npm stage publish "$TARBALL" --access public --tag "$DIST_TAG" --provenance
+        run: >-
+          npm stage publish "${TARBALL}"
+          --access public --tag "${DIST_TAG}" --provenance
 
       - name: Record the npm approval step
         run: |
@@ -124,4 +145,4 @@ jobs:
             echo '### npm approval required'
             echo 'The package is staged. It is not public yet.'
             echo 'Open npmjs.com > Staged Packages. Review this version and approve it with two-factor authentication.'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } >> "${GITHUB_STEP_SUMMARY}"
