@@ -1,7 +1,7 @@
 import type { StoreDatabase } from './database';
 import { EvidenceEventError } from './evidence-events';
 import { correctionSubjects, readCorrectionSubject, saveCorrectionSubject } from './correction-subjects';
-import { readFactoryMachineTool, reservedFinalGrantRefusal, useFactoryGrant, type FactoryAssignmentRecord, type FactoryPlanRevisionRecord } from './factory-store';
+import { FactoryStoreRefusalError, readFactoryMachineTool, reservedFinalGrantRefusal, useFactoryGrant, type FactoryAssignmentRecord, type FactoryPlanRevisionRecord } from './factory-store';
 import { factoryCanonicalDigest } from '../operations/factory/plan';
 import { canonicalEvidenceJson } from './evidence-identity';
 function fail(code: string, message: string): never { throw new EvidenceEventError(code, message); }
@@ -37,7 +37,16 @@ export function reserveFinal(db: StoreDatabase, row: FactoryAssignmentRecord, pl
     if (s.rounds_used < config.roundLimit) fail('round-limit-reached', 'The subject has not reached its correction limit.');
     if (s.final_allowance !== 'available') fail('round-limit-reached', 'This subject reached its limit without a final allowance. Escalate floor event 3.');
   }
-  const grant = useFactoryGrant(db, { projectId: row.projectId, workflowName: row.workflowName, action: 'final-escalation', runId: row.runId, unitStoreId: row.unitStoreId, permittedSelection: normalizeSelection(selection) }, { now });
+  let grant;
+  try {
+    grant = useFactoryGrant(db, { projectId: row.projectId, workflowName: row.workflowName, action: 'final-escalation', runId: row.runId, unitStoreId: row.unitStoreId, permittedSelection: normalizeSelection(selection) }, { now });
+  } catch (error) {
+    if (!(error instanceof FactoryStoreRefusalError) || !error.refusal.startsWith('grant-')) throw error;
+    const issues = subjects.map(s => `${s.root_finding_id ?? s.subject_id} (${s.rounds_used} rounds)`).join(', ');
+    const choice = normalizeSelection(selection);
+    throw new FactoryStoreRefusalError(error.refusal, error.reason,
+      `Check for existing authorization first. If none applies, ask the owner once about a final attempt for ${issues} with ${choice.provider} / ${choice.model} / ${choice.effort}. Save permission with make-docs factory workflow save before retrying.`, error.details);
+  }
   db.prepare('UPDATE factory_grant_uses SET subject_ids_json=? WHERE use_id=?').run(JSON.stringify(subjects.map(s => s.subject_id)), grant.use.useId);
   for (const s of subjects) { s.final_allowance = 'used'; saveCorrectionSubject(db, s, now.toISOString()); }
   return grant.use.useId;

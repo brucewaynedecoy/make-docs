@@ -168,7 +168,9 @@ export function factoryRefusalResult(
   extraLines: string[] = [],
 ): FactoryRefusalResult {
   const subject = actedOn.kind === "none" ? "Refused: no project was named." : `Refused for ${actedOn.text}.`;
-  const lines = [`${subject} ${reason}`, ...extraLines, `Next: ${nextAction}`, `Reason code: ${refusal}. Nothing changed.`];
+  const choices = Array.isArray(details.catalog) && ['model-not-in-catalog','effort-not-supported'].includes(refusal)
+    ? details.catalog.map(item => `Listed: ${item.provider} / ${item.model}. Efforts: ${item.efforts.join(', ')}.`) : [];
+  const lines = [`${subject} ${reason}`, ...choices, ...extraLines, `Next: ${nextAction}`, `Reason code: ${refusal}. Nothing changed.`];
   return finish({ operation, result: "refused" as const, actedOn, refusal, reason, nextAction, details, lines });
 }
 
@@ -185,7 +187,7 @@ function refusable<T>(operation: FactoryOperationId, actedOn: FactoryActedOn, fn
       return factoryRefusalResult(operation, actedOn, error.refusal, error.reason, error.nextAction, error.details, extra?.(error) ?? []);
     }
     if(error instanceof EvidenceEventError || error instanceof DecisionError || error instanceof StoreRequestConflictError) {
-      const nextAction=error.code==='request-id-conflict' ? 'Use a fresh request ID for a different write.' : error.code==='selection-unavailable' ? 'Stop at floor event 4; observe the exact selection again without substituting.' : ['subject-terminal','round-limit-reached','repeated-failure'].includes(error.code) ? 'Stop this issue and escalate floor event 3 once; other subjects may continue.' : error.code.startsWith('launch-') ? 'Read current assignment state and check its correlation before acting.' : 'Correct the named input or authority, then retry with a fresh request ID.';
+      const nextAction=error.code==='request-id-conflict' ? 'Use a fresh request ID for a different write.' : error.code==='selection-unavailable' ? 'Stop at floor event 4; observe the exact selection again without substituting.' : ['subject-terminal','round-limit-reached','repeated-failure'].includes(error.code) ? 'Pause this issue and report it to the owner once. Other issues can continue.' : error.code.startsWith('launch-') ? 'Read current assignment state and check its correlation before acting.' : 'Correct the named input or authority, then retry with a fresh request ID.';
       return {...factoryRefusalResult(operation,actedOn,error.code,error.message,nextAction,error instanceof EvidenceEventError ? error.details : {}),code:error.code};
     }
     throw error;
@@ -803,6 +805,7 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
     const lines = [
       reservation.status==='already-recorded' ? "Returned a historical reservation receipt. Read the current assignment before acting; this receipt never authorizes a launch." : `Reserved an assignment for ${view.unit} (${view.role}, part ${view.partLabel}) in ${factoryProjectWords(project)}, checkout ${checkout.root}.`,
       `Tool ${view.toolId}, status ${view.status}, under plan revision ${view.planRevision}, lifecycle run ${view.runId}. Round count ${view.roundCount}.`,
+      ...(view.finalUseId && reservation.status === 'recorded' ? [`Final attempt reserved for ${input.findings?.join(', ')}. The grant was used. No tool has launched yet.`] : []),
       `Assignment ID: ${view.assignmentId}. Version ${view.version}.`,
     ];
     return finish({ operation, result: reservation.status==="already-recorded" ? "already-recorded" : "started", receiptStatus:reservation.status, actedOn, assignment: view, checkout: { checkoutId: checkout.checkoutId, root: checkout.root }, lines });
