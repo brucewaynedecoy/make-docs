@@ -1,3 +1,11 @@
+import { createHash } from "node:crypto";
+import { checkFactoryGrant } from "../../store/factory-store";
+import { reserveFinal, markLaunch, checkLaunchSnapshot, finishFinalSubjects, type LaunchSnapshot } from "../../store/factory-launch";
+import { EvidenceEventError } from "../../store/evidence-events";
+import { DecisionError } from "../../store/decisions";
+import { StoreRequestConflictError } from "../../store/composite-write";
+import { runCompositeWrite } from "../../store/composite-write";
+import { checkDecisionEntry, appendDecisionEntry, decisionRequestDigest, type DecisionEntryRequest } from "../../store/decisions";
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseDocument } from 'yaml';
 import { readPattern, PatternError } from './patterns';
@@ -90,6 +98,7 @@ import {
   type FactoryProjectResolution,
 } from "./project-scope";
 import {
+  factoryHandleProblem, factoryFieldProblemCode, describeFactoryFieldProblem,
   FACTORY_FINAL_STATUSES,
   FACTORY_PROOF_OLD_AFTER_DAYS,
   isFinalAssignmentStatus,
@@ -137,6 +146,7 @@ export interface FactoryResultBase {
 }
 
 export interface FactoryRefusalResult extends FactoryResultBase {
+  code?:string;
   result: "refused";
   refusal: string;
   reason: string;
@@ -174,6 +184,10 @@ function refusable<T>(operation: FactoryOperationId, actedOn: FactoryActedOn, fn
   } catch (error) {
     if (error instanceof FactoryStoreRefusalError) {
       return factoryRefusalResult(operation, actedOn, error.refusal, error.reason, error.nextAction, error.details, extra?.(error) ?? []);
+    }
+    if(error instanceof EvidenceEventError || error instanceof DecisionError || error instanceof StoreRequestConflictError) {
+      const nextAction=error.code==='request-id-conflict' ? 'Use a fresh request ID for a different write.' : error.code==='selection-unavailable' ? 'Stop at floor event 4; observe the exact selection again without substituting.' : ['subject-terminal','round-limit-reached','repeated-failure'].includes(error.code) ? 'Stop this issue and escalate floor event 3 once; other subjects may continue.' : error.code.startsWith('launch-') ? 'Read current assignment state and check its correlation before acting.' : 'Correct the named input or authority, then retry with a fresh request ID.';
+      return {...factoryRefusalResult(operation,actedOn,error.code,error.message,nextAction),code:error.code};
     }
     throw error;
   }
@@ -290,6 +304,7 @@ export interface FactoryBindingInput {
 }
 
 export interface FactoryGrantAddInput {
+  permittedSelection?: Record<string,string>;
   action: string;
   scope: FactoryGrantScope;
   runId: string | null;
@@ -298,6 +313,8 @@ export interface FactoryGrantAddInput {
 }
 
 export interface FactoryWorkflowSaveInput {
+  requestId?: string;
+  ownerAnswer?: Omit<DecisionEntryRequest,"projectId"|"requestId"|"basis"|"kind"|"now">;
   workflow: string;
   pattern?:string;
   review?:string;
@@ -312,6 +329,7 @@ function grantView(grant: FactoryGrantRecord, now: Date) {
   const nowText = now.toISOString();
   const state = grant.expiresAt !== null && grant.expiresAt <= nowText ? "expired" : grant.scope === "once" && grant.spentAt !== null ? "spent" : "usable";
   return {
+    permittedSelection: grant.permittedSelection,
     grantId: grant.grantId,
     action: grant.action,
     scope: grant.scope,
@@ -347,6 +365,7 @@ function writeGrants(db: StoreDatabase, project: FactoryProjectResolution, workf
       projectId: project.projectId,
       workflowName: workflow,
       action: grant.action,
+      permittedSelection: grant.permittedSelection,
       scope: grant.scope,
       runId: grant.runId,
       expiresAt: grant.expiresAt === null ? null : new Date(grant.expiresAt),
@@ -404,6 +423,7 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
   const operation = "factory.workflow.save" as const;
   const actedOn = factoryProjectActedOn(project);
   const words = factoryProjectWords(project);
+  if((input.ownerAnswer || input.grants?.add.some(g=>['final-escalation','reset-correction-rounds'].includes(g.action))) && (input.binding || input.pattern))return factoryRefusalResult(operation,actedOn,'invalid-record','Save final or reset permission through a grant-only write.','Leave binding and pattern out, and give a request ID.');
   if(input.pattern!==undefined){
     const match=/^(.+)@([1-9]\d*)$/.exec(input.pattern);
     if(!match || !Number.isSafeInteger(Number(match[2])))throw new PatternError('pattern-format-invalid','pattern','Name an explicit pattern as <id>@<revision>.');
@@ -434,14 +454,45 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
   }
   if (!input.binding) {
     return refusable(operation, actedOn, () => {
-      const written = withStoreWriteDatabase(env.storeRoot, (db) => writeGrants(db, project, input.workflow, input.grants, env.now));
+      if(input.ownerAnswer && (!input.requestId || input.grants?.add.length!==1 || input.grants.revoke.length)) refuse("invalid-record","An owner answer needs one grant and a request ID.","Save one grant with --request-id and --owner-answer-json.");
+      // A stable, separate fallback identity makes retries replay the grant without
+      // ever attaching a receipt to the refused combined request.
+      const fallbackRequestId='grant-fallback-'+createHash('sha256').update(JSON.stringify([project.projectId,operation,input.requestId])).digest('hex').slice(0,48);
+      const composite = input.requestId ? withStoreWriteDatabase(env.storeRoot, db => runCompositeWrite(db, {
+        projectId:project.projectId, operation, requestId:input.requestId!, requestDigest:decisionRequestDigest(input), now:env.now.toISOString(),
+        fallback:input.ownerAnswer ? {
+          requestId:fallbackRequestId,
+          requestDigest:decisionRequestDigest({ownerAnswerFallbackFor:input.requestId,request:input}),
+          when:error=>error instanceof DecisionError,
+          write:(tx,error)=>{
+            const written=writeGrants(tx,project,input.workflow,input.grants,env.now);
+            return {...written,grantIds:written.added.map(g=>g.grantId),entryId:null,number:null,capture:{refusedRequestId:input.requestId!,fallbackRequestId,code:(error as DecisionError).code}};
+          }
+        } : undefined,
+        write:tx=>{
+          if(!input.ownerAnswer && tx.prepare('SELECT 1 FROM store_request_receipts WHERE project_id=? AND operation=? AND request_id=?').get(project.projectId,operation,fallbackRequestId)) refuse("request-id-conflict","This request ID belongs to a refused combined write; its grant was saved under a new fallback ID.","Replay the original combined request to read its saved fallback, or use a fresh request ID for a different intent.");
+          const answer=input.ownerAnswer ? {...input.ownerAnswer,projectId:project.projectId,requestId:input.requestId!,basis:"owner" as const,kind:"owner-answer" as const,now:env.now.toISOString()} : null;
+          for(const grant of input.grants?.add??[])checkFactoryGrant(tx,{...grant,projectId:project.projectId,workflowName:input.workflow,expiresAt:grant.expiresAt===null?null:new Date(grant.expiresAt)},{now:env.now});
+          if(answer) checkDecisionEntry(tx,answer);
+          const written=writeGrants(tx,project,input.workflow,input.grants,env.now);
+          const entry=answer ? appendDecisionEntry(tx,answer) : null;
+          return {...written,grantIds:written.added.map(g=>g.grantId),entryId:entry?.entryId??null,number:entry?.number??null,capture:null as {refusedRequestId:string;fallbackRequestId:string;code:string}|null};
+        }
+      }),{transaction:false}) : null;
+      const written = composite?.result ?? withStoreWriteDatabase(env.storeRoot, (db) => {
+        if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 && ((input.grants?.add??[]).some(g=>['final-escalation','reset-correction-rounds'].includes(g.action)) || (input.grants?.revoke??[]).some(g=>{const row=db.prepare('SELECT action FROM factory_grants WHERE project_id=? AND grant_id=?').get(project.projectId,g.grantId) as {action:string}|undefined;return row&&['final-escalation','reset-correction-rounds'].includes(row.action);})))refuse("invalid-record","This permission save needs a request ID.","Give --request-id.");
+        return writeGrants(db, project, input.workflow, input.grants, env.now);
+      });
+      const capture=composite?.result.capture;
       const lines = [
+        ...(capture ? [`Durable owner-answer capture was unavailable (${capture.code}). The combined write saved nothing and has no receipt. The grant was saved alone under new request ID ${capture.fallbackRequestId}. Keep the answer in conversation and the end report; do not save another grant or ask again.`] : []),
+        ...(composite?.status==='already-recorded' ? ["Already recorded; no new grant or owner answer was saved."] : []),
         `Saved the grants of workflow ${input.workflow} for ${words}: ${count(written.added.length, "grant")} added, ${count(written.revoked.length, "grant")} revoked.`,
         ...written.added.map((grant) => grantLine(grantView(grant, env.now))),
         ...written.revoked.map((grantId) => `- Revoked grant ${grantId}.`),
         "This grant-only save resolved no plan, saved no plan revision, and did not change readiness.",
       ];
-      return finish({ operation, result: "saved" as const, actedOn, workflow: input.workflow, grantOnly: true, grants: { added: written.added.map((grant) => grantView(grant, env.now)), revoked: written.revoked }, lines });
+      return finish({ operation, result: composite?.status==="already-recorded" ? "already-recorded" : "saved", actedOn, workflow: input.workflow, grantOnly: true, effectiveRequestId:capture?.fallbackRequestId??input.requestId??null, refusedRequestId:capture?.refusedRequestId??null, captureUnavailable:!!capture, captureRefusalCode:capture?.code??null, grantIds:written.added.map(g=>g.grantId), receiptStatus:composite?.status??null, entryId:composite?.result.entryId??null, number:composite?.result.number??null, grants: { added: written.added.map((grant) => grantView(grant, env.now)), revoked: written.revoked }, lines });
     });
   }
   const binding = input.binding;
@@ -626,6 +677,7 @@ export function factoryAssignmentView(db: StoreDatabase, assignment: FactoryAssi
   const unit = readWorkUnit(db, assignment.unitStoreId);
   const plan = readFactoryPlanRevision(db, assignment.projectId, assignment.workflowName, assignment.planRevision);
   return {
+    launch:Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 ? {...db.prepare("SELECT launch_state,launch_correlation,attempt_kind,requested_selection_json FROM factory_assignments WHERE assignment_id=?").get(assignment.assignmentId)} : null,
     assignmentId: assignment.assignmentId,
     workflow: assignment.workflowName,
     unit: unit ? workUnitLabel(unit) : assignment.unitStoreId,
@@ -656,6 +708,7 @@ function assignmentLine(view: FactoryAssignmentView): string {
 }
 
 export interface FactoryAssignmentStartInput {
+  requestId?:string; attempt?:"normal"|"final-escalation"; findings?:string[]; snapshot?:LaunchSnapshot;
   workflow: string;
   unit: string;
   role: string;
@@ -665,6 +718,7 @@ export interface FactoryAssignmentStartInput {
   runId: string;
   claimId?: string;
   resetRounds?: boolean;
+  resetSubjects?:string[];
 }
 
 /**
@@ -680,8 +734,10 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
   let notReady: string[] = [];
   return refusable(operation, actedOn, () => {
     const checkout = project.checkout!;
+    if(input.taskHandle){const problem=factoryHandleProblem(input.taskHandle);if(problem)refuse(factoryFieldProblemCode(problem),describeFactoryFieldProblem("taskHandle",problem),"Give a task handle without sensitive content.",{field:"taskHandle"});}
     const config = readFactoryCheckoutConfig(checkout.root);
-    const view = withStoreWriteDatabase(env.storeRoot, (db) => {
+    if((input.attempt || input.resetRounds || input.snapshot) && !input.requestId) refuse("invalid-record","This reservation requires a request ID.","Give --request-id.");
+    const reserve = (db:StoreDatabase) => {
       const unit = unitOf(db, project.projectId, input.unit);
       const live = factoryWorkflowLiveState(db, { projectId: project.projectId, workflowName: input.workflow, root: checkout.root, config });
       drift = live.drift;
@@ -715,6 +771,11 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
       if (run.status === "completed" || run.status === "failed" || run.status === "abandoned") {
         refuse("invalid-record", `Lifecycle run ${input.runId} is ${run.status}, so it takes no new assignment.`, "Start a new lifecycle run for the claim with make-docs lifecycle start.", { field: "runId" });
       }
+      const modern=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10;
+      if(modern && !input.snapshot) refuse("invalid-record","An assignment reservation needs the observation snapshot.","Observe the exact selection outside the lock, then give --snapshot-json.");
+      if(modern && input.taskHandle) refuse("invalid-record","Reserve before launching; a start takes no task handle.","Mark launching, launch outside the Store, then save the handle.");
+      if(input.snapshot && ready)checkLaunchSnapshot(db,ready,toolId,input.role,input.attempt??"normal",input.snapshot);
+      if((input.resetSubjects?.length??0)>0 && !input.resetRounds) refuse("invalid-record","Named reset subjects require --reset-rounds.","Give --reset-rounds with the subjects.");
       const assignment = startFactoryAssignment(db, {
         projectId: project.projectId,
         workflowName: input.workflow,
@@ -727,19 +788,30 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
         runId: input.runId,
         currentPlanDigest: live.currentPlanDigest ?? "",
         resetRounds: input.resetRounds ?? false,
+        resetSubjects:input.resetSubjects,
       }, { claimId: input.claimId ?? "", now: env.now });
-      return factoryAssignmentView(db, assignment);
-    });
+      let finalUseId:string|null=null;
+      if(input.attempt==='final-escalation')finalUseId=reserveFinal(db,assignment,ready!,input.findings??[],input.snapshot?.selection??{},env.now);
+      if(input.requestId)db.prepare('UPDATE factory_assignments SET launch_state=?,attempt_kind=?,request_id=?,requested_selection_json=? WHERE assignment_id=?').run('reserved',input.attempt??'normal',input.requestId,JSON.stringify(input.snapshot?.selection??{}),assignment.assignmentId);
+      return {...factoryAssignmentView(db, readFactoryAssignment(db,project.projectId,assignment.assignmentId)!),finalUseId};
+    };
+    const reservation=withStoreWriteDatabase(env.storeRoot,db=>{
+      if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 && !input.requestId) refuse("invalid-record","An assignment start needs a request ID.","Give --request-id.");
+      return input.requestId ? runCompositeWrite(db,{projectId:project.projectId,operation,requestId:input.requestId,requestDigest:decisionRequestDigest({...input,claimId:undefined}),write:reserve}) : {status:'recorded',result:reserve(db)};
+    },{transaction:false});
+    const view=reservation.result;
     const lines = [
-      `Started an assignment for ${view.unit} (${view.role}, part ${view.partLabel}) in ${factoryProjectWords(project)}, checkout ${checkout.root}.`,
+      reservation.status==='already-recorded' ? "Returned a historical reservation receipt. Read the current assignment before acting; this receipt never authorizes a launch." : `Reserved an assignment for ${view.unit} (${view.role}, part ${view.partLabel}) in ${factoryProjectWords(project)}, checkout ${checkout.root}.`,
       `Tool ${view.toolId}, status ${view.status}, under plan revision ${view.planRevision}, lifecycle run ${view.runId}. Round count ${view.roundCount}.`,
       `Assignment ID: ${view.assignmentId}. Version ${view.version}.`,
     ];
-    return finish({ operation, result: "started" as const, actedOn, assignment: view, checkout: { checkoutId: checkout.checkoutId, root: checkout.root }, lines });
+    return finish({ operation, result: reservation.status==="already-recorded" ? "already-recorded" : "started", receiptStatus:reservation.status, actedOn, assignment: view, checkout: { checkoutId: checkout.checkoutId, root: checkout.root }, lines });
   }, (error) => (error.refusal === "not-ready" ? [...drift.map((entry) => `- ${entry.code}: ${entry.text} Next: ${entry.nextStep}`), ...notReady] : []));
 }
 
 export interface FactoryAssignmentSaveInput {
+  launchState?:"launching"|"not-started"; notStartedProof?:string;
+  requestId?:string; findings?:string[]; subject?:string; continues?:string; failureCode?:string;
   observed?: import("../../store/factory-store").FactoryAssignmentUpdateInput["observed"];
   assignmentId: string;
   expectedVersion: number;
@@ -761,31 +833,55 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
   const operation = "factory.assignment.save" as const;
   const actedOn = factoryProjectActedOn(project);
   return refusable(operation, actedOn, () => {
-    const outcome = withStoreWriteDatabase(env.storeRoot, (db) => {
+    if(input.findings && !input.requestId) refuse("invalid-record","Correction moves need a request ID.","Give --request-id.");
+    const write = (db:StoreDatabase) => {
       const current = readFactoryAssignment(db, project.projectId, input.assignmentId);
       if (!current) refuse("record-not-found", "The assignment does not exist in this project.", "Read the assignments with make-docs factory assignment list.");
-      const status = input.status ?? current.status;
-      if (status !== current.status && input.reason === undefined) {
+      let status = input.status ?? current.status;
+      const modern=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10;
+      if(modern){
+        assertUnitClaimHeld(db,current.unitStoreId,input.claimId,env.now);
+        if(current.version!==input.expectedVersion)refuse("version-conflict","The assignment version changed.","Read its current state before acting.");
+        const launch=db.prepare('SELECT launch_state,task_handle,attempt_kind FROM factory_assignments WHERE assignment_id=?').get(input.assignmentId) as {launch_state:string|null;task_handle:string|null;attempt_kind:string|null};
+        if(launch.attempt_kind==='final-escalation' && status==='needs-correction')status='failed';
+        if(launch.attempt_kind==='final-escalation' && launch.task_handle && input.taskHandle && input.taskHandle!==launch.task_handle)throw new EvidenceEventError('subject-terminal','The final attempt already has a handle; never launch another attempt.');
+        if(input.grantUse==='final-escalation'||input.grantUse==='reset-correction-rounds')refuse("grant-out-of-scope","This grant is spent only by its named assignment start.","Use assignment start with --attempt or --reset-subject.");
+        if(launch.launch_state==='launching' && input.status==='offered')throw new EvidenceEventError("launch-state-conflict","Check the launch correlation. Never send work again after an unclear handoff.");
+        if(status==='running' && (launch.launch_state!=='launching'||!(input.taskHandle??launch.task_handle)))throw new EvidenceEventError("launch-state-conflict","Record running only after marking launching and obtaining a handle.");
+        if(input.taskHandle && launch.launch_state!=='launching')throw new EvidenceEventError("launch-state-conflict","A handle requires a previously marked launch.");
+      }
+      if(input.launchState && !input.requestId) refuse("invalid-record","A launch update needs a request ID.","Give --request-id.");
+      if(input.launchState){const state=markLaunch(db,project.projectId,input.assignmentId,input.launchState,input.notStartedProof,env.now);if(state==="not-started")status="failed";}
+      if (status !== current.status && input.reason === undefined && !input.launchState) {
         refuse("invalid-record", "A status move needs a reason code.", "Give --reason with a status history code from the factory contract.", { field: "reason" });
       }
       if(status==="accepted" && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) assertNoOpenFindings(db,project.projectId,current.unitStoreId);
+      if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10)finishFinalSubjects(db,project.projectId,input.assignmentId,status,env.now);
       const updated = updateFactoryAssignment(db, project.projectId, input.assignmentId, {
+        findings:input.findings,subject:input.subject,continues:input.continues,failureCode:input.failureCode,
         observed: input.observed,
         status,
-        reason: input.reason ?? "handle-checked",
+        reason: input.notStartedProof==="selection-unavailable" ? "selection-unavailable" : input.reason ?? "handle-checked",
         ...(input.taskHandle === undefined ? {} : { taskHandle: input.taskHandle }),
       }, { claimId: input.claimId ?? "", expectedVersion: input.expectedVersion, now: env.now });
       const grant = input.grantUse === undefined
         ? null
         : useFactoryGrant(db, { projectId: project.projectId, workflowName: updated.workflowName, action: input.grantUse, runId: updated.runId, unitStoreId: updated.unitStoreId }, { now: env.now });
       return { before: current.status, view: factoryAssignmentView(db, updated), grant, grantUse: grant ? grantUseView(db, grant.use) : null };
-    });
-    const cleanup = cleanBackups(env, project, outcome.view.checkoutId);
+    };
+    const recorded=withStoreWriteDatabase(env.storeRoot,db=>{
+      if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10 && !input.requestId)refuse("invalid-record","An assignment save needs a request ID.","Give --request-id.");
+      return input.requestId ? runCompositeWrite(db,{projectId:project.projectId,operation,requestId:input.requestId,requestDigest:decisionRequestDigest({...input,claimId:undefined}),write}) : {status:'recorded',result:write(db)};
+    },{transaction:!input.requestId});
+    const outcome=recorded.result;
+    const cleanup = recorded.status==='already-recorded' ? null : cleanBackups(env, project, outcome.view.checkoutId);
     const moved = outcome.before !== outcome.view.status;
     const lines = [
-      moved
+      recorded.status==='already-recorded' ? "Returned a historical assignment receipt. Read current state before acting; no new move or launch was authorized." : moved
         ? `Moved the assignment for ${outcome.view.unit} (${outcome.view.role}, part ${outcome.view.partLabel}) in ${factoryProjectWords(project)} from ${outcome.before} to ${outcome.view.status}.`
         : `Recorded a check of the assignment for ${outcome.view.unit} (${outcome.view.role}, part ${outcome.view.partLabel}) in ${factoryProjectWords(project)}. It stays ${outcome.view.status}.`,
+      ...(moved && input.notStartedProof==="selection-unavailable" ? ["The exact selection was unavailable before work started. Floor event 4; no substitute was used."] : []),
+      ...(moved && outcome.view.status==="unknown" ? ["The launch is unclear. Check the correlation before any next step; no second launch is authorized."] : []),
       `Round count ${outcome.view.roundCount}${outcome.view.roundLimit === null ? "" : ` of ${outcome.view.roundLimit}`}. Last check ${outcome.view.checkedAt}. Version ${outcome.view.version}.`,
       ...(outcome.grant ? [`Used the ${outcome.grant.scope} grant for ${outcome.grant.action}${outcome.grant.scope === "once" ? ", which is now spent" : ""}.`] : []),
       ...(isFinalAssignmentStatus(outcome.view.status) ? [`The assignment is ${outcome.view.status}, which is final.`] : []),
@@ -794,7 +890,8 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
     ];
     return finish({
       operation,
-      result: "updated" as const,
+      result: recorded.status==="already-recorded" ? "already-recorded" : "updated",
+      receiptStatus:recorded.status,
       actedOn,
       moved,
       assignment: outcome.view,
@@ -935,6 +1032,7 @@ export function factoryGrantUse(env: FactoryEnv, project: FactoryProjectResoluti
   const operation = "factory.grant-use.record" as const;
   const actedOn = factoryProjectActedOn(project);
   return refusable(operation, actedOn, () => {
+    if(['final-escalation','reset-correction-rounds'].includes(input.action))refuse('grant-out-of-scope','This permission is spent only by assignment start with its named subjects.','Use --attempt final-escalation or --reset-subject on assignment start.');
     const outcome = withStoreWriteDatabase(env.storeRoot, (db) => {
       const unit = unitOf(db, project.projectId, input.unit);
       const grant = useFactoryGrantOnClaim(db, { projectId: project.projectId, workflowName: input.workflow, action: input.action, runId: input.runId, unitStoreId: unit.storeId }, { claimId: input.claimId ?? "", now: env.now });

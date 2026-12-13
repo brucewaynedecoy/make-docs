@@ -986,15 +986,23 @@ function parallelizationFor(phase: PhaseState): string[] {
 export function buildWorkEvidenceCheckpoint(input:z.infer<typeof checkpointInputSchema>):Record<string,JsonValue>{
  input={...input,target:resolveEvidenceUnitTarget(input)};
  const suffix=input.target.match(/ ([TS][A-Za-z0-9._:-]+)$/)?.[1];
- const r=resolveEvidenceIdentity(suffix?input.target.slice(0,-suffix.length-1):input.target,input.repoRoot);if(!r.phasePath)throw new OperationError('Name an explicit phase.');
- const projectId=requireProjectId(r.repoRoot);
+ const quick=/^\d+$/.test(input.target);
+ const root=quick?findRepoRoot(input.repoRoot):null;
+ const r=quick?null:resolveEvidenceIdentity(suffix?input.target.slice(0,-suffix.length-1):input.target,input.repoRoot);
+ if(r&&!r.phasePath)throw new OperationError('Name an explicit phase.');
+ const repoRoot=root??r!.repoRoot;
+ const projectId=requireProjectId(repoRoot);
  const components:EvidenceComponent[]=[];
  const add=(kind:string,payload:Record<string,JsonValue|undefined>)=>{const fields=Object.fromEntries(Object.entries(payload).filter(([,v])=>v!==undefined)) as Record<string,JsonValue>;if(Object.keys(fields).length)components.push({kind,payload:fields});};
  add('validation',{status:input.validationStatus,commands:input.validationCommands});add('review',{status:input.reviewStatus,required:input.reviewRequired,findings:input.findings});add('closeout',{status:input.closeoutStatus});add('commit',{status:input.commitStatus,sha:input.commitSha});add('push',{status:input.pushStatus});add('commit-policy',{policy:input.commitPolicy});
  for(const text of input.notes??[])add('notes',{text});
  for(const findingId of input.resolve??[])add('finding-resolution',{findingId,outcome:'resolved',reason:input.reason??''});
  for(const pair of input.supersede??[]){const [findingId,supersededBy]=pair.split('=');add('finding-resolution',{findingId,outcome:'superseded',supersededBy,reason:input.reason??''});}
- return withStoreDatabase(validateInstallationStoreRoot(realpathSync(r.repoRoot),resolveStoreRoot(input.storeRoot?{storeRoot:input.storeRoot}:{})),db=>({...writeEvidenceCheckpoint(db,{projectId,unitKey:evidenceUnitKey(db,projectId,r,input.target),waveSlug:r.waveSlug,phasePath:r.phasePath!,targetCoordinate:input.target.match(/W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?/)?.[0],checkpointId:input.checkpointId,components,beforeWrite:()=>recordProjectInRegister(db,{projectId,projectRoot:realpathSync(r.repoRoot)})})}));
+ return withStoreDatabase(validateInstallationStoreRoot(realpathSync(repoRoot),resolveStoreRoot(input.storeRoot?{storeRoot:input.storeRoot}:{})),db=>{
+ const unit=quick?db.prepare("SELECT store_id FROM work_units WHERE project_id=? AND coordinate=? AND kind='quick-item'").get(projectId,input.target) as {store_id:string}|undefined:null;
+ if(quick&&!unit)throw new OperationError('The quick item does not exist in this project.');
+ return {...writeEvidenceCheckpoint(db,{projectId,unitKey:unit?.store_id??evidenceUnitKey(db,projectId,r!,input.target),waveSlug:r?.waveSlug??'',phasePath:r?.phasePath??'',targetCoordinate:quick?input.target:input.target.match(/W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?/)?.[0],checkpointId:input.checkpointId,components,beforeWrite:()=>recordProjectInRegister(db,{projectId,projectRoot:realpathSync(repoRoot)})})};
+ });
 }
 
 function evidenceUnitKey(db:import('../../store/database').StoreDatabase,projectId:string,r:WorkItemIdentityResolution,target:string):string {

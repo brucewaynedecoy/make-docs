@@ -61,6 +61,7 @@ const BOOLEAN_FLAGS = [
 ];
 
 const ARRAY_FLAGS = [
+  "reset-subject",
   "affects", "documents",
   "resolve", "supersede",
   "validation-command",

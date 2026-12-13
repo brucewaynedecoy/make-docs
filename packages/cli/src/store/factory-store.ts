@@ -1,3 +1,4 @@
+import { spendCorrectionRounds, resetCorrectionSubjects } from "./correction-subjects";
 import { randomUUID } from "node:crypto";
 import { OperationError } from "../operations/types";
 import {
@@ -659,7 +660,7 @@ export function saveFactoryPlanRevision(
   const createdAt = (options.now ?? new Date()).toISOString();
   return atomic(db, () => {
     if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Save the workflow binding in the same write.");
-    const definition = plan.definition as { roles?: Record<string, { selection?: Record<string, string> }> };
+    const definition = plan.definition as { roles?: Record<string, { selection?: Record<string, string> }>; finalEscalation?:{enabled:boolean;selection:Record<string,string>} };
     const binding = plan.binding as { roles?: Record<string, string> };
     for (const [role, entry] of Object.entries(definition.roles ?? {})) {
       const selection = entry.selection ?? {};
@@ -668,6 +669,15 @@ export function saveFactoryPlanRevision(
       const models = catalog.filter(item => (!named("provider") || item.provider === selection.provider) && (!named("model") || item.model === selection.model));
       if ((named("provider") || named("model")) && !models.length) refuse("model-not-in-catalog", `Selection for ${role} is not in the catalog.`, "Read the bound tool's listing and save its catalog.", { role, part: named("provider") && !catalog.some(item => item.provider === selection.provider) ? "provider" : "model", catalog });
       if (named("effort") && !models.some(item => item.efforts.includes(selection.effort!))) refuse("effort-not-supported", `Effort for ${role} is not supported.`, "Choose an effort listed for this selection.", { role, part: "effort", catalog: models });
+    }
+    if(definition.finalEscalation?.enabled) {
+      const selection=definition.finalEscalation.selection;
+      // The final attempt uses the bound worker tool. Every role eligible to perform it must list the selection.
+      const catalog=Object.values(binding.roles??{}).flatMap(toolId=>readFactoryMachineTool(db,toolId)?.selectionCatalog??[]);
+      const named=(k:string)=>selection[k]!==undefined && selection[k]!=="tool-default";
+      const models=catalog.filter(e=>(!named("provider")||e.provider===selection.provider)&&(!named("model")||e.model===selection.model));
+      if((named("provider")||named("model"))&&!models.length) refuse("model-not-in-catalog","The final selection is not in a bound tool's catalog.","Read the tool listing and save the catalog.");
+      if(named("effort")&&!models.some(e=>e.efforts.includes(selection.effort!))) refuse("effort-not-supported","The final effort is not supported.","Choose an effort listed for the selection.");
     }
     const existing = findFactoryPlanRevisionByDigest(db, projectId, workflowName, planDigest);
     let revision: FactoryPlanRevisionRecord;
@@ -711,6 +721,7 @@ function pruneFactoryPlanRevisions(db: StoreDatabase, projectId: string, workflo
 /* ------------------------------------------------------------------------ */
 
 export interface FactoryGrantInput {
+  permittedSelection?: Record<string,string>;
   projectId: string;
   workflowName: string;
   action: string;
@@ -722,6 +733,7 @@ export interface FactoryGrantInput {
 }
 
 export interface FactoryGrantRecord {
+  permittedSelection: Record<string,string> | null;
   grantId: string;
   projectId: string;
   workflowName: string;
@@ -736,6 +748,7 @@ export interface FactoryGrantRecord {
 }
 
 interface GrantRow {
+  permitted_selection_json?: string | null;
   grant_id: string;
   project_id: string;
   workflow_name: string;
@@ -751,6 +764,7 @@ interface GrantRow {
 
 function toGrant(row: GrantRow): FactoryGrantRecord {
   return {
+    permittedSelection: row.permitted_selection_json ? JSON.parse(row.permitted_selection_json) : null,
     grantId: row.grant_id,
     projectId: row.project_id,
     workflowName: row.workflow_name,
@@ -775,7 +789,8 @@ export function listFactoryGrants(db: StoreDatabase, projectId: string, workflow
  * resolves no plan, saves no revision, and does not change readiness. A
  * `run` grant names its lifecycle run; no other scope does.
  */
-export function saveFactoryGrant(db: StoreDatabase, input: FactoryGrantInput, options: { now?: Date } = {}): FactoryGrantRecord {
+export function checkFactoryGrant(db:StoreDatabase,input:FactoryGrantInput,options:{now?:Date}={}) {
+  if(input.action === "final-escalation" && (!input.permittedSelection || !["provider","model","effort"].every(k=>typeof input.permittedSelection?.[k] === "string" && input.permittedSelection[k].trim()))) refuse("invalid-record", "A final-escalation grant needs its permitted selection.", "Give permittedSelection with provider, model and effort.");
   const projectId = checkProjectId(db, input.projectId);
   const workflowName = checkName("workflowName", input.workflowName);
   const action = checkName("action", input.action);
@@ -786,6 +801,12 @@ export function saveFactoryGrant(db: StoreDatabase, input: FactoryGrantInput, op
   const now = options.now ?? new Date();
   const expiresAt = input.expiresAt === null ? null : checkTime("expiresAt", input.expiresAt);
   if (expiresAt !== null && expiresAt <= now.toISOString()) refuse("invalid-record", "The expiry time is not after the grant time.", "Give an expiry time in the future.", { field: "expiresAt" });
+  const selection=input.permittedSelection ? Object.fromEntries(["provider","model","effort"].map(k=>[k,checkText(`permittedSelection.${k}`,input.permittedSelection![k]??"tool-default")])) : null;
+  if(!bindingRow(db,projectId,workflowName))refuse("record-not-found",`Workflow ${workflowName} has no saved binding.`,"Save the workflow before its grants.");
+  return {projectId,workflowName,action,scope,runId,grantedBy,now,expiresAt,selection};
+}
+export function saveFactoryGrant(db: StoreDatabase, input: FactoryGrantInput, options: { now?: Date } = {}): FactoryGrantRecord {
+  const {projectId,workflowName,action,scope,runId,grantedBy,now,expiresAt,selection}=checkFactoryGrant(db,input,options);
   return atomic(db, () => {
     if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Save the workflow before its grants.");
     const grantId = newStoreId("fg-");
@@ -793,6 +814,7 @@ export function saveFactoryGrant(db: StoreDatabase, input: FactoryGrantInput, op
       `INSERT INTO factory_grants (grant_id, project_id, workflow_name, action, scope, run_id, expires_at, spent_at, granted_by, granted_at, entry_version)
        VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 1)`,
     ).run(grantId, projectId, workflowName, action, scope, runId, expiresAt, grantedBy, now.toISOString());
+    if(selection) db.prepare("UPDATE factory_grants SET permitted_selection_json=? WHERE grant_id=?").run(JSON.stringify(selection),grantId);
     return toGrant(db.prepare("SELECT * FROM factory_grants WHERE grant_id = ?").get(grantId) as unknown as GrantRow);
   });
 }
@@ -902,7 +924,7 @@ function grantUseRefusal(db: StoreDatabase, grant: GrantRow, runId: string | nul
  */
 export function useFactoryGrant(
   db: StoreDatabase,
-  request: { projectId: string; workflowName: string; action: string; runId: string; unitStoreId: string; scopes?: readonly FactoryGrantScope[] },
+  request: { projectId: string; workflowName: string; action: string; runId: string; unitStoreId: string; scopes?: readonly FactoryGrantScope[]; permittedSelection?:Record<string,string> },
   options: { now?: Date } = {},
 ): FactoryGrantRecord & { use: FactoryGrantUseRecord } {
   checkProjectId(db, request.projectId);
@@ -933,7 +955,7 @@ export function useFactoryGrant(
           AND (scope <> 'run' OR run_id = ?)
         ORDER BY CASE scope WHEN 'standing' THEN 0 WHEN 'run' THEN 1 ELSE 2 END, granted_at DESC, grant_id DESC LIMIT 32`,
     ).all(...key, ...scopes, now, runId) as unknown as GrantRow[];
-    const chosen = candidates.find((grant) => grantUseRefusal(db, grant, request.runId, now) === null);
+    const chosen = candidates.find((grant) => grantUseRefusal(db, grant, request.runId, now) === null && (!request.permittedSelection || factoryCanonicalJson(grant.permitted_selection_json ? JSON.parse(grant.permitted_selection_json) : null)===factoryCanonicalJson(request.permittedSelection)));
     if (!chosen) {
       const reason = grantUseRefusal(db, newest, request.runId, now) ?? "grant-out-of-scope";
       refuse(reason, `No grant for the action ${action} holds now.`, "Ask the person through the human channel.", { action });
@@ -1109,6 +1131,7 @@ export interface FactoryAssignmentStartInput {
   currentPlanDigest: string;
   /** Spend a `once` `reset-correction-rounds` grant, so the new assignment starts at round 0. */
   resetRounds?: boolean;
+  resetSubjects?:string[];
 }
 
 /**
@@ -1162,7 +1185,12 @@ export function startFactoryAssignment(
       "SELECT round_count FROM factory_assignments WHERE unit_store_id = ? AND role = ? AND part_label = ? ORDER BY rowid DESC LIMIT 1",
     ).get(input.unitStoreId, role, partLabel) as { round_count: number | bigint } | undefined;
     let roundCount = previous ? Number(previous.round_count) : 0;
-    if (input.resetRounds && roundCount > 0) {
+    if (input.resetRounds && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) {
+      const ids=resetCorrectionSubjects(db,projectId,input.resetSubjects??[],nowText,input.unitStoreId);
+      const reset=useFactoryGrant(db,{projectId,workflowName,action:FACTORY_RESET_ROUNDS_ACTION,runId,unitStoreId:input.unitStoreId,scopes:["once"]},{now});
+      db.prepare("UPDATE factory_grant_uses SET subject_ids_json=? WHERE use_id=?").run(JSON.stringify(ids),reset.use.useId);
+      roundCount=0;
+    } else if (input.resetRounds && roundCount > 0) {
       // Only a once grant resets the count, and this start spends it (R-FACTORY-41). A count of 0 needs no reset, so the grant stays.
       useFactoryGrant(db, { projectId, workflowName, action: FACTORY_RESET_ROUNDS_ACTION, runId, unitStoreId: input.unitStoreId, scopes: ["once"] }, { now });
       roundCount = 0;
@@ -1178,6 +1206,10 @@ export function startFactoryAssignment(
 }
 
 export interface FactoryAssignmentUpdateInput {
+  findings?: string[];
+  subject?:string;
+  continues?: string;
+  failureCode?: string;
   observed?: { provider?: string; model?: string; effort?: string; source: "tool-reported" | "harness-metadata" | "agent-self-report" | "none" };
   /** The new status. The same status only records a check. */
   status: FactoryAssignmentStatus;
@@ -1218,16 +1250,19 @@ export function updateFactoryAssignment(
     const moveRefusal = factoryStatusMoveRefusal(row.status, status);
     if (moveRefusal) refuse(moveRefusal, `The move from ${row.status} to ${status} is not in the status move table.`, "Use a move that the factory contract allows.", { from: row.status, to: status });
     // The status before `unknown` comes from the history, whose newest entry is the current status (owner decision 2026-11-23).
-    const rounds = nextFactoryRoundCount(row.status, status, Number(row.round_count), factoryStatusBeforeLatest(JSON.parse(row.history_json) as FactoryStatusHistoryEntry[]));
-    if (rounds !== Number(row.round_count)) {
+    const rounds = (row as any).attempt_kind === "final-escalation" ? Number(row.round_count) : nextFactoryRoundCount(row.status, status, Number(row.round_count), factoryStatusBeforeLatest(JSON.parse(row.history_json) as FactoryStatusHistoryEntry[]));
+    if (rounds !== Number(row.round_count) && (row as any).attempt_kind!=="final-escalation") {
       const plan = readFactoryPlanRevision(db, row.project_id, row.workflow_name, Number(row.plan_revision));
       const limit = plan ? factoryPlanRoundLimit(plan.planJson) : null;
       if (limit === null) refuse("invalid-record", "The assignment's plan revision has no round limit.", "Check the workflow with factory workflow show.");
-      if (rounds > limit) refuse("round-limit-reached", `This job has reached its round limit of ${limit}.`, "Escalate to the person: the correction loop stops here.", { roundLimit: limit, roundCount: Number(row.round_count) });
+      if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) {
+        const config=JSON.parse(plan!.planJson);
+        spendCorrectionRounds(db,{projectId,key:row.unit_store_id,findings:update.findings??[],subject:update.subject,continues:update.continues,failureCode:update.failureCode,limit,finalEnabled:config.definition?.finalEscalation?.enabled===true,now:nowText});
+      } else if (rounds > limit) refuse("round-limit-reached", `This job has reached its round limit of ${limit}.`, "Escalate to the person: the correction loop stops here.", { roundLimit: limit, roundCount: Number(row.round_count) });
     }
     const plan = readFactoryPlanRevision(db, row.project_id, row.workflow_name, Number(row.plan_revision));
     const saved = JSON.parse(plan?.planJson ?? "{}") as { definition?: { roles?: Record<string, { selection?: Record<string, string> }> }; binding?: { knownLosses?: string[] } };
-    const requested = saved.definition?.roles?.[row.role]?.selection ?? {};
+    const requested = (row as any).attempt_kind === "final-escalation" ? JSON.parse((row as any).requested_selection_json??"{}") : saved.definition?.roles?.[row.role]?.selection ?? {};
     const observation = update.observed ?? (row.observed_selection_json ? JSON.parse(row.observed_selection_json) : undefined);
     const observed: Record<string, string> = { source: observation?.source ?? "none" };
     const comparison: Record<string, string> = {};

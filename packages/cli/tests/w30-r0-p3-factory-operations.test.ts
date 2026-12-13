@@ -1,4 +1,4 @@
-import { factoryCanonicalJson, factoryDigest } from '../src/operations/factory/plan';
+import { factoryCanonicalJson, factoryCanonicalDigest, factoryDigest } from '../src/operations/factory/plan';
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -24,6 +24,8 @@ import { ResourceOperationError } from "../src/operations/resource";
 import { platform } from "../src/platform";
 import { getInstallationCheckoutId, previewInstallationCheckoutMove, registerSeparateInstallationCheckout } from "../src/store/installation-state";
 import { claimWorkUnit, createQuickItem, writeWorkStore } from "../src/store/work-store";
+import { withStoreWriteDatabase, withStoreReadOnlyDatabase } from "../src/store/installation-state";
+import { insertEvidenceEvent } from "../src/store/evidence-events";
 import { withStoreDatabase } from "../src/store/database";
 import { createLifecycleRun, readLifecycleRun } from "../src/store/lifecycle-runs";
 import { adaptRunCliArgv } from "../src/run/cli";
@@ -152,9 +154,37 @@ function secondCheckout(name: string, config = WORKFLOW_YAML(), projectName = "a
   return canonical;
 }
 
+let requestSerial=0;
 async function call(id: string, input: Record<string, unknown>, cwd = temp, now = NOW): Promise<Value> {
-  const invocation = await invokeOperation(id, input, createExecutionContext({ surface: "test", writesAllowed: true, storeRoot: store, cwd, now: () => now.toISOString() }));
-  return invocation.value as Value;
+  input={...input};
+  const invoke=async(id:string,value:Record<string,unknown>)=>(await invokeOperation(id,value,createExecutionContext({surface:"test",writesAllowed:true,storeRoot:store,cwd,now:()=>now.toISOString()}))).value as Value;
+  if(id==='factory.workflow.save' && input.grants)input.requestId??=`regression-grant-${++requestSerial}`;
+  if(id==='factory.assignment.start'){
+    input.requestId??=`regression-start-${++requestSerial}`;
+    const plan=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT * FROM factory_workflow_plans WHERE workflow_name=? ORDER BY revision DESC LIMIT 1').get(String(input.workflow))) as any;
+    if(plan)input.snapshot??={planRevision:plan.revision,planDigest:plan.plan_digest,bindingDigest:factoryCanonicalDigest(JSON.parse(plan.plan_json).binding),selection:JSON.parse(plan.plan_json).definition.roles[String(input.role)]?.selection??{},available:true,catalogEntry:{}};
+    if(input.resetRounds)input.resetSubjects=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT subject_id FROM factory_correction_subjects WHERE rounds_used>0').all()).map((r:any)=>r.subject_id);
+    const handle=input.taskHandle;if(handle==="$HOME")return invoke(id,input);delete input.taskHandle;
+    let result=await invoke(id,input);
+    if(handle && result.result==='started'){
+      result=await invoke('factory.assignment.save',{project:input.project,targetRoot:input.targetRoot,assignmentId:result.assignment.assignmentId,expectedVersion:result.assignment.version,claimId:input.claimId,requestId:`regression-mark-${++requestSerial}`,launchState:'launching'});
+      result=await invoke('factory.assignment.save',{project:input.project,targetRoot:input.targetRoot,assignmentId:result.assignment.assignmentId,expectedVersion:result.assignment.version,claimId:input.claimId,requestId:`regression-handle-${++requestSerial}`,status:'running',reason:'tool-started',taskHandle:handle});
+    }
+    return result;
+  }
+  if(id==='factory.assignment.save'){
+    input.requestId??=`regression-save-${++requestSerial}`;
+    const current=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT * FROM factory_assignments WHERE assignment_id=?').get(String(input.assignmentId))) as any;
+    if(current && current.entry_version===input.expectedVersion && input.status==='running' && current.launch_state==='reserved'){
+      const marked=await invoke(id,{...input,status:undefined,reason:undefined,requestId:`regression-mark-${++requestSerial}`,launchState:'launching'});
+      if(marked.result==='updated'){input.expectedVersion=marked.assignment.version;input.taskHandle??='regression-handle';}
+    }
+    if(current && input.status==='needs-correction'){
+      const finding='regression-finding';
+      withStoreWriteDatabase(store,db=>{if(!db.prepare('SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id=?').get(current.project_id,current.unit_store_id,finding))insertEvidenceEvent(db,{projectId:current.project_id,eventId:`regression-review-${++requestSerial}`,unitKey:current.unit_store_id,waveSlug:'',phasePath:'',kind:'review',schema:'typed',payload:{findings:[{findingId:finding,severity:'high',summary:'Regression issue'}]},origin:'recorded',recordedAt:now.toISOString()});});input.findings??=[finding];
+    }
+  }
+  return invoke(id,input);
 }
 
 function dump(): string {
@@ -874,7 +904,7 @@ describe("W30 R0 P3 factory URIs", () => {
     }
     const assignments = await readUri("make-docs://project/aurora/factory/assignments/", plain);
     expect(assignments.text).toContain("lifecycle run run-9");
-    expect(assignments.data.assignments[0]).toMatchObject({ unit: "task 1", role: "builder", partLabel: "main", toolId: "tool-a", status: "offered", roundCount: 0, planRevision: 1, runId: "run-9" });
+    expect(assignments.data.assignments[0]).toMatchObject({ unit: "task 1", role: "builder", partLabel: "main", toolId: "tool-a", status: "running", roundCount: 0, planRevision: 1, runId: "run-9" });
     const index = await readUri("make-docs://project/aurora/factory/", plain);
     expect(index.data.workflows).toEqual([{ workflow: "ship", uri: "make-docs://project/aurora/factory/workflows/ship", latestRevision: 1, readyRevision: 1, savedReadiness: "ready" }]);
   });

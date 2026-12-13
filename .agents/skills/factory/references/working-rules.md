@@ -63,7 +63,7 @@ Take no new work while the workflow is `drifted`. Explain each drift reason code
 
 ## Grants
 
-A grant permits one action outside the default authority, such as `merge`, `deploy`, `publish`, or `spend` (rule `grant-scope`). These are the grant scopes:
+A grant permits one action outside the default authority, such as `merge`, `deploy`, `publish`, or `spend` (rule `grant-scope`). Final-escalation grants name their permitted selection and are spent only by assignment start with named findings. Reset grants are once-only and name reset subjects at start; they never restore a used final allowance. Save those grants with a request ID. These are the grant scopes:
 
 | Grant scope | The grant holds for |
 | --- | --- |
@@ -71,7 +71,7 @@ A grant permits one action outside the default authority, such as `merge`, `depl
 | `run` | The one lifecycle run that it names, until that run ends. |
 | `standing` | Every run of the workflow, until the person revokes it. |
 
-The person resets a job's correction rounds with a `once` grant for the action `reset-correction-rounds`. See [More Rounds After the Limit](run-loop.md#more-rounds-after-the-limit).
+The person resets named issue subjects' correction rounds with a `once` grant for the action `reset-correction-rounds`. See [More Rounds After the Limit](run-loop.md#more-rounds-after-the-limit).
 
 Never do an action outside the default authority without a recorded grant use.
 
@@ -96,7 +96,7 @@ When the CLI refuses a factory call, nothing changed. Use the CLI's own words an
 | `claim-not-held` | This caller does not hold the unit's live claim. | Renew the claim, or take it over after a handle check. |
 | `illegal-move` | The move is not in the move table. | Use a move from the table. |
 | `final-status` | The assignment is final. | Start a new assignment for a job that must run again. |
-| `round-limit-reached` | The job used all its correction rounds. | Stop, and escalate floor event 3. |
+| `round-limit-reached` | This issue used its allowed correction rounds. | Stop, and escalate floor event 3. |
 | `assignment-open` | The job already has an open assignment. | Settle the open assignment first. |
 | `plan-digest-mismatch` | A test task result names another plan. | Run the `factory-setup` Skill. |
 | `proof-missing` | No passed test task covers the plan. | Run the `factory-setup` Skill. |
@@ -156,3 +156,11 @@ Follow `make-docs://system/reference/decision-authority.md` for bounded scopes a
 A capture failure stops only capture. Continue independently authorized work, keep the entry and end report in the conversation, and say once that durable capture was unavailable. Without the CLI, write no local operational file and never claim a Store record exists. On resume, read scopes and logs first; never infer scope state from an unreadable Store. At end, report results, open owner decisions, reversible picks with background, options not taken, reasons and reversal, then convenience picks with redo cost. Overrules require an explicit effect; only named rework units get findings.
 
 Follow `make-docs://system/reference/operating-modes.md` for question cadence, current instructions, resume and the full grouped end report. A mode never grants authority. Without CLI/Store, keep the full log in the conversation end report and state durable capture unavailable; no local operational fallback file.
+
+## Correction subjects and launch recovery
+
+Name the issue and its rounds at the limit. Ask once for a configured final attempt only when no exact existing owner authorization applies. Save that answer and the local permitted selection together when durable capture is available; on capture refusal save only the grant with a fresh request ID and retain the answer in the conversation and end report. Say once that capture was unavailable. Never repeat the question. On an owner-entry refusal, the operation saves the grant alone under a newly minted request ID and returns that ID with the capture refusal; the refused combined ID has no receipt. If the result confirms that fallback, use the saved grant and do not save it again. Any separate fallback must use a new request ID, never the refused combined ID. Replaying the combined request returns the same fallback.
+
+A reservation receipt is history, never a launch order. Observe and launch outside transactions. Mark before launching. On resume check the current assignment and correlation; missing correlation alone leaves the result unknown and the allowance consumed. Report uncertainty once. Never substitute an unavailable selection.
+
+A final attempt cancelled or failed while still reserved, before any launching mark, is proven not started: the same write records not-started and releases its final grant use and allowance. After launching, failure or cancellation stays consumed unless the tool proves no work began. A reset use is never released.

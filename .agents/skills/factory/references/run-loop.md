@@ -41,7 +41,7 @@ Settle each `unknown` assignment before any other step (rule `unknown-first`). A
 | --- | --- |
 | The job is still running | `running`, reason `handle-checked` |
 | The job returned a result | `returned`, reason `result-returned` |
-| The job was not started | `offered`, reason `handle-checked`, then start the job through the bound tool |
+| The job is still reserved | Check current `launch_state`; only `reserved` can be marked `launching`, then launched. A receipt replay never orders launch. |
 | The job is gone or failed | `failed`, reason `handle-not-found` or `tool-failed` |
 
 Never send a job again after an unclear handoff. Check the handle first (rule `check-before-resend`). If the check finds the job, use it. Send the job again only when the check shows that it never started. A new assignment for the same job is refused with `assignment-open` while the `unknown` one is open, so settle that one first.
@@ -75,19 +75,21 @@ If a claim ran out, the unit can be taken again only after a check of every open
      - `no-handle`
    - `<handle>` is your own task handle, so that the next foreman can check it. Without it, a later takeover has no handle to check.
 3. The CLI refuses a takeover while the old handle shows the job still running. When the old claim has no task handle, it refuses too: ask the person to release the claim (`make-docs work release`).
-4. Load the exact plan revision that each open assignment names: `make-docs factory workflow show <workflow> --revision <n> --project <name>`. Go on under that revision. The round count of each job goes on from where it was.
+4. Load the exact plan revision that each open assignment names: `make-docs factory workflow show <workflow> --revision <n> --project <name>`. Go on under that revision. Each issue subject retains its count and final allowance.
 5. Record each check with the new claim ID. Use reason `taken-over` for a status move after the takeover.
 
 ## 3. Judge, Review, and Correct
 
 ### Start a Job
 
-1. Record the assignment first: `make-docs factory assignment start <unit> --workflow <workflow> --role <role> --run-id <run-id> --claim-id <claim-id> --part <label> --target-root <checkout>`. The new assignment is `offered` under the `ready` plan revision. The CLI refuses with `not-ready` when the workflow is not `ready`, and with `assignment-open` when the job already has an open assignment.
-2. For a builder job in a folder without git, save a backup of each file that the job will change, before the job starts (rule `backup-before-change`). See [the working rules](working-rules.md#backups-outside-git).
-3. Write the brief from the context kinds that the role's plan lists (rule `role-context`). See [the working rules](working-rules.md#context-for-each-role).
-4. Start the job through the bound tool. Record its task handle and the move: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --status running --reason tool-started --task-handle <handle> --project <name>`.
-5. If the tool's reply is lost or unclear, move the assignment to `unknown` with reason `handle-not-found`, and settle it as in step 2 of the loop. Do not start the job again first.
+1. Observe the bound tool's listing outside the Store. Carry the ready plan revision, plan digest, binding digest, exact selection, availability and catalog entry in the snapshot. An unavailable selection stops here with floor event 4; never substitute.
+2. Reserve: `make-docs factory assignment start <unit> --workflow <workflow> --role <role> --run-id <run-id> --claim-id <claim-id> --part <label> --request-id <id> --snapshot-json <json> --target-root <checkout>`. Add `--attempt final-escalation --findings <ids>` only for the configured, locally granted final attempt. The assignment is offered with launch state reserved, and no work has started. A replay is history; inspect current state before any next action.
+3. Save backups when required and prepare the brief from the role's context kinds. Do this before launch.
+4. Mark launching: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --launch-state launching --request-id <new-id> --project <name>`. Check the result: revocation before this mark records failed/not-started and releases the final spend. Otherwise use the assignment ID as the tool correlation and launch outside any Store transaction.
+5. Save the handle with a fresh request ID: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --status running --reason tool-started --task-handle <handle> --request-id <new-id> --project <name>`. A proven tool refusal saves failed/not-started with `--launch-state not-started --not-started-proof selection-unavailable` or `tool-unavailable`.
+6. For a lost reply, save unknown with a fresh request ID and reason handle-not-found. Check by correlation before anything else: found records running with its handle, proven absent saves not-started with proof proven-absent, and unclear stays unknown with its allowance consumed. Report uncertainty once. Never launch again from launching or from a receipt replay.
 
+Every assignment save needs a request ID. Correction moves additionally name their open findings with `--findings <ids>`; continue an issue on another unit with `--continues <subject-id>`. For a legacy subject without a finding use `--subject <legacy-id>`, then link its first finding with --continues. A repeated failure code stops early.
 A job is one unit, one role, and one part label. Give each part of a unit its own part label, such as `research` or `draft`, so that the parts run as separate jobs. A unit with one part uses `main`.
 
 ### Judge the Result
@@ -111,12 +113,11 @@ When the review finds defects:
 
 ### More Rounds After the Limit
 
-Only the person can reset the round count. When the person allows more rounds:
+Count rounds per issue subject and name findings on each correction move. At the limit, report once with the finding and count. Use only the plan's configured final selection and a local grant that permits it. An existing explicit owner instruction covering this attempt is saved once as a run or standing grant; ask no new question. Otherwise ask once, and save the yes with the grant and scoped owner answer in one request-ID write. If the entry refuses, save the grant alone with a fresh request ID, keep the answer in conversation and the end report, and say once that durable capture was unavailable. Never repeat the question. On an owner-entry refusal, the operation saves the grant alone under a newly minted request ID and returns that ID with the capture refusal; the refused combined ID has no receipt. If the result confirms that fallback, use the saved grant and do not save it again. Any separate fallback must use a new request ID, never the refused combined ID. Replaying the combined request returns the same fallback.
 
-1. Record the answer as a `once` grant for the action `reset-correction-rounds`, with a grant-only save: `make-docs factory workflow save <workflow> --grants-json <file> --target-root <checkout>`.
-2. Move the builder's assignment to `cancelled` with reason `round-limit-reached`: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --status cancelled --reason round-limit-reached --project <name>`.
-3. Start a new assignment for the same job with `--reset-rounds`: `make-docs factory assignment start <unit> --workflow <workflow> --role builder --run-id <run-id> --claim-id <claim-id> --part <label> --reset-rounds --target-root <checkout>`. The CLI spends the grant, and the new assignment starts at round 0.
-4. Send the defects to the builder through the new assignment.
+For a reset, save a once reset-correction-rounds grant, then start with --reset-rounds, --reset-subject and a request ID. The final allowance stays used.
+
+Observe outside the lock; reserve with the observation snapshot; mark launching with the assignment ID as correlation; launch outside any Store transaction; record the result. Replayed reservations never order launch. Resume from current state: reserved may be marked then launched; launching without a handle requires a correlation check. Missing correlation alone proves nothing. Proven absent releases a final allowance and final grant use together, found records running, and unclear stays unknown and is reported once. An unavailable exact selection stops with floor event 4; never substitute.
 
 ### Status Moves
 
@@ -134,6 +135,7 @@ Move each assignment only along this table (rule `status-moves`). `accepted`, `f
 
 Give each move one status history reason code. These are the status history codes:
 
+- `selection-unavailable`
 - `assigned`
 - `tool-started`
 - `result-returned`
@@ -231,3 +233,5 @@ Before acceptance, compare each part as the factory contract's Requested and Obs
 ## Round evidence checkpoint
 
 Record each assignment round as one `make-docs work evidence checkpoint <unit> --repo-root <checkout> --checkpoint-id <assignment-id>:r<round> --findings-json <findings-json>` (MCP `work_evidence_checkpoint`). Include typed review and validation statuses, findings with IDs, and notes in that call. A resume repeats the same ID and request values: `already-recorded` is a no-op. Keep request order unchanged. Resolve with `--resolve <finding-id> --reason <reason>` or supersede with `--supersede <finding-id>=<new-finding-id> --reason <reason>`. Never accept a unit with an open tracked finding.
+
+A final attempt cancelled or failed while still reserved, before any launching mark, is proven not started: the same write records not-started and releases its final grant use and allowance. After launching, failure or cancellation stays consumed unless the tool proves no work began. A reset use is never released.

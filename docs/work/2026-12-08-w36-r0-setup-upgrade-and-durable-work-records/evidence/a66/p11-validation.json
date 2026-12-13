@@ -1,0 +1,113 @@
+{
+  "baseCommit": "867b4e94388c4e946ac69d2ea36a3ba87286fe19",
+  "buildExitCode": 0,
+  "typecheck": {
+    "exitCode": 0,
+    "output": {
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "defaults": {
+    "exitCode": 0,
+    "output": {
+      "roundLimit": 3,
+      "finalEscalation": null
+    }
+  },
+  "byteParity": [
+    {
+      "source": "packages/docs/template/.make-docs/system/contracts/factory-contract.md",
+      "copy": ".make-docs/system/contracts/factory-contract.md",
+      "equal": true,
+      "sha256": "d3ab9316e949899ea02ed8abb7458822cd526c0f381dd096344794c56a6b9b60"
+    },
+    {
+      "source": "packages/skills/factory/references/run-loop.md",
+      "copy": ".agents/skills/factory/references/run-loop.md",
+      "equal": true,
+      "sha256": "d52c43cdf03c1dea171b6895e7de36c90eab0c6a90ac42dc04f2457e0e1e5348"
+    },
+    {
+      "source": "packages/skills/factory/references/messages.md",
+      "copy": ".agents/skills/factory/references/messages.md",
+      "equal": true,
+      "sha256": "ad70d911ff654b4e5b2ae233abead5fa470ab768d46c7a329af42a69c71e3093"
+    },
+    {
+      "source": "packages/skills/factory/references/working-rules.md",
+      "copy": ".agents/skills/factory/references/working-rules.md",
+      "equal": true,
+      "sha256": "cb91219bc92436df91c2da67afccf0eb6b9e8a59ea975c7e50fb9d6b64ddb321"
+    }
+  ],
+  "paths": {
+    "exitCode": 0,
+    "output": {
+      "schemaVersion": 1,
+      "targetRoot": "<repo>",
+      "inventorySource": "content",
+      "inventoryNotice": "Checked local content only. This is not installation evidence.",
+      "checkedFiles": 1232,
+      "changedFiles": [],
+      "findings": [],
+      "ioErrors": [],
+      "valid": true,
+      "failingFindings": 0
+    }
+  },
+  "checkpoint": {
+    "exitCode": 0,
+    "output": {
+      "operation": "project.checkpoint.run",
+      "run": "direct",
+      "event": null,
+      "checkout": {
+        "root": "<repo>",
+        "checkoutId": null
+      },
+      "firstSync": false,
+      "firstSyncWaits": false,
+      "sync": null,
+      "imported": [],
+      "written": [],
+      "removed": [],
+      "waiting": [],
+      "conflicts": [],
+      "held": [],
+      "notWritten": [],
+      "unreadable": [],
+      "claims": [],
+      "readyCount": 0,
+      "next": [],
+      "authority": "files",
+      "storeState": "not-configured",
+      "reason": "The docs/work/ files are the authority, because this computer has no Make Docs Store.",
+      "nextAction": "Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.",
+      "syncRan": false,
+      "syncSkipped": "files-authority",
+      "nothingDue": true,
+      "quiet": false,
+      "lines": [
+        "The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.",
+        "Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable."
+      ],
+      "summary": "The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\nRun make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable."
+    }
+  },
+  "diffCheckExitCode": 0,
+  "protectedFilesChanged": false,
+  "scope": "isolated homes; files authority; no real Store; no full suite; no phase close",
+  "pathsPreviousAttempt": {
+    "exitCode": 2,
+    "output": {
+      "stdout": "",
+      "stderr": "Path check error: Unknown project paths option: `--json`.\n"
+    }
+  },
+  "candidate": {
+    "tarballSha256": "9b5a4264c4836d8bdd69a9026e3ad8e8a40aace218ad641ede5b399c45ac1e95",
+    "bytes": 4301246,
+    "packMode": "ignore-scripts; packed the tested build; no installed-tarball boundary claim"
+  }
+}

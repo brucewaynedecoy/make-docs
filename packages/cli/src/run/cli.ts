@@ -564,6 +564,8 @@ Object.assign(RUN_CLI_ADAPTERS, {
     return {
       input: {
         workflow: factoryPositional(options, "factory.workflow.save"),
+        ...optionalText(options,"request-id","requestId"),
+        ...(options.values["owner-answer-json"] === undefined ? {} : {ownerAnswer:parseJsonPayload(options.values["owner-answer-json"]!,"owner-answer-json")}),
         ...optionalText(options,"pattern","pattern"),...optionalText(options,"review","review"),
         ...factoryOptionalVersion(options, "factory.workflow.save"),
         ...(binding === undefined ? {} : { binding: parseJsonPayload(binding, "binding-json") }),
@@ -605,7 +607,11 @@ Object.assign(RUN_CLI_ADAPTERS, {
         ...optionalText(options, "part", "partLabel"),
         ...optionalText(options, "tool", "toolId"),
         ...optionalText(options, "task-handle", "taskHandle"),
+        ...optionalText(options,"request-id","requestId"),...optionalText(options,"attempt","attempt"),
+        ...(options.values.findings ? {findings:options.values.findings.split(",")} : {}),
+        ...(options.values["snapshot-json"] ? {snapshot:parseJsonPayload(options.values["snapshot-json"],"snapshot-json")} : {}),
         resetRounds: options.booleans.has("reset-rounds"),
+        ...(options.arrays["reset-subject"]?.length ? {resetSubjects:options.arrays["reset-subject"].flatMap(v=>v.split(","))} : {}),
         ...factoryProject(options),
       },
     };
@@ -613,6 +619,10 @@ Object.assign(RUN_CLI_ADAPTERS, {
   "factory.assignment.save": (options: OperationOptions) => ({
     input: {
       assignmentId: factoryPositional(options, "factory.assignment.save"),
+      ...optionalText(options,"request-id","requestId"),
+      ...(options.values.findings ? {findings:options.values.findings.split(",")} : {}),
+      ...optionalText(options,"launch-state","launchState"),...optionalText(options,"not-started-proof","notStartedProof"),
+      ...optionalText(options,"subject","subject"),...optionalText(options,"continues","continues"),...optionalText(options,"failure-code","failureCode"),
       expectedVersion: requiredPositiveInteger(options, "expected-version", operationPath("factory.assignment.save")),
       ...optionalText(options, "claim-id", "claimId"),
       ...optionalText(options, "status", "status"),

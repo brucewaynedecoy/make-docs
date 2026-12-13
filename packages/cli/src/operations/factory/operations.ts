@@ -127,12 +127,15 @@ const grantsInput = z.object({
     scope: z.enum(FACTORY_GRANT_SCOPES),
     runId: z.string().min(1).nullable().default(null).describe("The lifecycle run of a run grant; null for other scopes."),
     expiresAt: z.string().min(1).nullable().default(null).describe("An ISO-8601 expiry time, or null."),
+    permittedSelection: z.object({provider:text,model:text,effort:text}).strict().optional(),
     grantedBy: text.describe("Who granted it, as a short label."),
   }).strict()).default([]),
   revoke: z.array(z.object({ grantId: name, expectedVersion: z.number().int().positive() }).strict()).default([]),
 }).strict();
 
 const workflowSaveInput = z.object({
+  requestId: name.optional(),
+  ownerAnswer: z.object({scopeId:name,expectedVersion:z.number().int().positive(),subject:text,basisSource:text,background:text.optional(),pick:text.optional(),optionNotPicked:text.optional(),reason:text.optional(),work:z.object({coordinate:text.optional(),runId:text.optional(),stage:text.optional(),paths:z.array(text).optional()}).strict(),actor:z.object({kind:z.literal("owner"),label:text}).strict(),stopSet:z.object({mandatory:z.array(text),levelOne:z.array(text)}).strict()}).strict().optional(),
   pattern:z.string().optional(),review:z.string().optional(),
   targetRoot,
   project,
@@ -165,6 +168,8 @@ const proofSaveInput = z.object({
 }).strict();
 
 const assignmentStartInput = z.object({
+  requestId:name.optional(),attempt:z.enum(["normal","final-escalation"]).optional(),findings:z.array(name).optional(),snapshot:z.object({planRevision:z.number().int().positive(),planDigest:text,bindingDigest:text,selection:z.object({provider:text.default("tool-default"),model:text.default("tool-default"),effort:text.default("tool-default")}).strict(),available:z.boolean(),catalogEntry:z.record(z.string(),z.unknown())}).strict().optional(),
+  resetSubjects:z.array(name).optional(),
   targetRoot,
   project,
   workflow,
@@ -179,6 +184,8 @@ const assignmentStartInput = z.object({
 }).strict();
 
 const assignmentUpdateInput = z.object({
+  launchState:z.enum(["launching","not-started"]).optional(),notStartedProof:z.enum(["selection-unavailable","tool-unavailable","proven-absent","grant-revoked"]).optional(),
+  requestId:name.optional(),findings:z.array(name).optional(),subject:name.optional(),continues:name.optional(),failureCode:name.optional(),
   observed: z.object({ provider: text.optional(), model: text.optional(), effort: text.optional(), source: z.enum(["tool-reported", "harness-metadata", "agent-self-report", "none"]) }).strict().optional(),
   targetRoot,
   project,

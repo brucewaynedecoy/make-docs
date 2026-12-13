@@ -223,6 +223,8 @@ export const FACTORY_REFUSAL_CODES = [
   "project-not-found",
   "project-mismatch",
   "project-checkout-unclear",
+  "correction-subject-required", "repeated-failure", "subject-terminal", "reset-subject-required",
+  "selection-unavailable", "launch-state-conflict", "launch-proof-required", "request-id-conflict",
 ] as const;
 export type FactoryRefusalCode = (typeof FACTORY_REFUSAL_CODES)[number];
 
@@ -239,6 +241,7 @@ export type FactoryReadinessCode = (typeof FACTORY_READINESS_CODES)[number];
 export const FACTORY_PROOF_OLD_AFTER_DAYS = 30;
 
 export const FACTORY_STATUS_HISTORY_CODES = [
+  "selection-unavailable",
   "assigned",
   "tool-started",
   "result-returned",

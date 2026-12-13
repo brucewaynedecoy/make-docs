@@ -664,9 +664,12 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   "factory.pattern.remove": {summary:"Remove a portable factory pattern.",usage:"<selector> [--review <digest>] [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[{name:"--review <value>",text:"review."},JSON_OPTION]},
   "factory.workflow.save": {
     summary: "Check and save one workflow's choices and tool bindings, and save a new plan revision when the plan changed; or write or revoke grants only.",
-    usage: "<workflow> [--pattern <id>@<revision>] [--review <digest>] [--expected-version <n>] [--binding-json <file>] [--grants-json <file>] [--ready] [--target-root <path>] [--project <name>] [--json]",
+    usage: "<workflow> [--pattern <id>@<revision>] [--review <digest>] [--expected-version <n>] [--binding-json <file>] [--grants-json <file>] [--ready] [--target-root <path>] [--project <name>] [--json] [--request-id <id>] [--owner-answer-json <json>]",
     arguments: [{ name: "<workflow>", text: "The workflow name, as the factory block of the config names it." }],
     options: [
+      { name: "--request-id <id>", text: "Replay-safe identifier for a grant-only write." },
+      { name: "--owner-answer-json <json>", text: "Owner answer with scope, version, source, work, actor and required stopSet; saved with one grant." },
+
       {name:"--pattern <id>@<revision>",text:"Review a saved pattern pin."},
       {name:"--review <digest>",text:"Apply the reviewed pattern pin."},
       { name: "--expected-version <n>", text: "The workflow version that you read. Leave it out for a new workflow or a grant-only save." },
@@ -717,9 +720,15 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "factory.assignment.start": {
     summary: "Record a new assignment of one job to a tool, under the ready plan revision, in the checkout that the call names. Only the holder of the unit's claim starts it.",
-    usage: "<unit> --workflow <name> --role <name> --run-id <id> [--claim-id <id>] [--part <name>] [--tool <name>] [--task-handle <text>] [--reset-rounds] [--target-root <path>] [--project <name>] [--json]",
+    usage: "<unit> --workflow <name> --role <name> --run-id <id> [--claim-id <id>] [--part <name>] [--tool <name>] [--task-handle <text>] [--reset-rounds] [--target-root <path>] [--project <name>] [--json] [--request-id <id>] [--attempt <kind>] [--findings <ids>] [--snapshot-json <json>] [--reset-subject <id>]",
     arguments: [{ name: "<unit>", text: "A coordinate such as W29 R0 P4, or a quick item number such as 7." }],
     options: [
+      { name: "--request-id <id>", text: "Required for schema-10 reservations; a replay is historical and never orders a launch." },
+      { name: "--snapshot-json <json>", text: "Exact observed selection, catalog entry and plan and binding digests." },
+      { name: "--attempt <kind>", text: "normal or final-escalation." },
+      { name: "--findings <ids>", text: "Comma-separated open findings for the final attempt." },
+      { name: "--reset-subject <id>", text: "Repeat for each subject whose rounds the once reset grant resets; its final allowance is preserved." },
+
       { name: "--workflow <name>", text: "The workflow that runs the job." },
       { name: "--role <name>", text: "The role of the job, such as builder or reviewer." },
       { name: "--run-id <id>", text: "The lifecycle run of the claim: a run of this project that has not ended." },
@@ -736,9 +745,17 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "factory.assignment.save": {
     summary: "Move an assignment along the status move table, record a check, or record the use of a grant. Only the holder of the unit's claim updates it.",
-    usage: "<assignment> --expected-version <n> [--claim-id <id>] [--status <status>] [--reason <code>] [--task-handle <text>] [--observed-json <json>] [--grant-use <action>] [--target-root <path>] [--project <name>] [--json]",
+    usage: "<assignment> --expected-version <n> [--claim-id <id>] [--status <status>] [--reason <code>] [--task-handle <text>] [--observed-json <json>] [--grant-use <action>] [--target-root <path>] [--project <name>] [--json] [--request-id <id>] [--findings <ids>] [--subject <id>] [--continues <id>] [--failure-code <code>] [--launch-state <state>] [--not-started-proof <reason>]",
     arguments: [{ name: "<assignment>", text: "The assignment ID from assignment start or assignment list." }],
     options: [
+      { name: "--request-id <id>", text: "Required for schema-10 assignment writes; use a fresh ID for a different write." },
+      { name: "--findings <ids>", text: "Comma-separated open findings sent for correction." },
+      { name: "--subject <id>", text: "A legacy subject of this unit, until its finding is linked with --continues." },
+      { name: "--continues <id>", text: "Continue the existing subject on the first correction move." },
+      { name: "--failure-code <code>", text: "Short failure code; a repeated code stops correction." },
+      { name: "--launch-state <state>", text: "launching or not-started; mark before contacting the tool." },
+      { name: "--not-started-proof <reason>", text: "Proven absence or refusal before work; a missing correlation alone is insufficient." },
+
       { name: "--expected-version <n>", text: "The assignment version that you read." },
       FACTORY_CLAIM_ID,
       { name: "--status <status>", text: "The new status. Leave it out to record a check only." },

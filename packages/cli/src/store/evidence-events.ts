@@ -1,3 +1,4 @@
+import { resolveCorrectionFinding } from "./correction-subjects";
 import { legacyPhaseKey, legacyEvidenceEventId } from './schema-ten-conversion';
 import { assertNoOpenFindings } from './evidence-checkpoint';
 import { z } from 'zod';
@@ -85,14 +86,7 @@ export function projectEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput,f
     if(p.outcome==='superseded' && !db.prepare("SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id=? AND state='open'").get(input.projectId,key,String(p.supersededBy)))throw new EvidenceEventError('finding-closure','The replacement finding is not open on this unit.');
     const changed=db.prepare("UPDATE work_evidence_findings SET state=?,closed_event_id=?,superseded_by=? WHERE project_id=? AND canonical_key=? AND finding_id=? AND state='open'").run(String(p.outcome),input.eventId,p.supersededBy?String(p.supersededBy):null,input.projectId,key,String(p.findingId));
     if (!Number(changed.changes)) throw new EvidenceEventError('finding-closure','The finding is not open on this unit.');
-    const links=factoryEffects?db.prepare('SELECT subject_id,unit_key_at_link FROM factory_correction_subject_findings WHERE project_id=? AND finding_id=?').all(input.projectId,String(p.findingId)) as {subject_id:string;unit_key_at_link:string}[]:[];
-    for(const link of links){
-      if(resolveEvidenceSubject(db,input.projectId,link.unit_key_at_link)!==key)continue;
-      if(p.outcome==='superseded')db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING').run(input.projectId,link.subject_id,String(p.supersededBy),key,input.recordedAt);
-      const linked=db.prepare('SELECT finding_id,unit_key_at_link FROM factory_correction_subject_findings WHERE project_id=? AND subject_id=?').all(input.projectId,link.subject_id) as {finding_id:string;unit_key_at_link:string}[];
-      const hasOpen=linked.some(f=>db.prepare("SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id=? AND state='open'").get(input.projectId,resolveEvidenceSubject(db,input.projectId,f.unit_key_at_link),f.finding_id));
-      if(!hasOpen)db.prepare("UPDATE factory_correction_subjects SET status='resolved',updated_at=?,entry_version=entry_version+1 WHERE project_id=? AND subject_id=? AND status IN ('open','limit-reached')").run(input.recordedAt,input.projectId,link.subject_id);
-    }
+    if(factoryEffects)resolveCorrectionFinding(db,input.projectId,key,String(p.findingId),p.outcome==='superseded'?String(p.supersededBy):undefined,input.recordedAt);
 
   }
   if (input.merge==='history-only' && input.kind!=='notes') { refreshReviewFindings(db,input.projectId,key); return; }

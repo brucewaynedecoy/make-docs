@@ -97,7 +97,7 @@ export const FactoryWorkflowDefinitionSchema = z
     /** A plain number, as `Type version: N` in the type file states it (R-FACTORY-61). */
     typeVersion: z.number().int().positive(),
     roles: z.record(factoryName, FactoryRoleDefinitionSchema).refine((roles) => Object.keys(roles).length >= 1, "A workflow needs at least one role."),
-    finalEscalation: z.object({enabled:z.boolean(),selection:z.object({provider:portableText.optional(),model:portableText.optional(),effort:portableText.optional()}).strict()}).strict().optional(),
+    finalEscalation: z.object({enabled:z.boolean(),selection:z.object({provider:portableText.default("tool-default"),model:portableText.default("tool-default"),effort:portableText.default("tool-default")}).strict()}).strict().optional(),
     roundLimit: z.number().int().min(0).max(20).default(FACTORY_DEFAULT_ROUND_LIMIT),
     limits: z
       .object({

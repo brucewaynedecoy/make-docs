@@ -64,9 +64,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T1: Root subjects in MD-4 finding IDs: mint once, find later through `factory_correction_subject_findings` with `resolve`, never recompute.
-- [ ] T2: Make correction moves name findings (`--findings`) and spend one round per named subject in the assignment transaction. Refuse `correction-subject-required`, `round-limit-reached`, `repeated-failure`, and `subject-terminal`. `--continues` and supersede links carry the count; joined subjects sum rounds.
-- [ ] T3: Allow reset only by a `once` `reset-correction-rounds` grant with `--reset-subject`; refuse `reset-subject-required`.
+- [x] T1: Root subjects in MD-4 finding IDs: mint once, find later through `factory_correction_subject_findings` with `resolve`, never recompute.
+- [x] T2: Make correction moves name findings (`--findings`) and spend one round per named subject in the assignment transaction. Refuse `correction-subject-required`, `round-limit-reached`, `repeated-failure`, and `subject-terminal`. `--continues` and supersede links carry the count; joined subjects sum rounds.
+- [x] T3: Allow reset only by a `once` `reset-correction-rounds` grant with `--reset-subject`; refuse `reset-subject-required`.
 
 ### Acceptance criteria
 
@@ -80,11 +80,11 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T4: Build the portable final escalation `{enabled, selection}` and the local `final-escalation` grant that names its permitted selection; refuse `grant-out-of-scope`; add `assignment start --attempt final-escalation --findings`.
-- [ ] T5: Make the existing grant-only save (`factory.workflow.save` with `grants.add`) require `permittedSelection` for a `final-escalation` grant and store it in `factory_grants.permitted_selection_json`. A pattern import never writes a grant.
-- [ ] T6: Build the owner's yes as one composite write in the P6 runner, as [plan 05 P11 item 9](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/05-factory-patterns-routing-and-corrections.md#p11-correction-subjects-final-escalation-and-launch-boundary) says: input with `requestId`, one `grants.add` item, and an optional `ownerAnswer`; after the receipt lookup: grant checks, P12 `checkDecisionEntry` with basis `owner`, grant insert, P12 `appendDecisionEntry`, receipt `{grantIds, entryId, number}`, commit. Add no new command and no second CLI call.
-- [ ] T7: On an entry refusal, save nothing in that write; the foreman saves the grant alone with a new request ID, keeps the answer in the conversation and the end report, and says once that durable capture was unavailable. It never asks the owner again. Save an existing explicit owner instruction that covers the exact attempt once as a `run` or `standing` grant and use it without a new question.
-- [ ] T8: Put request IDs on every P11 composite write, with `request-id-conflict`, all through the P6 runner.
+- [x] T4: Build the portable final escalation `{enabled, selection}` and the local `final-escalation` grant that names its permitted selection; refuse `grant-out-of-scope`; add `assignment start --attempt final-escalation --findings`.
+- [x] T5: Make the existing grant-only save (`factory.workflow.save` with `grants.add`) require `permittedSelection` for a `final-escalation` grant and store it in `factory_grants.permitted_selection_json`. A pattern import never writes a grant.
+- [x] T6: Build the owner's yes as one composite write in the P6 runner, as [plan 05 P11 item 9](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/05-factory-patterns-routing-and-corrections.md#p11-correction-subjects-final-escalation-and-launch-boundary) says: input with `requestId`, one `grants.add` item, and an optional `ownerAnswer`; after the receipt lookup: grant checks, P12 `checkDecisionEntry` with basis `owner`, grant insert, P12 `appendDecisionEntry`, receipt `{grantIds, entryId, number}`, commit. Add no new command and no second CLI call.
+- [x] T7: On an entry refusal, save nothing in that write; the foreman saves the grant alone with a new request ID, keeps the answer in the conversation and the end report, and says once that durable capture was unavailable. It never asks the owner again. Save an existing explicit owner instruction that covers the exact attempt once as a `run` or `standing` grant and use it without a new question.
+- [x] T8: Put request IDs on every P11 composite write, with `request-id-conflict`, all through the P6 runner.
 
 ### Acceptance criteria
 
@@ -100,8 +100,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T9: Build launch steps 1 to 5: observe outside the lock, reserve, mark `launching`, launch outside any transaction, record. A proven not-started launch releases the final allowance and the `once` grant use in the same transaction as the not-started record; started or unknown stays consumed; a reset use is never released.
-- [ ] T10: Resume only from `reserved` after the mark; check `launching` with no handle by correlation. Under MA-3, "absent" means proven absent; a missing correlation alone keeps the assignment `unknown` and the allowance consumed.
+- [x] T9: Build launch steps 1 to 5: observe outside the lock, reserve, mark `launching`, launch outside any transaction, record. A proven not-started launch releases the final allowance and the `once` grant use in the same transaction as the not-started record; started or unknown stays consumed; a reset use is never released.
+- [x] T10: Resume only from `reserved` after the mark; check `launching` with no handle by correlation. Under MA-3, "absent" means proven absent; a missing correlation alone keeps the assignment `unknown` and the allowance consumed.
 
 ### Acceptance criteria
 
@@ -115,7 +115,7 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T11: Write the agentic twins upstream first, then copy them: the factory contract Correction Rounds and Limits, Grants and Escalation, and Assignments sections; run loop "More Rounds After the Limit"; `packages/skills/factory/references/messages.md` and `working-rules.md`.
+- [x] T11: Write the agentic twins upstream first, then copy them: the factory contract Correction Rounds and Limits, Grants and Escalation, and Assignments sections; run loop "More Rounds After the Limit"; `packages/skills/factory/references/messages.md` and `working-rules.md`.
 - [ ] T12: Run every owned case MD3-C1 to C8, C10 to C14, MD3-L1 to L8, and W36-I5 to W36-I7 at its boundary.
 - [ ] T13: Record results in the P11 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P11.
 
@@ -136,4 +136,10 @@ Human Experience Review is separate and recorded in P15.
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P11 section](evidence.md#p11-correction-subjects-final-escalation-and-launch-boundary).
-- Phase / capability status: not started. Not releasable alone.
+- Phase / capability status: implementation and EB1 proof complete. T12 remains open for the orchestrator-owned W36-I6 rerun; W36-I7 passed. T13 evidence, isolated checkpoint and history are complete; the orchestrator reported cross-provider review PASS, with both small fixes now tested. Decision 36 enforces a fresh receipt ID for the grant-only capture fallback; I6 is reset for rerun, and phase close remains orchestrator-owned. Not releasable alone. See the P11 evidence section for results and base-reproduced regression limits.
+
+### P11 correction history — quick-item finding resolution
+
+The I6 rerun exposed a P7/P11 closeout blocker: checkpoint translated a quick-item store ID to its numeric coordinate, then rejected it in the phase-only identity resolver. Checkpoint now resolves numeric quick-item coordinates and store IDs within the current project, using the existing unit key and typed finding-resolution transaction. CLI/MCP coverage resolves findings and their correction subject by both spellings. No schema or operation was added.
+
+The I6 fallback checker also counted help text as entry refusals. It now counts only identified workflow-save results; the observer no longer infers codes from arbitrary stdout. The existing reset trace deletion is asserted and verified in an isolated reset fixture. The completed I6 rerun state is preserved.
