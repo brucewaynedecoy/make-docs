@@ -68,7 +68,7 @@ Human Experience Review is separate. The agent inspects the real output of the i
 
 ### Tasks
 
-- [ ] T1: Pack the Track A candidate from a branch head that holds closed P1 to P5 and no schema 10 code. Record its tarball SHA-256 and the commit SHA. No version or digest file changes.
+- [x] T1: Pack the Track A candidate from a branch head that holds closed P1 to P5 and no schema 10 code. Record its tarball SHA-256 and the commit SHA. No version or digest file changes.
 - [x] T2: MA-6, bounded: align the shipped design template's `follow_on.next_prompt` form with its body link and with the metadata validator, upstream first in `packages/docs/template/` and, if needed, `packages/cli/src/document-metadata.ts`, then dogfood. Change PRD 23 Handoff Metadata only if the rule itself changes, with a requirement-history entry. Add no schema.
 - [x] T3: Enumerate every new or changed Track A MCP tool from the actual changed surface of P1 to P5, and record the list, including `project_state_status`, the checkout and move previews, and `setup_store_check` and `setup_store_clean` as changed by P3 Stages 4 and 5.
 
@@ -84,7 +84,7 @@ Human Experience Review is separate. The agent inspects the real output of the i
 
 ### Tasks
 
-- [ ] T4: Run [baseline scenarios 1 to 10](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/07-coverage-maintenance-and-acceptance.md#track-a-published-baseline-regression-eb3) from the published 2.1.0 package (and 2.1.1 where named) to the candidate, isolated, with snapshots at each step (before, after refusal, after recovery, after repeat): byte hashes and file times of project files, user content, managed routers, `.make-docs/config.yaml`, host config files, and a read-only Store dump of ownership records, redacted harness receipts, and `mcpConnection` records (ID and key hash only); also scenario 11 (W36-I15 at EB3, Track A build).
+- [x] T4: Run [baseline scenarios 1 to 10](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/07-coverage-maintenance-and-acceptance.md#track-a-published-baseline-regression-eb3) from the published 2.1.0 package (and 2.1.1 where named) to the candidate, isolated, with snapshots at each step (before, after refusal, after recovery, after repeat): byte hashes and file times of project files, user content, managed routers, `.make-docs/config.yaml`, host config files, and a read-only Store dump of ownership records, redacted harness receipts, and `mcpConnection` records (ID and key hash only); also scenario 11 (W36-I15 at EB3, Track A build).
 - [x] T5: Scenario 5, required: `npm install -g` of the candidate into a second isolated prefix; start a real MCP SDK client over stdio with the exact command and arguments read from the updated native entry; it connects with the kept key; a symlink to the same binary changes nothing (MD12-R2, R3, R29, R32 at EB2 plus EB5). A native harness starting the server is optional EB6 evidence only.
 - [x] T6: Scenario 9: from the published 2.1.0 setup, make each U28 or U30 state that a supported route makes (MD7-U43, a finite probe); run MD7-U28, U29, U31 for each U28 state, once with the machine step complete and once `partial`; run MD7-U30 only when U43 finds a route that makes a U30 state. Name each state that no route made as a limit.
 - [x] T7: Scenario 10: 2.1.0 setup with four resource types; candidate recovery keeps all four with zero removals; explicit `none` and a config `[]` as the comparisons (MD7-U35, U36).
@@ -104,8 +104,8 @@ Human Experience Review is separate. The agent inspects the real output of the i
 
 ### Tasks
 
-- [ ] T8: Run the D-041 installed-package matrix on Windows, macOS, and Linux with the source checkout absent (EB4): the MD-1/2 shared key rule and Codex parser, the MD12-R32 client connection on each platform, and the MD-7 classifier, guarded refusals, and recovery; also MD10-D11 and MD10-S13.
-- [ ] T9: Run one authenticated MCP transport case with a fixture key in an isolated home for each tool from T3, at least: `setup_plan` (key decision), `setup_status`, `setup_compatibility_check`, each guarded tool of the P4 inventory refusing with the CLI's code, message, and command (MD7-U12, W36-I8, W36-I13), `project_state_status` and `setup_compatibility_check` on the nested fixture (MD7-U42), and `setup_plan` returning ownership items with `missingProof` and argv (MD7-U29). Where a tool is not covered, name the narrower transport coverage and the shared-operation proof; also MD10-S4 to S7 and MD10-D3 through the authenticated transport.
+- [x] T8: Run the D-041 installed-package matrix on Windows, macOS, and Linux with the source checkout absent (EB4): the MD-1/2 shared key rule and Codex parser, the MD12-R32 client connection on each platform, and the MD-7 classifier, guarded refusals, and recovery; also MD10-D11 and MD10-S13.
+- [x] T9: Run one authenticated MCP transport case with a fixture key in an isolated home for each tool from T3, at least: `setup_plan` (key decision), `setup_status`, `setup_compatibility_check`, each guarded tool of the P4 inventory refusing with the CLI's code, message, and command (MD7-U12, W36-I8, W36-I13), `project_state_status` and `setup_compatibility_check` on the nested fixture (MD7-U42), and `setup_plan` returning ownership items with `missingProof` and argv (MD7-U29). Where a tool is not covered, name the narrower transport coverage and the shared-operation proof; also MD10-S4 to S7 and MD10-D3 through the authenticated transport.
 - [x] T10: Rerun the Track A concurrency, fault, and stale-state cases at EB1 on the candidate source: MD7-U19, U32 (in-scope parts), U33, U40, U41; MD12-R19, R22; MD7-U9, U22, U21; MD12-R30, R37.
 - [x] T18: Rerun MD10-D1, D3, S1, and S5 on the installed candidate at EB2 and record them with the other Track A cases.
 
@@ -155,3 +155,4 @@ Human Experience Review is separate. The agent inspects the real output of the i
 - 2026-12-09: Executed local P14 on corrected Track A head `5c35b969`; retained full boundaries, recorded U42 and W36-I9 findings, and prepared the unrun three-platform CI path. T4, T8, T9 and T17 remain unchecked.
 
 - Pre-push review: restored the whole-link token and explicit URI equality guidance; corrected the manual-only CI step and Windows path scrubbing. T1 requires the new packed identity after this shipped-template correction; prior candidate evidence retains its original identity.
+- 2026-12-13: Final acceptance on Track A head `67114d87`: candidate SHA-256 `47f4ec72...37c1`; W36-I9 and U42 closed by decision #32; three-platform matrix run 49085637517 passed 26 of 26 records on each platform. T1, T4, T8 and T9 are complete; T17 remains.
