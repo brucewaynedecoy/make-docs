@@ -312,6 +312,7 @@ jobs:
         with:
           name: w36-track-a-evidence-${{ matrix.platform }}
           path: .w36-evidence/
+          include-hidden-files: true
           if-no-files-found: warn
 
       - name: Upload platform evidence
