@@ -137,11 +137,40 @@ try {
                 const admitted = await call('setup_store_check', { targetRoot: f.project });
                 assert.equal(admitted.kind, 'store-check');
                 reports.push({ case: 'MD10-S4/S5/S6', result: admitted });
+                // S4: an explicit target that contains the Store is refused, as before.
+                const containing = await call('setup_store_check', { targetRoot: path.dirname(f.env.MAKE_DOCS_HOME) });
+                assert.notEqual(containing.kind, 'store-check');
+                assert.ok(containing.code, 'S4 needs a refusal code');
+                reports.push({ case: 'MD10-S4', input: 'targetRoot contains the Store', result: containing });
             }, f.home);
+            // S4: no supported route grants a folder that holds the Store; setup refuses to make one.
+            {
+                const inner = fixture('store-inside-project');
+                try {
+                    const env = { ...inner.env, MAKE_DOCS_HOME: path.join(inner.project, '.md-store') };
+                    const refusedSetup = cli({ ...inner, env }, candidate, ['setup', '--yes', '--target', inner.project, '--project-resources', 'none', '--no-skills', ...flags]);
+                    assert.notEqual(refusedSetup.status, 0);
+                    assert.equal(refusedSetup.value?.code, 'store-unavailable');
+                    reports.push({ case: 'MD10-S4', input: 'setup of a project that holds the Store', result: refusedSetup.value });
+                }
+                finally {
+                    rmSync(inner.dir, { recursive: true, force: true });
+                }
+            }
             // Store inspection from profile and its data-root parent (S13), without containment.
             const check1 = ok(f, candidate, ['setup', 'store', 'check'], f.home);
             const check2 = ok(f, candidate, ['setup', 'store', 'check'], path.dirname(f.env.MAKE_DOCS_HOME));
             assert.deepEqual(check1, check2);
+            // S1: the home report equals the report from a neutral folder outside home and the Store.
+            const neutral = mkdtempSync(path.join(os.tmpdir(), 'w36-neutral-'));
+            try {
+                assert.ok(!neutral.startsWith(f.home) && !neutral.startsWith(f.env.MAKE_DOCS_HOME));
+                const check3 = ok(f, candidate, ['setup', 'store', 'check'], neutral);
+                assert.deepEqual(check3, check1);
+            }
+            finally {
+                rmSync(neutral, { recursive: true, force: true });
+            }
             reports.push({ cases: ['MD10-S1', 'MD10-S13'], status: 'passed' });
         }
         finally {
