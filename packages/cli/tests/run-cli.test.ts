@@ -93,7 +93,7 @@ describe("registry command groups (W18 R11, W33 R0 P2, R-REG-2, R-TOP-1, R-TOP-3
   });
 
   test("the groups are the R-TOP-1 groups that hold registry commands, and `run` is not one", () => {
-    expect([...OPERATION_GROUPS]).toEqual(["work", "backlog", "lifecycle", "factory", "check"]);
+    expect([...OPERATION_GROUPS]).toEqual(["decision", "work", "backlog", "lifecycle", "factory", "check"]);
     expect(listOperations().some((operation) => (operation.cli.root as string) === "run")).toBe(false);
     expect(() => resolveRunOperationPath(["run", "lifecycle", "list"])).toThrow(/Unknown make-docs command group: `run`/);
   });

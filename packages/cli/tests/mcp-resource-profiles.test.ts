@@ -47,8 +47,8 @@ const EXPECTED: Record<McpServerProfile, string[]> = {
   all: Object.values(URI),
 };
 const SHIPPED_COUNTS: Record<McpServerProfile, number> = {
-  // W30 R0 P3: the factory contract and the three workflow types are in the factory profile.
-  core: 7, setup: 8, workflow: 53, quality: 34, backlog: 9, factory: 4, all: 68,
+  // Decision authority and operating modes are workflow references.
+  core: 7, setup: 8, workflow: 55, quality: 34, backlog: 9, factory: 4, all: 70,
 };
 const wireUris = (profile: McpServerProfile, native: string[]) => [...native,
   ...(profile === "all" || profile === "backlog" ? [BACKLOG_REVIEW_UI_RESOURCE.uri] : [])].sort();

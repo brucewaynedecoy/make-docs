@@ -304,7 +304,7 @@ describe("W32 R0 P2 write guard (A6, A7, A8)", () => {
     expect(message).toContain(backup);
     expect(() => openStoreSqliteConnection(path.join(store, "store.db"), { readOnly: true })).toThrow(/changed outside Make Docs/);
     expect(() => withInstallationDatabase(project, () => undefined, { storeRoot: store, readOnly: true })).toThrow(/changed outside Make Docs/);
-    expect(readInstallationStatus(project, store)).toMatchObject({ status: "store-unavailable", nextAction: expect.stringContaining("changed outside Make Docs") });
+    expect(readInstallationStatus(project, store)).toMatchObject({ status: "store-unsafe", nextAction: expect.stringContaining("changed outside Make Docs") });
 
     const failure = new StoreUnavailableError(makeStoreIssue("changed-outside", path.join(store, "store.db"), "check Store write guard", new Error("Table runs has no BEFORE INSERT guard trigger.")));
     let scoped: unknown;

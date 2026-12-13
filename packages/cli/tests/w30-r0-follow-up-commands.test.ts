@@ -319,7 +319,8 @@ describe("W30 R0 follow-up factory tools list", () => {
     const listed = await call("factory.tools.list", {});
     expect(JSON.stringify(listed)).not.toContain(secret);
     // The result holds only the fields of the tool record.
-    expect(Object.keys(listed.tools[0]).sort()).toEqual(["capabilities", "kind", "label", "proofs", "reportedAt", "reportedVersion", "state", "toolId", "version"]);
+    expect(Object.keys(listed.tools[0]).sort()).toEqual(["capabilities", "kind", "label", "proofs", "reportedAt", "reportedVersion", "selectionCatalog", "state", "toolId", "version"]);
+    expect(listed.tools[0].selectionCatalog).toEqual([]);
   });
 });
 
