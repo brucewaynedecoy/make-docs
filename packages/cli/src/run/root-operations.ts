@@ -280,6 +280,8 @@ export const PROJECT_COMMANDS = [
   "state recover",
   "move preview",
   "move apply",
+  "release preview",
+  "release apply",
   "checkout preview",
   "checkout apply",
   "persona list",

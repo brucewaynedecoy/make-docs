@@ -720,12 +720,16 @@ export async function invokeOperation(
       definition.pendingLineage!,
     );
   }
-  // A `step` operation checks the write permission itself, at its write step.
-  if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition) && !(id === "project.checkout-release.apply" && context.route !== "direct-cli")) {
-    throw new OperationWriteDeniedError(
-      `Operation \`${id}\` mutates state and requires write permission from the calling surface ` +
-        "(CLI write flags or MCP allowWrite=true).",
-    );
+  // R-MOVE-ACCESS-7 requires a specific refusal on these routes, even without allowWrite.
+  const refuseAgentRelease = id === "project.checkout-release.apply" &&
+    (context.route === "mcp" || context.route === "native-rule");
+  if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition)) {
+    if (!refuseAgentRelease) {
+      throw new OperationWriteDeniedError(
+        `Operation \`${id}\` mutates state and requires write permission from the calling surface ` +
+          "(CLI write flags or MCP allowWrite=true).",
+      );
+    }
   }
   for (const approval of definition.requiredApprovals ?? []) {
     if (!context.approvals.has(approval)) {
@@ -788,7 +792,7 @@ export async function invokeOperation(
           commandRuleAuthority: authority,
         });
       } catch (error) {
-        if(id === 'project.checkout-release.apply' && context.route !== 'direct-cli' && error instanceof StoreAccessStateError) {
+        if (refuseAgentRelease && error instanceof StoreAccessStateError) {
           const {checkoutReleaseApplyCommand}=await import('../store/installation-state');
           const fields=parsed.data as {checkoutId:string;reviewDigest:string};
           throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyCommand(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
@@ -796,6 +800,16 @@ export async function invokeOperation(
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;
       }
+    }
+  }
+  // Only an admitted caller can read the holder. Never enter the write session or handler.
+  if (refuseAgentRelease) {
+    const { refuseCheckoutRelease } = await import("../store/installation-state");
+    const { checkoutId, reviewDigest } = parsed.data as { checkoutId: string; reviewDigest: string };
+    try {
+      return refuseCheckoutRelease(targetRoot, checkoutId, reviewDigest, context.storeRoot);
+    } catch (error) {
+      throw scopeStoreAccessFailure(error, id, targetRoot);
     }
   }
   const run = async () => {

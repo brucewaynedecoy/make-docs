@@ -96,7 +96,10 @@ it('MD10-K19/K20: no saved proof means separate registration, and setup refuses 
 it('MD10-K14/K24/K25: admitted MCP preview shares CLI facts, apply is denied with the terminal command, profiles hold',async()=>{
  foreign();grant();const args={targetRoot:root};const cli=(await invokeOperation('project.checkout-release.preview',args,createExecutionContext({surface:'cli',route:'direct-cli',cwd:root,storeRoot:store}))).value as any;
  const mcp=(await callMakeDocsMcpTool('project_release_preview',args,{profile:'setup'})).result as any;expect(mcp).toMatchObject({status:'ready',reviewDigest:cli.reviewDigest,callerAdmitted:false,admittedRoute:'direct-cli'});const before=snapshot();
- await expect(callMakeDocsMcpTool('project_release_apply',{...args,checkoutId,reviewDigest:cli.reviewDigest,allowWrite:true},{profile:'setup'})).rejects.toThrow(/terminal/);expect(snapshot()).toEqual(before);
+ for (const allowWrite of [false, true]) {
+  await expect(callMakeDocsMcpTool('project_release_apply',{...args,checkoutId,reviewDigest:cli.reviewDigest,allowWrite},{profile:'setup'})).rejects.toMatchObject({code:'store-denied',message:expect.stringContaining('terminal')});
+  expect(snapshot()).toEqual(before);
+ }
  expect(()=>applyReview(cli,{route:'native-rule'})).toThrow(/terminal/);expect(snapshot()).toEqual(before);
  for(const profile of ['core','backlog'] as const) {await expect(callMakeDocsMcpTool('project_release_preview',args,{profile})).rejects.toThrow();expect(listMakeDocsMcpTools(root,{profile}).some(t=>t.name==='project_release_preview')).toBe(false);}for(const profile of ['setup','all'] as const)expect(listMakeDocsMcpTools(root,{profile}).filter(t=>t.name.startsWith('project_release_')).map(t=>t.name).sort()).toEqual(['project_release_apply','project_release_preview']);expect(getOperation('project.checkout-release.preview').mcp).toMatchObject({profiles:['setup'],defaultExposure:'deferred'});
 });

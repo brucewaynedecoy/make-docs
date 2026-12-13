@@ -1273,12 +1273,17 @@ export function previewInstallationCheckoutRelease(projectRoot:string,storeRoot?
 }
 interface CheckoutReleaseReceipt {releaseId:string;checkoutId:string;projectId:string;generation:number;reviewDigest:string;nameNotice:PathClaim['nameNotice']}
 export interface CheckoutReleaseTestHooks {beforeTransaction?:()=>void;afterClaimUpdate?:()=>void;afterReleaseRecord?:()=>void;beforeFollowUp?:()=>void;afterCommit?:()=>void}
+export function refuseCheckoutRelease(root: string, checkoutId: string, reviewDigest: string, storeRoot: string): never {
+    const holder = withInstallationDatabase(root, db =>
+        (db.prepare('SELECT project_id FROM installation_checkouts WHERE checkout_id=?').get(checkoutId) as {project_id:string}|undefined)?.project_id ?? 'unknown',
+        {storeRoot, readOnly:true});
+    throw Object.assign(new CheckoutClaimError('store-denied',`This caller is not admitted to release project ${holder}, checkout ${checkoutId}. Run this in a terminal: ${checkoutReleaseApplyCommand(root,checkoutId,reviewDigest)}`),{reason:'claim-holder-not-admitted'});
+}
 export function applyInstallationCheckoutRelease(projectRoot:string,checkoutId:string,reviewDigest:string,storeRoot:string|undefined,options:{route:string;dryRun?:boolean;testHooks?:CheckoutReleaseTestHooks}) {
     if(!checkoutId||!/^[a-f0-9]{64}$/.test(reviewDigest)) claimRefusal('release-review-stale','Release review is stale or blocked. Preview again. Nothing was changed.');
     const root=canonicalInstallationPath(projectRoot),store=validateInstallationStoreRoot(root,storeRoot??resolveStoreRoot());
     if(options.route!=='direct-cli') {
-        const holder=withInstallationDatabase(root,db=>(db.prepare('SELECT project_id FROM installation_checkouts WHERE checkout_id=?').get(checkoutId) as {project_id:string}|undefined)?.project_id??'unknown',{storeRoot:store,readOnly:true});
-        throw Object.assign(new CheckoutClaimError('store-denied',`This caller is not admitted to release project ${holder}, checkout ${checkoutId}. Run this in a terminal: ${checkoutReleaseApplyCommand(root,checkoutId,reviewDigest)}`),{reason:'claim-holder-not-admitted'});
+        refuseCheckoutRelease(root,checkoutId,reviewDigest,store);
     }
     const operation='project.checkout-release.apply',requestId=`checkout-release:${reviewDigest}`,requestDigest=`sha256:${sha(canonicalJson({checkoutId,reviewDigest}))}`;
     options.testHooks?.beforeTransaction?.();
