@@ -14,6 +14,10 @@ export function evidenceDigest(value: unknown): string {
   return `sha256:${createHash("sha256").update(canonicalEvidenceJson(value), "utf8").digest("hex")}`;
 }
 export const payloadDigest = (kind: string, payload: unknown): string => evidenceDigest({ kind, payload });
+// Separate Stores can independently change the same subject at the same version.
+export function correctionEventId(subjectId:string,version:number,payload:unknown):string {
+  return `${subjectId}:${version}:${evidenceDigest(payload).slice(7)}`;
+}
 export const checkpointDigest = (components: readonly {kind: string; payload: unknown}[]): string => evidenceDigest({ components });
 export function evidenceChildId(requestId: string, suffix: string): string {
   const id = `${requestId}:${suffix}`;

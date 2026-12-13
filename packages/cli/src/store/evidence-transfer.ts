@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { openSync, readSync, closeSync } from 'node:fs';
 import type { StoreDatabase } from './database';
 import { OperationError, type JsonValue } from '../operations/types';
-import { canonicalEvidenceJson, evidenceDigest, payloadDigest, checkpointDigest, evidenceChildId } from './evidence-identity';
+import { canonicalEvidenceJson, evidenceDigest, payloadDigest, checkpointDigest, evidenceChildId, correctionEventId } from './evidence-identity';
 import { RESERVED_EVIDENCE_KINDS, typedEvidenceSchemas, typedEvidenceCommand, insertEvidenceEvent, projectEvidenceEvent } from './evidence-events';
 import { legacyEvidenceEventId } from './schema-ten-conversion';
 const text=z.string().min(1), nullable=z.string().nullable();
@@ -36,15 +36,18 @@ export function admitEvidenceFile(data:unknown):EvidenceFile {
  const events=new Map(f.events.map(e=>[e.event_id,e]));const receipts=new Map(f.receipts.map(r=>[r.request_id,r]));
  for(const e of f.events){
   if(!/^[A-Za-z0-9._:-]{1,160}$/.test(e.event_id)||e.evidence_kind.length>64||Buffer.byteLength(canonicalEvidenceJson(e.payload))>65536||!validKey(e.unit_key)||!relative(e.phase_path)||!relative(e.wave_slug))invalid('event-invalid',e.event_id);
-  // These two writers record a Store unit directly, including units without a phase file.
+  // Only the direct Store writers can omit phase identity.
   const unitOnly = e.unit_key.startsWith('wu-') && !e.wave_slug && e.checkpoint_id === null;
   const correction = unitOnly && e.origin === 'legacy-baseline' && e.evidence_kind === 'factory-correction-subject'
     && /^cs-legacy-[a-f0-9]{24}:1$/.test(e.event_id);
   const overrule = unitOnly && e.origin === 'recorded' && e.evidence_kind === 'review'
     && /^de-[a-f0-9]{24}:[a-f0-9]{12}$/.test(e.event_id) && e.target_coordinate === null;
-  if ((!e.wave_slug || !e.phase_path) && !correction && !overrule) invalid('shape-invalid',e.event_id);
-  if(e.origin!=='legacy-baseline'&&!overrule&&e.phase_path.split('/').at(-2)!==e.wave_slug)invalid('event-invalid',`${e.event_id} phase_path and wave_slug disagree`);
-  const nonPhase = correction && e.target_coordinate !== null && /^(?:[0-9]+|W[0-9]+(?: R[0-9]+)?)$/.test(e.target_coordinate);
+  const quick = e.unit_key.startsWith('wu-') && !e.wave_slug && !e.phase_path && e.origin==='checkpoint'
+    && e.schema==='typed' && !!e.checkpoint_id && /^\d+$/.test(e.target_coordinate??'');
+  const direct = correction || overrule || quick || recordedCorrection(e);
+  if ((!e.wave_slug || !e.phase_path) && !direct) invalid('shape-invalid',e.event_id);
+  if(e.origin!=='legacy-baseline'&&!direct&&e.phase_path.split('/').at(-2)!==e.wave_slug)invalid('event-invalid',`${e.event_id} phase_path and wave_slug disagree`);
+  const nonPhase = quick || (correction && e.target_coordinate !== null && /^(?:[0-9]+|W[0-9]+(?: R[0-9]+)?)$/.test(e.target_coordinate));
   if(e.target_coordinate!==null && !nonPhase){if(!/^W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?$/.test(e.target_coordinate)||(e.unit_key.includes('#')&&e.unit_key!==`${e.wave_slug}#${e.target_coordinate}`))invalid('event-invalid',`${e.event_id} target_coordinate`);}
   if(e.target_coordinate && !nonPhase){const c=e.target_coordinate.match(/^W(\d+) R(\d+) P(\d+)/)!;const w=e.wave_slug.match(/(?:^|-)w(\d+)-r(\d+)(?:-|$)/);const p=e.phase_path.split('/').at(-1)?.match(/^(\d+)-/);if((w&&(Number(w[1])!==Number(c[1])||Number(w[2])!==Number(c[2])))||(p&&Number(p[1])!==Number(c[3])))invalid('event-invalid',`${e.event_id} coordinate disagrees with wave or phase`);}
   if(e.unit_key.includes('#')&&!e.unit_key.startsWith(e.wave_slug+'#'))invalid('event-invalid',`${e.event_id} wave_slug`);
@@ -63,6 +66,15 @@ export function admitEvidenceFile(data:unknown):EvidenceFile {
   if(checkpointDigest(components)!==r.request_digest)invalid('receipt-digest-mismatch',r.request_id);
  }
  return f;
+}
+function recordedCorrection(e:Event):boolean {
+ if(e.evidence_kind!=='factory-correction-subject'||e.origin!=='recorded'||e.schema!=='free-form'
+    ||!e.unit_key.startsWith('wu-')||e.wave_slug||e.phase_path||e.target_coordinate!==null||e.checkpoint_id!==null)return false;
+ const p=e.payload as Record<string,JsonValue>|null;
+ if(!p||p.project_id!==e.project_id||p.canonical_key!==e.unit_key||typeof p.subject_id!=='string'
+    ||!/^cs-(?:legacy-)?[a-f0-9]{24}$/.test(p.subject_id)||typeof p.entry_version!=='number'
+    ||!Number.isSafeInteger(p.entry_version)||p.entry_version<1)return false;
+ return e.event_id===correctionEventId(p.subject_id,p.entry_version,p)||e.event_id===`${p.subject_id}:${p.entry_version}`;
 }
 function relative(v:string){return !v.startsWith('/')&&!v.includes('\\')&&!/^[A-Za-z]:/.test(v)&&!v.split('/').includes('..');}
 function validKey(v:string){return relative(v)&&!/[\r\n]/.test(v)&&(/^(?:wu-[A-Za-z0-9._:-]+|legacy-target:[a-f0-9]{64})$/.test(v)||/^[^#]+#W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?$/.test(v));}

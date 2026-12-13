@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import type { StoreDatabase } from './database';
 import { resolveEvidenceSubject } from './composite-write';
 import { insertEvidenceEvent, EvidenceEventError } from './evidence-events';
+import { correctionEventId } from './evidence-identity';
 
 export interface CorrectionSubject {
   subject_id: string; project_id: string; canonical_key: string; root_finding_id: string | null;
@@ -24,7 +25,7 @@ export function readCorrectionSubject(db: StoreDatabase, projectId: string, id: 
   }
 }
 export function subjectEvent(db: StoreDatabase, s: CorrectionSubject, now: string): void {
-  insertEvidenceEvent(db, { projectId: s.project_id, eventId: `${s.subject_id}:${s.entry_version}`, unitKey: s.canonical_key, waveSlug: '', phasePath: '', kind: 'factory-correction-subject', schema: 'free-form', payload: { ...s }, origin: 'recorded', recordedAt: now });
+  insertEvidenceEvent(db, { projectId: s.project_id, eventId: correctionEventId(s.subject_id,s.entry_version,s), unitKey: s.canonical_key, waveSlug: '', phasePath: '', kind: 'factory-correction-subject', schema: 'free-form', payload: { ...s }, origin: 'recorded', recordedAt: now });
 }
 export function saveCorrectionSubject(db: StoreDatabase, s: CorrectionSubject, now: string): void {
   s.updated_at = now; s.entry_version++;
@@ -60,7 +61,7 @@ export function correctionSubjects(db: StoreDatabase, projectId: string, key: st
       subjectEvent(db, readCorrectionSubject(db, projectId, id), now);
     }
     const subject = readCorrectionSubject(db, projectId, id);
-    db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING').run(projectId, subject.subject_id, finding, key, now);
+    if (!link) db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?)').run(projectId, subject.subject_id, finding, key, now);
     subjects.set(subject.subject_id, subject);
   }
   return [...subjects.values()];
@@ -69,7 +70,9 @@ export function spendCorrectionRounds(db: StoreDatabase, input: { projectId: str
   if(input.failureCode && factoryFreeTextProblem(input.failureCode,80))fail('never-log-field','The failureCode must be a short code without sensitive content.');
   const subjects = correctionSubjects(db, input.projectId, input.key, input.findings, input.continues, input.now, input.subject);
   for (const s of subjects) {
-    const finding = db.prepare('SELECT summary FROM work_evidence_findings WHERE project_id=? AND finding_id=? LIMIT 1').get(input.projectId, s.root_finding_id) as { summary: string } | undefined;
+    const root = resolveEvidenceSubject(db, input.projectId, s.canonical_key);
+    const finding = (db.prepare('SELECT canonical_key,summary FROM work_evidence_findings WHERE project_id=? AND finding_id=?').all(input.projectId, s.root_finding_id) as { canonical_key:string; summary:string }[])
+      .find(f => resolveEvidenceSubject(db, input.projectId, f.canonical_key) === root);
     const label = finding?.summary ?? s.root_finding_id ?? s.subject_id;
     if (['terminal', 'resolved'].includes(s.status)) fail('subject-terminal', `${label} has no further correction attempt. Ask the person to resolve it, stop, or grant a named reset. Floor event 3.`);
     if (input.failureCode && s.last_failure_code === input.failureCode) fail('repeated-failure', `${label} repeated failure ${input.failureCode}. Escalate floor event 3.`);
@@ -104,7 +107,8 @@ export function resolveCorrectionFinding(db: StoreDatabase, projectId: string, k
       const assignment=assignments.find(a=>resolveEvidenceSubject(db,projectId,a.unit_store_id)===key);
       const plan=assignment ? db.prepare('SELECT plan_json FROM factory_workflow_plans WHERE project_id=? AND workflow_name=? AND revision=?').get(projectId,assignment.workflow_name,assignment.plan_revision) as {plan_json:string}|undefined : undefined;
       const limit=plan ? factoryPlanRoundLimit(plan.plan_json) : null;
-      for (const other of linksFor(replacement)) {
+      const replacementLinks = linksFor(replacement);
+      for (const other of replacementLinks) {
         const source = readCorrectionSubject(db, projectId, other.subject_id);
         if (source.subject_id === survivor.subject_id) continue;
         survivor.rounds_used += source.rounds_used;
@@ -114,7 +118,7 @@ export function resolveCorrectionFinding(db: StoreDatabase, projectId: string, k
         source.status = 'merged'; source.merged_into = survivor.subject_id;
         saveCorrectionSubject(db, source, now);
       }
-      db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING').run(projectId, survivor.subject_id, replacement, key, now);
+      if (!replacementLinks.length) db.prepare('INSERT INTO factory_correction_subject_findings VALUES (?,?,?,?,?)').run(projectId, survivor.subject_id, replacement, key, now);
     }
     const links = db.prepare('SELECT subject_id,finding_id,unit_key_at_link FROM factory_correction_subject_findings WHERE project_id=?').all(projectId) as { subject_id: string; finding_id: string; unit_key_at_link: string }[];
     const open = links.some(l => readCorrectionSubject(db, projectId, l.subject_id).subject_id === survivor.subject_id && (db.prepare("SELECT canonical_key FROM work_evidence_findings WHERE project_id=? AND finding_id=? AND state='open'").all(projectId, l.finding_id) as { canonical_key: string }[]).some(f => resolveEvidenceSubject(db, projectId, f.canonical_key) === resolveEvidenceSubject(db, projectId, l.unit_key_at_link)));
