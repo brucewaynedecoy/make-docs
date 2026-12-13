@@ -410,17 +410,25 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
     const [,id,rev]=match;
     const saved=withStoreReadOnlyDatabase(env.storeRoot,db=>readPattern(db,id!,Number(rev)));
     const file=path.join(project.checkout!.root,'.make-docs/config.yaml');
-    const doc=parseDocument(readFileSync(file,'utf8'));
-    const before=(doc.toJS() as any)?.factory?.workflows?.[input.workflow];
+    if (!readFactoryCheckoutConfig(project.checkout!.root).ok) throw new PatternError('pattern-format-invalid','workflow');
+    const original=readFileSync(file,'utf8');
+    const doc=parseDocument(original);
+    const before=(doc.toJS() as any)?.factory?.workflows?.[input.workflow] ?? null;
     const after={...saved.manifest.definition,pattern:{id:saved.manifest.patternId,revision:saved.manifest.revision,digest:saved.digest}};
     const reviewDigest=factoryCanonicalDigest({before,after});
-    if(!input.review)return {operation,result:'review',reviewDigest,fields:Object.keys(after).map(field=>({field,before:before?.[field]??null,after:(after as any)[field]})),lines:['Review each portable field, then repeat with --review '+reviewDigest],summary:'Review pattern adoption.'};
+    if (!input.review) {
+      const names = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
+      const fields = [...names].map(field => ({field, before:before?.[field] ?? null, after:(after as any)[field] ?? null}));
+      const lines = fields.map(item => `${item.field}: ${JSON.stringify(item.before)} -> ${JSON.stringify(item.after)}`);
+      lines.push('Review each portable field, then repeat with --review ' + reviewDigest);
+      return {operation,result:'review',reviewDigest,fields,lines,summary:lines.join('\n')};
+    }
     if(input.review!==reviewDigest)throw new PatternError('review-mismatch','review','Review adoption again.');
-    const original=readFileSync(file,'utf8');
     doc.setIn(['factory','workflows',input.workflow],after);
     if(!input.binding){const old=withStoreReadOnlyDatabase(env.storeRoot,db=>readFactoryWorkflowBinding(db,project.projectId,input.workflow));
     if(old){input={...input,binding:{roles:old.roles,worktreeMethod:old.worktreeMethod,channelRef:old.channelRef,wakeMethod:old.wakeMethod,wakeRef:old.wakeRef,knownLosses:old.knownLosses},expectedVersion:old.version};}}
     if(!input.binding)throw new PatternError('binding-required','binding','Provide destination bindings to adopt this pattern.');
+    if (readFileSync(file,'utf8') !== original) throw new PatternError('review-mismatch','review','Review adoption again.');
     writeFileSync(file,doc.toString());
     try {const result=factoryWorkflowSave(env,project,{...input,pattern:undefined,review:undefined});if(result.result==='refused')writeFileSync(file,original);return result;}catch(e){writeFileSync(file,original);throw e;}
   }

@@ -1,6 +1,6 @@
 import { factoryCanonicalJson, factoryDigest } from '../src/operations/factory/plan';
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1077,12 +1077,36 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
 });
 
 describe('W36 P9 adoption',()=>{
+  it.each(['type', 'reference'])('keeps a linked %s outside the pattern', async kind => {
+    const root = project('aurora', WORKFLOW_YAML({type:'local-review'}));
+    const folder = path.join(root, 'docs/assets/project/factory/workflows');
+    mkdirSync(folder, {recursive:true});
+    const external = path.join(temp, 'external');
+    mkdirSync(external);
+    writeFileSync(path.join(external, 'local-review.md'), 'Type version: 1\n');
+    if (kind === 'type') {
+      // A directory junction also works on Windows without symlink privileges.
+      const { renameSync } = await import('node:fs');
+      renameSync(folder, folder + '-empty');
+      symlinkSync(external, folder, 'junction');
+    } else {
+      symlinkSync(external, path.join(folder, 'linked'), 'junction');
+      writeFileSync(path.join(folder, 'local-review.md'), 'Type version: 1\n[See](linked/local-review.md)\n');
+    }
+    expect(await call('factory.pattern.save',{fromWorkflow:'ship',name:'Linked',targetRoot:root}))
+      .toMatchObject({result:'refused',code:'pattern-dependency-unsupported',field:kind});
+    expect((await call('factory.pattern.list',{})).value).toEqual([]);
+  });
   it('MD3-P9/P10: adoption reviews each field, changes plan revision and requires a fresh test',async()=>{
     const root=project();const before=await readyWorkflow(root);
     const saved=await call('factory.pattern.save',{fromWorkflow:'ship',name:'Reusable',targetRoot:root});
     expect(saved.result,JSON.stringify(saved)).toBe('ok');
     const pin=`${saved.value.patternId}@${saved.value.revision}`;
+    setConfig(root, WORKFLOW_YAML() + '      integrationOwner: builder\n');
     const review=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin});
+    expect(review.fields).toContainEqual({field:'integrationOwner',before:'builder',after:null});
+    expect(review.summary).toContain('integrationOwner');
+    expect(review.summary).toContain(review.reviewDigest);
     expect(review.result,JSON.stringify(review)).toBe('review');expect(review.fields.some((f:any)=>f.field==='pattern')).toBe(true);
     const adopted=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin,review:review.reviewDigest});
     expect(adopted.result,JSON.stringify(adopted)).toBe('saved');expect(adopted.revision.planDigest).not.toBe(before);expect(adopted.readiness).toBe('wired');

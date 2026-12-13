@@ -1,4 +1,5 @@
 import { assertExportDestination } from '../work/work-queue/queue';
+import { assertManagedPathHasNoSymlinks } from '../../utils';
 import { factoryDigest } from './plan';
 import { loadInstalledSystemResourceProvider } from '../resource/provider';
 import { readSystemResource } from '../resource/resolver';
@@ -331,6 +332,11 @@ function patternOperation(action:string,input:z.infer<typeof patternInput>,conte
  const config=readFactoryCheckoutConfig(root);const def=config.ok?config.workflows[input.fromWorkflow]:undefined;
  if(!def)throw new PatternError('pattern-format-invalid','workflow');
  if(def.pattern){const pinned=readPattern(db,def.pattern.id,def.pattern.revision);if(pinned.digest!==def.pattern.digest)throw new PatternError('pattern-digest-mismatch','pattern.digest');if(pinned.manifest.requires.moveTableVersion>1)throw new PatternError('pattern-needs-newer-make-docs','requires');const snapshot=JSON.parse(patternFile(db,def.pattern.id,def.pattern.revision));const typeBlob=snapshot.blobs.find((b:any)=>b.digest===pinned.manifest.type.digest);const {pattern,...portable}=def;return savePattern(db,{name:input.name,definition:portable,type:{name:pinned.manifest.type.name,version:pinned.manifest.type.version,origin:pinned.manifest.type.origin,body:typeBlob.body},references:snapshot.blobs.filter((b:any)=>b.digest!==typeBlob.digest)});}
+ const checkSource = (file: string, field: string) => {
+   try { assertManagedPathHasNoSymlinks(root, file); }
+   catch { throw new PatternError('pattern-dependency-unsupported',field); }
+ };
+ checkSource(path.join(FACTORY_PROJECT_TYPE_FOLDER, `${def.type}.md`), 'type');
  const type=readFactoryType(root,def.type);if(!type.ok)throw new PatternError('pattern-dependency-missing','type');
  const body=type.source==='shipped'?Buffer.from(shippedTypeBytes(root,def.type)!).toString('utf8'):readFileSync(path.join(root,FACTORY_PROJECT_TYPE_FOLDER,`${def.type}.md`),'utf8');
  const refs: {kind:string;name:string;version:string;digest:string;body:string}[]=[];
@@ -339,7 +345,7 @@ function patternOperation(action:string,input:z.infer<typeof patternInput>,conte
  const link=match[1]!;if(/^https?:/.test(link)||seen.has(link))continue;seen.add(link);
  let body:string;
  if(link.startsWith('make-docs://')){const provider=loadInstalledSystemResourceProvider();if(!provider.ok)throw new PatternError('pattern-dependency-missing','reference');const r=readSystemResource(link,provider.value,{projectRoot:root,evidence:[],providerOnly:true},'installed');if(!r.ok)throw new PatternError('pattern-dependency-missing','reference');body=Buffer.from(r.value.resource.content).toString('utf8');}
- else{const file=path.resolve(base,link);if(!file.startsWith(path.resolve(root)+path.sep))throw new PatternError('pattern-dependency-unsupported','reference');try{body=readFileSync(file,'utf8');}catch{throw new PatternError('pattern-dependency-missing','reference');}}
+ else{const file=path.resolve(base,link);checkSource(file,'reference');try{body=readFileSync(file,'utf8');}catch{throw new PatternError('pattern-dependency-missing','reference');}}
  refs.push({kind:'reference',name:path.basename(link),version:/^(?:Type version|Version): (\d+)/mi.exec(body)?.[1]??'1',digest:factoryDigest(body),body});
  if(refs.length>1024)throw new PatternError('pattern-format-invalid','dependencies');collect(body,path.resolve(base,path.dirname(link)));
  }};collect(body,path.join(root,FACTORY_PROJECT_TYPE_FOLDER));
