@@ -167,9 +167,9 @@ export class LedgerInvalidError extends Error {
   }
 }
 
-export function loadManifest(targetDir: string, storeRoot?: string): InstallManifest | null {
+export function loadManifest(targetDir: string, storeRoot?: string, mode: 'current' | 'review-schema-9' = 'current'): InstallManifest | null {
   let manifest: InstallManifest | null;
-  try { manifest = readInstallationManifest(targetDir, storeRoot); }
+  try { manifest = readInstallationManifest(targetDir, storeRoot, mode); }
   catch (error) { if (error instanceof SyntaxError) throw new LedgerInvalidError(error, targetDir, storeRoot); throw error; }
   if (!manifest) return null;
   try { return validateAndMigrateManifest(manifest, "Make Docs Store installation ledger"); }

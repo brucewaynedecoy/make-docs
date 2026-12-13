@@ -367,6 +367,16 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
       });
     }
 
+    // A schema 9 ledger can explain the required router repair before write
+    // admission stops for conversion. Only reviewed setup may actually convert it.
+    if (operation === "project.surface.ensure" || operation === "resource.ensure" || operation === "project.layout.apply") {
+      const { loadManifest } = await import("../manifest");
+      const manifest = loadManifest(targetRoot, storeRoot, "review-schema-9");
+      if (manifest) {
+        const { assertInstalledAssetsCompatible } = await import("./installed-assets");
+        assertInstalledAssetsCompatible(targetRoot, manifest);
+      }
+    }
     // Prove the selected Store is safe and usable before the handler runs.
     // The outer shared session then stays active while nested handler access
     // reuses the same process lease.

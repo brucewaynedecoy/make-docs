@@ -1546,13 +1546,15 @@ export function releaseInstallationLock(lock: InstallationLock): void {
         }
     }
 }
-export function readInstallationManifest(projectRoot: string, storeRoot?: string): InstallManifest | null {
+export function readInstallationManifest(projectRoot: string, storeRoot?: string, mode: 'current' | 'review-schema-9' = 'current'): InstallManifest | null {
     const root = canonicalInstallationPath(projectRoot);
     const store = validateInstallationStoreRoot(root, storeRoot ?? active.get(root)?.storeRoot ?? held.get(root)?.storeRoot ?? resolveStoreRoot());
     const c = classifyStoreCheckpoint9State(store);
-    if (c.state === 'supported-legacy' || c.state === 'absent')
-        return null;
-    if (c.state !== 'supported-current') {
+    if (mode === 'review-schema-9' && (c.state !== 'supported-legacy' || c.schemaVersion !== 9)) return null;
+    if (c.state === 'supported-legacy') {
+        if (mode !== 'review-schema-9') return null;
+    } else if (c.state === 'absent') return null;
+    else if (c.state !== 'supported-current') {
         const issue = c.issue ?? {
             code: c.state === 'corrupt' ? 'corrupt' as const : c.state === 'newer-unknown' ? 'schema-newer' as const : 'schema-unknown' as const,
             path: c.databasePath,
