@@ -15,7 +15,7 @@ export interface EvidenceEventInput {
   checkpointId?:string|null; checkoutId?:string|null; legacyRepoRoot?:string|null; recordedAt:string; sourceSeq?:number|null; merge?:'applied'|'history-only';
 }
 export class EvidenceEventError extends OperationError {
-  constructor(readonly code:string,message:string) { super(`${code}: ${message} Nothing was saved.`); }
+  constructor(readonly code:string,message:string,readonly details:Record<string,unknown>={}) { super(`${code}: ${message} Nothing was saved.`); }
 }
 const status=z.enum(['passed','failed','defects-found','waived','pending','not-run','skipped','blocked','committed','pushed','not-required']);
 const findingId=z.string().regex(/^[A-Za-z0-9._:-]{1,80}$/);

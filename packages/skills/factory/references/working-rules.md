@@ -75,7 +75,7 @@ The person resets named issue subjects' correction rounds with a `once` grant fo
 
 Never do an action outside the default authority without a recorded grant use.
 
-1. Record the use on an open assignment of the unit, before the action. For the merge or deploy of one unit, record it in the same save that accepts the builder's assignment: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --status accepted --reason review-passed --grant-use <action> --project <name>`. A final assignment refuses it with `final-status`, and a closed unit with `claim-not-held`. See [An Action Outside the Default Authority](run-loop.md#an-action-outside-the-default-authority).
+1. Record the use on an open assignment of the unit, before the action. For the merge or deploy of one unit, record it in the same save that accepts the builder's assignment: `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --status accepted --reason review-passed --grant-use <action> --request-id <new-id> --project <name>`. A final assignment refuses it with `final-status`, and a closed unit with `claim-not-held`. See [An Action Outside the Default Authority](run-loop.md#an-action-outside-the-default-authority).
 2. If the CLI refuses with `grant-missing`, `grant-out-of-scope`, `grant-spent`, or `grant-expired`, nothing changed: an accept in the same save did not happen. Do not do the action. Ask the person again through the human channel. That is floor event 1.
 3. When the person answers yes, record the answer with a grant-only save: `make-docs factory workflow save <workflow> --grants-json <file> --target-root <checkout>`. The file adds one grant: its action, its scope, the lifecycle run for a `run` grant, an optional expiry time, and who granted it. Suggest the narrowest scope that does the job.
 4. Record the use again. Act only after the CLI records it.
@@ -111,6 +111,14 @@ When the CLI refuses a factory call, nothing changed. Use the CLI's own words an
 | `project-not-found` | The Store knows no project with that name. | Check the project name. |
 | `project-mismatch` | The name and the path give two different projects. | Name one project. |
 | `project-checkout-unclear` | The project has no single checkout on this machine. | Name the checkout path. |
+| `correction-subject-required` | The correction names no open findings. | Give the finding IDs or the legacy subject ID. |
+| `repeated-failure` | The same issue failed the same way again. | Stop and escalate floor event 3. |
+| `subject-terminal` | The issue is closed or has no further attempt. | Stop and report the issue to the person. |
+| `reset-subject-required` | The reset lacks a valid subject for this unit. | Name each authorized subject with `--reset-subject`. |
+| `selection-unavailable` | The tool cannot provide the exact selection. | Stop and escalate floor event 4. Never substitute. |
+| `launch-state-conflict` | The recorded launch state conflicts with this move. | Check current state and correlation before acting. |
+| `launch-proof-required` | The tool has not proved that no work began. | Keep the launch unknown and the allowance consumed. |
+| `request-id-conflict` | The ID belongs to a different write. | Check the receipt. Use a fresh ID for a new write. |
 
 ## Capabilities
 
@@ -142,7 +150,7 @@ Save each backup with the CLI. Never copy a file into `.make-docs/backup/factory
 
 1. Before a builder job starts, and before each correction round, list the files that the job will change. Take them from the unit record, the requirements, and the defect list. A file that a command changes counts too, for example a formatter that the builder runs.
 2. Save the backups for the job's open assignment: `make-docs factory file-backup save <assignment> --file <path> --claim-id <claim-id> --target-root <checkout>` (MCP `factory_file_backup_save`). Give `--file` once for each file. Name the checkout that the assignment runs in.
-3. Tell the builder in its brief to change only the listed files, also through a command that it runs. When the builder must change another file, it stops before that change and returns the names of the files that it still must change. Do not assume that a tool can pause a worker. Then save the backups of those files, and run the job again with the longer list. The assignment stays `running`: record the new task handle with `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --task-handle <handle> --project <name>`. Never give the builder the claim ID.
+3. Tell the builder in its brief to change only the listed files, also through a command that it runs. When the builder must change another file, it stops before that change and returns the names of the files that it still must change. Do not assume that a tool can pause a worker. Then save the backups of those files, and run the job again with the longer list. The assignment stays `running`: record the new task handle with `make-docs factory assignment save <assignment> --expected-version <n> --claim-id <claim-id> --task-handle <handle> --request-id <new-id> --project <name>`. Never give the builder the claim ID.
 4. Read the result. It names each file with one of these words: `backed-up`, `already-backed-up` (the first backup of the file for this assignment stays), or `no-file` (the file does not exist yet, so it needs no backup).
 5. The result `not-needed` means that the folder uses git, and git is the undo there. Nothing changed, and the job can start.
 6. If the CLI refuses the call, nothing changed, and no file was copied. Do not let the worker change the file. Fix what the refusal names, and save the backup again.

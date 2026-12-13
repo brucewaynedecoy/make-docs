@@ -41,7 +41,7 @@ export function subjectBelongsToUnit(db: StoreDatabase, s: CorrectionSubject, ke
 /** Caller owns the assignment transaction. Immutable finding links survive unit aliases. */
 export function correctionSubjects(db: StoreDatabase, projectId: string, key: string, findings: string[], continues?: string, now = new Date().toISOString(), legacySubject?: string): CorrectionSubject[] {
   key = resolveEvidenceSubject(db, projectId, key);
-  if (!findings.length && !legacySubject) fail('correction-subject-required', 'Name open findings: make-docs factory assignment save <assignment-id> --status needs-correction --reason review-defects --findings <finding-id> --expected-version <version> --claim-id <claim-id> --request-id <request-id>.');
+  if (!findings.length && !legacySubject) fail('correction-subject-required', 'Name open findings: make-docs factory assignment save <assignment-id> --status needs-correction --reason defects-found --findings <finding-id> --expected-version <version> --claim-id <claim-id> --request-id <request-id> --project <name>.');
   const subjects = new Map<string, CorrectionSubject>();
   if (legacySubject) {
     const s = readCorrectionSubject(db, projectId, legacySubject);
@@ -76,7 +76,7 @@ export function spendCorrectionRounds(db: StoreDatabase, input: { projectId: str
     const label = finding?.summary ?? s.root_finding_id ?? s.subject_id;
     if (['terminal', 'resolved'].includes(s.status)) fail('subject-terminal', `${label} has no further correction attempt. Ask the person to resolve it, stop, or grant a named reset. Floor event 3.`);
     if (input.failureCode && s.last_failure_code === input.failureCode) fail('repeated-failure', `${label} repeated failure ${input.failureCode}. Escalate floor event 3.`);
-    if (s.rounds_used >= input.limit) fail('round-limit-reached', `${label} reached ${input.limit} rounds. Escalate floor event 3.`);
+    if (s.rounds_used >= input.limit) throw new EvidenceEventError('round-limit-reached', `${label} reached ${input.limit} rounds. Escalate floor event 3.`, { roundLimit: input.limit, roundCount: s.rounds_used, subjectId: s.subject_id });
     s.rounds_used++; s.last_failure_code = input.failureCode ?? null;
     s.status = s.rounds_used >= input.limit ? 'limit-reached' : 'open';
     if (input.finalEnabled && s.final_allowance === 'off') s.final_allowance = 'available';

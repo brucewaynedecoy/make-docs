@@ -9,7 +9,6 @@ import { checkDecisionEntry, appendDecisionEntry, decisionRequestDigest, type De
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseDocument } from 'yaml';
 import { readPattern, PatternError } from './patterns';
-import { assertNoOpenFindings } from '../../store/evidence-checkpoint';
 import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 
@@ -187,7 +186,7 @@ function refusable<T>(operation: FactoryOperationId, actedOn: FactoryActedOn, fn
     }
     if(error instanceof EvidenceEventError || error instanceof DecisionError || error instanceof StoreRequestConflictError) {
       const nextAction=error.code==='request-id-conflict' ? 'Use a fresh request ID for a different write.' : error.code==='selection-unavailable' ? 'Stop at floor event 4; observe the exact selection again without substituting.' : ['subject-terminal','round-limit-reached','repeated-failure'].includes(error.code) ? 'Stop this issue and escalate floor event 3 once; other subjects may continue.' : error.code.startsWith('launch-') ? 'Read current assignment state and check its correlation before acting.' : 'Correct the named input or authority, then retry with a fresh request ID.';
-      return {...factoryRefusalResult(operation,actedOn,error.code,error.message,nextAction),code:error.code};
+      return {...factoryRefusalResult(operation,actedOn,error.code,error.message,nextAction,error instanceof EvidenceEventError ? error.details : {}),code:error.code};
     }
     throw error;
   }
@@ -774,7 +773,8 @@ export function factoryAssignmentStart(env: FactoryEnv, project: FactoryProjectR
       const modern=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10;
       if(modern && !input.snapshot) refuse("invalid-record","An assignment reservation needs the observation snapshot.","Observe the exact selection outside the lock, then give --snapshot-json.");
       if(modern && input.taskHandle) refuse("invalid-record","Reserve before launching; a start takes no task handle.","Mark launching, launch outside the Store, then save the handle.");
-      if(input.snapshot && ready)checkLaunchSnapshot(db,ready,toolId,input.role,input.attempt??"normal",input.snapshot);
+      // A drifted plan gets the Store's not-ready refusal and its recovery steps.
+      if(input.snapshot && ready && ready.planDigest===live.currentPlanDigest)checkLaunchSnapshot(db,ready,toolId,input.role,input.attempt??"normal",input.snapshot);
       if((input.resetSubjects?.length??0)>0 && !input.resetRounds) refuse("invalid-record","Named reset subjects require --reset-rounds.","Give --reset-rounds with the subjects.");
       const assignment = startFactoryAssignment(db, {
         projectId: project.projectId,
@@ -860,7 +860,6 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
       if (status !== current.status && input.reason === undefined && !input.launchState) {
         refuse("invalid-record", "A status move needs a reason code.", "Give --reason with a status history code from the factory contract.", { field: "reason" });
       }
-      if(status==="accepted" && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) assertNoOpenFindings(db,project.projectId,current.unitStoreId);
       if(Number((db.prepare('PRAGMA user_version').get() as {user_version:number}).user_version)>=10)finishFinalSubjects(db,project.projectId,input.assignmentId,status,env.now);
       const updated = updateFactoryAssignment(db, project.projectId, input.assignmentId, {
         findings:input.findings,subject:input.subject,continues:input.continues,failureCode:input.failureCode,

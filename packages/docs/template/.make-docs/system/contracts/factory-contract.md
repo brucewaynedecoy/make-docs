@@ -379,9 +379,11 @@ An assignment links one job to the tool doing it. A job is one work unit, one ro
 
 It holds no prompt, no transcript, and no task graph. The tool keeps those.
 
+At Store schema 10, every assignment start and save needs `--request-id <id>` (MCP `requestId`), including checks and grant uses. Retry the same write with the same ID. Give each new write a fresh ID. A start also needs `--snapshot-json <json>` (MCP `snapshot`). Supply the task handle only on save after the launch mark.
+
 ### Requested and Observed Selection
 
-Record the tool's actual selection on `factory_assignment_save` with `observed: {provider, model, effort, source}`, or with `make-docs factory assignment save <assignment> --observed-json <json>` and the normal claim and version inputs. Sources are `tool-reported`, `harness-metadata`, `agent-self-report`, and `none`. Requested and observed stay separate. Missing observation, missing parts, source `none`, and parts the harness cannot attest normalize to `unknown` for each such part. A later save without an observation keeps the recorded observation.
+Record the tool's actual selection on `factory_assignment_save` with `observed: {provider, model, effort, source}`, or with `make-docs factory assignment save <assignment> --observed-json <json> --request-id <id>` and the normal claim and version inputs. Sources are `tool-reported`, `harness-metadata`, `agent-self-report`, and `none`. Requested and observed stay separate. Missing observation, missing parts, source `none`, and parts the harness cannot attest normalize to `unknown` for each such part. A later save without an observation keeps the recorded observation.
 
 | Requested part | Observed part | Comparison |
 | --- | --- | --- |
@@ -424,7 +426,7 @@ This is move table version 1. Each move to `needs-correction` adds one correctio
 
 ### Correction Rounds
 
-Each issue has one correction subject rooted in its first finding. Correction moves name open findings with `--findings` and spend one round per distinct subject in the assignment transaction. Role, part, workflow, resume and unit aliases preserve the subject and its count. Superseded findings carry the subject; joined subjects sum counts. The plan limit defaults to 3. A repeated failure code stops early. At the limit, report floor event 3 once with the finding, rounds and attempts.
+Each issue has one correction subject rooted in its first finding. Correction moves name open findings with `--findings` and spend one round per distinct subject in the assignment transaction. Role, part, workflow, resume and unit aliases preserve the subject and its count. Superseded findings carry the subject; joined subjects sum counts. The plan limit defaults to 3. A repeated failure code stops early. At the limit, report floor event 3 once with the finding, rounds and attempts. The refusal details give the subject ID, rounds used and plan limit.
 
 Only a `once` reset-correction-rounds grant resets named subjects, through `assignment start --reset-rounds --reset-subject <id> --request-id <id>`. Reset never restores a used final allowance.
 

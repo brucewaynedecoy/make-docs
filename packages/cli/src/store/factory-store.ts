@@ -1,4 +1,5 @@
 import { spendCorrectionRounds, resetCorrectionSubjects } from "./correction-subjects";
+import { assertNoOpenFindings } from "./evidence-checkpoint";
 import { randomUUID } from "node:crypto";
 import { OperationError } from "../operations/types";
 import {
@@ -1256,6 +1257,9 @@ export function updateFactoryAssignment(
     if (Number(row.entry_version) !== options.expectedVersion) refuse("version-conflict", `The assignment is at version ${Number(row.entry_version)}, not ${options.expectedVersion}.`, RE_READ, { currentVersion: Number(row.entry_version) });
     const moveRefusal = factoryStatusMoveRefusal(row.status, status);
     if (moveRefusal) refuse(moveRefusal, `The move from ${row.status} to ${status} is not in the status move table.`, "Use a move that the factory contract allows.", { from: row.status, to: status });
+    if (status === "accepted" && Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version) >= 10) {
+      assertNoOpenFindings(db, projectId, row.unit_store_id);
+    }
     // The status before `unknown` comes from the history, whose newest entry is the current status (owner decision 2026-11-23).
     const rounds = (row as any).attempt_kind === "final-escalation" ? Number(row.round_count) : nextFactoryRoundCount(row.status, status, Number(row.round_count), factoryStatusBeforeLatest(JSON.parse(row.history_json) as FactoryStatusHistoryEntry[]));
     if (rounds !== Number(row.round_count) && (row as any).attempt_kind!=="final-escalation") {

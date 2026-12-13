@@ -168,7 +168,7 @@ const proofSaveInput = z.object({
 }).strict();
 
 const assignmentStartInput = z.object({
-  requestId:name.optional(),attempt:z.enum(["normal","final-escalation"]).optional(),findings:z.array(name).optional(),snapshot:z.object({planRevision:z.number().int().positive(),planDigest:text,bindingDigest:text,selection:z.object({provider:text.default("tool-default"),model:text.default("tool-default"),effort:text.default("tool-default")}).strict(),available:z.boolean(),catalogEntry:z.record(z.string(),z.unknown())}).strict().optional(),
+  requestId:name.optional().describe("Required for schema 10. Retry a reservation with the same ID."),attempt:z.enum(["normal","final-escalation"]).optional(),findings:z.array(name).optional(),snapshot:z.object({planRevision:z.number().int().positive(),planDigest:text,bindingDigest:text,selection:z.object({provider:text.default("tool-default"),model:text.default("tool-default"),effort:text.default("tool-default")}).strict(),available:z.boolean(),catalogEntry:z.record(z.string(),z.unknown())}).strict().optional().describe("Required for schema 10. Observe the live plan and exact selection before reserving."),
   resetSubjects:z.array(name).optional(),
   targetRoot,
   project,
@@ -177,7 +177,7 @@ const assignmentStartInput = z.object({
   role: name,
   partLabel: name.optional().describe("The part label of this job. The default is main."),
   toolId: name.optional().describe("The tool doing the job. It must be the tool that the ready plan binds to the role, which is the default."),
-  taskHandle: z.string().min(1).optional().describe("A handle that another agent can check, such as a task or session ID."),
+  taskHandle: z.string().min(1).optional().describe("Before schema 10 only. At schema 10, save the handle after marking the launch."),
   runId: z.string().min(1).describe("The lifecycle run of the claim: a run of this project that has not ended."),
   claimId: z.string().optional().describe("Your private claim ID of the unit's live claim. It is checked and never saved or shown."),
   resetRounds: z.boolean().default(false).describe("Spend a once grant for reset-correction-rounds, so the new assignment starts at round 0."),
@@ -185,7 +185,7 @@ const assignmentStartInput = z.object({
 
 const assignmentUpdateInput = z.object({
   launchState:z.enum(["launching","not-started"]).optional(),notStartedProof:z.enum(["selection-unavailable","tool-unavailable","proven-absent","grant-revoked"]).optional(),
-  requestId:name.optional(),findings:z.array(name).optional(),subject:name.optional(),continues:name.optional(),failureCode:name.optional(),
+  requestId:name.optional().describe("Required for every schema 10 assignment save. Give each new write a fresh ID."),findings:z.array(name).optional(),subject:name.optional(),continues:name.optional(),failureCode:name.optional(),
   observed: z.object({ provider: text.optional(), model: text.optional(), effort: text.optional(), source: z.enum(["tool-reported", "harness-metadata", "agent-self-report", "none"]) }).strict().optional(),
   targetRoot,
   project,

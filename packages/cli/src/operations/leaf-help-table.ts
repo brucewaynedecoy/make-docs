@@ -724,7 +724,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     arguments: [{ name: "<unit>", text: "A coordinate such as W29 R0 P4, or a quick item number such as 7." }],
     options: [
       { name: "--request-id <id>", text: "Required for schema-10 reservations; a replay is historical and never orders a launch." },
-      { name: "--snapshot-json <json>", text: "Exact observed selection, catalog entry and plan and binding digests." },
+      { name: "--snapshot-json <json>", text: "Required for schema 10. Give the exact observed selection, catalog entry and plan and binding digests." },
       { name: "--attempt <kind>", text: "normal or final-escalation." },
       { name: "--findings <ids>", text: "Comma-separated open findings for the final attempt." },
       { name: "--reset-subject <id>", text: "Repeat for each subject whose rounds the once reset grant resets; its final allowance is preserved." },
@@ -735,7 +735,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
       FACTORY_CLAIM_ID,
       { name: "--part <name>", text: "The part label of the job. The default is main." },
       { name: "--tool <name>", text: "The tool doing the job. It must be the tool that the ready plan binds to the role, which is the default." },
-      { name: "--task-handle <text>", text: "A handle that another agent can check, such as a task ID." },
+      { name: "--task-handle <text>", text: "Before schema 10 only. At schema 10, save the handle after marking the launch." },
       { name: "--reset-rounds", text: "Spend a once grant for reset-correction-rounds, so this assignment starts at round 0." },
       FACTORY_WRITE_TARGET,
       FACTORY_WRITE_PROJECT,
