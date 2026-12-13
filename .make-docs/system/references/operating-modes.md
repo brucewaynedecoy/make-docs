@@ -14,6 +14,8 @@ In check-in, ask owner-type choices now in the project's `interaction.question_s
 
 Read `interaction.stop_categories` from `.make-docs/config.yaml`: mandatory categories and every applicable scope's also_stop are mandatory in both modes. No category is on by default. Advisory categories ask in check-in and log a note in decision-log; they grant no permission. Existing project/run/stage gates and factory floor or added workflow events still stop. Exactly authorized actions are reported without asking again; name the actual authority source. Decision-log discretion never counts as permission. Invalid config names its field and is an error, never a silent default; no default_mode key exists.
 
+When the owner gives the exact choice, credit the owner in the report. If you log that answer, use `owner-answer` with basis `owner` and name the message in `basisSource`. Keep any separate choice you made under delegation in its own entry. Never invent an alternative for the owner.
+
 ## Switch, resume and end
 
 A same-target instruction changes the scope and version; a different target ends the old scope and starts another. Keep the old log and open questions. On resume read governing scopes and page through their logs before deciding; the read writes nothing. Show one line with mode, scope, end, total logged picks, stops and document rework. Do not ask again what the log answers. Use `make-docs project checkpoint`.
