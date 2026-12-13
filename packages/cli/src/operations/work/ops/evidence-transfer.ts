@@ -1,7 +1,8 @@
 import {z} from 'zod';
 import {readFileSync,realpathSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {PACKAGE_ROOT} from '../../../utils';
+import {assertManagedPathHasNoSymlinks,PACKAGE_ROOT} from '../../../utils';
+import {assertExportDestination} from '../work-queue/queue';
 import {findRepoRoot} from '../../shared';
 import {resolveProjectIdentity,resolveStoreRoot,withStoreDatabase} from '../../../store';
 import {validateInstallationStoreRoot} from '../../../store/installation-state';
@@ -15,9 +16,20 @@ const producer=JSON.parse(readFileSync(path.join(PACKAGE_ROOT,'package.json'),'u
 export const workEvidenceTransferOperations:OperationDefinition[]=(['export','import'] as const).map(action=>({
  id:`work.evidence.${action}`,mcp:{profiles:['workflow'],defaultExposure:'deferred'},summary:action==='export'?'Export complete project evidence as canonical JSON.':'Import a whole evidence file atomically; unproven values remain history only.',mutates:'write',access:action==='export'?{store:'read',project:'write',hostConfig:'none'}:STORE_WRITE_PROJECT_READ_ACCESS,status:'active',inputSchema:schema,
  handler(input:z.infer<typeof schema>,context){
-  const filePath=path.resolve(input.repoRoot??context.cwd,input.file);
+  const base = input.repoRoot ?? context.cwd;
+  const filePath = path.resolve(base,input.file);
+  const checkout = findRepoRoot(base);
+  const root = realpathSync(checkout);
+  // Explicit external files are supported. A path inside the checkout may not redirect there.
+  for (const spelling of new Set([checkout, root])) {
+    const relative = path.relative(spelling,filePath);
+    if (relative !== '..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative)) {
+      assertManagedPathHasNoSymlinks(root,relative);
+    }
+  }
+  if (action === 'export') assertExportDestination(root,filePath,'--out');
   const data=action==='import'?readEvidenceFile(filePath):null;
-  const root=realpathSync(findRepoRoot(input.repoRoot??context.cwd));const identity=resolveProjectIdentity(root);if(identity.status!=='resolved')throw new OperationError('Set up Make Docs in this project before transferring evidence.');
+  const identity=resolveProjectIdentity(root);if(identity.status!=='resolved')throw new OperationError('Set up Make Docs in this project before transferring evidence.');
   const store=validateInstallationStoreRoot(root,resolveStoreRoot(input.storeRoot?{storeRoot:input.storeRoot}:{}));
   return withStoreDatabase(store,db=>{if(action==='import')return importEvidence(db,identity.projectId,data);const file=exportEvidence(db,identity.projectId,{name:producer.name,version:producer.version});writeFileSync(filePath,canonicalEvidenceJson(file),{encoding:'utf8',flag:'wx'});return {status:'exported',events:file.events.length,file:filePath};});
  }

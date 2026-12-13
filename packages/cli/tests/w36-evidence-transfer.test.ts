@@ -145,6 +145,20 @@ it('review correction: shared handler resolves relative input and output against
 });
 
 
+it('keeps evidence transfers through a linked directory from escaping the checkout', async () => {
+ const project = path.join(root,'links');
+ mkdirSync(path.join(project,'.make-docs'),{recursive:true});
+ writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');
+ const external = path.join(root,'external');
+ mkdirSync(external);
+ writeFileSync(path.join(external,'in.json'),canonicalEvidenceJson(out()));
+ symlinkSync(external,path.join(project,'linked'),'junction');
+ const context = createExecutionContext({cwd:project,surface:'test',writesAllowed:true});
+ await expect(invokeOperation('work.evidence.import',{file:'linked/in.json'},context)).rejects.toThrow(/symbolic link/);
+ await expect(invokeOperation('work.evidence.export',{file:'linked/out.json'},context)).rejects.toThrow(/symbolic link/);
+ expect(() => readEvidenceFile(path.join(external,'out.json'))).toThrow(/ENOENT/);
+});
+
 it('MCP resolves a relative evidence file from repoRoot without context cwd',async()=>{
  const {callMakeDocsMcpTool}=await import('../src/mcp/tools');const project=path.join(root,'mcp-relative-project');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');cp('mcp-relative',[note('saved')]);
  const {prepareGenericMcpSetup,applyGenericMcpSetup}=await import('../src/generic-mcp-setup');const {verifyMakeDocsExecutable}=await import('../src/harness-access');
@@ -153,5 +167,12 @@ it('MCP resolves a relative evidence file from repoRoot without context cwd',asy
  vi.stubEnv('MAKE_DOCS_MCP_CONNECTION_ID',connection.MAKE_DOCS_MCP_CONNECTION_ID);vi.stubEnv('MAKE_DOCS_MCP_CONNECTION_KEY',connection.MAKE_DOCS_MCP_CONNECTION_KEY);
 
  await callMakeDocsMcpTool('work_evidence_export',{file:'mcp-relative.json',repoRoot:project,storeRoot:root,allowWrite:true});expect(readEvidenceFile(path.join(project,'mcp-relative.json')).events).toHaveLength(1);
+ const other = path.join(root, 'ungranted-store');
+ mkdirSync(other);
+ copyFileSync(path.join(root,'store.db'), path.join(other,'store.db'));
+ await expect(callMakeDocsMcpTool('work_evidence_export',{file:'other.json',repoRoot:project,storeRoot:other,allowWrite:true}))
+   .rejects.toMatchObject({code:'store-denied'});
+ await expect(callMakeDocsMcpTool('decision_scope_show',{targetRoot:project,storeRoot:other}))
+   .rejects.toMatchObject({code:'store-denied'});
  expect(JSON.stringify(await callMakeDocsMcpTool('work_evidence_import',{file:'mcp-relative.json',repoRoot:project,storeRoot:root,allowWrite:true}))).toContain('imported');
 });

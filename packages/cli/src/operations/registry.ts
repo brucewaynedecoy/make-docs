@@ -2,6 +2,7 @@ import { decisionOperations } from './decision/ops';
 import { nestedHomeOrientation } from "./nested-home-orientation";
 import type { ZodType } from "zod";
 import path from "node:path";
+import { platform } from "../platform";
 import type {
   HarnessCallerReference,
   HarnessCommandRule,
@@ -799,6 +800,17 @@ export async function invokeOperation(
         }
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;
+      }
+      // A sandbox override must not redirect an admitted agent to a different Store.
+      if (context.route === "mcp" || context.route === "native-rule") {
+        const requested = (parsed.data as { storeRoot?: unknown }).storeRoot;
+        if (typeof requested === "string" && !platform.samePath(requested, context.storeRoot)) {
+          throw makeStoreAccessStateError({
+            code: "store-denied", operation: id,
+            reason: "This caller's access was checked for a different Store.",
+            nextAction: "Omit the Store override to use the configured Store.",
+          });
+        }
       }
     }
   }
