@@ -1003,7 +1003,46 @@ Pre-push checks ran once: 78 passed, one failed across template-links, metadata,
 
 ## P15 Schema 10 Acceptance and Wave Close
 
-Planned: A97 to A104 and A120 in [P15](15-schema-10-acceptance-and-wave-close.md). Owned cases MD4-T16, MD3-D5, MD5-A12, W36-I14. Final-boundary reruns at EB3, EB4, EB5, EB1 as P15 lists. The Tracks B to D Human Experience Review, the advisory Guided Progress Review result, and the readiness report with its optional experience handoff. No result yet.
+### Installed candidate and reruns (2026-12-13)
+
+[Compact macOS results and exact MCP inventory](evidence/a15/installed-macos.json) for [P15](15-schema-10-acceptance-and-wave-close.md). Product commit `53e20e70c1048003e1044244142a3962a592057e`, tarball SHA-256 `0dcc1105c269ed82795c13c3625a3667c148b091032b5b451a3712028ba7a2a3`. Harness commit `70ae965c`. The package still says 2.1.1. No release version or candidate digest changed.
+
+Each command ran with temporary home, nonempty Store root, npm prefix and npm user config. Installed proofs used disposable projects, harness homes, fixture keys and global npm installs outside the source tree. The SDK started the installed binaries. Paths below are shell variables for temporary artifacts. A and B denote the published scoped 2.1.0 and 2.1.1 entry points, C the packed candidate. The candidate prefix was first on PATH for printed recovery.
+
+```sh
+npm run prepack -w packages/cli
+(cd packages/cli && npm pack --json --ignore-scripts --pack-destination "$D")
+shasum -a 256 "$PKG"
+npm install -g --prefix "$D/candidate" --ignore-scripts --no-fund --no-audit "$PKG"
+MAKE_DOCS_P4_PROOF_VARIANTS=none,configured node scripts/w36-p4-upgrade-proof.mjs "$(mktemp -d "$D/make-docs-w36-p4.XXXXXX")" "$A" "$B" "$C" "$D/upgrade.json"
+node scripts/w36-track-a-installed.mjs --tarball "$PKG" --output "$D/mac.json"
+```
+
+| Case | Observed result |
+| --- | --- |
+| T3 EB3, MD4-T7/T8/T25 and MD7-U23 | Explicit setup verified a backup of the published 2.1.1 Store. All four default rows matched including timestamps, across custom data, raw review, valid review and two notes. History retained the untyped review. A typed checkpoint added a passed review and a third note. Replay added nothing. “Records that were overwritten before this upgrade cannot be recovered.” The older reader returned `store-unsafe` naming schema 10 and maximum 9. |
+| W36-I14, MD10-K16/K17 | The 2.1.1 holder saved ownership proof by verified moves before replacement. A second home committed the occupant and pushed to a local bare Git remote. After the holder moved aside and the occupant was cloned at the same path, dry run and decline kept rows and files equal. Confirmed conversion preserved the claim and stopped at release preview. Terminal apply changed only the binding, release and receipt tables. Follow-up returned `portable-unregistered`. For each published client, status, setup, surface ensure, list, Store check, clean and MCP status failed or reported unavailable. File times, hashes and Store rows matched after all 14 probes. Adoption and two guarded calls worked. Project IDs remained distinct. |
+| T4 EB3, P14 scenarios 1, 2 and 5 | Initial schema 9 admission returned `store-unavailable` before the router check. After the read-only fix both variants returned `upgrade-required` without mutation, recovered as printed and repeated unchanged. Same P14 limit for scenario 2. Published 2.1.0 supports the tested MCP/MCP/none route here. Its blocked Claude permission-rules variant has no pass claim. Real relocation preserved the key and authenticated the exact updated native command over stdio. A symlink changed nothing. |
+| T5 EB4 | macOS passed MD4-T16, MD3-P2/D5, MD5-A12 and MD10-K23. Two independent installs transferred a pattern with local setup instructions and no grant or proof. Model and effort refusals named catalog choices. Reconnecting between builder, fixer and new part retained F1 rounds 1, 2, 3. A readable Store with lock creation denied returned `write-permission-denied` and a next step. Scope delegation, refusal, overrule, CLI/MCP log equality, change, stale end, end and revoke passed. Recreated path, case and symlink selected the same release and reclaim. **Windows and Linux pending** in Platform safety on this branch. The installed job writes `.w36-evidence/<platform>.json`. Windows adds drive, UNC and junction. Linux checks distinct case and symlink. |
+| T2/T6/T15 EB5 | SDK `tools/list` against published 2.1.1 found 26 new or changed input schemas outside Track A. The linked inventory includes all names plus result probes. 59 authenticated calls covered 31 tools. Pattern remove stopped at digest review. Record exercised reserved-kind denial. Import replayed the same six events. Actual names are `project_release_preview` and `project_release_apply`. Setup and all listed both. Preview matched the terminal digest. Apply with that digest and `allowWrite` returned `store-denied` and the terminal route, with equal rows. Core and backlog omitted and refused both. `project_move_preview` and `project_move_apply` reclaimed the released source with a null source root and unchanged files. |
+
+### Fault and concurrency reruns
+
+From `packages/cli`, with `MAKE_DOCS_P4_PUBLISHED_210` set to A, `W36_PUBLISHED_CLI` to B and `W36_PUBLISHED_STORE` to a copy of B's freshly initialized database, ran `npx vitest run --testTimeout=60000 tests/w36-typed-checkpoint.test.ts tests/w36-evidence-transfer.test.ts tests/w36-correction-subjects.test.ts tests/w36-p11-factory.test.ts tests/w36-decisions.test.ts tests/w36-r0-p16.test.ts tests/w36-schema-ten.test.ts tests/w36-r0-p4-boundary-corrections.test.ts tests/w36-r0-p4-installed-assets.test.ts tests/w36-r0-p4-newer-journal.test.ts --reporter=verbose`.
+
+**294 passed in 10 files, zero failures or skips.** T7 covered parallel notes, competing resolutions, receipt rollback, busy writers and import rollback (MD4-T5/T20/T21/T27/T46). Factory writers contended for ordinary and final rounds, replayed receipts, handled lost launch replies and released locks during external observation (MD3-C10–C12/L5–L8). Scope races, overrule rollback, stale versions, expiry and replay passed (MD5-A8/A19–A21/A29–A31, W36-I4/I5). T15 reran the P16 cases for competing applies, replay after reclaim and rerelease, stale review, injected rollback and separate follow-up failure (MD10-K5–K10). Native-rule denial ran at EB1. K14/K25 also ran at EB5. The published 2.1.0 prepared-layout regression followed the printed recovery, rejected the old proof and applied a fresh plan without losing the user note.
+
+### Release notes input (T9)
+
+- Ship the complete schema 10 feature set together. The planned minimum reader is **Make Docs 2.2.0**. Upgrade all clients sharing a Store before confirming migration in `make-docs setup`. It creates a verified backup. Older clients lose Store access and may say only that the schema is newer. `upgrade-required` refers to installed project assets and carries a separate recovery command.
+- `make-docs work evidence checkpoint` appends typed events. Use `work evidence read --history`, `export` and `import` to inspect and transfer them. Pre-upgrade overwrites cannot be restored. Resolve `open-findings` explicitly. For `reserved-evidence-kind`, use the typed command. Check `checkpoint-id-conflict`, `evidence-id-conflict`, `unit-alias-conflict` or `evidence-import-invalid` before retrying.
+- `make-docs factory pattern` adds save, list, show, export, import and reviewed remove. Reprove tools and grant permissions locally. Check format on `pattern-format-invalid` or `pattern-format-newer`. For `model-not-in-catalog` or `effort-not-supported`, use the reported choices. Assignment start and save record launch state. A `round-limit-reached` stop follows the issue across workers. Use workflow save for an authorized final grant and owner answer.
+- `make-docs decision scope` adds start, show, change, end and revoke. Use `decision log add`, `decision log list` and `decision overrule` for choices and their history. Supply an end for `scope-end-missing`, reread after `scope-changed` and obtain authority for `not-delegated`.
+- For a replaced folder, review `make-docs project release preview`. Only the terminal accepts `project release apply --checkout <id> --review <digest>` with the person's authorization. Preview again on `release-review-stale`. Follow the separate adoption result. Reclaim requires ownership evidence and a fresh `project move preview` before `project move apply --source-release <id>`. Without proof register separately.
+
+### Register update (T10)
+
+[PRD 03](../../prd/03-open-questions-and-risk-register.md) records D-082, D-085, D-087, D-088 and the release part of D-096. D-095 remains open outside W36. Track A entries remain with P14.
 
 ## P16 Checkout Path Claim Release and Reclaim
 

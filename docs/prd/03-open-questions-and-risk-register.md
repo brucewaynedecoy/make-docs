@@ -1624,6 +1624,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **P14 acceptance update (2026-12-09)**: Track A remains schema 9 at head 5c35b969; migration/old-client schema-10 acceptance stays P6/P15. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
 
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** Published 2.1.1 returned `store-unsafe` with its newer-schema message after conversion. Both published clients lost access to the released checkout. The minimum reader is 2.2.0. Keep open through joint shipment.
+
+
 ### D-083 Setup Rotates Working MCP Keys and Blocks Reformatted Codex Entries
 
 | Status | Decision | Follow-Up |
@@ -1670,6 +1673,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: MD-4 cases T1 to T49 pass at their boundaries, and the migration summary says that overwritten history cannot be recovered.
 
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** Four published rows retained their values and times. A new typed review and note appended to history. The conversion warned that earlier overwritten records cannot be recovered. Keep open for the Windows and Linux T16 results.
+
+
 ### D-086 Release Digest and Version Guards Are Optional Maintainer Checks
 
 | Status | Decision | Follow-Up |
@@ -1690,7 +1696,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Plan maintenance action MA-7: released CLIs keep their existing text; the new CLI records the minimum version for schema version 10 and names it for any later schema. | Backlog phase P6 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-LIFE-8 states the rule. |
+| Closed | Plan maintenance action MA-7: released CLIs keep their existing text; the new CLI records the minimum version for schema version 10 and names it for any later schema. | Backlog phase P6 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-LIFE-8 states the rule. |
 
 **Issue**: The existing newer-schema message of a released CLI says only that the Store uses a newer schema; it cannot name the package version that reads it.
 
@@ -1700,11 +1706,14 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: The schema version 10 journal row and the release notes name the minimum version, and a test proves that the new CLI names it for a synthetic later schema.
 
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** The schema 10 journal and release input name 2.2.0. The synthetic schema 11 case names 3.4.5 from its own journal and omits the minimum when the journal is unreadable. Published clients retain their original messages.
+
+
 ### D-088 Legacy Correction Round Counts Need a Subject Migration
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Accepted design decision (MD-3 DR-10): the migration creates one legacy correction subject per non-final job with a round count above 0, with the real count, no cap, and no invented finding. | Backlog phases P6 and P11 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-81 states the rule. |
+| Closed | Accepted design decision (MD-3 DR-10): the migration creates one legacy correction subject per non-final job with a round count above 0, with the real count, no cap, and no invented finding. | Backlog phases P6 and P11 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-81 states the rule. |
 
 **Issue**: Round counts at schema version 9 belong to jobs, not issues. Jobs cannot be summed, because independent jobs were not always one issue.
 
@@ -1713,6 +1722,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Migrate per job, report each unit with a legacy subject at or past its limit, and let a new finding continue a legacy subject explicitly.
 
 **To close**: MD-3 case C9 passes and the migration summary names each unit at or past its limit.
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** MD3-C9 passed again with a published Store fixture. Independent job counts of 2, 3 and 27 survived without a cap. The summary named units at or above the limit. The installed cross-role case kept one issue through rounds 1, 2 and 3.
+
 
 ### D-089 Setup No-Op and Guard Disagree on Router Ownership
 
@@ -1839,6 +1851,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **To close**: The MD10-D cases pass in P14 for the Track A part; the MD10-K cases and W36-I14 pass in P15 for the release part.
 
 **P14 acceptance update (2026-12-09)**: Reviewed P3 correction 5c35b969 passes local installed alias/case/recreated-path proof and real two-home Git clone claim/refusal checks. Windows drive/UNC/junction evidence remains T8; release remains schema-track work. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** The release part passed W36-I14 on macOS with a real Git clone, Store-only conversion, reviewed CLI release, separate adoption and verified reclaim. Authenticated MCP apply refused under the occupant grant. Keep open for K23 on Windows and Linux and the separate Track A result.
+
 
 ### D-097 Machine Store Maintenance Inherits Project Containment From the Current Folder
 
