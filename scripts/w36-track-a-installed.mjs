@@ -9,10 +9,12 @@ import os from 'node:os';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createAcceptanceProof } from './lib/w36-acceptance.mjs';
+import { schemaTen } from './w36-p15-acceptance.mjs';
 const options = Object.fromEntries(Array.from({ length: (process.argv.length - 2) / 2 }, (_, i) => [process.argv[2 + i * 2].slice(2), process.argv[3 + i * 2]]));
 assert(options.tarball && options.output, 'Use --tarball <candidate> --output <report>');
 const tarball = path.resolve(options.tarball), output = path.resolve(options.output);
-const { root, hash, reports, environment, install, cli, ok, fixture, flags, setup, native, fileSnapshot, rows, transport } = createAcceptanceProof();
+const proof = createAcceptanceProof();
+const { root, hash, reports, environment, install, cli, ok, fixture, flags, setup, native, fileSnapshot, rows, transport } = proof;
 const packageName = '@brucewaynedecoy/make-docs';
 let candidate, baseline, failure, uncPrefix;
 try {
@@ -171,8 +173,12 @@ try {
             rmSync(f.dir, { recursive: true, force: true });
         }
     }
-    // Actual foreign IDs at a reused path; no synthetic Store ledger edits.
-    {
+    // Integrated builds replace the Track A release-unavailable stop with the
+    // published-client conversion, release and reclaim path on the same matrix.
+    if (options['track-a-only'] !== 'true') {
+        const published = options.baseline211 ? path.resolve(options.baseline211) : install('published211', packageName + '@2.1.1');
+        await schemaTen(proof, candidate, baseline, published, tarball);
+    } else {
         const f = fixture('claim');
         try {
             setup(f, baseline);
