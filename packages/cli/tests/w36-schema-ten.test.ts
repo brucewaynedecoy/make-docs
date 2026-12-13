@@ -13,6 +13,7 @@ import { listWorkEvidence,upsertWorkEvidence,deleteProjectRows } from '../src/st
 import { runCompositeWrite } from '../src/store/composite-write';
 import { payloadDigest } from '../src/store/evidence-identity';
 import { SCHEMA_TEN_TABLE_NAMES, SCHEMA_TEN_FACTORY_COLUMNS, SCHEMA_TEN_INDEXES } from '../src/store/schema-ten';
+import { exportEvidence, importEvidence } from '../src/store/evidence-transfer';
 import { insertEvidenceEvent } from '../src/store/evidence-events';
 import { parseStoreRMinRows, STORE_TABLE_CATALOG } from '../src/store/table-catalog';
 import { executeStoreCheckpoint9Migration } from '../src/migration';
@@ -110,6 +111,8 @@ describe('W36 P6 schema 10',()=>{
    const before=listWorkEvidence(db,{projectId:'p'});
    const result=migrate();
    expect(listWorkEvidence(db,{projectId:'p'})).toEqual(before);
+   const file = exportEvidence(db, 'p', {name:'fixture', version:'1'});
+   expect(importEvidence(db, 'p', file)).toMatchObject({addedEvents:0});
    upsertWorkEvidence(db,{projectId:'p',waveSlug:'odd',phasePath:'alpha.md',evidenceKind:'custom',payload:{updated:true},repoRoot:'/old'});
    expect(listWorkEvidence(db,{projectId:'p'})).toEqual([{...before[0]!,payload:{updated:true},recordedAt:expect.any(String)}]);
    expect(db.prepare("SELECT * FROM work_evidence_current WHERE evidence_kind='factory-correction-subject'").all()).toHaveLength(0);

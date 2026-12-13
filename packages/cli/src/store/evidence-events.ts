@@ -26,7 +26,7 @@ export const typedEvidenceSchemas={
  validation:nonempty({status:status.optional(),commands:z.array(z.string()).optional()}),
  closeout:z.object({status}).strict(),commit:nonempty({status:status.optional(),sha:z.string().optional()}),push:z.object({status}).strict(),
  'commit-policy':z.object({policy:z.string().min(1)}).strict(),notes:z.object({text:z.string()}).strict(),
- 'finding-resolution':z.object({findingId,outcome:z.enum(['resolved','superseded']),supersededBy:findingId.optional(),reason:line}).strict().refine(v=>v.outcome!=='superseded'||!!v.supersededBy,'Name the replacement finding.'),
+ 'finding-resolution':z.object({findingId,outcome:z.enum(['resolved','superseded']),supersededBy:findingId.optional(),reason:line}).strict().refine(v=>v.outcome!=='superseded'||(!!v.supersededBy && v.supersededBy!==v.findingId),'Name a different replacement finding.'),
 };
 export function checkTypedEvidence(kind:string,payload:JsonValue,unit='<unit>'):void {
  const schema=typedEvidenceSchemas[kind as keyof typeof typedEvidenceSchemas];

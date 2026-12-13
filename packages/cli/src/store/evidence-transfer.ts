@@ -6,7 +6,7 @@ import { canonicalEvidenceJson, evidenceDigest, payloadDigest, checkpointDigest,
 import { RESERVED_EVIDENCE_KINDS, typedEvidenceSchemas, typedEvidenceCommand, insertEvidenceEvent, projectEvidenceEvent } from './evidence-events';
 import { legacyEvidenceEventId } from './schema-ten-conversion';
 const text=z.string().min(1), nullable=z.string().nullable();
-const eventSchema=z.object({project_id:text,seq:z.number().int().positive(),event_id:text,unit_key:text,wave_slug:text,phase_path:text,target_coordinate:nullable,evidence_kind:text,schema:z.enum(['typed','free-form','legacy-untyped']),payload:z.json(),payload_digest:text,origin:z.enum(['recorded','checkpoint','compat','import','legacy-baseline']),checkpoint_id:nullable,checkout_id:nullable,legacy_repo_root:z.null(),recorded_at:text,source_seq:z.number().int().positive().nullable(),merge:z.enum(['applied','history-only'])}).strict();
+const eventSchema=z.object({project_id:text,seq:z.number().int().positive(),event_id:text,unit_key:text,wave_slug:z.string(),phase_path:z.string(),target_coordinate:nullable,evidence_kind:text,schema:z.enum(['typed','free-form','legacy-untyped']),payload:z.json(),payload_digest:text,origin:z.enum(['recorded','checkpoint','compat','import','legacy-baseline']),checkpoint_id:nullable,checkout_id:nullable,legacy_repo_root:z.null(),recorded_at:text,source_seq:z.number().int().positive().nullable(),merge:z.enum(['applied','history-only'])}).strict();
 const aliasSchema=z.object({project_id:text,alias_key:text,canonical_key:text,reason:z.enum(['promoted','moved']),recorded_at:text}).strict();
 const receiptSchema=z.object({project_id:text,operation:text,request_id:text,request_digest:text,subject_key:text,result:z.array(text),recorded_at:text}).strict();
 const fileSchema=z.object({format:z.literal('make-docs.work-evidence-export'),formatVersion:z.literal(1),producer:z.object({name:text,version:text}).strict(),projectId:text,events:z.array(eventSchema),aliases:z.array(aliasSchema),receipts:z.array(receiptSchema),fileDigest:text}).strict();
@@ -36,9 +36,17 @@ export function admitEvidenceFile(data:unknown):EvidenceFile {
  const events=new Map(f.events.map(e=>[e.event_id,e]));const receipts=new Map(f.receipts.map(r=>[r.request_id,r]));
  for(const e of f.events){
   if(!/^[A-Za-z0-9._:-]{1,160}$/.test(e.event_id)||e.evidence_kind.length>64||Buffer.byteLength(canonicalEvidenceJson(e.payload))>65536||!validKey(e.unit_key)||!relative(e.phase_path)||!relative(e.wave_slug))invalid('event-invalid',e.event_id);
-  if(e.origin!=='legacy-baseline'&&e.phase_path.split('/').at(-2)!==e.wave_slug)invalid('event-invalid',`${e.event_id} phase_path and wave_slug disagree`);
-  if(e.target_coordinate!==null){if(!/^W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?$/.test(e.target_coordinate)||(e.unit_key.includes('#')&&e.unit_key!==`${e.wave_slug}#${e.target_coordinate}`))invalid('event-invalid',`${e.event_id} target_coordinate`);}
-  if(e.target_coordinate){const c=e.target_coordinate.match(/^W(\d+) R(\d+) P(\d+)/)!;const w=e.wave_slug.match(/(?:^|-)w(\d+)-r(\d+)(?:-|$)/);const p=e.phase_path.split('/').at(-1)?.match(/^(\d+)-/);if((w&&(Number(w[1])!==Number(c[1])||Number(w[2])!==Number(c[2])))||(p&&Number(p[1])!==Number(c[3])))invalid('event-invalid',`${e.event_id} coordinate disagrees with wave or phase`);}
+  // These two writers record a Store unit directly, including units without a phase file.
+  const unitOnly = e.unit_key.startsWith('wu-') && !e.wave_slug && e.checkpoint_id === null;
+  const correction = unitOnly && e.origin === 'legacy-baseline' && e.evidence_kind === 'factory-correction-subject'
+    && /^cs-legacy-[a-f0-9]{24}:1$/.test(e.event_id);
+  const overrule = unitOnly && e.origin === 'recorded' && e.evidence_kind === 'review'
+    && /^de-[a-f0-9]{24}:[a-f0-9]{12}$/.test(e.event_id) && e.target_coordinate === null;
+  if ((!e.wave_slug || !e.phase_path) && !correction && !overrule) invalid('shape-invalid',e.event_id);
+  if(e.origin!=='legacy-baseline'&&!overrule&&e.phase_path.split('/').at(-2)!==e.wave_slug)invalid('event-invalid',`${e.event_id} phase_path and wave_slug disagree`);
+  const nonPhase = correction && e.target_coordinate !== null && /^(?:[0-9]+|W[0-9]+(?: R[0-9]+)?)$/.test(e.target_coordinate);
+  if(e.target_coordinate!==null && !nonPhase){if(!/^W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?$/.test(e.target_coordinate)||(e.unit_key.includes('#')&&e.unit_key!==`${e.wave_slug}#${e.target_coordinate}`))invalid('event-invalid',`${e.event_id} target_coordinate`);}
+  if(e.target_coordinate && !nonPhase){const c=e.target_coordinate.match(/^W(\d+) R(\d+) P(\d+)/)!;const w=e.wave_slug.match(/(?:^|-)w(\d+)-r(\d+)(?:-|$)/);const p=e.phase_path.split('/').at(-1)?.match(/^(\d+)-/);if((w&&(Number(w[1])!==Number(c[1])||Number(w[2])!==Number(c[2])))||(p&&Number(p[1])!==Number(c[3])))invalid('event-invalid',`${e.event_id} coordinate disagrees with wave or phase`);}
   if(e.unit_key.includes('#')&&!e.unit_key.startsWith(e.wave_slug+'#'))invalid('event-invalid',`${e.event_id} wave_slug`);
   if(payloadDigest(e.evidence_kind,e.payload)!==e.payload_digest)invalid('event-digest-mismatch',e.event_id);
   const reserved=RESERVED_EVIDENCE_KINDS.includes(e.evidence_kind);
