@@ -843,12 +843,17 @@ export function factoryAssignmentSave(env: FactoryEnv, project: FactoryProjectRe
         assertUnitClaimHeld(db,current.unitStoreId,input.claimId,env.now);
         if(current.version!==input.expectedVersion)refuse("version-conflict","The assignment version changed.","Read its current state before acting.");
         const launch=db.prepare('SELECT launch_state,task_handle,attempt_kind FROM factory_assignments WHERE assignment_id=?').get(input.assignmentId) as {launch_state:string|null;task_handle:string|null;attempt_kind:string|null};
+        if(input.launchState==='not-started' && (input.taskHandle || (input.status && input.status!=='failed')))throw new EvidenceEventError('launch-state-conflict','A proven absence records a failed assignment without a handle.');
+        if(input.launchState==='launching' && (status!=='offered' || input.notStartedProof))throw new EvidenceEventError('launch-state-conflict','Mark an offered reservation before recording the tool outcome.');
+        if(current.status==='unknown' && launch.launch_state && !launch.task_handle && ['returned','in-review','needs-correction'].includes(status))throw new EvidenceEventError('launch-state-conflict','Check the correlation and record running with the recovered handle before reporting a result.');
         if(launch.attempt_kind==='final-escalation' && status==='needs-correction')status='failed';
         if(launch.attempt_kind==='final-escalation' && launch.task_handle && input.taskHandle && input.taskHandle!==launch.task_handle)throw new EvidenceEventError('subject-terminal','The final attempt already has a handle; never launch another attempt.');
         if(input.grantUse==='final-escalation'||input.grantUse==='reset-correction-rounds')refuse("grant-out-of-scope","This grant is spent only by its named assignment start.","Use assignment start with --attempt or --reset-subject.");
         if(launch.launch_state==='launching' && input.status==='offered')throw new EvidenceEventError("launch-state-conflict","Check the launch correlation. Never send work again after an unclear handoff.");
-        if(status==='running' && (launch.launch_state!=='launching'||!(input.taskHandle??launch.task_handle)))throw new EvidenceEventError("launch-state-conflict","Record running only after marking launching and obtaining a handle.");
-        if(input.taskHandle && launch.launch_state!=='launching')throw new EvidenceEventError("launch-state-conflict","A handle requires a previously marked launch.");
+        // A task started before schema 10 has a handle but no launch mark. It can only resume that task.
+        const migratedTask = launch.launch_state===null && launch.task_handle && (!input.taskHandle || input.taskHandle===launch.task_handle);
+        if(!migratedTask && status==='running' && (launch.launch_state!=='launching'||!(input.taskHandle??launch.task_handle)))throw new EvidenceEventError("launch-state-conflict","Record running only after marking launching and obtaining a handle.");
+        if(!migratedTask && input.taskHandle && launch.launch_state!=='launching')throw new EvidenceEventError("launch-state-conflict","A handle requires a previously marked launch.");
       }
       if(input.launchState && !input.requestId) refuse("invalid-record","A launch update needs a request ID.","Give --request-id.");
       if(input.launchState){const state=markLaunch(db,project.projectId,input.assignmentId,input.launchState,input.notStartedProof,env.now);if(state==="not-started")status="failed";}

@@ -1,7 +1,7 @@
 import type { StoreDatabase } from './database';
 import { EvidenceEventError } from './evidence-events';
 import { correctionSubjects, readCorrectionSubject, saveCorrectionSubject } from './correction-subjects';
-import { readFactoryMachineTool, useFactoryGrant, type FactoryAssignmentRecord, type FactoryPlanRevisionRecord } from './factory-store';
+import { readFactoryMachineTool, reservedFinalGrantRefusal, useFactoryGrant, type FactoryAssignmentRecord, type FactoryPlanRevisionRecord } from './factory-store';
 import { factoryCanonicalDigest } from '../operations/factory/plan';
 import { canonicalEvidenceJson } from './evidence-identity';
 function fail(code: string, message: string): never { throw new EvidenceEventError(code, message); }
@@ -35,13 +35,14 @@ export function reserveFinal(db: StoreDatabase, row: FactoryAssignmentRecord, pl
   for (const s of subjects) {
     if (['terminal', 'resolved'].includes(s.status) || s.final_allowance === 'used') fail('subject-terminal', `Finding ${s.root_finding_id} already used its final attempt or is closed.`);
     if (s.rounds_used < config.roundLimit) fail('round-limit-reached', 'The subject has not reached its correction limit.');
+    if (s.final_allowance !== 'available') fail('round-limit-reached', 'This subject reached its limit without a final allowance. Escalate floor event 3.');
   }
   const grant = useFactoryGrant(db, { projectId: row.projectId, workflowName: row.workflowName, action: 'final-escalation', runId: row.runId, unitStoreId: row.unitStoreId, permittedSelection: normalizeSelection(selection) }, { now });
   db.prepare('UPDATE factory_grant_uses SET subject_ids_json=? WHERE use_id=?').run(JSON.stringify(subjects.map(s => s.subject_id)), grant.use.useId);
   for (const s of subjects) { s.final_allowance = 'used'; saveCorrectionSubject(db, s, now.toISOString()); }
   return grant.use.useId;
 }
-interface LaunchRow { assignment_id: string; project_id: string; request_id: string | null; launch_state: string | null; task_handle: string | null; attempt_kind: string | null; }
+interface LaunchRow { assignment_id: string; project_id: string; run_id: string; request_id: string | null; launch_state: string | null; task_handle: string | null; attempt_kind: string | null; }
 function finalUse(db: StoreDatabase, row: LaunchRow) {
   const receipt = row.request_id ? db.prepare("SELECT result FROM store_request_receipts WHERE project_id=? AND operation='factory.assignment.start' AND request_id=?").get(row.project_id, row.request_id) as { result: string } | undefined : undefined;
   const useId = receipt ? JSON.parse(receipt.result).finalUseId : null;
@@ -54,10 +55,11 @@ export function markLaunch(db: StoreDatabase, projectId: string, id: string, sta
   if (row.task_handle || (row.launch_state !== 'reserved' && !(state === 'not-started' && row.launch_state === 'launching'))) fail('launch-state-conflict', 'Launch only from a current reserved assignment without a handle. After an unclear handoff, check by correlation.');
   const use = finalUse(db, row);
   if(row.attempt_kind==='final-escalation' && !use)fail('launch-state-conflict','The final reservation receipt is unavailable; do not launch or release it.');
-  if (state === 'launching' && use && !db.prepare('SELECT 1 FROM factory_grants WHERE grant_id=?').get(use.grant_id)) { state = 'not-started'; proof = 'grant-revoked'; }
+  const grantRefusal = use && row.launch_state==='reserved' ? reservedFinalGrantRefusal(db,projectId,use.grant_id,row.run_id,now) : null;
+  if (state === 'launching' && grantRefusal) { state = 'not-started'; proof = grantRefusal; }
   if (state === 'not-started') {
-    if (!proof || !['selection-unavailable', 'tool-unavailable', 'proven-absent', 'grant-revoked'].includes(proof)) fail('launch-proof-required', 'A missing correlation alone is not proof of absence. Record unknown unless the tool proves no work started.');
-    if(proof==='grant-revoked' && use && db.prepare('SELECT 1 FROM factory_grants WHERE grant_id=?').get(use.grant_id))fail('launch-proof-required','The local grant is still present. Record the actual tool outcome.');
+    // Losing permission after the mark proves nothing about the tool's outcome.
+    if (!proof || (proof !== grantRefusal && !['selection-unavailable', 'tool-unavailable', 'proven-absent'].includes(proof))) fail('launch-proof-required', 'A missing correlation or later revocation cannot prove absence. Record unknown unless the tool proves no work started.');
     if (use && !use.released_at) {
       db.prepare('UPDATE factory_grant_uses SET released_at=?,release_reason=? WHERE use_id=?').run(now.toISOString(), proof, use.use_id);
       // Revoked grants stay absent; expiry independently prevents reuse. Reset uses are never released.

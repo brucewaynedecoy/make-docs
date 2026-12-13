@@ -914,6 +914,13 @@ function grantUseRefusal(db: StoreDatabase, grant: GrantRow, runId: string | nul
   return null;
 }
 
+/** Recheck the exact grant already spent by a final reservation. Never select a replacement. */
+export function reservedFinalGrantRefusal(db: StoreDatabase, projectId: string, grantId: string, runId: string, now: Date) {
+  const grant = db.prepare("SELECT * FROM factory_grants WHERE project_id=? AND grant_id=? AND action='final-escalation'").get(projectId, grantId) as GrantRow | undefined;
+  if (!grant) return 'grant-revoked';
+  return grantUseRefusal(db, { ...grant, spent_at: null }, runId, now.toISOString());
+}
+
 /**
  * Record the use of a grant for an action (R-FACTORY-24). A `standing`
  * grant is used first, then a `run` grant of this run, then an unspent
