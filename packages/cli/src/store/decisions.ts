@@ -135,7 +135,7 @@ export function checkDecisionEntryShape(r: {kind?:unknown;basis?:unknown;stopSet
 export function checkDecisionEntry(tx: StoreDatabase, r: DecisionEntryRequest): DecisionScope { checkDecisionEntryShape(r); const s = readDecisionScope(tx, r.scopeId); const state = effectiveDecisionScopeStatus(tx, s, r.now); if (s.projectId !== r.projectId)
     refuse('scope-project-mismatch', 'The scope belongs to another project.'); if (r.basis !== 'owner' && state.status !== 'active')
     refuse(state.status === 'revoked' ? 'scope-revoked' : 'scope-ended', 'This delegation has ended.', state); if (r.basis === 'scope-delegation' && s.version !== r.expectedVersion)
-    refuse('scope-changed', 'Read the current scope.', { version: s.version }); const w = normalizeWork(tx, r.projectId, r.work); const sets = decisionApplicability(tx, r.projectId, w, r.now); if (!covers(scopeTarget(tx,s), w) && !sets.applicable.some(a => a.scopeId === s.scopeId))
+    refuse('scope-changed', `Scope ${s.name} is now at version ${s.version}. Run make-docs decision scope show --request-json '{}' and check the current authority before retrying.`, { version: s.version }); const w = normalizeWork(tx, r.projectId, r.work); const sets = decisionApplicability(tx, r.projectId, w, r.now); if (!covers(scopeTarget(tx,s), w) && !sets.applicable.some(a => a.scopeId === s.scopeId))
     refuse('scope-target-mismatch', 'The target does not contain this work.'); if (r.basis === 'owner' && r.actor.kind === 'agent' && !r.basisSource?.trim())
     refuse('not-delegated', "Name the source of the owner's words."); if (r.basis === 'existing-authority' && !r.basisSource?.trim())
     refuse('not-delegated', 'Name the existing authority.'); if (r.basis === 'scope-delegation') {
@@ -171,7 +171,13 @@ export function addDecisionEntry(tx: StoreDatabase, r: DecisionEntryRequest, aft
                 refuse('scope-target-mismatch', 'Affected unit does not exist.');
             insertEvidenceEvent(db, { projectId: r.projectId, eventId: entry.entryId + ':' + createHash('sha256').update(key).digest('hex').slice(0, 12), unitKey: row!.store_id, waveSlug: '', phasePath: row!.source_path, kind: 'review', payload: { findings: [{ findingId: 'overrule-' + entry.entryId, severity: 'rework-needed', summary: r.subject }] }, schema: 'typed', origin: 'recorded', recordedAt: r.now ?? new Date().toISOString() });
                     afterFinding?.(findingIndex++);
-        } return { ...entry, documents: r.documents ?? [] }; } }); if (result.status === 'already-recorded') {
+        }
+        const effect = r.overruleEffect;
+        const targets = [...(r.affects ?? []), ...(r.documents ?? [])];
+        const line = effect === 'rework-needed'
+            ? `DL-${entry.number} saved. Rework needed for ${targets.join(', ') || r.subject}. Apply the new choice and verify the repair. Nothing was rolled back.`
+            : `DL-${entry.number} saved. ${r.pick ?? r.subject} (${effect}).`;
+        return { ...entry, documents: r.documents ?? [], ...(r.kind === 'overrule' ? { line, affects: r.affects ?? [] } : {}) }; } }); if (result.status === 'already-recorded') {
     const s = readDecisionScope(tx, r.scopeId);
     const state = effectiveDecisionScopeStatus(tx, s, r.now);
     return { ...result, historical: true, line: `Historical receipt; current scope is ${state.status}, version ${s.version}. This receipt authorizes no new choice or action.` };
@@ -205,7 +211,30 @@ export function startDecisionScope(tx: StoreDatabase, r: StartDecisionScopeReque
         refuse('not-delegated', 'Use a source summary of at most 240 characters.'); }, write: db => { const target = normalizeDecisionTarget(db, r.projectId, r.target); for (const s of listDecisionScopes(db, r.projectId))
         if (json(scopeTarget(db,s)) === json(target) && effectiveDecisionScopeStatus(db, s, r.now).status === 'active')
             refuse('scope-exists', 'Change the existing scope instead.', { scopeId: s.scopeId }); const overlap = listDecisionScopes(db, r.projectId).some(s => s.target.kind !== target.kind && effectiveDecisionScopeStatus(db, s, r.now).status === 'active'); const held=target.kind==='coordinate'?db.prepare('SELECT store_id FROM work_units WHERE project_id=? AND coordinate=?').get(r.projectId,target.coordinate!) as {store_id:string}|undefined:undefined; const canonicalKey=held?'coordinate:'+held.store_id:decisionTargetKey(target); const scopeId = 'ds-' + randomUUID(); db.prepare("INSERT INTO decision_scopes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'active',NULL,NULL,NULL,1,1,?)").run(scopeId, r.projectId, r.name, target.kind, json(target), canonicalKey, json(r.delegation), json(r.alsoStop), r.mode, json(r.end), json(r.source), r.ownerLabel, r.now ?? new Date().toISOString()); const s = readDecisionScope(db, scopeId); const state = effectiveDecisionScopeStatus(db, s, r.now); if (state.condition === 'target-closed')
-        db.prepare("INSERT INTO decision_scope_end_conditions VALUES (?,?,'target-closed',?,'decision.scope.start',?)").run(r.projectId, scopeId, target.coordinate!, r.now ?? new Date().toISOString()); appendDecisionEntry(db, { projectId: r.projectId, scopeId, requestId: r.requestId, expectedVersion: 1, basis: 'owner', kind: 'scope-start', subject: r.name, work: target, actor: { kind: 'owner', label: r.ownerLabel }, now: r.now }); return { scopeId, version: 1, state, line: `${r.mode} for ${r.name}. I settle ${r.delegation.join(', ')}; I still stop for ${r.alsoStop.join(', ') || 'mandatory stops'}.${state.status === 'ended' ? ' This scope delegates nothing.' : ''}${overlap ? ' Where this overlaps another scope, I settle only choices that every governing scope delegates.' : ''}` }; } })); }
+        db.prepare("INSERT INTO decision_scope_end_conditions VALUES (?,?,'target-closed',?,'decision.scope.start',?)").run(r.projectId, scopeId, target.coordinate!, r.now ?? new Date().toISOString()); appendDecisionEntry(db, { projectId: r.projectId, scopeId, requestId: r.requestId, expectedVersion: 1, basis: 'owner', kind: 'scope-start', subject: r.name, work: target, actor: { kind: 'owner', label: r.ownerLabel }, now: r.now }); return { scopeId, version: 1, state, line: `${r.mode} for ${r.name} until ${r.end.map(e => e.kind === 'target-closed' ? 'the target closes' : e.kind === 'run-ended' ? 'the run ends' : e.value).join(' or ')}. ${r.delegation.length ? `I settle ${r.delegation.join(', ')}.` : 'No choices are delegated.'} I still stop for ${[...r.alsoStop, 'mandatory stops'].join(', ')}.${state.status === 'ended' ? ' This scope delegates nothing.' : ''}${overlap ? ' Where this overlaps another scope, I settle only choices that every governing scope delegates.' : ''}` }; } })); }
+// Transfer the original receipt's rework targets into the human report. The
+// entry itself stores the effect and the pick, but not the document list.
+export function reworkTargets(tx:StoreDatabase, entry: Record<string, unknown>): string[] {
+    if (entry.overrule_effect !== 'rework-needed') return [];
+    const row = tx.prepare("SELECT result FROM store_request_receipts WHERE operation='decision.overrule' AND project_id=? AND request_id=?").get(entry.project_id as string, entry.request_id as string) as {result:string}|undefined;
+    if (!row) return [];
+    const receipt = JSON.parse(row.result);
+    return [...(receipt.affects ?? []), ...(receipt.documents ?? [])];
+}
+function endReport(tx:StoreDatabase, scope:DecisionScope, entries: Record<string, unknown>[], revoked:boolean) {
+    const replacements = new Map(entries.filter(e => e.supersedes).map(e => [e.supersedes, e.number]));
+    const log: string[] = [], convenience: string[] = [];
+    for (const e of entries) {
+        if (!['agent-decision','owner-answer','overrule'].includes(String(e.kind))) continue;
+        const detail = [`DL-${e.number} — ${e.subject}`, e.pick && `Pick: ${e.pick}`, e.background && `Background: ${e.background}`, e.option_not_picked && `Option not picked: ${e.option_not_picked}`, e.reason && `Reason: ${e.reason}`].filter(Boolean);
+        if (e.overrule_effect === 'rework-needed') detail.push(`Rework needed: ${reworkTargets(tx,e).join(', ') || e.subject}`);
+        else if (e.overrule_effect) detail.push(`Effect: ${e.overrule_effect}`);
+        detail.push(replacements.has(e.entry_id) ? `Superseded by DL-${replacements.get(e.entry_id)}.` : `Reverse with an overrule of DL-${e.number}.`);
+        log.push(detail.join(' · '));
+        if (e.convenience) convenience.push(`DL-${e.number} — redo cost: ${e.redo_cost}`);
+    }
+    return [revoked ? 'Delegation revoked.' : 'Scope ended.', scope.name, 'Needs your decision', 'Check for pending stops outside this log.', 'Done, reversible', ...log, ...(log.length ? [] : ['No choices logged.']), ...(convenience.length ? ['Convenience picks', ...convenience] : [])];
+}
 export function changeDecisionScope(tx: StoreDatabase, r: {
     projectId: string;
     scopeId: string;
@@ -221,9 +250,10 @@ export function changeDecisionScope(tx: StoreDatabase, r: {
     now?: string;
 }) { return decisionReplay(tx,runCompositeWrite(tx, { projectId: r.projectId, operation: 'decision.scope.' + r.action, requestId: r.requestId, requestDigest: decisionRequestDigest(r), write: db => { const s = readDecisionScope(db, r.scopeId); const state = effectiveDecisionScopeStatus(db, s, r.now); if (s.projectId !== r.projectId)
         refuse('scope-project-mismatch', 'The scope belongs to another project.'); if (s.version !== r.expectedVersion)
-        refuse('scope-changed', 'Read the current version.', { version: s.version }); if (s.status === 'revoked')
+        refuse('scope-changed', `Scope ${s.name} is now at version ${s.version}. Run make-docs decision scope show --request-json '{}' and check the current authority before retrying.`, { version: s.version }); if (s.status === 'revoked')
         refuse('scope-revoked', 'This scope is revoked.'); if ((r.action === 'change' && state.status !== 'active') || (r.action === 'end' && s.status === 'ended'))
-        refuse('scope-ended', 'This scope is ended.'); checkEnd(s.target, r.end ?? s.end); db.prepare('UPDATE decision_scopes SET delegation_json=?,also_stop_json=?,mode=?,end_json=?,status=?,status_reason=?,status_actor=?,status_at=?,version=version+1 WHERE scope_id=?').run(json(r.delegation ?? s.delegation), json(r.alsoStop ?? s.alsoStop), r.mode ?? s.mode, json(r.end ?? s.end), r.action === 'change' ? 'active' : r.action === 'revoke' ? 'revoked' : 'ended', r.action === 'end' && state.reason === 'end-condition' ? 'end-condition' : r.reason, r.actor, r.now ?? new Date().toISOString(), s.scopeId); appendDecisionEntry(db, { projectId: r.projectId, scopeId: s.scopeId, requestId: r.requestId, expectedVersion: s.version + 1, basis: 'owner', kind: r.action === 'change' ? 'scope-change' : 'scope-end', subject: r.reason, background: r.reason.slice(0,600), pick: json({delegation:r.delegation??s.delegation,alsoStop:r.alsoStop??s.alsoStop,mode:r.mode??s.mode,end:r.end??s.end,condition:state.condition??null}), optionNotPicked:json({delegation:s.delegation,alsoStop:s.alsoStop,mode:s.mode,end:s.end}), reason:r.action==='end'&&state.reason==='end-condition'?'end-condition: '+state.condition:r.reason, work: s.target, actor: { kind: 'owner', label: r.actor }, now: r.now }); return { scopeId: s.scopeId, version: s.version + 1, entries: db.prepare("SELECT * FROM decision_log_entries WHERE scope_id=? ORDER BY number").all(s.scopeId).map(row=>({...row})) }; } })); }
+        refuse('scope-ended', 'This scope is ended.'); checkEnd(s.target, r.end ?? s.end); db.prepare('UPDATE decision_scopes SET delegation_json=?,also_stop_json=?,mode=?,end_json=?,status=?,status_reason=?,status_actor=?,status_at=?,version=version+1 WHERE scope_id=?').run(json(r.delegation ?? s.delegation), json(r.alsoStop ?? s.alsoStop), r.mode ?? s.mode, json(r.end ?? s.end), r.action === 'change' ? 'active' : r.action === 'revoke' ? 'revoked' : 'ended', r.action === 'end' && state.reason === 'end-condition' ? 'end-condition' : r.reason, r.actor, r.now ?? new Date().toISOString(), s.scopeId); appendDecisionEntry(db, { projectId: r.projectId, scopeId: s.scopeId, requestId: r.requestId, expectedVersion: s.version + 1, basis: 'owner', kind: r.action === 'change' ? 'scope-change' : 'scope-end', subject: r.reason, background: r.reason.slice(0,600), pick: json({delegation:r.delegation??s.delegation,alsoStop:r.alsoStop??s.alsoStop,mode:r.mode??s.mode,end:r.end??s.end,condition:state.condition??null}), optionNotPicked:json({delegation:s.delegation,alsoStop:s.alsoStop,mode:s.mode,end:s.end}), reason:r.action==='end'&&state.reason==='end-condition'?'end-condition: '+state.condition:r.reason, work: s.target, actor: { kind: 'owner', label: r.actor }, now: r.now }); const entries = db.prepare("SELECT * FROM decision_log_entries WHERE scope_id=? ORDER BY number").all(s.scopeId).map(row=>({...row}));
+        return { scopeId: s.scopeId, version: s.version + 1, entries, ...(r.action === 'change' ? {} : { report: endReport(db, s, entries, r.action === 'revoke') }) }; } })); }
 export function listDecisionEntries(tx: StoreDatabase, scopeId: string, before = Number.MAX_SAFE_INTEGER) { effectiveDecisionScopeStatus(tx, readDecisionScope(tx, scopeId)); return tx.prepare('SELECT * FROM decision_log_entries WHERE scope_id=? AND number<? ORDER BY number DESC LIMIT 50').all(scopeId, before).reverse().map(row => ({ ...row })); }
 
 /** Target containment for resume display only; effective status is checked separately. */

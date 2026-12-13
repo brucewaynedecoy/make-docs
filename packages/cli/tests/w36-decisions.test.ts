@@ -141,3 +141,24 @@ it('P13 followup: files authority reads scopes when usable; unavailable Store fa
  authority.mockReturnValue({mode:'files',storeState:'unavailable',reason:'Unavailable',nextAction:null,detail:{}});
  const unavailable=await operation.handler!({targetRoot:project},context) as any;expect(unavailable.summary).toContain('Scope state could not be read; check-in.');
 });
+
+it('keeps overrule effects and the current reversal target in resume and end text', async () => {
+ const {operatingModeResumeLine} = await import('../src/operating-modes');
+ const {renderRunOperationText} = await import('../src/run/render');
+ const scopeId=start();
+ const change=(id:string,effect:'future-only'|'rework-needed')=>{
+   const original=addDecisionEntry(db,entry(scopeId,id)).result;
+   return addDecisionEntry(db,{...entry(scopeId,'replace-'+id),kind:'overrule',basis:'owner',basisSource:'owner message',supersedes:original.entryId,pick:'Compact view',overruleEffect:effect,...(effect==='rework-needed'?{documents:['guide.md']}:{})});
+ };
+ const choice=change('design','future-only');
+ expect(renderRunOperationText('decision.overrule',choice as any)?.join(' ')).toContain('Compact view');
+ change('guide','rework-needed');
+ const resume=operatingModeResumeLine(db,'p',{coordinate:'W1 R0 P1'});
+ expect(resume).toContain('DL-3: Compact view');
+ expect(resume).toContain('guide.md');
+ const end=changeDecisionScope(db,{scopeId,projectId:'p',expectedVersion:1,requestId:'end',action:'end',actor:'owner',reason:'finished'});
+ const report=renderRunOperationText('decision.scope.end',end as any);
+ expect(report).toEqual(end.result.report);
+ expect(report?.join(' ')).toMatch(/Needs your decision.*Done, reversible.*Superseded by DL-3.*overrule of DL-3.*guide.md/);
+ expect(report?.join(' ')).not.toContain('overrule of DL-2');
+});

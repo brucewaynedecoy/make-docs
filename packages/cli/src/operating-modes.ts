@@ -1,5 +1,5 @@
 import type { InteractionConfig } from './config';
-import { decisionApplicability, listDecisionEntries, listDecisionScopes, effectiveDecisionScopeStatus, decisionScopeCovers, type DecisionWork } from './store/decisions';
+import { reworkTargets, decisionApplicability, listDecisionEntries, listDecisionScopes, effectiveDecisionScopeStatus, decisionScopeCovers, type DecisionWork } from './store/decisions';
 import type { StoreDatabase } from './store/database';
 
 export type OperatingMode = 'check-in' | 'decision-log';
@@ -22,6 +22,8 @@ export function operatingModeResumeLine(tx: StoreDatabase, projectId: string, wo
   });
   const picks = entries.filter((e: any) => ['agent-decision', 'owner-answer', 'overrule'].includes(e.kind));
   const stops = [...new Set([...state.stops, ...(interaction?.stop_categories ?? []).filter(s => s.enforcement === 'mandatory').map(s => s.id)])];
-  const rework = entries.filter((e:any)=>e.overrule_effect==='rework-needed').map((e:any)=>e.subject);
-  return `${state.mode} for ${scopes.map(s=>s.name).join(', ')}; ends: ${scopes.flatMap(s=>s.end.map(e=>`${e.kind}${e.value ? ` ${e.value}` : ''}`)).join(', ')}; ${picks.length} logged picks; stops: ${stops.join(', ') || 'applicable mandatory stops'}${rework.length ? `; rework needed: ${rework.join(', ')}` : ''}.`;
+  const superseded = new Set(entries.map(e => e.supersedes).filter(Boolean));
+  const future = entries.filter(e => e.overrule_effect === 'future-only' && !superseded.has(e.entry_id)).map(e => `DL-${e.number}: ${e.pick || e.subject}`);
+  const rework = entries.filter(e => e.overrule_effect === 'rework-needed').map(e => reworkTargets(tx,e).join(', ') || e.subject);
+  return `${state.mode} for ${scopes.map(s=>s.name).join(', ')}; ends: ${scopes.flatMap(s=>s.end.map(e=>`${e.kind}${e.value ? ` ${e.value}` : ''}`)).join(', ')}; ${picks.length} logged picks; stops: ${stops.join(', ') || 'applicable mandatory stops'}${future.length ? `; future choices: ${future.join(', ')}` : ''}${rework.length ? `; rework needed: ${rework.join(', ')}` : ''}.`;
 }
