@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reservation } from "./factory-launch-fixture";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -134,15 +136,28 @@ function claimUnit(root: string, title: string): Claim {
   return { unit, claimId: claimed.value.claimId as string, runId, revision: claimed.value.revision as number, root };
 }
 
-const startArgs = (claim: Claim, roleName: string, part = "main") => ["factory", "assignment", "start", claim.unit, "--workflow", "ship", "--role", roleName, "--part", part, "--run-id", claim.runId, "--claim-id", claim.claimId, "--target-root", claim.root];
+function startArgs(claim: Claim, roleName: string, part = "main") {
+  const projectId = /projectId: (\S+)/.exec(readFileSync(path.join(claim.root, ".make-docs/config.yaml"), "utf8"))![1];
+  const { requestId, snapshot } = reservation(store, projectId, roleName);
+  return ["factory", "assignment", "start", claim.unit, "--workflow", "ship", "--role", roleName, "--part", part, "--run-id", claim.runId, "--claim-id", claim.claimId, "--target-root", claim.root, "--request-id", requestId, "--snapshot-json", JSON.stringify(snapshot)];
+}
 
 function job(claim: Claim, roleName: string, part = "main") {
   const started = cli(startArgs(claim, roleName, part));
   expect(started.value.result, started.out).toBe("started");
   let version = started.value.assignment.version as number;
   const id = started.value.assignment.assignmentId as string;
+  let marked = false;
+  const save = (...args: string[]) => cli(["factory", "assignment", "save", id, "--expected-version", String(version), "--claim-id", claim.claimId, "--request-id", randomUUID(), "--target-root", claim.root, ...args]);
   const move = (status: string, reason: string, extra: string[] = []) => {
-    const moved = cli(["factory", "assignment", "save", id, "--expected-version", String(version), "--claim-id", claim.claimId, "--status", status, "--reason", reason, ...extra, "--target-root", claim.root]);
+    if (status === "running" && !marked) {
+      const mark = save("--launch-state", "launching");
+      expect(mark.value.assignment.launch.launch_state, mark.out).toBe("launching");
+      version = mark.value.assignment.version;
+      marked = true;
+    }
+    const handle = reason === "tool-started" && !extra.includes("--task-handle") ? ["--task-handle", "task-" + id] : [];
+    const moved = save("--status", status, "--reason", reason, ...handle, ...extra);
     if (moved.value.result === "updated") version = moved.value.assignment.version as number;
     return moved;
   };
@@ -200,12 +215,16 @@ describe("W30 R0 P6 record path through the built CLI", () => {
     expect(readme).toMatch(/30 days/);
     expect(readme).toMatch(/accepted or closed/);
     expect(existsSync(path.join(aurora, ".gitignore"))).toBe(false);
+    expect(builder1.move("running", "tool-started").value.result).toBe("updated");
     writeFileSync(target, "After the change.\n");
-    builder1.moves(TO_REVIEW);
+    builder1.moves(TO_REVIEW.slice(1));
     const review1 = job(unit1, "reviewer");
     review1.moves([...TO_REVIEW, ["accepted", "defects-found"]]);
-    expect(builder1.move("needs-correction", "defects-found").value.assignment.roundCount).toBe(1);
+    const checkpoint = (...args: string[]) => cli(["work", "evidence", "checkpoint", unit1.unit, "--checkpoint-id", randomUUID(), ...args], aurora);
+    expect(checkpoint("--findings-json", JSON.stringify([{ findingId: "F1", severity: "high", summary: "Fix the notes" }])).value.status).toBe("recorded");
+    expect(builder1.move("needs-correction", "defects-found", ["--findings", "F1"]).value.assignment.roundCount).toBe(1);
     builder1.moves([["running", "correction-sent"], ["returned", "result-returned"], ["in-review", "sent-to-review"]]);
+    expect(checkpoint("--resolve", "F1", "--reason", "Verified correction").value.status).toBe("recorded");
     job(unit1, "reviewer").moves([...TO_REVIEW, ["accepted", "review-passed"]]);
     expect(filesIn(backupDir)).toContain(`${builder1.id}/notes.md`);
     expect(builder1.move("accepted", "review-passed").value.assignment.status).toBe("accepted");

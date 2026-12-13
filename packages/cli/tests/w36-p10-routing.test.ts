@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reservation } from "./factory-launch-fixture";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -267,15 +269,19 @@ describe("MD3-R4 to R8 observation acceptance", () => {
     it(label, async () => {
       const config = label === "default" ? WORKFLOW_YAML() : WORKFLOW_YAML().replace("          job: Build the unit.", "          selection: {provider: fixture-provider, model: fixture-model, effort: fixture-effort}\n          job: Build the unit.");
       const root = project("observation", config);
-      await call("factory.tools.save", { tools: TOOLS().map(tool => ({ ...tool, selectionCatalog: [{ provider: selection.provider, model: selection.model, efforts: [selection.effort], source: "own listing", observedAt: NOW.toISOString(), toolVersion: "1" }] })) });
+      const catalog = { provider: selection.provider, model: selection.model, efforts: [selection.effort], source: "own listing", observedAt: NOW.toISOString(), toolVersion: "1.0" };
+      await call("factory.tools.save", { tools: TOOLS().map(tool => ({ ...tool, selectionCatalog: [{ ...catalog, toolVersion: tool.reportedVersion }] })) });
       const saved = await call("factory.workflow.save", { targetRoot: root, workflow: "ship", binding: { ...BINDING, knownLosses: [...losses] } });
       expect(saved.result, JSON.stringify(saved)).toBe("saved");
       await call("factory.proof.save", { targetRoot: root, workflow: "ship", outcome: "passed", testTask: "Fixture", planDigest: saved.revision.planDigest, path: ["builder: tool-a", "reviewer: tool-b"], manualSteps: [] });
       const { unit, claimId } = claimedUnit(root);
-      const started = await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
-      let version = started.assignment.version;
+      const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder", catalog), targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+      expect(started.result, JSON.stringify(started)).toBe("started");
+      const mark = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: started.assignment.assignmentId, expectedVersion: started.assignment.version, claimId, launchState: "launching" });
+      expect(mark.assignment.launch.launch_state).toBe("launching");
+      let version = mark.assignment.version;
       const move = async (status: string, reason: string, observation?: unknown) => {
-        const value = await call("factory.assignment.save", { targetRoot: root, assignmentId: started.assignment.assignmentId, expectedVersion: version, claimId, status, reason, ...(observation ? { observed: observation } : {}) });
+        const value = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: started.assignment.assignmentId, expectedVersion: version, claimId, status, reason, ...(status === "running" ? { taskHandle: "builder-task" } : {}), ...(observation ? { observed: observation } : {}) });
         if (value.result === "updated") version = value.assignment.version;
         return value;
       };

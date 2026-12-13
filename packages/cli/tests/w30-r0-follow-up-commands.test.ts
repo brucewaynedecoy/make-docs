@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reservation } from "./factory-launch-fixture";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -186,17 +188,19 @@ async function readyWorkflow(root: string, saveTools = true): Promise<void> {
 async function openJob(root: string): Promise<{ unit: string; claimId: string; assignmentId: string; version: number }> {
   await readyWorkflow(root);
   const { unit, claimId } = claimedUnit(root);
-  const started = await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+  const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
   expect(started.result, JSON.stringify(started)).toBe("started");
   return { unit, claimId, assignmentId: started.assignment.assignmentId, version: started.assignment.version };
 }
 
 /** Move the builder's assignment along the move table to `accepted`, so that every assignment of the unit is final. */
 async function acceptJob(root: string, job: { claimId: string; assignmentId: string; version: number }): Promise<Value> {
-  let version = job.version;
+  const mark = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, launchState: "launching" });
+  expect(mark.assignment.launch.launch_state).toBe("launching");
+  let version = mark.assignment.version;
   let last: Value = {};
   for (const [status, reason] of [["running", "tool-started"], ["returned", "result-returned"], ["in-review", "sent-to-review"], ["accepted", "review-passed"]]) {
-    last = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: version, claimId: job.claimId, status, reason });
+    last = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: version, claimId: job.claimId, status, reason, ...(status === "running" ? { taskHandle: "builder-task" } : {}) });
     expect(last.result, JSON.stringify(last)).toBe("updated");
     version = last.assignment.version;
   }
@@ -462,7 +466,7 @@ describe("W30 R0 follow-up factory file-backup save", () => {
     expect(dump()).toBe(before);
     // A second job in a folder that already holds a backup: its refused call removes nothing of the first job.
     const second = claimedUnit(root, "Another unit");
-    const started = await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit: second.unit, role: "builder", runId: "run-2", claimId: second.claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: root, workflow: "ship", unit: second.unit, role: "builder", runId: "run-2", claimId: second.claimId });
     const other = await call("factory.file-backup.save", { targetRoot: root, assignmentId: started.assignment.assignmentId, claimId: second.claimId, files: ["notes/more.md", "../outside.md"] });
     expect(other).toMatchObject({ result: "refused", refusal: "invalid-record" });
     expect(readFileSync(kept, "utf8")).toBe(CONTENT);
@@ -612,7 +616,7 @@ describe("W30 R0 follow-up factory grant-use record", () => {
     const job = await openJob(root);
     await call("factory.workflow.save", { targetRoot: root, workflow: "ship", grants: { add: [{ action: "spend", scope: "standing", grantedBy: "the owner" }] } });
     // The first use, on the open assignment.
-    const first = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "spend" });
+    const first = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "spend" });
     expect(first, JSON.stringify(first)).toMatchObject({ result: "updated", grant: { action: "spend", version: 1 }, grantUse: { action: "spend", scope: "standing", runId: "run-1", usedAt: NOW.toISOString() } });
     await acceptJob(root, { ...job, version: first.assignment.version });
     // The second use, on the live claim, at a later time.
