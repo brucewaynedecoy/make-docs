@@ -358,7 +358,7 @@ export function assertHarnessOperationAllowed(input: {
           : typeof record.nextAction === "string" && record.nextAction
           ? record.nextAction
           : "Restore access to the configured Make Docs Store, then retry only this operation.",
-        details: { projectRoot: input.targetRoot, ...(issue ? { issue: { ...issue } } : {}) },
+        details: { projectRoot: input.targetRoot, ...(typeof record.cause === 'string' ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
       });
     }
     if (["writer-active", "ownership-unverified", "recovery-required", "snapshot-drift"].includes(String(record.code))) {

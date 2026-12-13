@@ -130,7 +130,7 @@ it('MD10-K22: released factory backups stay kept and are not missing-folder deci
 });
 it.each(['cli','mcp'] as const)('MD10-K18: %s move uses the typed released source and the same proof',async surface=>{
  seedProof();foreign();const released=applyReview() as any;root=reclaimTarget();if(surface==='mcp')grant();
- const p=previewInstallationCheckoutMove(root,checkoutId,store);expect(p.status).toBe('ready');const input={targetRoot:root,sourceCheckoutId:checkoutId,source:{kind:'released',releaseId:released.release.releaseId},reviewDigest:p.candidates[0].reviewDigest!};
+ const p=previewInstallationCheckoutMove(root,checkoutId,store);expect(p.status).toBe('ready');expect(p.nextAction).toContain(`--source-release "${released.release.releaseId}"`);expect(p.nextAction).toContain(p.candidates[0].reviewDigest);const input={targetRoot:root,sourceCheckoutId:checkoutId,source:{kind:'released',releaseId:released.release.releaseId},reviewDigest:p.candidates[0].reviewDigest!};
  const result=surface==='cli'?(await invokeOperation('project.checkout-move.apply',input,createExecutionContext({surface:'cli',route:'direct-cli',cwd:root,storeRoot:store,writesAllowed:true}))).value:(await callMakeDocsMcpTool('project_move_apply',{...input,allowWrite:true},{profile:'setup'})).result;
  expect(result).toMatchObject({status:'completed',sourceState:'released',sourceRoot:null,projectFilesChanged:false});
 });

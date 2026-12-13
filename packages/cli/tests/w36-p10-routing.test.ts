@@ -229,6 +229,7 @@ describe("W36 P10 selection through shared operation core", () => {
   }
 });
 
+import { InstallationStateError } from "../src/store/installation-state";
 import { StoreUnavailableError, storeAccessCause } from "../src/store/database";
 import { nestedHomeOrientation } from "../src/operations/nested-home-orientation";
 describe("MD3-D Store causes and orientation", () => {
@@ -237,6 +238,9 @@ describe("MD3-D Store causes and orientation", () => {
       const issue = { code, path: "fixture/store", operation: "open", retryable: code === "contention-timeout", attempts: 1, waitedMs: 0, cause: "fixture" };
       const error = new StoreUnavailableError(issue);
       expect(error.cause).toBe(cause);
+      const wrapped = new InstallationStateError("store-unavailable", error.message, issue);
+      expect(wrapped.cause).toBe(cause);
+      expect(wrapped.nextAction).toBe(error.nextAction);
       expect(error.message).toContain(storeAccessCause(issue)!.nextAction);
     });
   }

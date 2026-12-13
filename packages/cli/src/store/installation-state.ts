@@ -8,7 +8,7 @@ import { hostname as osHostname } from 'node:os';
 import { parseDocument } from 'yaml';
 import { recoverDeadStoreLeases } from './lease-recovery';
 import { acquireGlobalAssetLock, assertGlobalAssetLockActive, releaseGlobalAssetLock, type GlobalAssetLock } from './global-asset-lock';
-import { acquireStoreAccess, inspectStoreGuardAndVersion, openStoreForReview, applyStoreMigrations, migrateStoreDatabaseAtCheckpoint9, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
+import { storeAccessCause, acquireStoreAccess, inspectStoreGuardAndVersion, openStoreForReview, applyStoreMigrations, migrateStoreDatabaseAtCheckpoint9, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
 import { resolveStoreRoot, getStoreDatabasePath } from './paths';
 import { validateAndMigrateManifest } from '../manifest';
 import { parseManagedBlock } from '../managed-block';
@@ -18,8 +18,17 @@ import { platform, PlatformOperationError, type FileMutationGuard } from '../pla
 import { findOtherProjectWithName, listRegisteredProjects, recordProjectInRegister, type ProjectListResult, type ProjectNameConflict, type ProjectNameHolder } from './project-register';
 import { findInstallationLocks } from './root-path-match';
 export class InstallationStateError extends Error {
+    readonly cause?: string;
     /** `nextAction`, when set, is the one step that the scoped Store error names (for example `make-docs setup` for a legacy schema). */
-    constructor(readonly code: 'store-unavailable' | 'writer-active' | 'ownership-unverified' | 'recovery-required' | 'snapshot-drift' | 'checkout-released', message: string, readonly issue?: StoreIssue, readonly nextAction?: string) { super(message); this.name = 'InstallationStateError'; }
+    constructor(readonly code: 'store-unavailable' | 'writer-active' | 'ownership-unverified' | 'recovery-required' | 'snapshot-drift' | 'checkout-released', message: string, readonly issue?: StoreIssue, readonly nextAction?: string) {
+        super(message);
+        this.name = 'InstallationStateError';
+        if (code === 'store-unavailable' && issue && !nextAction) {
+            const action = storeAccessCause(issue);
+            this.cause = action?.cause;
+            this.nextAction = action?.nextAction;
+        }
+    }
 }
 /** The next action for a Store at a supported legacy schema: only a reviewed `make-docs setup` converts it. */
 export const STORE_LEGACY_SCHEMA_NEXT_ACTION = 'Run make-docs setup to review and apply the Store conversion, then run this command again.';
@@ -1183,8 +1192,9 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
             nextAction: !candidates.length && !claimed ? 'Run make-docs setup --adopt to register this checkout.'
                 : !candidates.length ? 'Another project claims this path. Resolve that claim before setup.'
                 : candidates.length > 1 && !sourceCheckoutId ? 'Select one source checkout ID before move. Register separately or cancel if the source is not the same checkout.'
+                : selected?.available && selected.source?.kind === 'released' ? `Review the checkout, target and digest. Only with explicit approval, run ${makeDocsInvocation()} project move apply --source-checkout ${JSON.stringify(selected.checkoutId)} --source-release ${JSON.stringify(selected.source.releaseId)} --review ${selected.reviewDigest} --target-root ${JSON.stringify(root)}`
                 : selected?.available ? 'Review the exact source, target, and digest. Apply checkout move only with explicit approval.'
-                : selected?.source?.kind === 'released' ? `Checkout ${selected.checkoutId} cannot be bound again here. Its records stay. To use this folder for project ${id}, register a separate checkout. ${releasedCheckoutRoutes(root)}` : 'Resolve the listed blockers. Register a separate checkout or cancel.',
+                : selected?.source?.kind === 'released' ? `Checkout ${selected.checkoutId} cannot be bound again here. Its records stay. To use this folder for project ${id}, register a separate checkout. Run ${makeDocsInvocation()} project checkout preview --target-root ${JSON.stringify(root)}.` : 'Resolve the listed blockers. Register a separate checkout or cancel.',
         };
 }
 

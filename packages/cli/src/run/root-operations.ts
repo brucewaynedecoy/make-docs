@@ -593,7 +593,9 @@ async function runProjectCheckoutMoveCommand(argv: string[], launch: CliOperatio
     ...(result.effect ? [`Effect: ${result.effect}`] : []),
     ...(result.projectFilesChanged === false ? ['Project files: unchanged'] : []),
     ...(result.candidates ?? []).flatMap((candidate: any) => [
-      `Source: ${candidate.sourceRoot} (${candidate.checkoutId})`,
+      candidate.source?.kind === 'released'
+        ? `Released checkout: ${candidate.checkoutId}. Release ID: ${candidate.source.releaseId}.`
+        : `Source: ${candidate.sourceRoot} (${candidate.checkoutId})`,
       `Available: ${candidate.available ? "yes" : "no"}`,
       ...(candidate.reviewDigest ? [`Review: ${candidate.reviewDigest}`] : []),
       ...candidate.blockers.map((blocker: string) => `Blocker: ${blocker}`),
@@ -1022,5 +1024,5 @@ async function runProjectCheckoutReleaseCommand(argv:string[],launch:CliOperatio
   const invocation=await invokeOperation(`project.checkout-release.${verb}`,input,createExecutionContext({surface:'cli',...launch,cwd:input.targetRoot,writesAllowed:verb==='apply',dryRun}));
   const result=invocation.value as Record<string,any>;
   if(json){printJson(result);return;}
-  process.stdout.write([`Path claim release: ${result.release?.status??result.status??(result.dryRun?'dry run':'unknown')}`,...(result.followUp?.status==='failed'?[`Follow-up failed: ${result.followUp.error}`]:[]),...(result.projectFilesChanged===false?['Project files: unchanged.']:[]),...(result.current?[`Current checkout: ${result.current.claimState}.`]:[]),result.nextAction??result.preview?.nextAction??'',''].join('\n'));
+  process.stdout.write([`Path claim release: ${result.release?.status??result.status??(result.dryRun?'dry run':'unknown')}`,...(result.release?.releaseId ? [`Release ID: ${result.release.releaseId}`] : []),...(result.followUp?.status==='ok' ? [`Follow-up: ${result.followUp.preview.status}.`] : []),...(result.followUp?.status==='failed'?[`Follow-up failed: ${result.followUp.error}`]:[]),...(result.projectFilesChanged===false?['Project files: unchanged.']:[]),...(result.current?[`Current checkout: ${result.current.claimState}.`]:[]),result.nextAction??result.preview?.nextAction??'',''].join('\n'));
 }
