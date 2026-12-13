@@ -18,7 +18,7 @@ export function writeEvidenceCheckpoint(db:StoreDatabase,input:{projectId:string
  if(closing) assertNoOpenFindings(db,input.projectId,key);
  return ids;}});
  return {...result,checkpointId:id,retrySafe:!!input.checkpointId};
- } catch(e){if(e instanceof StoreRequestConflictError)throw new EvidenceEventError('checkpoint-id-conflict',e.message.includes('digest')?'The components differ.':'The unit differs.');if(e instanceof EvidenceEventError || (e instanceof Error && /locked|busy/i.test(e.message)))throw e;throw new EvidenceEventError('checkpoint-failed',e instanceof Error?e.message:String(e));}
+ } catch(e){if(e instanceof StoreRequestConflictError)throw new EvidenceEventError('checkpoint-id-conflict',`This checkpoint ID already records ${e.message.includes('digest')?'different components':'a different unit'}. Retry with the original unit and values, or use a new --checkpoint-id for a new record.`);if(e instanceof EvidenceEventError || (e instanceof Error && /locked|busy/i.test(e.message)))throw e;throw new EvidenceEventError('checkpoint-failed',e instanceof Error?e.message:String(e));}
 }
 export function assertNoOpenFindings(db:StoreDatabase,projectId:string,key:string):void {
  const rows=db.prepare("SELECT canonical_key,finding_id,summary FROM work_evidence_findings WHERE project_id=? AND state='open'").all(projectId) as {canonical_key:string;finding_id:string;summary:string}[];
