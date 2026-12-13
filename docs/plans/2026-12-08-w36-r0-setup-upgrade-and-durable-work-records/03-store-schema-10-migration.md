@@ -66,7 +66,7 @@ Indexes: unique `(seq)`; `(project_id, unit_key, evidence_kind, seq)` for curren
 
 `factory_correction_subjects` (historical evidence): `subject_id` (`cs-` or `cs-legacy-` plus 24 hex; primary key), `project_id`, `canonical_key`, `root_finding_id` (null for legacy subjects), `rounds_used`, `final_allowance` (`off`, `available`, `used`), `last_failure_code`, `status` (`open`, `limit-reached`, `terminal`, `resolved`, `merged`), `merged_into`, `created_at`, `updated_at`, `entry_version`. Index `(project_id, canonical_key, status)`.
 
-`factory_correction_subject_findings` (historical evidence): `project_id`, `subject_id`, `finding_id`, `unit_key_at_link` (never rewritten), `linked_at`. Primary key `(project_id, subject_id, finding_id)`. Index `(project_id, finding_id)`.
+`factory_correction_subject_findings` (historical evidence): `project_id`, `subject_id`, `finding_id`, `unit_key_at_link` (never rewritten), `linked_at`. Primary key `(project_id, subject_id, finding_id, unit_key_at_link)` (widened by implementation decision #39, so a finding ID reused on another unit keeps its own link). Index `(project_id, finding_id)`.
 
 Added columns on existing factory tables (existing rows get null, which reads as today's behavior):
 
