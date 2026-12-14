@@ -1105,6 +1105,29 @@ The default check used `git ls-files packages/docs/template packages/skills`, se
 
 The CLI build and typecheck passed. Isolated `npx vitest run --testTimeout=60000` groups passed with 79 tests (decisions and checkpoint), 115 (routing, typed checkpoint, factory and CLI), 104 with two published-fixture skips (release, routing, patterns and checkout move), 121 including those two cases with the published CLI and Store (release, installation and access), and 42 (decisions and human experience resources). Groups overlap. No full suite ran. The final T1 repack above includes these fixes.
 
+### Guided Progress Review path (T12)
+
+Decision: `offer-advisory`. The path is prepared in the user guide as three short steps on the integrated candidate, each with what to notice:
+
+1. Read a checkpoint history ([Scenario 33](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-33-evidence-checkpoints-and-history)): notice that a reused checkpoint ID with other values is refused and that the refused write is absent from the history.
+2. Import a pattern in a second Store ([Scenario 35](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-35-move-a-factory-pattern-to-another-project)): notice that the result says the pattern brings no tools, proofs or grants, and that adoption shows a review step first.
+3. Start a decision scope and end it ([Scenario 38](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-38-decision-scopes-and-the-two-operating-modes)): notice the resume line at the checkpoint and the end report with each choice and how to reverse it.
+
+Result: `not-applicable` to an executed human session in this automated run. The agent ran the same surfaces in the T11 captures. The path is offered in the handoff below; a decline or no answer does not block the close.
+
+### Readiness report (T13)
+
+**Ready for the P15 review and the Wave close.**
+
+- **Candidate.** `brucewaynedecoy-make-docs-2.1.1.tgz`, SHA-256 `cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778`, built by Platform safety run 49203055256 from `3713a4df`. Later commits change only `docs/` and `.make-docs/archive/`. The Track A candidate stays `47f4ec72...37c1` (P14).
+- **Passed.** T3 published-baseline regression from 2.1.1 with backup, older-reader refusal and the W36-I14 two-home release case; T4 regression of P14 scenarios 1, 2 and 5; T5 platform matrix, 25 of 25 records on Windows, Linux and macOS (MD4-T16, MD3-P2/D5, MD5-A12, MD10-K23, path aliases); T2/T6/T15 authenticated transport, 59 calls over 31 tools; T7/T15 fault and concurrency, 294 tests with no skips; T8 guide coverage; T11 Human Experience Review on 35 real outputs with five text fixes; the full `packages/cli` suite at `3713a4df`, 5,192 passed, 0 failed, 24 skipped.
+- **Product fixes found in P15.** Schema 9 write admission now explains stale instructions before conversion (`53e20e70`); five message fixes from T11 (`7e85173c`, `8869fc5a`, `31181a4b`, `29af80cf`, `d0896333`). Test and harness fixes: the old-reader proof accepts schema 10 (`7ca8008b`), Windows UNC review digests (`3713a4df`).
+- **Optional checks.** Performance: `PERF-008` from P8 is reused; no P15 change touched the history read path that it profiles. Guided Progress Review: offered (T12). Unassisted Goal Testing: not needed now. Optional native-harness and live Codex runs did not run.
+- **Limits.** The published Claude `permission-rules` baseline cannot be made by any published version (decision #40). D-095 (MD-9 recovery) stays open outside W36. Simulated factory tools were used in the practice captures; no external worker ran.
+- **Release notes input.** See T9 above. Minimum reader after schema 10: Make Docs 2.2.0. No version or release digest file changed in W36.
+
+**Optional experience handoff.** Try the three steps in T12 in a practice Store. Notice whether each result tells you what happened and what to do next. Feedback is welcome and advisory; silence is not a gate.
+
 ## P16 Checkout Path Claim Release and Reclaim
 
 Earlier implementation attempt, 2026-12-09, superseded by the decision #18 completion below: **partial, blocked on P6 T16**. No release/reclaim operation ships in this change; the initial draft was removed after the schema prerequisite failed. No work claim/report/close, commit, package version or release digest change occurred.
