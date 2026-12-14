@@ -46,4 +46,4 @@ P1 and P2 are complete. W24 remains in progress. P3 is next and needs separate i
 
 | Path | Description |
 | --- | --- |
-| [Managing Installations with the Make Docs CLI](../../../docs/assets/user/cli-lifecycle-managing-installations.md#choose-mcp-tools-for-a-task) | Explain task groups, the default launch, and one backlog host configuration example. |
+| [Managing Installations with the Make Docs CLI](../../../docs/assets/user/cli-using-mcp-with-agents.md#choose-mcp-tools-for-a-task) | Explain task groups, the default launch, and one backlog host configuration example. |
