@@ -117,7 +117,7 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [ ] T8: Coverage pass under the guide and coverage pass contracts for the work and factory guides: evidence history and checkpoint, patterns and transfer, routing, correction subjects, decision scopes, operating modes, with a verdict for each topic.
+- [x] T8: Coverage pass under the guide and coverage pass contracts for the work and factory guides: evidence history and checkpoint, patterns and transfer, routing, correction subjects, decision scopes, operating modes, with a verdict for each topic.
 - [x] T9: Write the release notes input: schema 10, the older-client refusal, the minimum version (MA-7), and the new refusal codes and commands.
 - [x] T10: Update each schema 10 entry of D-082 to D-097 (D-096 release part) in PRD 03 from the evidence; D-095 (MD-9) stays open and outside W36.
 - [x] T11: Record the Human Experience Review (EB9) on the real output for each MD-4, MD-3, MD-5, and MD-8 promise: checkpoint failure, history, import summary, migration summary; pattern import result, model refusals, round-limit and final-attempt messages, Store access causes; scope start, resume line, stale-scope refusal, overrule result, end reports; and a check that no shipped default names one owner's style, stop list, provider, or model; also the MD-10 release preview, apply, follow-up, name-blocked, reclaim supported and unsupported, and MCP apply denial texts.

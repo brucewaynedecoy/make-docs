@@ -23,6 +23,8 @@ related:
   - "../maintainer/cli-development-local-build-and-install.md"
   - "../../prd/52-work-store-and-work-queue.md"
   - "../../prd/53-factory-setup-and-orchestration.md"
+  - "../../prd/54-decision-authority-and-operating-modes.md"
+  - "../../prd/38-global-store-and-project-state.md"
   - "../../../.make-docs/system/references/work-store.md"
   - "../../../.make-docs/system/contracts/factory-contract.md"
   - "../../work/2026-11-21-w29-r0-work-store/evidence.md"
@@ -1300,6 +1302,190 @@ make-docs work add "Test" --dry-run
 
 `make-docs work next --level quick-item` shows that no item was added.
 
+## Part 6: The W36 Build
+
+These scenarios use the W36 build. Use a fresh practice Store from [Way 1](#way-1-recommended-for-the-first-pass-use-a-practice-store). The output below comes from a practice run; your IDs, digests and times differ.
+
+### Scenario 32: The Store upgrade to schema 10
+
+**Why:** W36 changes how the work store keeps evidence and factory records. The first setup of this build converts your Store to schema 10. It makes a checked backup first.
+
+**Do:** in a practice project that an older build set up, run setup:
+
+```bash
+make-docs setup --yes --target . --project-resources none --no-skills
+```
+
+**You see:** the conversion lines before the usual setup result:
+
+```text
+Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.
+1 evidence rows converted; 0 legacy correction subjects. Records that were overwritten before this upgrade cannot be recovered.
+Backup: .../.make-docs/store.db.bridge-v9-to-v10-....backup (sha256:...)
+```
+
+**If it goes another way:**
+
+- An older Make Docs build now refuses this Store with a message that its schema is newer. That is expected. Use this build, or restore the backup file that the conversion named.
+
+### Scenario 33: Evidence checkpoints and history
+
+**Why:** evidence is now a history, not one value that the next write replaces. A checkpoint adds records under an ID that you choose, so a retry of the same write is safe.
+
+**Do:**
+
+```bash
+make-docs work evidence checkpoint docs/work/2026-11-25-w1-r0-first-release/01-build.md --checkpoint-id draft-1 --note 'Checked the heading'
+```
+
+**You see:** `"status": "recorded"`, the new record ID `draft-1:note:1`, and `"retrySafe": true`, so a retry with the same ID and values is safe.
+
+**Do:** use the same ID for a different note:
+
+```bash
+make-docs work evidence checkpoint docs/work/2026-11-25-w1-r0-first-release/01-build.md --checkpoint-id draft-1 --note 'Checked the index'
+```
+
+**You see:** the command exits with code 1. The message says that this checkpoint ID already records different components, and to retry it only with the original unit and values. For a different note, choose a new `--checkpoint-id`. Nothing was saved.
+
+**Do:** read the history:
+
+```bash
+make-docs work evidence read docs/work/2026-11-25-w1-r0-first-release/01-build.md --history
+```
+
+**You see:** every record, newest first, with its `origin` (`checkpoint`, `recorded`, `import`, or `legacy-baseline` for records from before the upgrade). The refused write is not in the list.
+
+### Scenario 34: Export and import evidence
+
+**Why:** you can move a project's evidence to another Store as one file. Import checks the whole file and adds it in one step, or adds nothing.
+
+**Do:**
+
+```bash
+make-docs work evidence export --out practice.json
+make-docs work evidence import practice.json
+```
+
+**You see:** export reports `"status": "exported"` and the event count. It writes only a new file. Import reports `"status": "imported"`, the added events, and, for each unit, whether the file continues this Store's record. Importing the same file again adds `0` events. The summary line says that imported records bring no permission.
+
+**If it goes another way:**
+
+- Import refuses a file that was changed by hand. Its digest no longer matches. Export again from the source Store.
+
+### Scenario 35: Move a factory pattern to another project
+
+**Why:** a pattern is the portable part of a factory workflow: the roles, the type, and the references. It holds no tools, proofs, grants or test results. Each project proves its own tools.
+
+**Do:** in a project with a ready workflow named `ship`:
+
+```bash
+make-docs factory pattern save --from-workflow ship --name Portable --target-root .
+make-docs factory pattern export <pattern-id>@1 --out portable.json
+```
+
+Copy only `portable.json` to a second practice project. There, run:
+
+```bash
+make-docs factory pattern import portable.json
+```
+
+**You see:**
+
+```text
+Imported. Pattern fp-..., revision 1.
+Patterns hold no tools, proofs, grants, final-attempt permission, or test results.
+```
+
+The result then names the next command. Review it from the destination project:
+
+```bash
+make-docs factory workflow save ship --target-root . --pattern <pattern-id>@1
+```
+
+Then prove the destination tools, as in [Scenario 13](#scenario-13-the-test-task-and-the-closing-summary).
+
+### Scenario 36: Model and effort choices
+
+**Why:** a workflow can name the provider, model and effort for each role. Make Docs accepts only a choice that the bound tool lists. It never picks a different model for you.
+
+**Do:** in the role binding, set the builder model to one that the tool does not list. Then save the workflow:
+
+```bash
+make-docs factory workflow save ship --target-root . --binding-json binding.json
+```
+
+**You see:** the command exits with code 1 and shows what the tool lists:
+
+```text
+Selection for builder is not in the catalog.
+Listed: fixture-provider / fixture-model. Efforts: standard, extended.
+Next: Read the bound tool's listing and save its catalog.
+Reason code: model-not-in-catalog. Nothing changed.
+```
+
+An effort that the tool does not list gives `effort-not-supported` with the same listing. A role with no choice uses `tool-default`.
+
+### Scenario 37: The correction limit and the one final attempt
+
+**Why:** each review finding has its own correction count. When one issue reaches the limit, only that issue stops. Other issues continue. A final attempt needs your saved permission, and it is used once.
+
+**Do:** during a run, watch for a fourth correction on the same finding.
+
+**You see:** the foreman stops that issue and reports it to you once:
+
+```text
+round-limit-reached: First issue reached 3 rounds. Escalate floor event 3. Nothing was saved.
+Next: Pause this issue and report it to the owner once. Other issues can continue.
+```
+
+If the plan allows a final attempt, the foreman first checks for your permission. With none, it asks you once and names the finding, the rounds and the exact model and effort. To allow it, save a one-use grant for `final-escalation` with `make-docs factory workflow save --grants-json`. Then the reservation says:
+
+```text
+Final attempt reserved for F1. The grant was used. No tool has launched yet.
+```
+
+A second final attempt for that finding is refused.
+
+### Scenario 38: Decision scopes and the two operating modes
+
+**Why:** you can let an agent settle some kinds of choices for a piece of work, and log each one for you to read later. That is the `decision-log` mode. In the `check-in` mode, the agent asks you about each choice. Mandatory stops apply in both modes.
+
+**Do:** start a `decision-log` scope for one phase:
+
+```bash
+make-docs decision scope start --request-id parser-start --request-json '{"name":"Parser layout","target":{"kind":"coordinate","coordinate":"W1 R0 P1"},"delegation":["design"],"alsoStop":["security"],"mode":"decision-log","end":[{"kind":"target-closed"}],"source":{"reference":"practice brief","summary":"Choose the parser layout","time":"2026-12-13T09:15:16.130Z"},"ownerLabel":"Owner"}'
+```
+
+**You see:**
+
+```text
+decision-log for Parser layout until the target closes. I settle design. I still stop for security, mandatory stops.
+```
+
+When an agent logs a choice (`make-docs decision log add`), each entry gets a number, such as `DL-2`. To change a logged choice for future work, overrule it (`make-docs decision overrule <scope-id> DL-2`). The result says `DL-3 saved. One column (future-only).`
+
+**Do:** run the checkpoint, as at the start of a session:
+
+```bash
+make-docs project checkpoint
+```
+
+**You see:** a last line that names the active scope, so a new session continues under the same authority:
+
+```text
+decision-log for Parser layout; ends: target-closed; 2 logged picks; stops: security; future choices: DL-3: One column.
+```
+
+**Do:** end the scope with `make-docs decision scope end <scope-id> --expected-version <version>`.
+
+**You see:** the end report: what needs your decision, then each logged choice with its pick, the option not picked, the reason, and how to reverse it. A choice that a later entry replaced says `Superseded by DL-3.`
+
+**If it goes another way:**
+
+- `scope-changed: Scope Parser layout is now at version 2.` Someone changed the scope after you read it. Run `make-docs decision scope show --request-json '{}'`, check the current authority, and retry with the new version.
+- A `check-in` scope with no delegated choices ends or is revoked with `No choices logged.`
+
 ## Checklist
 
 Tick each box when the scenario did what this guide says.
@@ -1338,6 +1524,13 @@ Tick each box when the scenario did what this guide says.
 | [ ] | 29 | The reminder line showed, and the checkpoint imported the file. |
 | [ ] | 30 | Three git hooks installed; a commit imported; a branch change ran no hook. |
 | [ ] | 31 | `work add` with `--dry-run` refused and added nothing. |
+| [ ] | 32 | Setup converted the Store to schema 10 and named the backup. |
+| [ ] | 33 | A checkpoint recorded; a reused ID with other values refused; history read. |
+| [ ] | 34 | Evidence exported and imported; a repeat import added nothing. |
+| [ ] | 35 | A pattern exported, imported in another project, and reviewed there. |
+| [ ] | 36 | An unlisted model refused with the tool's listing. |
+| [ ] | 37 | One issue stopped at its limit; a final attempt reserved once with a grant. |
+| [ ] | 38 | A decision scope started, shown at checkpoint, and ended with its report. |
 
 ## When You Finish
 
@@ -1355,6 +1548,8 @@ Tick each box when the scenario did what this guide says.
 - [Factory contract](../../../.make-docs/system/contracts/factory-contract.md)
 - [PRD 52: Work Store and Work Queue](../../prd/52-work-store-and-work-queue.md)
 - [PRD 53: Factory Setup and Orchestration](../../prd/53-factory-setup-and-orchestration.md)
+- [PRD 54: Decision Authority and Operating Modes](../../prd/54-decision-authority-and-operating-modes.md)
+- [PRD 38: Global Store and Project State](../../prd/38-global-store-and-project-state.md)
 - [W29 R0 work store evidence](../../work/2026-11-21-w29-r0-work-store/evidence.md)
 - [W30 R0 factory evidence](../../work/2026-11-21-w30-r0-factory/evidence.md)
 

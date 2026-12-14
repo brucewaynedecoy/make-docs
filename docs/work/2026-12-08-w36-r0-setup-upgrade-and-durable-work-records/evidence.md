@@ -1062,6 +1062,22 @@ From `packages/cli`, with `MAKE_DOCS_P4_PUBLISHED_210` set to A, `W36_PUBLISHED_
 
 [PRD 03](../../prd/03-open-questions-and-risk-register.md) records D-082, D-085, D-087, D-088 and the release part of D-096. D-095 remains open outside W36. Track A entries remain with P14.
 
+### Coverage pass (T8)
+
+Authority read: the guide contract and the coverage pass contract. Candidate guides: the `user` guides and the `maintainer` guides. Only [Trying the Work Store and the Factory](../../assets/user/workflows-trying-the-work-store-and-factory.md) owns the work store and factory walkthrough; it had no W36 content. Commands and output come from the T11 [practice captures](evidence/a102/p15-hx-captures.md), with the corrected texts where a capture shows earlier text.
+
+| Topic | Verdict | Persona | Reason and change |
+| --- | --- | --- | --- |
+| Store upgrade to schema 10 | `update-existing` | `user` | The guide's practice Store would be converted by the first setup; added Scenario 32 (conversion lines, backup, older-client refusal). |
+| Evidence history and checkpoint | `update-existing` | `user` | Scenario 6 recorded single-value evidence only; added Scenario 33 (checkpoint ID, retry safety, ID conflict, history and origins). |
+| Patterns and transfer | `update-existing` | `user` | Factory parts had no portable form; added Scenario 34 (evidence export and import) and Scenario 35 (pattern save, export, import, destination review). |
+| Routing | `update-existing` | `user` | Added Scenario 36 (catalog-bound model and effort refusals, `tool-default`). |
+| Correction subjects | `update-existing` | `user` | Scenario 16 described rounds per assignment; added Scenario 37 (per-issue limit, other issues continue, one granted final attempt). |
+| Decision scopes and operating modes | `update-existing` | `user` | No guide covered decision authority; added Scenario 38 (scope start, logged choices, overrule, resume line at checkpoint, stale-version refusal, end report, `check-in` versus `decision-log`). |
+| Maintainer guides | `none` | `maintainer` | No maintainer workflow changed: release authority stays in `RELEASING.md`, and the operation parity guide is unaffected by these user commands. |
+
+Checklist rows 32 to 38, PRD 38 and PRD 54 links were added. Validation: `git diff --check` passed for the guide; content path validation reports no finding in the guide (the remaining findings are in the capture file, routed to the partner builder). No history record is created by this pass; the P15 history record at T14 covers it.
+
 ### Human Experience Review (T11, EB9)
 
 Codex reviewed [34 terminal results and one authenticated MCP reply](evidence/a102/p15-hx-captures.md) on macOS in disposable projects with isolated homes and Stores. The numbered references below identify the actual outputs. Each surface was captured once. Corrections beside 03, 12 and 19 preserve the original failures for review. This is an agent assessment of A102. It does not establish human acceptance or replace installed candidate testing.
