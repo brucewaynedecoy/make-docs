@@ -18,6 +18,7 @@ applies-to:
 related:
   - "cli-reference-work-and-backlog.md"
   - "cli-reference-factory-and-checks.md"
+  - "cli-reference-setup-projects-and-mcp.md"
   - "workflows-managing-work-and-reviewing-backlogs.md"
   - "workflows-running-the-factory.md"
   - "skills-installing-and-managing-skills.md"
@@ -188,6 +189,15 @@ make-docs check prd
 
 A good result has `"status": "passed"`. An exit with 1 means that the check found a problem in your files. The tool didn't fail. Read each finding and fix the file that it names.
 
+Two `project` commands also read your documents and change nothing:
+
+```bash
+make-docs project markdown validate
+make-docs project relations list
+```
+
+The first command checks the Markdown style of your documents. You see `No style findings.` or a list of findings. The second command lists the links between your documents, such as Markdown links and `related:` entries. For their options, see the [Setup, Projects, and MCP Reference](cli-reference-setup-projects-and-mcp.md).
+
 ## Run a user test
 
 A user test answers one question: can a new user reach a goal with no help? A fresh tester gets only the goal. The tester is a person, or an agent that has not seen your project. A facilitator watches and records what happened.
@@ -227,6 +237,7 @@ You see `"valid": true` and the Persona, which is `user` unless you name a diffe
 
 - [Work and Backlog Reference](cli-reference-work-and-backlog.md)
 - [Factory and Checks Reference](cli-reference-factory-and-checks.md)
+- [Setup, Projects, and MCP Reference](cli-reference-setup-projects-and-mcp.md)
 - [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md)
 - [Running the Factory](workflows-running-the-factory.md)
 - [Installing and Managing Skills](skills-installing-and-managing-skills.md)

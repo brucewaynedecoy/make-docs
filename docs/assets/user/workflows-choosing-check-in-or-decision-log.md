@@ -86,19 +86,19 @@ When a new session starts, the agent runs `make-docs project checkpoint`. If a s
 
 You can replace any logged choice with yours.
 
-1. Tell your agent the entry and your choice:
+1. Choose the effect on work that is already done. You must choose before the agent saves the overrule. "Future only" changes the pick from now on. "Rework needed" also names the units and the documents that must change, and the agent proposes the repair. Make Docs rolls nothing back on its own.
+
+2. Tell your agent the entry, your choice, and the effect:
 
    > Overrule DL-2. Use one long list, because the release is small. Apply it to future work only.
 
-2. The agent records the overrule as a new entry and confirms it:
+3. The agent records the overrule as a new entry and confirms it:
 
    ```text
    DL-3 saved. One long list (future-only).
    ```
 
-3. Choose the effect on work that is already done. "Future only" changes the pick from now on. "Rework needed" also names the units and the documents that must change, and the agent proposes the repair. Make Docs rolls nothing back on its own.
-
-The old entry stays in the log, and it shows `Superseded by DL-3.`
+The old entry stays in the log, without a change. The [end report](#read-the-end-report) adds `Superseded by DL-3.` to the old entry.
 
 ## Read the end report
 

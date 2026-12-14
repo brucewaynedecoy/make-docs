@@ -145,6 +145,8 @@ Setup checks the tool, the Store, and the project first. It stops at the first m
 
 3. Do other things. The foreman takes the next ready unit on its own. You don't start the run again after each unit.
 
+   If you chose the wake method `person` at setup, the factory runs only while you keep the session open. Don't close the session before the run ends. To continue later, ask for the factory again in a new session.
+
 ### What you hear
 
 The factory tells you about these five events, and about any event that you added at setup:
@@ -177,7 +179,20 @@ The reviewer sends each defect back to the builder. You don't need to act. Each 
 
 When one issue reaches the limit, only that issue stops. The foreman tells you once, and other issues continue. You then choose what to do: change the work, accept the limit, or allow one final attempt.
 
-A final attempt needs your permission each time, and Make Docs allows it once for an issue. The foreman names the issue, the rounds so far, and the exact model and effort that it wants to use. If you say yes, the foreman saves a grant for one use and makes the attempt. This needs 2.2.0 or later.
+A final attempt is possible only when the workflow names a model and an effort for it. You choose them at setup. Make Docs allows one final attempt for an issue. This needs 2.2.0 or later.
+
+The foreman does these steps in order:
+
+1. It checks that the workflow has a final selection. With none, there is no final attempt.
+2. It checks if you already gave permission for this attempt. If you did, it saves that permission as a grant and doesn't ask you again.
+3. With no permission, it asks you one time. It names the issue, the rounds so far, and the exact model and effort.
+4. If you say yes, it saves a grant for one use. The grant is used when the foreman reserves the attempt, before the tool starts:
+
+   ```text
+   Final attempt reserved for F1. The grant was used. No tool has launched yet.
+   ```
+
+Make Docs refuses a second final attempt for the same issue.
 
 ## Accept the result
 
@@ -221,16 +236,18 @@ An effort that the tool doesn't offer gives `effort-not-supported` with the same
 
 A pattern is the part of a workflow that you can move: the type and the roles. It holds no tools, no proofs, no grants, and no test results. Each project proves its own tools. Patterns need 2.2.0 or later.
 
-1. In the first project, save a pattern from a ready workflow. The result shows the pattern ID.
+1. In the first project, save a pattern from a ready workflow.
 
    ```bash
    make-docs factory pattern save --from-workflow main --name Portable --target-root .
    ```
 
-2. Write the pattern to a new file. `@1` is the revision of the pattern.
+   The result prints the pattern as `<pattern-id>@<revision>`. Copy that text exactly. A new name starts at revision 1. If you save a changed pattern with a name that exists, the revision goes up, so don't type `@1` from memory.
+
+2. Write that revision to a new file:
 
    ```bash
-   make-docs factory pattern export <pattern-id>@1 --out portable.json
+   make-docs factory pattern export <pattern-id>@<revision> --out portable.json
    ```
 
 3. Copy `portable.json` to the other computer, and import it there:
@@ -239,17 +256,17 @@ A pattern is the part of a workflow that you can move: the type and the roles. I
    make-docs factory pattern import portable.json
    ```
 
-   You see `Imported.` with the pattern ID, and the next command to run.
+   You see `Imported.` with the pattern ID and the revision, and the next command to run. Use that `<pattern-id>@<revision>` in the next steps.
 
 4. In the folder of the other project, review what the pattern changes. This saves nothing:
 
    ```bash
-   make-docs factory workflow save main --target-root . --pattern <pattern-id>@1
+   make-docs factory workflow save main --target-root . --pattern <pattern-id>@<revision>
    ```
 
    You see each field of the pattern with its value before and after, and a review digest.
 
-5. Ask for the `factory-setup` Skill, and give the agent the pattern ID and the review digest. Setup saves the workflow with the pattern, connects the tools of that computer, and runs the test task, as in [Step 2](#step-2-set-up-a-workflow).
+5. Ask for the `factory-setup` Skill. Give the agent three things: the exact `<pattern-id>@<revision>`, the name of the workflow in this project (`main` here), and the review digest. Setup applies the pattern with that digest. The pattern brings no tools, so setup finds and proves the tools of this computer and connects them to the roles. Then it runs the test task, as in [Step 2](#step-2-set-up-a-workflow).
 
 To see the saved patterns of this computer, run `make-docs factory pattern list`.
 
