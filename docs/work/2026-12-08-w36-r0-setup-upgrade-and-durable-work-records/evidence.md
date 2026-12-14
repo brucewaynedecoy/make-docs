@@ -1066,7 +1066,7 @@ From `packages/cli`, with `MAKE_DOCS_P4_PUBLISHED_210` set to A, `W36_PUBLISHED_
 
 ### Coverage pass (T8)
 
-Authority read: the guide contract and the coverage pass contract. Candidate guides: the `user` guides and the `maintainer` guides. Only [Trying the Work Store and the Factory](../../assets/user/workflows-trying-the-work-store-and-factory.md) owns the work store and factory walkthrough; it had no W36 content. Commands and output come from the T11 [practice captures](evidence/a102/p15-hx-captures.md), with the corrected texts where a capture shows earlier text.
+Authority read: the guide contract and the coverage pass contract. Candidate guides: the `user` guides and the `maintainer` guides. Only Trying the Work Store and the Factory (retired; its content is now in [Running the Factory](../../assets/user/workflows-running-the-factory.md) and the other workflow guides) owns the work store and factory walkthrough; it had no W36 content. Commands and output come from the T11 [practice captures](evidence/a102/p15-hx-captures.md), with the corrected texts where a capture shows earlier text.
 
 | Topic | Verdict | Persona | Reason and change |
 | --- | --- | --- | --- |
@@ -1109,9 +1109,9 @@ The CLI build and typecheck passed. Isolated `npx vitest run --testTimeout=60000
 
 Decision: `offer-advisory`. The path is prepared in the user guide as three short steps on the integrated candidate, each with what to notice:
 
-1. Read a checkpoint history ([Scenario 33](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-33-evidence-checkpoints-and-history)): notice that a reused checkpoint ID with other values is refused and that the refused write is absent from the history.
-2. Import a pattern in a second Store ([Scenario 35](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-35-move-a-factory-pattern-to-another-project)): notice that the result says the pattern brings no tools, proofs or grants, and that adoption shows a review step first.
-3. Start a decision scope and end it ([Scenario 38](../../assets/user/workflows-trying-the-work-store-and-factory.md#scenario-38-decision-scopes-and-the-two-operating-modes)): notice the resume line at the checkpoint and the end report with each choice and how to reverse it.
+1. Read a checkpoint history (Scenario 33, now [Save a checkpoint of a phase](../../assets/user/workflows-recording-evidence-and-checking-results.md#save-a-checkpoint-of-a-phase)): notice that a reused checkpoint ID with other values is refused and that the refused write is absent from the history.
+2. Import a pattern in a second Store (Scenario 35, now [Use a workflow plan in another project](../../assets/user/workflows-running-the-factory.md#use-a-workflow-plan-in-another-project)): notice that the result says the pattern brings no tools, proofs or grants, and that adoption shows a review step first.
+3. Start a decision scope and end it (Scenario 38, now [Choosing Check-In or Decision Log](../../assets/user/workflows-choosing-check-in-or-decision-log.md)): notice the resume line at the checkpoint and the end report with each choice and how to reverse it.
 
 Result: `not-applicable` to an executed human session in this automated run. The agent ran the same surfaces in the T11 captures. The path is offered in the handoff below; a decline or no answer does not block the close.
 

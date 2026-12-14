@@ -68,4 +68,4 @@ packages/docs/template/.make-docs/system/references/work-store.md  (three hooks,
 | Path | Description |
 | --- | --- |
 | [Setting Up Projects and Harness Access](../../../docs/assets/user/cli-setting-up-projects-and-harness-access.md) | The git hook offer, the machine preference, removal, the hook of an agent tool, and the recovery rule. |
-| [Trying the Work Store and the Factory](../../../docs/assets/user/workflows-trying-the-work-store-and-factory.md) | Three new scenarios for the 2.1.1 build. |
+| Trying the Work Store and the Factory (retired; its content is now in [Managing Work and Reviewing Backlogs](../../../docs/assets/user/workflows-managing-work-and-reviewing-backlogs.md)) | Three new scenarios for the 2.1.1 build. |
