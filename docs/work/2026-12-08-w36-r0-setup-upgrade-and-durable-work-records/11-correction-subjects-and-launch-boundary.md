@@ -116,8 +116,8 @@ Human Experience Review is separate and recorded in P15.
 ### Tasks
 
 - [x] T11: Write the agentic twins upstream first, then copy them: the factory contract Correction Rounds and Limits, Grants and Escalation, and Assignments sections; run loop "More Rounds After the Limit"; `packages/skills/factory/references/messages.md` and `working-rules.md`.
-- [ ] T12: Run every owned case MD3-C1 to C8, C10 to C14, MD3-L1 to L8, and W36-I5 to W36-I7 at its boundary.
-- [ ] T13: Record results in the P11 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P11.
+- [x] T12: Run every owned case MD3-C1 to C8, C10 to C14, MD3-L1 to L8, and W36-I5 to W36-I7 at its boundary.
+- [x] T13: Record results in the P11 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P11.
 
 ### Acceptance criteria
 
@@ -143,3 +143,4 @@ Human Experience Review is separate and recorded in P15.
 The I6 rerun exposed a P7/P11 closeout blocker: checkpoint translated a quick-item store ID to its numeric coordinate, then rejected it in the phase-only identity resolver. Checkpoint now resolves numeric quick-item coordinates and store IDs within the current project, using the existing unit key and typed finding-resolution transaction. CLI/MCP coverage resolves findings and their correction subject by both spellings. No schema or operation was added.
 
 The I6 fallback checker also counted help text as entry refusals. It now counts only identified workflow-save results; the observer no longer infers codes from arbitrary stdout. The existing reset trace deletion is asserted and verified in an isolated reset fixture. The completed I6 rerun state is preserved.
+- 2026-12-13: Phase close. P11 was integrated as `7932d112`; partner review rounds 3 and 4 (GPT-6.3 Astra) fixed correction-link transfer, launch permission rechecks and the older factory tests, decision #39 widened the schema 10 link key, and the full suite then passed with zero failures. W36-I6 (corrected checker) and W36-I7 passed at EB8. P11 closed in the work store.

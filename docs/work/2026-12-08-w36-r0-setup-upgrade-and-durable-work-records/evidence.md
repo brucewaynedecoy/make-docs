@@ -1017,7 +1017,7 @@ This section supersedes the **NOT READY** result above. Both required boundary f
 2. *Scenario 2 configured methods (A89).* Published 2.1.0 and 2.1.1 both refuse Claude `permission-rules` (`blocked`, no state written), so no real install can need that upgrade. By owner answer (decision #40) the variant is recorded as not possible, and the passing Codex `mcp` / Claude `mcp` / Copilot `none` variant stands as the scenario 2 result.
 3. *MD10-S1 and S4 (A119).* The installed harness (`7ba7a433`) now compares the Store check from home with one from a neutral folder outside home and the Store (S1), refuses an authenticated MCP Store check whose target holds the Store (S4, `store-not-configured`), and shows that setup refuses to make a project whose folder holds the Store (S4, `store-unavailable`), so no supported route can grant such a target. Platform safety run 49091584634 on `7ba7a433` passed **28 of 28 records on Windows, Linux and macOS** with the same candidate SHA-256.
 
-Readiness: **READY for P14 close, pending the T17 cross-provider re-review.** A89 to A94 and A119 are met; A88 is met by the candidate above. Optional native-harness and live Codex EB6 runs did not run and are not claimed.
+Readiness: **READY. P14 closed on 2026-12-13** after the T17 cross-provider re-review passed (GPT-6.3 Astra: all three attempt-1 gaps closed). A89 to A94 and A119 are met; A88 is met by the candidate above. Optional native-harness and live Codex EB6 runs did not run and are not claimed.
 
 ## P15 Schema 10 Acceptance and Wave Close
 

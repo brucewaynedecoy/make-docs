@@ -37,3 +37,7 @@ Verification: the once-only P11 run passed 51 tests and reported two new asserti
 ## I6 rerun and quick-item correction
 
 The three fallback checks were checker false negatives: operation-null help/read output was counted as extra refusals. The actual combined save had one scope-target-mismatch capture and a distinct fallback receipt, with no original-ID receipt. Corrected the observer/checker and verified trace deletion on an isolated reset fixture; preserved the completed I6 run. Independently reproduced and fixed numeric/store-ID quick-item finding resolution in the shared checkpoint path. The phase change history records this P7/P11 correction. Full P11 run: 54 passed, one new MCP helper failure; after correcting its extra factory argument, both new CLI/MCP cases pass. All 55 cases covered; build, typecheck and paths pass. No schema, commit or work lifecycle commands.
+
+## Phase close
+
+On 2026-12-13 the phase was integrated (`7932d112`) and closed after partner review rounds 3 and 4 fixed correction-link transfer, launch permission rechecks and the older factory tests (decision #39), with a full `packages/cli` run at zero failures.
