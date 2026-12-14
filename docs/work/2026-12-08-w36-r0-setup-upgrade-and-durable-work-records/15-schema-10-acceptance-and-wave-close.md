@@ -123,7 +123,7 @@ Human Experience Review is separate. The agent inspects the real output for each
 - [x] T11: Record the Human Experience Review (EB9) on the real output for each MD-4, MD-3, MD-5, and MD-8 promise: checkpoint failure, history, import summary, migration summary; pattern import result, model refusals, round-limit and final-attempt messages, Store access causes; scope start, resume line, stale-scope refusal, overrule result, end reports; and a check that no shipped default names one owner's style, stop list, provider, or model; also the MD-10 release preview, apply, follow-up, name-blocked, reclaim supported and unsupported, and MCP apply denial texts.
 - [x] T12: Prepare the advisory Guided Progress Review path and record its result.
 - [x] T13: Write the readiness report in the P15 section of [evidence.md](evidence.md) with the same parts as P14 and the optional experience handoff. Do not wait for an answer.
-- [ ] T14: Run `make-docs project checkpoint`, get the cross-provider review of the P15 evidence, write the history record, close P15, and close the Wave units with `make-docs work close`.
+- [x] T14: Run `make-docs project checkpoint`, get the cross-provider review of the P15 evidence, write the history record, close P15, and close the Wave units with `make-docs work close`.
 
 ### Acceptance criteria
 

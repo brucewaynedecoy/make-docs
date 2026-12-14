@@ -1612,7 +1612,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Accepted design decision (DR-2, SD-14): one schema step from version 9 to 10 carries the evidence, request receipt, factory pattern, correction subject, and decision records, and ships in one release. | Backlog phases P6 and P15 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-DB-8 and R-LIFE-8 state the rule. |
+| Closed | Accepted design decision (DR-2, SD-14): one schema step from version 9 to 10 carries the evidence, request receipt, factory pattern, correction subject, and decision records, and ships in one release. | Backlog phases P6 and P15 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-DB-8 and R-LIFE-8 state the rule. Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: After the migration, every older Make Docs CLI refuses the whole Store with its newer-schema message, also for work that does not use the new records. A person with an older CLI on the same machine must upgrade it.
 
@@ -1663,7 +1663,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Defect. The accepted MD-4 design replaces the overwrite with append-only events, aliases, a current view, and tracked findings. | Backlog phases P6 to P8 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE and [PRD 38](38-global-store-and-project-state.md) R-DB-8 state the rule. |
+| Closed | Defect. The accepted MD-4 design replaces the overwrite with append-only events, aliases, a current view, and tracked findings. | Backlog phases P6 to P8 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE and [PRD 38](38-global-store-and-project-state.md) R-DB-8 state the rule. Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: The Store keeps one evidence row per kind and phase, so a new record replaces the old one, task and stage records collapse to their phase, and a later `passed` review hides earlier defects.
 
@@ -1840,7 +1840,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. The MD-10 amendment of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md) adds diagnostics in Track A and a reviewed release in the schema 10 release unit. | Track A part: backlog phases P3 and P14 (MD10-D cases). Release part: P6, P16, and P15 (MD10-K cases, W36-I14). |
+| Closed | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. The MD-10 amendment of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md) adds diagnostics in Track A and a reviewed release in the schema 10 release unit. | Track A part: backlog phases P3 and P14 (MD10-D cases). Release part: P6, P16, and P15 (MD10-K cases, W36-I14). Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: When one project's folder is moved aside and another project with a different project ID is placed at the same path, the Store still binds the path to the first project. Status names no action, previews block with no candidates, Store clean does not help, no supported release exists, and a held project name can block adoption.
 
