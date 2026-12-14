@@ -16,11 +16,25 @@ test('full discovery includes every CLI test in POSIX order', () => {
   assert.deepEqual(discoverFullSuiteFiles(), full);
 });
 
-test('all 34 distinct safety files are discovered in the Linux full suite', () => {
+test('all 38 distinct safety files are discovered in the Linux full suite', () => {
   const discovered = new Set(discoverFullSuiteFiles());
-  assert.equal(safety.length, 34);
+  assert.equal(safety.length, 38);
   assert.equal(new Set(safety).size, safety.length);
   for (const file of safety) assert.ok(discovered.has(file), file);
+});
+
+test('every projection and hook split stays in the weighted safety matrix', () => {
+  const families = ['p4-projection-lifecycle', 'w35-r0-p5-hook-wait-limit', 'w35-r0-p5-hook-background'];
+  for (const family of families) {
+    const parts = full.filter(file => file.startsWith(`tests/${family}`));
+    assert.ok(parts.length >= 2, family);
+    for (const file of parts) {
+      assert.ok(safety.includes(file), file);
+      for (const platform of ['linux', 'macos', 'windows']) {
+        assert.ok(config.weights[platform][file] > 0, `${platform} ${file}`);
+      }
+    }
+  }
 });
 
 test('platform-contract runs every macOS and Windows safety shard', () => {
@@ -86,6 +100,6 @@ test('--print emits only the selected paths, one per line', () => {
 
 test('CLI rejects invalid shard numbers, totals, and platforms', () => {
   for (const shard of ['0', '3', '1.5', 'abc']) assert.throws(() => printShard(shard, '2'), /--shard/);
-  for (const total of ['0', '35', '1.5', 'abc']) assert.throws(() => printShard('1', total), /--total/);
+  for (const total of ['0', String(safety.length + 1), '1.5', 'abc']) assert.throws(() => printShard('1', total), /--total/);
   assert.throws(() => printShard('1', '2', 'other'), /--platform/);
 });
