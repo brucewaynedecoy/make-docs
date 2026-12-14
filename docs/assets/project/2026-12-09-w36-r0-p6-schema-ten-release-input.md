@@ -1,0 +1,7 @@
+# Schema 10 release input — W36 R0 P6
+
+The minimum package version planned to read Store schema 10 is **2.2.0**. The migration journal records this value. Only the release PR changes the package version and release candidate digest. Ship schema 10 only with the complete P6–P13 and P16 release unit after P15 acceptance.
+
+The explicit conversion creates a verified backup, preserves existing default evidence values and checkout identity, and converts each old evidence row to a baseline event. Records that were overwritten before this upgrade cannot be recovered. An older package refuses the whole Store after conversion. For a later unknown schema, install a release that explicitly supports that schema; this build does not claim an unknown future version can read it.
+
+Evidence fixture source: published `@brucewaynedecoy/make-docs@2.1.1`, tarball SHA-256 `e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7`. Create its Store with the published CLI's `setup --yes --no-codex --no-claude-code --no-github-copilot --no-skills --project-resources none --no-git-hooks`, targeting a temporary project, with isolated nonempty HOME, MAKE_DOCS_HOME and harness homes. Supplemental fixture evidence is inserted only into a copy of that Store. The test's W36_PUBLISHED_STORE and W36_PUBLISHED_CLI variables select the fixture and published entry point. No packed candidate or EB3 claim is made here.

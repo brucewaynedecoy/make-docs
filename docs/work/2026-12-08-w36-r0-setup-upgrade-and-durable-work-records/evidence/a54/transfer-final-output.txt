@@ -1,0 +1,748 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 2,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": true,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wu-first",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wu-first",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "exported",
+  "events": 1,
+  "file": "<fixture>"
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "saved"
+      },
+      "imported": {
+        "text": "saved"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'saved'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "text": "a"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'a'",
+      "currentChanged": true,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "status": "passed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'passed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "pending"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'pending'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 2,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 3,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 0,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "notes",
+      "mode": "continue",
+      "anchor": 3,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "text": "b"
+      },
+      "imported": {
+        "text": "b"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --note 'b'",
+      "currentChanged": false,
+      "viewReason": "New note events append in source order regardless of lineage."
+    }
+  ],
+  "changedUnits": [],
+  "historyOnlyUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "history-only",
+      "anchor": 0,
+      "reason": "The anchor or earlier applied events are missing, history-only, or in another order",
+      "kept": {
+        "status": "passed"
+      },
+      "imported": {
+        "status": "failed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'failed'",
+      "currentChanged": false,
+      "viewReason": "The anchor or earlier applied events are missing, history-only, or in another order"
+    }
+  ],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+{
+  "status": "imported",
+  "addedEvents": 1,
+  "units": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "review",
+      "mode": "continue",
+      "anchor": 1,
+      "reason": "the file states that it continues this Store’s current record; this Store checked its copies and its order",
+      "kept": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "imported": {
+        "findings": [
+          {
+            "findingId": "F1",
+            "severity": "high",
+            "summary": "fix"
+          }
+        ],
+        "status": "defects-found"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --review-status 'defects-found' --findings-json '[{\"findingId\":\"F1\",\"severity\":\"high\",\"summary\":\"fix\"}]'",
+      "currentChanged": false,
+      "viewReason": "the file states that it continues this Store’s current record; this Store checked its copies and its order"
+    },
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "changedUnits": [
+    {
+      "unit": "wave#W1 R0 P1",
+      "kind": "finding-resolution",
+      "mode": "adopt",
+      "anchor": 0,
+      "reason": "restored into an empty Store",
+      "kept": null,
+      "imported": {
+        "findingId": "F1",
+        "outcome": "resolved",
+        "reason": "fixed"
+      },
+      "command": "make-docs work evidence checkpoint 'W1 R0 P1' --resolve 'F1' --reason 'fixed'",
+      "currentChanged": true,
+      "viewReason": "restored into an empty Store"
+    }
+  ],
+  "historyOnlyUnits": [],
+  "summary": "Continuation describes what the file states, never proven history. Imported records bring no permission."
+}
+
+ Test Files  1 passed (1)
+      Tests  38 passed (38)
+   Start at  06:43:46
+   Duration  20.31s (tests 97%, transform 2%, import 1%)
+

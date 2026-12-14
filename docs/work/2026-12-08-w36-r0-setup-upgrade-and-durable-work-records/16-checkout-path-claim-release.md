@@ -1,7 +1,7 @@
 ---
 title: "Phase 16: Checkout Path Claim Release and Reclaim"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P16"
 source:
   type: "prd"
@@ -64,9 +64,9 @@ Performance candidate lifecycle fields: base maintenance action `none`; performa
 
 ### Tasks
 
-- [ ] T1: Repeat the reader inventory of the [path claim amendment record](../../assets/project/2026-12-08-w36-r0-plan-records/path-claim-amendment-record.md) at the branch head with file and line (including `findOtherProjectWithName`, which feeds `checkoutPaths` into `storedRootMatches`), and add a source test that fails when any SQL over `installation_checkouts` outside the listed accessors reads `root_path` without the bound-row rule.
-- [ ] T2: Route each inventory reader per PRD 38 R-CHECKOUT-19: bound rows only for lookup, path claims, Store containment, locks, factory selection and the one-checkout rule, hooks, harness lookups, maintenance rules and decision items; released wording in `project list` and name refusal text; display strings never feed path comparison.
-- [ ] T3: Add the release-state consistency check (released row with exactly one open release; no open release on a bound row) as `store-unsafe` in status, release, and reclaim.
+- [x] T1: Repeat the reader inventory of the [path claim amendment record](../../assets/project/2026-12-08-w36-r0-plan-records/path-claim-amendment-record.md) at the branch head with file and line (including `findOtherProjectWithName`, which feeds `checkoutPaths` into `storedRootMatches`), and add a source test that fails when any SQL over `installation_checkouts` outside the listed accessors reads `root_path` without the bound-row rule.
+- [x] T2: Route each inventory reader per PRD 38 R-CHECKOUT-19: bound rows only for lookup, path claims, Store containment, locks, factory selection and the one-checkout rule, hooks, harness lookups, maintenance rules and decision items; released wording in `project list` and name refusal text; display strings never feed path comparison.
+- [x] T3: Add the release-state consistency check (released row with exactly one open release; no open release on a bound row) as `store-unsafe` in status, release, and reclaim.
 
 ### Acceptance criteria
 
@@ -80,9 +80,9 @@ Performance candidate lifecycle fields: base maintenance action `none`; performa
 
 ### Tasks
 
-- [ ] T4: Build `project.checkout-release.preview` with the K.3 checks, the schema branches of K.9, the authority fields, and the K.4 result, with CLI and MCP surfaces in profile `setup`, deferred.
-- [ ] T5: Build `project.checkout-release.apply` on the composite-write runner with the derived request ID, the generation compare-and-swap, the release record, the runner receipt, the K.6 replay result, and the K.7 follow-up; refuse MCP and native-rule apply with `store-denied` and the direct CLI command; a terminal never changes the route.
-- [ ] T6: Update the `pathClaim` next actions of the schema 10 build (PRD 39 R-CHECKOUT-14) and the twin upstream, then dogfood.
+- [x] T4: Build `project.checkout-release.preview` with the K.3 checks, the schema branches of K.9, the authority fields, and the K.4 result, with CLI and MCP surfaces in profile `setup`, deferred.
+- [x] T5: Build `project.checkout-release.apply` on the composite-write runner with the derived request ID, the generation compare-and-swap, the release record, the runner receipt, the K.6 replay result, and the K.7 follow-up; refuse MCP and native-rule apply with `store-denied` and the direct CLI command; a terminal never changes the route.
+- [x] T6: Update the `pathClaim` next actions of the schema 10 build (PRD 39 R-CHECKOUT-14) and the twin upstream, then dogfood.
 
 ### Acceptance criteria
 
@@ -98,9 +98,9 @@ Performance candidate lifecycle fields: base maintenance action `none`; performa
 
 ### Tasks
 
-- [ ] T7: Add the typed released source to move preview and apply (K.8), with receipts and retry; the `checkout-released` refusal in `bindCheckout`; and the separate registration digest with released rows.
-- [ ] T8: Build the name notice and the name-blocked follow-up (K.7) with the exact file and field.
-- [ ] T9: Run MD10-K16 end to end on the Store-only conversion order that P6 T5 builds (PRD 07 R-SETUP-CLI-39): a schema 9 Store with a foreign claim at P; setup reviews and commits the conversion first, binds no checkout, and then names the release preview; dry run and decline change nothing. If the order fails, the fix goes to P6 by an in-place backlog edit, never by a workaround in P16.
+- [x] T7: Add the typed released source to move preview and apply (K.8), with receipts and retry; the `checkout-released` refusal in `bindCheckout`; and the separate registration digest with released rows.
+- [x] T8: Build the name notice and the name-blocked follow-up (K.7) with the exact file and field.
+- [x] T9: Run MD10-K16 end to end on the Store-only conversion order that P6 T5 builds (PRD 07 R-SETUP-CLI-39): a schema 9 Store with a foreign claim at P; setup reviews and commits the conversion first, binds no checkout, and then names the release preview; dry run and decline change nothing. If the order fails, the fix goes to P6 by an in-place backlog edit, never by a workaround in P16.
 
 ### Acceptance criteria
 
@@ -116,9 +116,9 @@ Performance candidate lifecycle fields: base maintenance action `none`; performa
 
 ### Tasks
 
-- [ ] T10: Write MD10-K17 (older published clients against a schema 10 Store with a released row) as an EB3 case for P15, and run its EB1 form with a schema 10 fixture and the inventory entry points.
-- [ ] T11: Run MD10-K23 at EB1 for path forms available on the build platform and MD10-K26 at EB8.
-- [ ] T12: Record results in the P16 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P16.
+- [x] T10: Write MD10-K17 (older published clients against a schema 10 Store with a released row) as an EB3 case for P15, and run its EB1 form with a schema 10 fixture and the inventory entry points.
+- [x] T11: Run MD10-K23 at EB1 for path forms available on the build platform and MD10-K26 at EB8. K23 EB1 and both CLI agent runs passed. The MCP agent part is blocked here and assigned to P15 by decision #23.
+- [x] T12: Record results in the P16 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P16.
 
 ### Acceptance criteria
 
@@ -136,4 +136,12 @@ Performance candidate lifecycle fields: base maintenance action `none`; performa
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P16 section](evidence.md#p16-checkout-path-claim-release-and-reclaim).
-- Phase / capability status: not started.
+- Phase / capability status: complete; the orchestrator closed P16 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (count and help pins not updated; docs still used the long release names; three minor); correction 1 fixed them and the MD10-K26 agent-run failure (decision #22); re-review PASS with two minor findings, fixed. MD10-K26 at EB8: both CLI runs PASS; the MCP agent part goes to P15 (decision #23). Includes the P6 `evidence_digest` correction (decision #18). Not releasable alone (release unit P6 to P13 and P16).
+- P6 correction: decision #18 authorized nullable `evidence_digest` in the P6 schema; NULL acceptance and end-once regression pass. No extra migration.
+- Validation: integrated P6/P16 seven-file run 130 passed; added published-client probe and final checks are recorded in evidence. Name catalog has seven known later-phase failures and no P16 name diagnostic. No full suite rerun was made after the instruction to stop full runs.
+- Twin: authored upstream in lifecycle.md and copied byte for byte downstream. MCP/native callers report the terminal command and stop; direct CLI applies only the exact reviewed claim under authorization.
+- Remaining boundaries: K26 fixture scripts and packed candidate are outside the repo for the orchestrator. Full EB3 published-client matrix, EB4 platforms and final EB5 package reruns remain P15. No human acceptance or independent review is claimed by the builder.
+
+- Correction attempt 1: review findings and decisions #21/#22 addressed. Requested targeted batch plus bounded three-file correction rerun leave 801 passing tests and seven known later-phase name-catalog failures; P6/P16 132 tests green. K26 agent rerun and independent re-review remain open.
+
+- Orchestrator handoff: independent P16 re-review PASS; K26 CLI runs PASS (verbatim report in evidence). Decision #23 assigns the blocked MCP agent portion to P15. Final preview condition and twin/decision tests added; integrated head includes P2/P9/P10 and preserves their changes. Phase close remains with the orchestrator.

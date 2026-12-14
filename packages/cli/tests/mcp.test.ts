@@ -30,6 +30,8 @@ describe("make-docs MCP runtime", () => {
       // Derived from the operation registry (R-REG-2, R-MIG-3).
       "check_prd",
       "check_performance_evidence",
+      "project_release_preview",
+      "project_release_apply",
       "project_checkout_preview",
       "project_checkout_apply",
       "project_move_preview",
@@ -49,6 +51,9 @@ describe("make-docs MCP runtime", () => {
       "project_doctor_fix",
       "setup_store_check",
       "setup_store_clean",
+      "work_evidence_checkpoint",
+      "work_evidence_export",
+      "work_evidence_import",
       "work_item_resolve",
       "work_evidence_record",
       "work_evidence_read",
@@ -94,7 +99,7 @@ describe("make-docs MCP runtime", () => {
       "work_export",
       "work_add",
       // W30 R0 P3 factory (PRD 53 R-FACTORY-49).
-      "factory_status",
+      "factory_pattern_save","factory_pattern_list","factory_pattern_show","factory_pattern_export","factory_pattern_import","factory_pattern_remove","factory_status",
       "factory_tools_save",
       "factory_workflow_save",
       "factory_workflow_show",
@@ -108,6 +113,8 @@ describe("make-docs MCP runtime", () => {
       "factory_file_backup_save",
       "factory_grant_use_record",
       "factory_workflow_clean",
+      "decision_scope_start","decision_scope_show","decision_scope_change","decision_scope_end","decision_scope_revoke","decision_log_add","decision_log_list","decision_overrule",
+
     ]);
   });
 

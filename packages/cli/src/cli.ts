@@ -1,3 +1,4 @@
+import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
 import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
@@ -95,7 +96,7 @@ import {
   readInstallationStatus,
   readDeclarativeProjectId,
   findProjectNameHolderForSetup,
-  previewInstallationCheckoutMove,
+  checkoutReleasedRefusal, previewInstallationCheckoutMove,
   applyInstallationCheckoutMove,
   type CheckoutMovePreview,
   reviewCompletedRemovalHandoff,
@@ -170,6 +171,7 @@ type Command =
   | "work"
   | "backlog"
   | "lifecycle"
+  | "decision"
   | "factory"
   | "check"
   | "mcp"
@@ -183,6 +185,7 @@ const COMMANDS: readonly Command[] = [
   "work",
   "backlog",
   "lifecycle",
+  "decision",
   "factory",
   "check",
   "mcp",
@@ -403,7 +406,7 @@ function previewPostBridgeInstallationManifest(
     const rows = db.prepare(
       `SELECT installation_checkouts.root_path, installation_ledgers.manifest_json
        FROM installation_checkouts
-       JOIN installation_ledgers USING (checkout_id)`,
+       JOIN installation_ledgers USING (checkout_id) WHERE installation_checkouts.root_path IS NOT NULL`,
     ).all() as Array<{ root_path: string; manifest_json: string }>;
     // Compare with the platform key, as checkout lookup does. Schema 3 has no root_path_key
     // column, so the key comes from the path. More than one match is doubt, so no ledger is
@@ -450,6 +453,8 @@ async function runResolvedCli(
   setupNewProjectName = null;
   setupNewProjectNameRefused = false;
   setupGitHooks = null;
+  setupStoreMigration = null;
+  takePreparedStoreMigration(resolveStoreRoot());
   if (argv[0] === "--version" || argv[0] === "-v") {
     output.write(`${readPackageMeta().version}\n`);
     return;
@@ -659,14 +664,33 @@ async function runResolvedCli(
   }
 
   const storeRoot = resolveStoreRoot();
-  const storeBridgePreview = previewStoreCompatibilityBridge(storeRoot);
+  let storeBridgePreview = previewStoreCompatibilityBridge(storeRoot);
   if (storeBridgePreview.blockers.length) {
     throw new Error(
       `Store compatibility preview stopped setup: ${storeBridgePreview.blockers.join("; ")} ${storeBridgePreview.nextAction}`,
     );
   }
+  // Schema 10 is a Store-only prerequisite, before any target identity admission.
+  if(parsed.command==='setup' && storeBridgePreview.storeState==='supported-legacy') {
+    const schema=classifyStoreCheckpoint9State(storeRoot);
+    if(schema.state==='supported-legacy' && schema.schemaVersion===9) {
+      if(!jsonOutput) output.write('Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n');
+      let approved=parsed.yes;
+      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); approved=!isCancel(answer)&&Boolean(answer); }
+      if(parsed.dryRun || !approved) {
+        if(jsonOutput) writeCanonicalSetupResult({status:parsed.dryRun?'planned':'blocked',dryRun:parsed.dryRun,targetRoot:targetDir,storeBridge:storeBridgePreview,storeMutationState:'none',projectChanged:false,projectMutationState:'none',projectActions:[],failedCondition:parsed.dryRun?null:'Store migration was not approved.',nextAction:'Run make-docs setup --yes after reviewing the Store migration.'});
+        if(!jsonOutput && !parsed.dryRun) output.write('Store migration was declined. No Store or project files changed.\n');
+        return;
+      }
+      const converted=executeStoreCheckpoint9Migration({projectRoot:targetDir,storeRoot});
+      if('storeOnly' in converted) setupStoreMigration=storeMigrationReport(converted.migration);
+      if('storeOnly' in converted && !jsonOutput) output.write(`${converted.migration.conversion?.message}\nBackup: ${converted.migration.backupPath} (${converted.migration.backupDigest})\n`);
+      storeBridgePreview=previewStoreCompatibilityBridge(storeRoot);
+    }
+  }
   // Project identity discovery comes before path-bound manifest and fresh-install checks.
   const checkoutMove = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+  if(checkoutMove.candidates.length && checkoutMove.candidates.every(candidate=>candidate.source?.kind==='released')) throw checkoutReleasedRefusal(targetDir);
   if (parsed.command === "setup" && parsed.setupSubcommand === undefined &&
       !parsed.adopt && checkoutMove.status === "portable-unregistered" &&
       !existsSync(path.join(targetDir, ".make-docs/manifest.json"))) {
@@ -750,7 +774,7 @@ async function runResolvedCli(
     if (!candidate?.available || !candidate.reviewDigest) throw new Error("The selected checkout move is blocked. Preview again.");
     const approved = await confirm({ message: `Move checkout ${sourceCheckoutId} from ${candidate.sourceRoot} to ${targetDir}? Review: ${candidate.reviewDigest}`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
     if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout path changed.\n"); return; }
-    const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.sourceRoot, candidate.reviewDigest, storeRoot);
+    const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.source ?? candidate.sourceRoot!, candidate.reviewDigest, storeRoot);
     output.write(`Checkout move completed: ${result.checkoutId}. Project files have not changed.\n`);
     return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
   }
@@ -2148,6 +2172,10 @@ async function runResolvedCli(
     }
   }
 
+  if(!jsonOutput) {
+    const preparedMigration=takePreparedStoreMigration(storeRoot);
+    if(preparedMigration) output.write(`${preparedMigration.summary}\nBackup: ${preparedMigration.backupPath} (${preparedMigration.backupDigest})\n`);
+  }
   if (jsonOutput) {
     writeCanonicalSetupResult({
       status: systemSetup.status === "partial" ? "partial" : "complete",
@@ -3165,6 +3193,7 @@ let setupNewProjectName: NewProjectNameDecision | null = null;
 let setupNewProjectNameRefused = false;
 
 /** W35 R0 P5: what this setup run decided about the git hooks of the project, and what it wrote. Null before the decision. */
+let setupStoreMigration:StoreMigrationReport|null=null;
 let setupGitHooks: { decision: SetupGitHooksDecision; applied: GitHookApplyResult | null } | null = null;
 
 interface SetupProjectNameWriteJson {
@@ -3323,6 +3352,7 @@ function writeCanonicalSetupResult(input: {
       blockers: input.storeBridge.blockers,
       nextAction: input.storeBridge.nextAction,
     } : null,
+    storeMigration: setupStoreMigration ?? takePreparedStoreMigration(resolveStoreRoot()),
     projectRecovery: input.projectRecovery ?? null,
     checkoutMove: input.checkoutMove ?? null,
     project: {

@@ -1,7 +1,7 @@
 ---
 title: "W36 R0 Setup, Upgrade, and Durable Work Records"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W36 R0"
 follow_on:
   route: "implementation-loop"
@@ -313,3 +313,22 @@ This handoff is advisory-default-but-overridable: it is authoritative unless the
 - Next step: `.make-docs/system/references/execution-workflow.md`
 - Why: The backlog is the implementation queue derived from the plan and PRD contract.
 - Coordinate Handoff: Carry this backlog's W/R coordinate into phase history records and commits, adding the active P coordinate for each phase.
+
+## Change History
+
+### 2026-12-09 — P16 schema prerequisite returned to P6
+
+P16's isolated release test found that P6 declares `installation_checkout_releases.evidence_digest` non-null, while design K.1 permits release without saved evidence. Added P6 T16 to correct that schema prerequisite and rerun its proof under Standing Rule 7. Superseded by decision #18 below: P16 retained only its independent reader work and records the blocked release/reclaim integration; no schema workaround or release-unit boundary change was made.
+
+
+### 2026-12-09 — Decision #18
+
+P6 schema correction found in P16: `installation_checkout_releases.evidence_digest` is nullable, as the design and plan 03 define (decision #18). The orchestrator authorizes this P6 correction in the P16 worktree, without another migration step, followed by completion of P16.
+
+### 2026-12-09 — Decision #25
+
+P6 schema correction found in P8: `work_evidence_events.source_seq` no longer requires `origin = import`, because an import keeps the original origin (design line 226; decision #25).
+
+### 2026-12-09 — Decision #27 P7 correction
+
+The orchestrator authorized SQL paging as a P7 correction in P8, removal of the open T13, and one additional PERF-008 invocation with a 600-second timeout. P7 remains closed. P8 retains the new characterization and its residual-growth disposition; no schema/index or product-target change is introduced.

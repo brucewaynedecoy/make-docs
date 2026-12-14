@@ -1,0 +1,533 @@
+{
+  "decision": 36,
+  "runs": [
+    {
+      "selection": "P11 two files once",
+      "passed": 51,
+      "failed": 2,
+      "excluded": 0,
+      "cases": [
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C1/C2/C3: counts persist per issue and independent findings keep working",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C5: repeated failure rolls back",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C11: receipt replay is historical and digest conflict refuses",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C12: event failure rolls back subject and receipt",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C13: findings are required",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C14: alias keeps minted ID and count",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C8 subset: reset preserves a used final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C4: supersede joins subjects, sums rounds and used allowance, and records both histories",
+          "status": "passed"
+        },
+        {
+          "file": "w36-correction-subjects.test.ts",
+          "name": "MD3-C1 continuation: another unit reuses the subject and links its own finding",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C1/C2/C3/C13: per-issue count, independent parts and mandatory findings",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C6/C7 without scope/L5: configured final grant, receipt replay and conflict",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C7 with scope/W36-I5: grant and owner answer commit together, replay, conflict and rollback",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli W36-I6 EB1: refused combined ID stays receipt-free and fallback mints a replayable fresh ID",
+          "status": "failed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-R3/MD3-L1/L2: unavailable selection and stale snapshot never reserve or substitute",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L4/L6: proven no-start releases; missing correlation keeps unknown consumed",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C1/C5/C11/C12: cross-role count, repeated failure, replay and assignment/event rollback",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C3/C6/C8: terminal final, named reset and no restored final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L3: revocation before reservation and before mark wins without reviving permission",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L3 after mark/L6 found: started work stays consumed; lost reply resumes by handle",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-R3/MD3-L4: refusal at launch releases atomically and reports floor event 4",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L2 / final catalog admission / receipt enforcement",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C10/L7: two separate processes reserve one final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L8: slow external observation and launch hold no Store writer lock",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli W36-I7 EB1 / MD3-C6: prior exact owner instruction is saved once; patterns carry no local grant",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C10: two assignments on separate writers spend only one last ordinary round",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C3: final off at limit blocks only this issue; a changed plan retains its count",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C4/C14: superseded finding and successive aliases retain the minted subject through the limit",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C4/L4: releasing a joined pending attempt preserves another consumed final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli decision 34: reserved final cancelled releases without a launch mark",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli decision 34: reserved final failed releases without a launch mark",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli merged total at plan limit appears in the reset-subject-required list",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C1/C2/C3/C13: per-issue count, independent parts and mandatory findings",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C6/C7 without scope/L5: configured final grant, receipt replay and conflict",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C7 with scope/W36-I5: grant and owner answer commit together, replay, conflict and rollback",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp W36-I6 EB1: refused combined ID stays receipt-free and fallback mints a replayable fresh ID",
+          "status": "failed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-R3/MD3-L1/L2: unavailable selection and stale snapshot never reserve or substitute",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L4/L6: proven no-start releases; missing correlation keeps unknown consumed",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C1/C5/C11/C12: cross-role count, repeated failure, replay and assignment/event rollback",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C3/C6/C8: terminal final, named reset and no restored final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L3: revocation before reservation and before mark wins without reviving permission",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L3 after mark/L6 found: started work stays consumed; lost reply resumes by handle",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-R3/MD3-L4: refusal at launch releases atomically and reports floor event 4",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L2 / final catalog admission / receipt enforcement",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C10/L7: two separate processes reserve one final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L8: slow external observation and launch hold no Store writer lock",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp W36-I7 EB1 / MD3-C6: prior exact owner instruction is saved once; patterns carry no local grant",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C10: two assignments on separate writers spend only one last ordinary round",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C3: final off at limit blocks only this issue; a changed plan retains its count",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C4/C14: superseded finding and successive aliases retain the minted subject through the limit",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C4/L4: releasing a joined pending attempt preserves another consumed final allowance",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp decision 34: reserved final cancelled releases without a launch mark",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp decision 34: reserved final failed releases without a launch mark",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp merged total at plan limit appears in the reset-subject-required list",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "selection": "W36-I6 CLI/MCP only after correcting assertion field",
+      "passed": 2,
+      "failed": 0,
+      "excluded": 42,
+      "cases": [
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C1/C2/C3/C13: per-issue count, independent parts and mandatory findings",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C6/C7 without scope/L5: configured final grant, receipt replay and conflict",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C7 with scope/W36-I5: grant and owner answer commit together, replay, conflict and rollback",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli W36-I6 EB1: refused combined ID stays receipt-free and fallback mints a replayable fresh ID",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-R3/MD3-L1/L2: unavailable selection and stale snapshot never reserve or substitute",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L4/L6: proven no-start releases; missing correlation keeps unknown consumed",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C1/C5/C11/C12: cross-role count, repeated failure, replay and assignment/event rollback",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C3/C6/C8: terminal final, named reset and no restored final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L3: revocation before reservation and before mark wins without reviving permission",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L3 after mark/L6 found: started work stays consumed; lost reply resumes by handle",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-R3/MD3-L4: refusal at launch releases atomically and reports floor event 4",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L2 / final catalog admission / receipt enforcement",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C10/L7: two separate processes reserve one final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-L8: slow external observation and launch hold no Store writer lock",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli W36-I7 EB1 / MD3-C6: prior exact owner instruction is saved once; patterns carry no local grant",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C10: two assignments on separate writers spend only one last ordinary round",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C3: final off at limit blocks only this issue; a changed plan retains its count",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C4/C14: superseded finding and successive aliases retain the minted subject through the limit",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli MD3-C4/L4: releasing a joined pending attempt preserves another consumed final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli decision 34: reserved final cancelled releases without a launch mark",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli decision 34: reserved final failed releases without a launch mark",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "cli merged total at plan limit appears in the reset-subject-required list",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C1/C2/C3/C13: per-issue count, independent parts and mandatory findings",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C6/C7 without scope/L5: configured final grant, receipt replay and conflict",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C7 with scope/W36-I5: grant and owner answer commit together, replay, conflict and rollback",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp W36-I6 EB1: refused combined ID stays receipt-free and fallback mints a replayable fresh ID",
+          "status": "passed"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-R3/MD3-L1/L2: unavailable selection and stale snapshot never reserve or substitute",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L4/L6: proven no-start releases; missing correlation keeps unknown consumed",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C1/C5/C11/C12: cross-role count, repeated failure, replay and assignment/event rollback",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C3/C6/C8: terminal final, named reset and no restored final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L3: revocation before reservation and before mark wins without reviving permission",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L3 after mark/L6 found: started work stays consumed; lost reply resumes by handle",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-R3/MD3-L4: refusal at launch releases atomically and reports floor event 4",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L2 / final catalog admission / receipt enforcement",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C10/L7: two separate processes reserve one final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-L8: slow external observation and launch hold no Store writer lock",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp W36-I7 EB1 / MD3-C6: prior exact owner instruction is saved once; patterns carry no local grant",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C10: two assignments on separate writers spend only one last ordinary round",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C3: final off at limit blocks only this issue; a changed plan retains its count",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C4/C14: superseded finding and successive aliases retain the minted subject through the limit",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp MD3-C4/L4: releasing a joined pending attempt preserves another consumed final allowance",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp decision 34: reserved final cancelled releases without a launch mark",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp decision 34: reserved final failed releases without a launch mark",
+          "status": "skipped"
+        },
+        {
+          "file": "w36-p11-factory.test.ts",
+          "name": "mcp merged total at plan limit appears in the reset-subject-required list",
+          "status": "skipped"
+        }
+      ]
+    }
+  ],
+  "initialFailure": "New same-ID rejection assertion read code instead of the existing typed refusal field; assertion corrected. No production change after the full run.",
+  "buildExitCode": 0,
+  "typecheckExitCode": 0,
+  "twinPairsEqual": 4,
+  "paths": {
+    "checkedFiles": 1264,
+    "valid": true,
+    "failingFindings": 0,
+    "findings": [],
+    "ioErrors": []
+  },
+  "checkpoint": {
+    "authority": "files",
+    "storeState": "not-configured",
+    "syncRan": false
+  },
+  "I6": {
+    "reset": true,
+    "initialStateChecksPassed": 7,
+    "agentRun": false,
+    "candidateSha256": "dad4f56ccdaa557454cf7548d2a6d194aa6b0b28d5b8da96e737ca42bd29a9f4"
+  },
+  "I7": "PASS reported by orchestrator; completed fixture preserved",
+  "remaining": "I6 EB8 rerun and phase close owned by orchestrator",
+  "schemaChanged": false,
+  "commitMade": false,
+  "workLifecycleCommandRun": false
+}

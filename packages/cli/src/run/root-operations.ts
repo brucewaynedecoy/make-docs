@@ -280,6 +280,8 @@ export const PROJECT_COMMANDS = [
   "state recover",
   "move preview",
   "move apply",
+  "release preview",
+  "release apply",
   "checkout preview",
   "checkout apply",
   "persona list",
@@ -301,6 +303,7 @@ export async function runProjectCommand(
   argv: string[],
   launch: CliOperationLaunch = resolveCliOperationLaunch(),
 ): Promise<void> {
+  if(argv[0] === "release") {await runProjectCheckoutReleaseCommand(argv.slice(1),launch);return;}
   if (argv[0] === "move") {
     await runProjectCheckoutMoveCommand(argv.slice(1), launch);
     return;
@@ -494,7 +497,7 @@ export function renderProjectList(value: ProjectListResult): string {
     else {
       lines.push(project.checkouts.length === 1 ? "  Checkout:" : "  Checkouts:");
       for (const checkout of project.checkouts) {
-        lines.push(`    ${checkout.rootPath}`);
+        lines.push(`    ${checkout.folder === "released" ? `Released checkout ${checkout.checkoutId}` : checkout.rootPath}`);
         if (checkout.folder !== "present") lines.push(`      ${checkout.folderNote}`);
       }
     }
@@ -547,11 +550,11 @@ async function runProjectCheckoutRegisterCommand(argv: string[], launch: CliOper
 async function runProjectCheckoutMoveCommand(argv: string[], launch: CliOperationLaunch): Promise<void> {
   const [verb, ...args] = argv;
   if (!verb || verb === "--help" || verb === "-h") {
-    process.stdout.write("Usage: make-docs project move preview [--source-checkout <id>] [--target-root <path>] [--json]\n       make-docs project move apply --source-checkout <id> --source-root <path> --review <digest> [--target-root <path>] [--json]\nPreview is read only. Apply changes one Store checkout path after exact review.\n");
+    process.stdout.write("Usage: make-docs project move preview [--source-checkout <id>] [--target-root <path>] [--json]\n       make-docs project move apply --source-checkout <id> (--source-root <path> | --source-release <id>) --review <digest> [--target-root <path>] [--json]\nPreview is read only. Apply changes one Store checkout path after exact review.\n");
     return;
   }
   if (verb !== "preview" && verb !== "apply") throw new OperationError(`Unknown project move action: ${verb}.`);
-  let targetRoot: string | undefined, sourceCheckoutId: string | undefined, sourceRoot: string | undefined, reviewDigest: string | undefined;
+  let targetRoot: string | undefined, sourceCheckoutId: string | undefined, sourceRoot: string | undefined, sourceRelease: string | undefined, reviewDigest: string | undefined;
   let json = false, dryRun = false;
   const seen = new Set<string>();
   while (args.length) {
@@ -562,16 +565,18 @@ async function runProjectCheckoutMoveCommand(argv: string[], launch: CliOperatio
     if (flag === "--target-root") targetRoot = path.resolve(value());
     else if (flag === "--source-checkout") sourceCheckoutId = value();
     else if (flag === "--source-root" && verb === "apply") sourceRoot = path.resolve(value());
+    else if (flag === "--source-release" && verb === "apply") sourceRelease = value();
     else if (flag === "--review" && verb === "apply") reviewDigest = value();
     else if (flag === "--json") json = true;
     else if (flag === "--dry-run" && verb === "apply") dryRun = true;
     else throw new OperationError(`Unexpected project move option: ${flag}.`);
   }
-  if (verb === "apply" && (!sourceCheckoutId || !sourceRoot || !reviewDigest)) throw new OperationError("Apply requires --source-checkout, --source-root, and --review from one preview.");
+  if (verb === "apply" && (!sourceCheckoutId || Boolean(sourceRoot)===Boolean(sourceRelease) || !reviewDigest)) throw new OperationError("Apply requires --source-checkout, --review, and exactly one of --source-root or --source-release from one preview.");
   const invocation = await invokeOperation(`project.checkout-move.${verb}`, {
     ...(targetRoot ? {targetRoot} : {}),
     ...(sourceCheckoutId ? {sourceCheckoutId} : {}),
     ...(sourceRoot ? {sourceRoot} : {}),
+    ...(sourceRelease ? {source:{kind:"released",releaseId:sourceRelease}} : {}),
     ...(reviewDigest ? {reviewDigest} : {}),
   }, createExecutionContext({
     surface: "cli", route: launch.route, callerIdentityRaw: launch.callerIdentityRaw,
@@ -588,7 +593,9 @@ async function runProjectCheckoutMoveCommand(argv: string[], launch: CliOperatio
     ...(result.effect ? [`Effect: ${result.effect}`] : []),
     ...(result.projectFilesChanged === false ? ['Project files: unchanged'] : []),
     ...(result.candidates ?? []).flatMap((candidate: any) => [
-      `Source: ${candidate.sourceRoot} (${candidate.checkoutId})`,
+      candidate.source?.kind === 'released'
+        ? `Released checkout: ${candidate.checkoutId}. Release ID: ${candidate.source.releaseId}.`
+        : `Source: ${candidate.sourceRoot} (${candidate.checkoutId})`,
       `Available: ${candidate.available ? "yes" : "no"}`,
       ...(candidate.reviewDigest ? [`Review: ${candidate.reviewDigest}`] : []),
       ...candidate.blockers.map((blocker: string) => `Blocker: ${blocker}`),
@@ -999,4 +1006,23 @@ async function runProjectSkillCheck(argv: string[], launch: CliOperationLaunch):
   if (operationId !== "project.relations.list") {
     process.exitCode = markdownStyleExitCode(invocation.value as unknown as MarkdownStyleValidateResult | MarkdownStyleRepairResult);
   }
+}
+
+async function runProjectCheckoutReleaseCommand(argv:string[],launch:CliOperationLaunch):Promise<void> {
+  const [verb,...args]=argv;
+  if(!verb||verb==='--help'||verb==='-h') {process.stdout.write('Usage: make-docs project release preview [--target-root <path>] [--json]\n       make-docs project release apply --checkout <id> --review <digest> [--target-root <path>] [--dry-run] [--json]\n');return;}
+  if(!['preview','apply'].includes(verb)) throw new OperationError('Expected project release preview or apply.');
+  const input:Record<string,string>={},seen=new Set<string>();let json=false,dryRun=false;
+  while(args.length) {
+    const flag=args.shift()!;if(seen.has(flag))throw new OperationError(`Duplicate ${flag}.`);seen.add(flag);
+    if(flag==='--json')json=true;else if(flag==='--dry-run'&&verb==='apply')dryRun=true;
+    else if(flag==='--target-root'||verb==='apply'&&['--checkout','--review'].includes(flag)) {
+      const value=args.shift();if(!value||value.startsWith('--'))throw new OperationError(`${flag} requires a value.`);
+      input[flag==='--target-root'?'targetRoot':flag==='--checkout'?'checkoutId':'reviewDigest']=value;
+    } else throw new OperationError(`Unexpected project release option: ${flag}.`);
+  }
+  const invocation=await invokeOperation(`project.checkout-release.${verb}`,input,createExecutionContext({surface:'cli',...launch,cwd:input.targetRoot,writesAllowed:verb==='apply',dryRun}));
+  const result=invocation.value as Record<string,any>;
+  if(json){printJson(result);return;}
+  process.stdout.write([`Path claim release: ${result.release?.status??result.status??(result.dryRun?'dry run':'unknown')}`,...(result.release?.releaseId ? [`Release ID: ${result.release.releaseId}`] : []),...(result.followUp?.status==='ok' ? [`Follow-up: ${result.followUp.preview.status}.`] : []),...(result.followUp?.status==='failed'?[`Follow-up failed: ${result.followUp.error}`]:[]),...(result.projectFilesChanged===false?['Project files: unchanged.']:[]),...(result.current?[`Current checkout: ${result.current.claimState}.`]:[]),result.nextAction??result.preview?.nextAction??'',''].join('\n'));
 }

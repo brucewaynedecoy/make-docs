@@ -1,0 +1,3806 @@
+{
+  "passed": 922,
+  "failed": 9,
+  "skipped": 0,
+  "files": [
+    {
+      "file": "mcp-derivation.test.ts",
+      "tests": [
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) every registry identifier has exactly one derived MCP tool and vice versa",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) tool names are exactly the derived spellings for every admitted identifier",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) the rename is a hard cutover: old run_* tool names are gone (R-MIG-1)",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) W26 R1 removes every prior MCP tool name",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) write operations without allowWrite are refused by the core, not the tool",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) derived descriptors mark write operations and carry operation input schemas",
+          "status": "passed"
+        },
+        {
+          "name": "MCP derivation parity (R-REG-2, R-MIG-3, R-CORE-1) derived descriptors publish exact registry access and MCP readiness",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "mcp-profile-discovery.test.ts",
+      "tests": [
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready core tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready setup tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready workflow tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready quality tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready backlog tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready factory tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery lists only the ready all tools through the SDK",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery all is the union of the five intent profiles, without duplicate tools",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery default and explicit all preserve the same wire catalog and tool result",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery shared tools keep the same wire input contract in every assigned profile",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the core server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the setup server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the workflow server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the quality server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the backlog server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery reports hidden tools as unknown in the factory server",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery direct helpers refuse a hidden valid call before argument, access, or handler effects",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile \"unknown\" before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile \"Core\" before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile \"\" before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile \"core,setup\" before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile null before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile 0 before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile true before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile \"core\" before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery rejects invalid runtime profile {} before startup or direct dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery defaults an absent profile to all and accepts only the six declared choices",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery allowed calls preserve target argument checks before core dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery selected workflow tools retain the operation core write gate",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P2 filtered MCP discovery profile discovery and visible calls retain Store admission",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "mcp-profiles.test.ts",
+      "tests": [
+        {
+          "name": "W33 R0 P2 profile membership keeps the same members in every profile, by operation; only the names change",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata assigns all 90 ready tools, including checkout move, with all equal to the intent union",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata copies registry metadata without changing schemas, descriptions, access or admission",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata shared assignments retain one descriptor and one input contract",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata returned metadata cannot change later lists or the canonical registry",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata undefined",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata null",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":\"core\",\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[\"core\",\"unknown\"],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[\"all\"],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[\"core\",\"core\"],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[\"core\"]}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata rejects malformed metadata {\"profiles\":[\"core\"],\"defaultExposure\":\"hidden\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata readiness remains independent of membership and default exposure",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata refuses registry startup for a newly ready tool with invalid metadata undefined",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata refuses registry startup for a newly ready tool with invalid metadata {\"profiles\":[],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        },
+        {
+          "name": "W24 R0 P1 MCP metadata refuses registry startup for a newly ready tool with invalid metadata {\"profiles\":[\"unknown\"],\"defaultExposure\":\"eager\"}",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "mcp.test.ts",
+      "tests": [
+        {
+          "name": "make-docs MCP runtime declares the exact shipped MCP tool surface",
+          "status": "passed"
+        },
+        {
+          "name": "make-docs MCP runtime exposes no pruned operation on the MCP tool list (R-RUN-2, R-TEST-4)",
+          "status": "passed"
+        },
+        {
+          "name": "make-docs MCP runtime exposes make-docs mcp help from the package CLI",
+          "status": "passed"
+        },
+        {
+          "name": "make-docs MCP runtime plans install changes without writing files",
+          "status": "passed"
+        },
+        {
+          "name": "make-docs MCP runtime requires explicit approval before starting a lifecycle run through MCP",
+          "status": "passed"
+        },
+        {
+          "name": "make-docs MCP runtime requires explicit approval before changing a lifecycle checkpoint through MCP",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "name-catalog.test.ts",
+      "tests": [
+        {
+          "name": "W33 R0 P1 name catalog lists 84 current operations, 6 hand-defined tools, and no planned operations",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog passes R-NAME-1 to R-NAME-4 and has unique names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog covers every registry operation and hand-defined tool with their current names, and nothing else",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: the live CLI paths and MCP names are the new names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: keeps every name from before W33 R0 for the P3 aliases",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: fails a current entry whose current name is not its new name, or a planned entry with a former name",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog uses only the eleven groups and retires `run`",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog keeps the design's example rows except where a rule or the owner changed them",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog records a reason and an owner decision for every shortened path and every MCP-only tool",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog applies the owner's 2026-11-22 decisions",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog lists only end words that are verbs or documented exceptions, and only words the catalog uses",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog puts only read-only registry operations in `check`",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog agrees with the W29 R0 P1 work store operation list",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+          "status": "failed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 53 Operations table",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-DOCTOR table",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-STORE-CMD table",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog W34 R0 P1: PRD 39 R-SKILL-CHECK table",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog W35 R0 P1: PRD 39 R-CHECKPOINT-CMD table",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-RUN-4",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-RUN-1",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+          "status": "failed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 51 R-BACKLOG-APP-1 paths",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+          "status": "failed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures accepts the clean fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-1: a group outside R-TOP-1, a path outside its group, or a group word inside another group",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-2: bad words, no final verb, or a verb at the end of a `check` path",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-3: an MCP name that is not the path with underscores",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-4: a name longer than 26 characters",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a duplicate CLI path or MCP name",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a new name that is another entry's old name",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures one operation family split across two groups",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a full command that also starts a longer command",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a `check` entry that writes or that the registry does not hold",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a path that takes the place of a command outside the registry",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a shortened path with no reason, a shortening that is not forced, an MCP-only tool with no reason, or an unknown decision",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures coverage: a missing or extra operation, a missing or extra tool, a planned entry that landed, or a changed current name",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+          "status": "failed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 53 list that differs: a dropped grouped operation or an unknown one",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W34 R0 P1: a PRD 39 R-SKILL-CHECK table that differs",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W35 R0 P1: a PRD 39 R-CHECKPOINT-CMD table that differs",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W35 R0 P1: the checkpoint name passes R-NAME-4 with 18 characters",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-DOCTOR or R-STORE-CMD table that differs",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-RUN-4 list that differs",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W34 R0 P1: a PRD 39 R-RUN-1 list without `check decomposition` fails",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-RUN-1 list that differs",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W33 R0 P4: a PRD 39 R-RUN-1 list that names a former `run` path fails",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+          "status": "failed"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 51 R-BACKLOG-APP-1 path that differs",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "operation-domains.test.ts",
+      "tests": [
+        {
+          "name": "operation domain modules derives the operation-domain map from the operation registry (R-REG-2, R-RUN-2)",
+          "status": "passed"
+        },
+        {
+          "name": "operation domain modules runs a work-domain operation without CLI parser or MCP transport setup",
+          "status": "passed"
+        },
+        {
+          "name": "operation domain modules runs lifecycle domain operations without CLI parser or MCP transport setup",
+          "status": "passed"
+        },
+        {
+          "name": "operation domain modules runs closeout domain probe without CLI parser or MCP transport setup",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "p3-operation-surfaces.test.ts",
+      "tests": [
+        {
+          "name": "W19 R1 P3 admitted operation surfaces pins the exact 24 P3 IDs and separate later-phase admissions",
+          "status": "passed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces rejects the 14 retired Playbook and four package registry projections",
+          "status": "passed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces keeps activated UAT inputs strict and rejects unknown IDs",
+          "status": "failed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces has no remaining pending admitted operation after P7 activation",
+          "status": "failed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces keeps CLI, derived MCP tools, and native MCP resources byte- and provenance-equivalent",
+          "status": "passed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces implements resource filters, origins, table, raw, and JSON modes",
+          "status": "passed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces rejects invalid resource formats and command-specific flags",
+          "status": "passed"
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces enforces ensure write permission, approval, and stable failure codes",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "registry-contract.test.ts",
+      "tests": [
+        {
+          "name": "operation registry contract keeps prior admissions and records the separate W19 R2 P4, R3, and R4 admissions",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract every identifier follows the domain.verb / domain.object.verb convention",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract gives active identifiers one handler and pending identifiers no handler claim",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract contains no pruned operation (R-RUN-2)",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract contains no tool lifecycle command as an operation (R-SURF-1)",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract refuses write operations uniformly without write permission",
+          "status": "passed"
+        },
+        {
+          "name": "operation registry contract names the owning lineage when refusing a pending identifier",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "reorganization-verification.test.ts",
+      "tests": [
+        {
+          "name": "R-TEST-1: CLI run tree and MCP tool list are registry-derived with full parity registry, run adapters, and derived MCP tools describe the same identifier set in all directions",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-1: CLI run tree and MCP tool list are registry-derived with full parity an injected one-surface-only mismatch is reported in both directions (failing mode)",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-2: operations execute through the core with no CLI parser or MCP transport PRD authority validation executes via the core with test provenance",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-2: operations execute through the core with no CLI parser or MCP transport work.item.resolve executes via the core seam against a wave fixture",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-2: operations execute through the core with no CLI parser or MCP transport the operation core's transitive import graph reaches no surface module",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-3: run exposes no tool lifecycle operation `setup` is not an operation on any registry surface",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-3: run exposes no tool lifecycle operation `mcp` is not an operation on any registry surface",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-3: run exposes no tool lifecycle operation `update` is not an operation on any registry surface",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-3: run exposes no tool lifecycle operation `uninstall` is not an operation on any registry surface",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-3: run exposes no tool lifecycle operation core dispatch cannot invoke tool lifecycle",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations `update` triggers the pre-v2 warning-and-choice flow against a v1 fixture",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations `setup` triggers the pre-v2 warning-and-choice flow against a v1 fixture",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations `setup reconfigure` triggers the pre-v2 warning-and-choice flow against a v1 fixture",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations `uninstall` requires confirmation: non-TTY without --yes removes nothing",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations `uninstall --yes` preserves the Store and sibling repository content",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations lifecycle.checkpoint is active through its unchanged CLI and MCP identifiers",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `wave-resolve` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `wave-status` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `work-phase-state` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `phase-plan` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `phase-gate` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `scope-guard` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `closeout-probe` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `closeout-validate` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned operations pruned operation `closeout-history` is absent from the run surface, the registry, and the MCP tool list",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) every surface entry is registry-backed; no hand-wired surface entry remains",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) removed top-level spelling `init` does not parse and names the replacement",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) removed top-level spelling `reconfigure` does not parse and names the replacement",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) removed top-level spelling `skills` does not parse and names the replacement",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) removed top-level spelling `backup` does not parse and names the replacement",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) removed top-level spelling `operations` does not parse and names the replacement",
+          "status": "passed"
+        },
+        {
+          "name": "R-SEQ-1 closure: zero non-registry operations, zero accepted legacy spellings (R-024) bare `make-docs` rejects install and sync flags (cli.test.ts covers the detail matrix)",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w33-r0-p5-leaf-help.test.ts",
+      "tests": [
+        {
+          "name": "W33 R0 P5 leaf help table every registry operation has leaf help, and nothing else does",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table prd.authority.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table performance.evidence.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-release.preview: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-release.apply: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-register.preview: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-register.apply: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-move.preview: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-move.apply: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.state.status: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.register.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.state.recover: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.surface.ensure: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.path-hygiene.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.path-hygiene.repair: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.persona.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.preview: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.prepare: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.apply: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.verify: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.doctor.check: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.doctor.fix: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table setup.store.check: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table setup.store.clean: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.checkpoint: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.item.resolve: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.record: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.read: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog.snapshot: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog-cache.lookup: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog-cache.write: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table backlog.review.open: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table backlog.review.refresh: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.read: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.ensure: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.start: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.show: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.checkpoint: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.pause: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.resume: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.attach-evidence: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.complete: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.fail: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.abandon: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.scenario.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.persona.resolve: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.target.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.evidence-reference.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.finding.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.result.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decomposition.output.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.relations.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.markdown-style.validate: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.markdown-style.repair: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkpoint.run: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.status: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.sync: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.next: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.claim: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.release: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.report: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.close: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.export: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.add: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.show: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.export: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.import: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.remove: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.status: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.tools.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.show: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.proof.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.start: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.restore: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.tools.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.file-backup.save: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.grant-use.record: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.clean: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.start: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.show: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.change: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.end: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.revoke: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.log.add: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.log.list: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.overrule: the usage line and the option list name the same flags",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table prd.authority.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table performance.evidence.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-release.preview: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-release.apply: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-register.preview: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-register.apply: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-move.preview: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkout-move.apply: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.state.status: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.register.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.state.recover: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.surface.ensure: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.path-hygiene.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.path-hygiene.repair: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.persona.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.preview: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.prepare: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.apply: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.layout.verify: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.doctor.check: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.doctor.fix: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table setup.store.check: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table setup.store.clean: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.checkpoint: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.item.resolve: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.record: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.evidence.read: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog.snapshot: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog-cache.lookup: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.backlog-cache.write: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table backlog.review.open: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table backlog.review.refresh: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.read: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table resource.ensure: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.start: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.show: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.checkpoint: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.pause: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.resume: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.attach-evidence: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.complete: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.fail: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table lifecycle.abandon: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.scenario.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.persona.resolve: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.target.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.evidence-reference.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.finding.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table uat.result.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decomposition.output.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.relations.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.markdown-style.validate: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.markdown-style.repair: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table project.checkpoint.run: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.status: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.sync: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.next: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.claim: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.release: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.report: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.close: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.export: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table work.queue.add: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.show: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.export: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.import: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.pattern.remove: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.status: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.tools.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.show: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.proof.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.start: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.assignment.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.restore: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.tools.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.file-backup.save: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.grant-use.record: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table factory.workflow.clean: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.start: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.show: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.change: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.end: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.scope.revoke: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.log.add: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.log.list: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf help table decision.overrule: the registry usage line is the help usage line",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command prd.authority.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command prd.authority.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command performance.evidence.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command performance.evidence.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-release.preview --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-release.preview -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-release.apply --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-release.apply -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-register.preview --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-register.preview -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-register.apply --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-register.apply -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-move.preview --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-move.preview -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-move.apply --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkout-move.apply -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.state.status --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.state.status -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.register.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.register.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.state.recover --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.state.recover -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.surface.ensure --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.surface.ensure -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.path-hygiene.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.path-hygiene.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.path-hygiene.repair --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.path-hygiene.repair -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.persona.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.persona.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.preview --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.preview -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.prepare --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.prepare -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.apply --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.apply -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.verify --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.layout.verify -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.doctor.check --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.doctor.check -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.doctor.fix --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.doctor.fix -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command setup.store.check --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command setup.store.check -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command setup.store.clean --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command setup.store.clean -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.checkpoint --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.checkpoint -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.item.resolve --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.item.resolve -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.record --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.record -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.read --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.evidence.read -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog.snapshot --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog.snapshot -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog-cache.lookup --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog-cache.lookup -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog-cache.write --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.backlog-cache.write -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command backlog.review.open --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command backlog.review.open -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command backlog.review.refresh --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command backlog.review.refresh -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.read --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.read -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.ensure --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command resource.ensure -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.start --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.start -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.show --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.show -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.checkpoint --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.checkpoint -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.pause --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.pause -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.resume --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.resume -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.attach-evidence --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.attach-evidence -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.complete --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.complete -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.fail --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.fail -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.abandon --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command lifecycle.abandon -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.scenario.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.scenario.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.persona.resolve --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.persona.resolve -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.target.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.target.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.evidence-reference.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.evidence-reference.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.finding.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.finding.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.result.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command uat.result.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decomposition.output.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decomposition.output.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.relations.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.relations.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.markdown-style.validate --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.markdown-style.validate -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.markdown-style.repair --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.markdown-style.repair -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkpoint.run --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project.checkpoint.run -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.status --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.status -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.sync --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.sync -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.next --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.next -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.claim --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.claim -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.release --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.release -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.report --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.report -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.close --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.close -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.export --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.export -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.add --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command work.queue.add -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.show --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.show -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.export --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.export -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.import --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.import -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.remove --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.pattern.remove -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.status --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.status -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.tools.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.tools.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.show --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.show -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.proof.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.proof.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.start --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.start -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.assignment.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.restore --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.restore -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.tools.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.tools.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.file-backup.save --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.file-backup.save -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.grant-use.record --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.grant-use.record -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.clean --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command factory.workflow.clean -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.start --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.start -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.show --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.show -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.change --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.change -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.end --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.end -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.revoke --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.scope.revoke -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.log.add --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.log.add -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.log.list --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.log.list -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.overrule --help exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command decision.overrule -h exits 0 and prints its help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command help after other arguments and flags still prints the leaf help",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command help reads no Store and writes nothing",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command a branch of a dispatcher group lists its commands",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command every group lists one plain-words line per command, and no flags (owner decision 2026-11-23)",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command read-only commands say only \"Changes nothing.\"; write commands say they can change things",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command setup help names setup store for people and its MCP tools for agents",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command project help is short and plain",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help on every registry command group help and words that are not commands keep their own paths",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project checkout-move preview --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project checkout-move apply --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project checkout-register preview --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project checkout-register apply --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project path-hygiene validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `project path-hygiene repair --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work item resolve --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work evidence record --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work evidence read --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work backlog snapshot --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work backlog-cache lookup --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run work backlog-cache write --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run backlog review open --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run backlog review refresh --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle start --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle show --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle list --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle checkpoint --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle pause --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle resume --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle attach-evidence --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle complete --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle fail --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run lifecycle abandon --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run prd authority validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run performance evidence validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat scenario validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat persona resolve --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat target validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat evidence-reference validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat finding validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path in the window, `run uat result validate --help` prints the new command's help, then the notice",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 leaf --help through an old path after the window, an old path with --help returns command-renamed",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options the dispatcher and router sets cover every operation",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options prd.authority.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options performance.evidence.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.evidence.checkpoint: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.item.resolve: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.evidence.record: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.evidence.read: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.backlog.snapshot: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.backlog-cache.lookup: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.backlog-cache.write: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options backlog.review.open: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options backlog.review.refresh: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.start: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.show: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.checkpoint: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.pause: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.resume: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.attach-evidence: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.complete: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.fail: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options lifecycle.abandon: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.scenario.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.persona.resolve: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.target.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.evidence-reference.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.finding.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options uat.result.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decomposition.output.validate: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.status: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.sync: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.next: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.claim: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.release: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.report: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.close: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.export: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options work.queue.add: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.show: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.export: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.import: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.pattern.remove: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.status: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.tools.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.workflow.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.workflow.show: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.workflow.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.proof.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.assignment.start: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.assignment.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.assignment.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.restore: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.tools.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.file-backup.save: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.grant-use.record: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options factory.workflow.clean: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.scope.start: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.scope.show: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.scope.change: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.scope.end: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.scope.revoke: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.log.add: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.log.list: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options decision.overrule: the options its adapter reads are the options its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-release.preview: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-release.apply: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-register.preview: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-register.apply: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-move.preview: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkout-move.apply: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.state.status: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.register.list: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.state.recover: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.surface.ensure: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.path-hygiene.validate: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.path-hygiene.repair: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.persona.list: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.layout.preview: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.layout.prepare: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.layout.apply: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.layout.verify: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.doctor.check: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.doctor.fix: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options setup.store.check: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options setup.store.clean: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options resource.list: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options resource.read: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options resource.ensure: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.relations.list: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.markdown-style.validate: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.markdown-style.repair: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help table matches each command's real options project.checkpoint.run: its router accepts every option its help names",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help flag as a value `--checkpoint -h` gives -h as the checkpoint name, and help is not shown",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 help flag as a value value flags come from the option list",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 notes moved into command help setup store clean names the three newest backups and how to restore one",
+          "status": "passed"
+        },
+        {
+          "name": "W33 R0 P5 notes moved into command help setup store check, project list, and project state keep their notes",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w35-r0-p2-reminder.test.ts",
+      "tests": [
+        {
+          "name": "W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4) comes from the registry: each active operation in a project with a Store read, without the four excluded ones",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4) the six operations that sync first are the ones that call syncFirst",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder set (T1, PRD 39 R-RENDER-4) equals the PRD 39 list, and a list that differs fails",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: each of the 40 commands that do not sync first and run the check on each run shows the line when one work file waits for import",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: none of the 48 shows the line when nothing waits",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: none of the 48 shows the line when only a conflict waits",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: none of the 48 shows the line when only a file waits for a write",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: none of the 48 shows the line when the work store is not in charge",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: none of the 48 shows the line when no usable Store exists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A16: a file that waits for a removal, and a recorded conflict, do not count",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A18: an excluded operation, and each operation with no Store read in its declared access, shows no line",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A18: the real work status, work next, work sync, and checkpoint show no reminder line",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A18: --help of a command of the set shows no line and reads nothing",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) the check runs the authority rule first, then the sync check, and only for a Make Docs project",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) an operation with optional or handler Store admission passes the access check for a Store read first",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) A21: a forced error inside the check leaves the result and the exit code unchanged",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the reminder check (T3, A16, A18, A21) the runner calls the check one time, after the handler returned, and never inside the Store session of the command",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the commands that sync first (A17) each of the six shows no line after a good sync, and the store holds the file after the run",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the commands that sync first (A17) the built CLI: work add prints no line when a file waited, and project state status prints it",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) A19: with --json, standard output is byte-identical with and without the reminder, and the line is on standard error one time",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) A19: plain output keeps the line off standard output too",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) prints at most one line for each command run, and none for setup, mcp, update, or uninstall",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) M1: a command whose operation returns a refusal ends with exit code 1 and prints no reminder",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) M3: a changed work file under a sync hold still waits for import, so the reminder shows and the checkpoint imports it",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the CLI line (T4, A19, A20) A20: after a checkpoint run with write access the next command shows no reminder, and a caller with read access only still sees it",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the snapshot reuses its own sync check (T3) the reminder of backlog snapshot runs no second check, and another command runs one",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the snapshot reuses its own sync check (T3) M2 on the built CLI: the default backlog snapshot prints no reminder, and backlog snapshot --work-store prints it",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the snapshot reuses its own sync check (T3) an operation that runs inside another one leaves the reminder to the outermost one",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the MCP result field (T2, T5, A22) lists the tools with a fixed result schema: backlog_review_open and backlog_review_refresh, and only the second is in the set",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the MCP result field (T2, T5, A22) A22: a tool result of the set carries the reminder in content and structuredContent, and backlog_review_refresh carries none and passes its schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 work next and work status (T6, T7, A23 to A25) A23: with one changed work file, the first line of both names the checkpoint, and work next marks each unit of that file",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 work next and work status (T6, T7, A23 to A25) A23: when nothing waits, neither command names the checkpoint, and no unit has the mark",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 work next and work status (T6, T7, A23 to A25) A24: with a new work file that the store does not hold, work next says in one line that the list is not complete",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 work next and work status (T6, T7, A23 to A25) A24: in a checkout whose first sync is not done, work next says in one line that the list is not complete",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 work next and work status (T6, T7, A23 to A25) A23 to A25 on the built CLI: plain output starts with the checkpoint command, and both commands change nothing",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the project URI read (T8, A26) each backlog read carries the fixed sentence, and the read stays read-only",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the project URI read (T8, A26) the read runs no sync and no sync check, and a tasks read keeps the text of the shared renderer",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the agent form (T12, A28) the template reference and the installed reference are byte-identical",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 the agent form (T12, A28) each new rule has an ID on both sides, and a rule ID on one side only fails",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) has one fixture for each scenario, and each new rule has a fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) WSF-084 gives the answer of the fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) WSF-085 gives the answer of the fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) WSF-086 gives the answer of the fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) WSF-087 gives the answer of the fixture",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P2 parity fixtures run through the real read commands (WORK-RULE-066 to WORK-RULE-069) WSF-088 gives the answer of the fixture",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w35-r0-p7-unknown-write-option.test.ts",
+      "tests": [
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the registry has 45 write commands: 31 use the shared option parser, and 14 have a parser of their own",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work evidence checkpoint refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work evidence record refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs backlog cache write refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle start refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle checkpoint refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle pause refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle resume refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle attach-evidence refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle complete refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle fail refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle abandon refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work sync refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work claim refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work release refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work report refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work close refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work export refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work add refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern export refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern import refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern remove refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory tools save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory workflow save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory proof save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory assignment start refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory assignment save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory restore refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory file-backup save refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory grant-use record refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory workflow clean refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope start refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope change refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope end refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope revoke refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision log add refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision overrule refuses an option that its help does not list, before its adapter runs",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work evidence checkpoint still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work evidence record still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs backlog cache write still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle start still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle checkpoint still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle pause still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle resume still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle attach-evidence still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle complete still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle fail still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs lifecycle abandon still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work sync still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work claim still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work release still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work report still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work close still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work export still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs work add still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern export still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern import still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory pattern remove still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory tools save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory workflow save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory proof save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory assignment start still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory assignment save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory restore still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory file-backup save still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory grant-use record still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs factory workflow clean still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope start still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope change still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope end still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision scope revoke still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision log add still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) make-docs decision overrule still takes each option that its help lists",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work evidence checkpoint reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work evidence record reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs backlog cache write reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle start reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle checkpoint reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle pause reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle resume reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle attach-evidence reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle complete reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle fail reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs lifecycle abandon reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work sync reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work claim reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work release reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work report reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work close reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work export reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs work add reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory pattern save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory pattern export reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory pattern import reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory pattern remove reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory tools save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory workflow save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory proof save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory assignment start reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory assignment save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory restore reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory file-backup save reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory grant-use record reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs factory workflow clean reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision scope start reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision scope change reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision scope end reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision scope revoke reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision log add reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 the write commands of the registry (T15; A79b) the adapter of make-docs decision overrule reads no option that its help does not list",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.checkout-release.apply has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.checkout-register.apply has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.checkout-move.apply has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.state.recover has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.surface.ensure has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.path-hygiene.repair has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.layout.prepare has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.layout.apply has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.layout.verify has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.doctor.fix has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) setup.store.clean has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.evidence.checkpoint has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.evidence.record has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.backlog-cache.write has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) resource.ensure has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.start has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.checkpoint has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.pause has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.resume has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.attach-evidence has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.complete has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.fail has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) lifecycle.abandon has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.markdown-style.repair has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) project.checkpoint.run has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.sync has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.claim has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.release has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.report has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.close has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.export has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) work.queue.add has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.pattern.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.pattern.export has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.pattern.import has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.pattern.remove has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.tools.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.workflow.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.proof.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.assignment.start has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.assignment.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.restore has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.file-backup.save has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.grant-use.record has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) factory.workflow.clean has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.scope.start has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.scope.change has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.scope.end has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.scope.revoke has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.log.add has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 a write operation refuses an input field that it does not know (review finding S2) decision.overrule has a strict input schema",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 an unknown option changes nothing (T16, T17; A79c, A79d) make-docs work add \"x\" --dry-run ends with an error that names the option, and the work store holds no new item",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 an unknown option changes nothing (T16, T17; A79c, A79d) each write command of the registry ends with an error for an unknown option, names it, and changes no Store file and no project file",
+          "status": "passed"
+        },
+        {
+          "name": "W35 R0 P7 an unknown option changes nothing (T16, T17; A79c, A79d) each write command with a parser of its own still takes each option that its help lists",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w36-decisions.test.ts",
+      "tests": [
+        {
+          "name": "MD5-A1/A2/A3: start, missing end, delegated choice and typed refusal",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A8/A13/A14/A15/A28: state, receipt first replay, version and capture refusal",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A16/A23/A24/A25/A26: narrower scope governs and stops add up",
+          "status": "passed"
+        },
+        {
+          "name": "A75: shared functions participate in caller rollback",
+          "status": "passed"
+        },
+        {
+          "name": "W36-I1/I2/I3: permanent facts never mutate scopes; a new scope can start",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A9/A17/A22: basis authority and project boundaries",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A18/A19/A20: overrules win once and rollback late finding failure",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A21/A27: numbering survives independent writes and reads change nothing",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A11: new digest conflicts without writing",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A32: CLI and MCP share start and replay",
+          "status": "passed"
+        },
+        {
+          "name": "W36-I11/I12: committed close stays ended after reopen; refused and faulted closes leave no fact",
+          "status": "passed"
+        },
+        {
+          "name": "W36-I4/MD5-A8/A21: concurrent starts, numbers, and ends serialize",
+          "status": "failed"
+        },
+        {
+          "name": "MD5-A13/A15/A27/A29/A30/A31: revoke races, refreshable versions, expiry and historical replay",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A25/A26/A32: incomparable named-work scopes intersect and normalize paths",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A7/A19/A20: rework findings commit together, replay once, and gate only named work",
+          "status": "passed"
+        },
+        {
+          "name": "all eight decision operations share CLI and MCP dispatch",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A6/A24/A25/A32/W36-I12a/e: omitted assignment runs apply; refused close and cleanup boundaries",
+          "status": "passed"
+        },
+        {
+          "name": "W36-I1/I2: equivalent named paths and expired predecessor preserve historical bytes",
+          "status": "passed"
+        },
+        {
+          "name": "W36-I12c/d: coordinate alias resolves the first close; a second close preserves its fact",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A18: already-applied and document-only rework add no unit finding",
+          "status": "passed"
+        },
+        {
+          "name": "MD5-A25/A26: incomparable named-work scopes intersect; mixed cadence is check-in",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a active scope",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a ended scope",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a revoked scope",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1 / decision 26: explicit stop set, sourced exceptions and level-one boundary",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: schema and CLI/MCP reject forged authority and omitted stop sets; overrule actor is required",
+          "status": "passed"
+        },
+        {
+          "name": "re-review followup: exactAuthorization wildcard clears no mandatory or scope stop",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w36-evidence-identity.test.ts",
+      "tests": [
+        {
+          "name": "W36 R0 P6 H1 canonical identity matches fixed schema-shaped event and checkpoint vectors",
+          "status": "passed"
+        },
+        {
+          "name": "W36 R0 P6 H1 canonical identity binds kind and payload but excludes unit and alias promotion",
+          "status": "passed"
+        },
+        {
+          "name": "W36 R0 P6 H1 canonical identity keeps import immutable content and digest",
+          "status": "passed"
+        },
+        {
+          "name": "W36 R0 P6 H1 canonical identity derives ordered checkpoint and assignment children with the 160 character limit",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "w36-typed-checkpoint.test.ts",
+      "tests": [
+        {
+          "name": "MD4-T1/T5/T11/T19: append, ordered children and retry across resume",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T4/T20: shape failure and late fault leave no events or receipt",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T3/T14/T21/T35: history-only findings block until one resolution",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T6/T17/T18/T33: promotion preserves receipts, mismatched unit conflicts, cycles refuse",
+          "status": "passed"
+        },
+        {
+          "name": "P6 fixed child vectors used by writer",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T2/T15: task and stage subjects stay separate",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T13: a reserved kind rejects a raw status",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T27: a busy transaction never claims success",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T12/T1: CLI and shared MCP operation path replay one checkpoint and history pages",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T5/T21: concurrent processes retain both notes; exactly one closes a finding",
+          "status": "failed"
+        },
+        {
+          "name": "MD4-T6/T17/T18: single-event retries compare kind, payload and aliased unit",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T14: closeout and resolution commit together and retry ignores later blockers",
+          "status": "passed"
+        },
+        {
+          "name": "MD4-T2: a task recorded first cannot become the phase subject",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: ordinary report notes stay scalar; checkpoint notes repeat locally",
+          "status": "passed"
+        },
+        {
+          "name": "correction 1: compatibility refusal maps policy, request values and quoting",
+          "status": "passed"
+        },
+        {
+          "name": "closeout findings respect claim/version checks and only block done; reports remain allowed",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

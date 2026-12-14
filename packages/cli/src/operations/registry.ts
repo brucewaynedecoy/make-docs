@@ -1,5 +1,8 @@
+import { decisionOperations } from './decision/ops';
+import { nestedHomeOrientation } from "./nested-home-orientation";
 import type { ZodType } from "zod";
 import path from "node:path";
+import { platform } from "../platform";
 import type {
   HarnessCallerReference,
   HarnessCommandRule,
@@ -72,6 +75,7 @@ export type OperationStatus = "active" | "pending";
 
 /** PRD 39 R-TOP-1: the top-level groups. `run` is not a group. */
 export type OperationCliRoot =
+  | "decision"
   | "setup"
   | "project"
   | "resource"
@@ -194,9 +198,21 @@ const SEGMENT = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*";
 export const OPERATION_ID_PATTERN = new RegExp(`^${SEGMENT}\\.${SEGMENT}(?:\\.${SEGMENT})?$`);
 
 export const ADMITTED_OPERATION_IDS = [
+  "decision.scope.start",
+  "decision.scope.show",
+  "decision.scope.change",
+  "decision.scope.end",
+  "decision.scope.revoke",
+  "decision.log.add",
+  "decision.log.list",
+  "decision.overrule",
+
   "prd.authority.validate",
   "performance.evidence.validate",
   "work.item.resolve",
+  "work.evidence.checkpoint",
+  "work.evidence.export",
+  "work.evidence.import",
   "work.evidence.record",
   "work.evidence.read",
   "work.backlog.snapshot",
@@ -209,6 +225,8 @@ export const ADMITTED_OPERATION_IDS = [
   "resource.ensure",
   "project.state.status",
   "project.state.recover",
+  "project.checkout-release.preview",
+  "project.checkout-release.apply",
   "project.checkout-move.preview",
   "project.checkout-move.apply",
   "project.checkout-register.preview",
@@ -260,6 +278,12 @@ export const ADMITTED_OPERATION_IDS = [
   "work.queue.export",
   "work.queue.add",
   // W30 R0 P3: the factory (PRD 53 R-FACTORY-49, PRD 39 R-RUN-4).
+  "factory.pattern.save",
+  "factory.pattern.list",
+  "factory.pattern.show",
+  "factory.pattern.export",
+  "factory.pattern.import",
+  "factory.pattern.remove",
   "factory.status",
   "factory.tools.save",
   "factory.workflow.save",
@@ -286,9 +310,20 @@ export const ADMITTED_OPERATION_IDS = [
  * (R-NAME-3), so the two cannot drift.
  */
 const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [OperationCliRoot, string]> = {
+  "decision.scope.start": ["decision", "scope start"],
+  "decision.scope.show": ["decision", "scope show"],
+  "decision.scope.change": ["decision", "scope change"],
+  "decision.scope.end": ["decision", "scope end"],
+  "decision.scope.revoke": ["decision", "scope revoke"],
+  "decision.log.add": ["decision", "log add"],
+  "decision.log.list": ["decision", "log list"],
+  "decision.overrule": ["decision", "overrule"],
   "prd.authority.validate": ["check", "prd"],
   "performance.evidence.validate": ["check", "performance-evidence"],
   "work.item.resolve": ["work", "item resolve"],
+  "work.evidence.export": ["work", "evidence export"],
+  "work.evidence.import": ["work", "evidence import"],
+  "work.evidence.checkpoint": ["work", "evidence checkpoint"],
   "work.evidence.record": ["work", "evidence record"],
   "work.evidence.read": ["work", "evidence read"],
   "work.backlog.snapshot": ["backlog", "snapshot"],
@@ -301,6 +336,8 @@ const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [Opera
   "resource.ensure": ["resource", "ensure"],
   "project.state.status": ["project", "state status"],
   "project.state.recover": ["project", "state recover"],
+  "project.checkout-release.preview": ["project", "release preview"],
+  "project.checkout-release.apply": ["project", "release apply"],
   "project.checkout-move.preview": ["project", "move preview"],
   "project.checkout-move.apply": ["project", "move apply"],
   "project.checkout-register.preview": ["project", "checkout preview"],
@@ -348,6 +385,12 @@ const ADMITTED_CLI_PATHS: Record<(typeof ADMITTED_OPERATION_IDS)[number], [Opera
   "work.queue.close": ["work", "close"],
   "work.queue.export": ["work", "export"],
   "work.queue.add": ["work", "add"],
+  "factory.pattern.save": ["factory", "pattern save"],
+  "factory.pattern.list": ["factory", "pattern list"],
+  "factory.pattern.show": ["factory", "pattern show"],
+  "factory.pattern.export": ["factory", "pattern export"],
+  "factory.pattern.import": ["factory", "pattern import"],
+  "factory.pattern.remove": ["factory", "pattern remove"],
   "factory.status": ["factory", "status"],
   "factory.tools.save": ["factory", "tools save"],
   "factory.workflow.save": ["factory", "workflow save"],
@@ -476,6 +519,7 @@ function assembleRegistry(): Map<string, OperationDefinition> {
     ...projectCheckpointOperations,
     ...workQueueOperations,
     ...factoryOperations,
+    ...decisionOperations,
   ];
   for (const definition of definitions) {
     if (!OPERATION_ID_PATTERN.test(definition.id)) {
@@ -537,7 +581,7 @@ export function listOperationAccessFacts(): OperationAccessFact[] {
       // A native command rule can never approve the `setup` word
       // (harness-access/contract.ts FORBIDDEN_COMMAND_WORDS), so Store
       // maintenance runs from a person's terminal or through MCP.
-      operation.cli.root !== "setup",
+      operation.cli.root !== "setup" && operation.id !== "factory.pattern.remove",
   }));
 }
 
@@ -677,12 +721,16 @@ export async function invokeOperation(
       definition.pendingLineage!,
     );
   }
-  // A `step` operation checks the write permission itself, at its write step.
+  // R-MOVE-ACCESS-7 requires a specific refusal on these routes, even without allowWrite.
+  const refuseAgentRelease = id === "project.checkout-release.apply" &&
+    (context.route === "mcp" || context.route === "native-rule");
   if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition)) {
-    throw new OperationWriteDeniedError(
-      `Operation \`${id}\` mutates state and requires write permission from the calling surface ` +
-        "(CLI write flags or MCP allowWrite=true).",
-    );
+    if (!refuseAgentRelease) {
+      throw new OperationWriteDeniedError(
+        `Operation \`${id}\` mutates state and requires write permission from the calling surface ` +
+          "(CLI write flags or MCP allowWrite=true).",
+      );
+    }
   }
   for (const approval of definition.requiredApprovals ?? []) {
     if (!context.approvals.has(approval)) {
@@ -745,13 +793,48 @@ export async function invokeOperation(
           commandRuleAuthority: authority,
         });
       } catch (error) {
+        if (refuseAgentRelease && error instanceof StoreAccessStateError) {
+          const {checkoutReleaseApplyCommand}=await import('../store/installation-state');
+          const fields=parsed.data as {checkoutId:string;reviewDigest:string};
+          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyCommand(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
+        }
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;
       }
+      // A sandbox override must not redirect an admitted agent to a different Store.
+      if (context.route === "mcp" || context.route === "native-rule") {
+        const requested = (parsed.data as { storeRoot?: unknown }).storeRoot;
+        if (typeof requested === "string" && !platform.samePath(requested, context.storeRoot)) {
+          throw makeStoreAccessStateError({
+            code: "store-denied", operation: id,
+            reason: "This caller's access was checked for a different Store.",
+            nextAction: "Omit the Store override to use the configured Store.",
+          });
+        }
+      }
+    }
+  }
+  // Only an admitted caller can read the holder. Never enter the write session or handler.
+  if (refuseAgentRelease) {
+    const { refuseCheckoutRelease } = await import("../store/installation-state");
+    const { checkoutId, reviewDigest } = parsed.data as { checkoutId: string; reviewDigest: string };
+    try {
+      return refuseCheckoutRelease(targetRoot, checkoutId, reviewDigest, context.storeRoot);
+    } catch (error) {
+      throw scopeStoreAccessFailure(error, id, targetRoot);
     }
   }
   const run = async () => {
-    return (await handler(parsed.data, context)) as JsonValue;
+    const result = (await handler(parsed.data, context)) as JsonValue;
+    if (/^(factory|work)\./.test(id) && result && typeof result === "object" && !Array.isArray(result)) {
+      const line = nestedHomeOrientation(context.cwd, context.storeRoot);
+      if (line) {
+        result.orientation = line;
+        if (Array.isArray(result.lines)) result.lines.push(line);
+        if (typeof result.summary === "string") result.summary += `\n${line}`;
+      }
+    }
+    return result;
   };
   let value: JsonValue;
   // W35 R0 P2: an operation that runs inside another one leaves the reminder to the outermost one.
@@ -811,7 +894,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
         : typeof record.nextAction === "string" && record.nextAction
         ? record.nextAction
         : "Restore access to the configured Make Docs Store, then retry only this operation.",
-      details: { projectRoot: targetRoot, ...(issue ? { issue: { ...issue } } : {}) },
+      details: { projectRoot: targetRoot, ...(typeof record.cause === "string" ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
     });
   }
   if (["writer-active", "ownership-unverified", "recovery-required", "snapshot-drift"].includes(code)) {

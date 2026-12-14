@@ -126,6 +126,7 @@ export function normalizeFactoryDefinition(definition: FactoryWorkflowDefinition
   for (const [role, entry] of Object.entries(definition.roles)) {
     const context: readonly FactoryContextKind[] = entry.context ?? FACTORY_DEFAULT_CONTEXT[role] ?? [];
     roles[role] = {
+      ...(entry.selection ? { selection: entry.selection } : {}),
       job: entry.job,
       capabilities: [...new Set(entry.capabilities)].sort(),
       returns: entry.returns,
@@ -135,6 +136,8 @@ export function normalizeFactoryDefinition(definition: FactoryWorkflowDefinition
   const limits: Record<string, FactoryJsonValue> = { claimSize: definition.limits.claimSize };
   if (definition.limits.parallelWorkers !== undefined) limits.parallelWorkers = definition.limits.parallelWorkers;
   return {
+    ...(definition.finalEscalation ? {finalEscalation:definition.finalEscalation} : {}),
+    ...(definition.pattern ? {pattern:definition.pattern} : {}),
     type: definition.type,
     typeVersion: definition.typeVersion,
     roles,

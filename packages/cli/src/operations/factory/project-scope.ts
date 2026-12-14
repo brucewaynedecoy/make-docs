@@ -24,6 +24,13 @@ import type { StoreDatabase } from "../../store/database";
  */
 
 export const FACTORY_OPERATION_IDS = [
+  "factory.pattern.save",
+  "factory.pattern.list",
+  "factory.pattern.show",
+  "factory.pattern.export",
+  "factory.pattern.import",
+  "factory.pattern.remove",
+
   "factory.status",
   "factory.tools.save",
   "factory.workflow.save",
@@ -56,6 +63,13 @@ export interface FactoryOperationScope {
 
 /** T25: the PRD 53 project scope table, once in code. */
 export const FACTORY_OPERATION_SCOPES: Readonly<Record<FactoryOperationId, FactoryOperationScope>> = Object.freeze({
+  "factory.pattern.save": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.list": {scope:"machine",kind:"read",needsCheckout:false},
+  "factory.pattern.show": {scope:"machine",kind:"read",needsCheckout:false},
+  "factory.pattern.export": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.import": {scope:"machine",kind:"write",needsCheckout:false},
+  "factory.pattern.remove": {scope:"machine",kind:"write",needsCheckout:false},
+
   "factory.tools.save": { scope: "machine", kind: "write", needsCheckout: false },
   "factory.workflow.save": { scope: "project", kind: "write", needsCheckout: true },
   "factory.proof.save": { scope: "project", kind: "write", needsCheckout: true },
@@ -151,7 +165,7 @@ interface CheckoutRow {
 }
 
 function projectCheckouts(db: StoreDatabase, projectId: string): FactoryCheckoutRef[] {
-  return (db.prepare("SELECT checkout_id, root_path FROM installation_checkouts WHERE project_id = ? ORDER BY root_path, checkout_id").all(projectId) as unknown as CheckoutRow[])
+  return (db.prepare("SELECT checkout_id, root_path FROM installation_checkouts WHERE root_path IS NOT NULL AND project_id = ? ORDER BY root_path, checkout_id").all(projectId) as unknown as CheckoutRow[])
     .map((row) => ({ checkoutId: row.checkout_id, root: row.root_path, exists: existsSync(path.join(row.root_path, ".make-docs", "config.yaml")) }));
 }
 

@@ -111,7 +111,7 @@ describe("W32 R0 P1 table catalog (A1)", () => {
     // Schema v7 (W32 R0 P2) made project_register physical, schema v8 (W29 R0 P2) added seven
     // work store tables, and schema v9 (W30 R0 P2 and its follow-up) added nine factory tables, so every catalog
     // table is physical now.
-    expect(STORE_TABLE_CATALOG.filter((entry) => entry.schemaStatus === "physical")).toHaveLength(34);
+    expect(STORE_TABLE_CATALOG.filter((entry) => entry.schemaStatus === "physical")).toHaveLength(48);
     expect(STORE_TABLE_CATALOG.filter((entry) => entry.schemaStatus === "planned").map((entry) => entry.table)).toEqual([]);
   });
 
@@ -265,6 +265,10 @@ describe("W32 R0 P1 drift test (A2)", () => {
     const physical = readFreshSchema();
     const unitsRow = "Work store records (schema v8)";
     expect(STORE_SHARED_RMIN_ROWS).toEqual({
+      'Evidence current view and findings':['work_evidence_current','work_evidence_findings'],
+      'Factory patterns':['factory_patterns','factory_pattern_revisions','factory_pattern_blobs'],
+      'Correction subjects':['factory_correction_subjects','factory_correction_subject_findings'],
+      'Decision scopes and decision log':['decision_scopes','decision_log_entries'],
       [unitsRow]: ["work_units", "work_dependencies", "work_links"],
       // W30 R0 P2: machine tools and their capability proofs share the factory machine tools row.
       "Factory machine tools": ["factory_machine_tools", "factory_capability_proofs"],

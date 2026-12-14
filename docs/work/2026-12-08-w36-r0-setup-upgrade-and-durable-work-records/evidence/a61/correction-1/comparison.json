@@ -1,0 +1,320 @@
+{
+  "base": {
+    "head": "b12d9218",
+    "typecheckExit": 0,
+    "buildExit": 0,
+    "passed": 903,
+    "failed": 6,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "mcp-derivation.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp-profile-discovery.test.ts",
+        "passed": 30,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp-profiles.test.ts",
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp.test.ts",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "passed": 44,
+        "failed": 5,
+        "skipped": 0,
+        "failures": [
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+            "message": "AssertionError: expected [ \u2026(3) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+            "message": "AssertionError: expected [ \u2026(14) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+            "message": "AssertionError: expected [ \u2026(15) ] to have a length of 10 but got 15"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+            "message": "AssertionError: expected [ \u2026(4) ] to deeply equal [ Array(1) ]"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+            "message": "AssertionError: expected [ \u2026(15) ] to deeply equal [ Array(1) ]"
+          }
+        ]
+      },
+      {
+        "file": "operation-domains.test.ts",
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "p3-operation-surfaces.test.ts",
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "registry-contract.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "passed": 59,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w30-r0-p3-factory-operations.test.ts",
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w33-r0-p5-leaf-help.test.ts",
+        "passed": 457,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w33-r0-shipped-text-names.test.ts",
+        "passed": 10,
+        "failed": 1,
+        "skipped": 0,
+        "failures": [
+          {
+            "test": "W33 R0 P4 shipped text names only current commands and tools (PRD 39 R-NAME-6) finds no former or unknown command or tool name",
+            "message": "AssertionError: expected [ \u2026(12) ] to deeply equal []"
+          }
+        ]
+      },
+      {
+        "file": "w35-r0-p2-reminder.test.ts",
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w35-r0-p7-unknown-write-option.test.ts",
+        "passed": 137,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w36-patterns.test.ts",
+        "passed": 26,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      }
+    ]
+  },
+  "candidate": {
+    "head": "b12d9218 plus uncommitted P10 correction 1",
+    "typecheckExit": 0,
+    "buildExit": 0,
+    "passed": 931,
+    "failed": 6,
+    "skipped": 0,
+    "files": [
+      {
+        "file": "mcp-derivation.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp-profile-discovery.test.ts",
+        "passed": 30,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp-profiles.test.ts",
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "mcp.test.ts",
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "passed": 44,
+        "failed": 5,
+        "skipped": 0,
+        "failures": [
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+            "message": "AssertionError: expected [ \u2026(3) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+            "message": "AssertionError: expected [ \u2026(14) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+            "message": "AssertionError: expected [ \u2026(15) ] to have a length of 10 but got 15"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+            "message": "AssertionError: expected [ \u2026(4) ] to deeply equal [ Array(1) ]"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+            "message": "AssertionError: expected [ \u2026(15) ] to deeply equal [ Array(1) ]"
+          }
+        ]
+      },
+      {
+        "file": "operation-domains.test.ts",
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "p3-operation-surfaces.test.ts",
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "registry-contract.test.ts",
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "passed": 59,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w30-r0-p3-factory-operations.test.ts",
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w33-r0-p5-leaf-help.test.ts",
+        "passed": 457,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w33-r0-shipped-text-names.test.ts",
+        "passed": 10,
+        "failed": 1,
+        "skipped": 0,
+        "failures": [
+          {
+            "test": "W33 R0 P4 shipped text names only current commands and tools (PRD 39 R-NAME-6) finds no former or unknown command or tool name",
+            "message": "AssertionError: expected [ \u2026(12) ] to deeply equal []"
+          }
+        ]
+      },
+      {
+        "file": "w35-r0-p2-reminder.test.ts",
+        "passed": 45,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w35-r0-p7-unknown-write-option.test.ts",
+        "passed": 137,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w36-p10-routing.test.ts",
+        "passed": 27,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      },
+      {
+        "file": "w36-patterns.test.ts",
+        "passed": 27,
+        "failed": 0,
+        "skipped": 0,
+        "failures": []
+      }
+    ]
+  },
+  "testTimeoutMs": 60000,
+  "isolation": "Each file ran once in a new process with a fresh nonempty temporary HOME and MAKE_DOCS_HOME and isolated native/npm homes. No full suite.",
+  "newFailures": [],
+  "commonFailures": [
+    {
+      "file": "name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names"
+    },
+    {
+      "file": "name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table"
+    },
+    {
+      "file": "name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table"
+    },
+    {
+      "file": "name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+    },
+    {
+      "file": "name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row"
+    },
+    {
+      "file": "w33-r0-shipped-text-names.test.ts",
+      "test": "W33 R0 P4 shipped text names only current commands and tools (PRD 39 R-NAME-6) finds no former or unknown command or tool name"
+    }
+  ]
+}

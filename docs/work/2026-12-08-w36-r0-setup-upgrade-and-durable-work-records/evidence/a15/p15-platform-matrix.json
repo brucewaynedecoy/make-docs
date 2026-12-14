@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "kind": "w36-r0-p15-platform-matrix",
+  "run": "https://github.com/brucewaynedecoy/make-docs/actions/runs/49203055256",
+  "sourceCommit": "3713a4df4eaa5cef44b22a02afb21d621016588f",
+  "candidateArtifact": "w22-p6-package-candidate",
+  "package": {
+    "name": "@brucewaynedecoy/make-docs",
+    "version": "2.1.1",
+    "filename": "brucewaynedecoy-make-docs-2.1.1.tgz",
+    "sha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
+    "sizeBytes": 4364815
+  },
+  "packedFilesChangedThrough": {
+    "commit": "c245be9060cbdc8c0e5c989f7c3c611bca8682e6",
+    "count": 0
+  },
+  "casesPassedOnEach": [
+    "MD4-T16",
+    "MD3-P2",
+    "MD3-D5",
+    "MD5-A12",
+    "MD10-K23"
+  ],
+  "platforms": [
+    {
+      "artifact": "w36-track-a-evidence-windows-latest",
+      "platform": "win32",
+      "status": "passed",
+      "records": 25,
+      "candidateSha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
+      "aliases": [
+        "drive",
+        "junction",
+        "UNC",
+        "case-insensitive",
+        "recreated"
+      ]
+    },
+    {
+      "artifact": "w36-track-a-evidence-ubuntu-latest",
+      "platform": "linux",
+      "status": "passed",
+      "records": 25,
+      "candidateSha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
+      "aliases": [
+        "symlink",
+        "recreated",
+        "case-sensitive"
+      ]
+    },
+    {
+      "artifact": "w36-track-a-evidence-macos-latest",
+      "platform": "darwin",
+      "status": "passed",
+      "records": 25,
+      "candidateSha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
+      "aliases": [
+        "symlink",
+        "recreated",
+        "case-insensitive"
+      ]
+    }
+  ],
+  "commonResults": {
+    "migration": "4 evidence rows converted; 0 legacy correction subjects. Records that were overwritten before this upgrade cannot be recovered.",
+    "olderClient": "store-unsafe",
+    "installations": 2,
+    "rounds": [
+      1,
+      2,
+      3
+    ],
+    "stale": "scope-changed",
+    "denied": "write-permission-denied",
+    "authenticatedCalls": 59,
+    "tools": 31
+  }
+}

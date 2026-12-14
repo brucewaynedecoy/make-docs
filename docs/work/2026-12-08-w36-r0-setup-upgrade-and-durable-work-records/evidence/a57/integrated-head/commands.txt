@@ -1,0 +1,12 @@
+git stash -u
+git merge --ff-only fix/upgrade-codex-factory-compatibility
+git stash pop
+No conflicts. All P2/P3 changes remain in HEAD; the working diff contains P9 changes only.
+
+Validation used nonempty temporary HOME, MAKE_DOCS_HOME, CODEX_HOME, CLAUDE_CONFIG_DIR, XDG_CONFIG_HOME, GITHUB_COPILOT_HOME and npm prefix.
+npm ci --ignore-scripts --no-audit --no-fund
+node scripts/copy-template-to-cli.mjs
+npm run build -w packages/cli
+tsc --noEmit -p packages/cli/tsconfig.json
+vitest run --root packages/cli --testTimeout=60000 --maxWorkers=1 with the files recorded in results.json.
+No full suite, commit or work claim/report/close was run.

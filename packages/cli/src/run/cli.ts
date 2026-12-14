@@ -52,7 +52,7 @@ type RunCliAdapter = (options: OperationOptions) => RunCliInvocation;
  * `setup store` keep their own routers in `root-operations.ts` and
  * `setup-store.ts`. `factory` holds the W30 R0 P3 factory commands.
  */
-export const OPERATION_GROUPS = ["work", "backlog", "lifecycle", "factory", "check"] as const;
+export const OPERATION_GROUPS = ["decision", "work", "backlog", "lifecycle", "factory", "check"] as const;
 export type OperationGroup = (typeof OPERATION_GROUPS)[number];
 
 export function isOperationGroup(value: string | undefined): value is OperationGroup {
@@ -64,6 +64,7 @@ export const OPERATION_GROUP_SUMMARIES: Readonly<Record<OperationGroup, string>>
   work: "Run the work queue, sync the work store, find work items, and record work evidence.",
   backlog: "Read the backlog, use its review cache, and open the review app.",
   lifecycle: "Start, track, and finish lifecycle runs.",
+  decision: "Keep bounded delegation and a durable decision log.",
   factory: "Run approved backlog work through workers and review.",
   check: "Check PRDs, decomposition output, performance evidence, and user test records. Changes nothing.",
 };
@@ -308,9 +309,18 @@ const RUN_CLI_ADAPTERS: Record<string, RunCliAdapter> = {
       ...optionalPathValue(options, "repo-root", "repoRoot"),
     },
   }),
+  "work.evidence.checkpoint": (options) => ({input:{
+    target:requiredPositionals(options,operationPath('work.evidence.checkpoint')).join(' '),
+    ...Object.fromEntries(['checkpoint-id','validation-status','review-status','closeout-status','commit-status','commit-sha','push-status','commit-policy','reason'].filter(k=>options.values[k]!==undefined).map(k=>[k.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase()),options.values[k]])),
+    ...(options.values['findings-json']?{findings:parseJsonPayload(options.values['findings-json'],'findings-json')}:{}),
+    ...(options.booleans.has('review-required')?{reviewRequired:true}:options.booleans.has('no-review-required')?{reviewRequired:false}:{}),
+    notes:options.arrays.note??[],resolve:options.arrays.resolve??[],supersede:options.arrays.supersede??[],validationCommands:options.arrays['validation-command'],
+    ...optionalPathValue(options,'repo-root','repoRoot'),...optionalPathValue(options,'store-root','storeRoot'),
+  }}),
   "work.evidence.record": (options) => ({
     input: {
       target: requiredPositionals(options, operationPath("work.evidence.record")).join(" "),
+      eventId:options.values["event-id"],
       evidenceKind: requiredValue(options, "kind", operationPath("work.evidence.record")),
       payload: parseJsonPayload(
         requiredValue(options, "payload-json", operationPath("work.evidence.record")),
@@ -320,8 +330,11 @@ const RUN_CLI_ADAPTERS: Record<string, RunCliAdapter> = {
       ...optionalPathValue(options, "store-root", "storeRoot"),
     },
   }),
+  "work.evidence.export": (options) => ({input:{file: path.resolve(requiredValue(options,"out",operationPath("work.evidence.export"))), ...optionalPathValue(options,"repo-root","repoRoot"), ...optionalPathValue(options,"store-root","storeRoot")}}),
+  "work.evidence.import": (options) => ({input:{file: path.resolve(requiredPositionals(options, operationPath("work.evidence.import")).join(" ")), ...optionalPathValue(options,"repo-root","repoRoot"), ...optionalPathValue(options,"store-root","storeRoot")}}),
   "work.evidence.read": (options) => ({
     input: {
+      history:options.booleans.has("history"),before:options.values.before,
       target: requiredPositionals(options, operationPath("work.evidence.read")).join(" "),
       ...optionalPathValue(options, "repo-root", "repoRoot"),
       ...optionalPathValue(options, "store-root", "storeRoot"),
@@ -389,7 +402,37 @@ function optionalText(options: OperationOptions, key: string, inputKey: string):
   return value === undefined ? {} : { [inputKey]: value };
 }
 
+function patternSelector(options:OperationOptions,id:string,required=false):{selector:string;revision?:number}{
+ const value=factoryPositional(options,id);
+ const match=/^(.+)@([1-9]\d*)$/.exec(value);
+ if(match && Number.isSafeInteger(Number(match[2])))return {selector:match[1]!,revision:Number(match[2])};
+ if(required || value.includes('@'))throw new OperationError('Name an explicit pattern as <id>@<revision>.');
+ return {selector:value};
+}
+
+for (const id of ['decision.scope.start','decision.scope.show','decision.scope.change','decision.scope.end','decision.scope.revoke','decision.log.add','decision.log.list','decision.overrule']) {
+ RUN_CLI_ADAPTERS[id]=(options)=>{
+  const fields=options.values['request-json']?JSON.parse(options.values['request-json']):{};
+  const reads=id.endsWith('.show')||id.endsWith('.list');
+  const input:Record<string,unknown>={...fields,...optionalText(options,'target-root','targetRoot'),...optionalText(options,'store-root','storeRoot')};
+  if(!reads)Object.assign(input,optionalText(options,'request-id','requestId'));
+  if(id!=='decision.scope.start'&&!reads){const version=optionalPositiveInteger(options,'expected-version',operationPath(id));if(version!==undefined)input.expectedVersion=version;}
+  if(id!=='decision.scope.start'&&id!=='decision.scope.show'&&options.positionals[0])input.scopeId=options.positionals[0];
+  if(id==='decision.scope.show'){if(options.booleans.has('active'))input.active=true;if(options.values['for'])input.for={coordinate:options.values['for']};}
+  if(id==='decision.overrule'){if(options.positionals[1])input.supersedes=options.positionals[1];Object.assign(input,optionalText(options,'pick','pick'),optionalText(options,'reason','reason'),optionalText(options,'effect','overruleEffect'),optionalText(options,'source','basisSource'));if(options.arrays.affects)input.affects=options.arrays.affects;if(options.arrays.documents)input.documents=options.arrays.documents;input.subject??=input.pick;}
+  if(id==='decision.log.list'){const before=optionalPositiveInteger(options,'before',operationPath(id));if(before!==undefined)input.before=before;}
+  if(id==='decision.scope.end'||id==='decision.scope.revoke')Object.assign(input,optionalText(options,'reason','reason'),{actor:options.values['actor']??fields.actor??'owner'});
+  return {input};
+ };
+}
 Object.assign(RUN_CLI_ADAPTERS, {
+  "factory.pattern.save": (options:OperationOptions) => ({input:{...optionalText(options,'from-workflow','fromWorkflow'),...optionalText(options,'name','name'),...optionalText(options,'target-root','targetRoot')}}),
+  "factory.pattern.list": (_options:OperationOptions) => ({input:{}}),
+  "factory.pattern.show": (options:OperationOptions) => ({input:patternSelector(options,'factory.pattern.show')}),
+  "factory.pattern.export": (options:OperationOptions) => ({input:{...optionalText(options,'out','out'),...patternSelector(options,'factory.pattern.export',true)}}),
+  "factory.pattern.import": (options:OperationOptions) => ({input:{file:factoryPositional(options,'factory.pattern.import'),...optionalText(options,'name','name')}}),
+  "factory.pattern.remove": (options:OperationOptions) => ({input:{...patternSelector(options,'factory.pattern.remove'),...optionalText(options,'review','review')}}),
+
   "work.queue.status": (options: OperationOptions) => ({ input: { ...workTargetRoot(options) } }),
   "work.queue.sync": (options: OperationOptions) => {
     const operation = operationPath("work.queue.sync");
@@ -521,6 +564,9 @@ Object.assign(RUN_CLI_ADAPTERS, {
     return {
       input: {
         workflow: factoryPositional(options, "factory.workflow.save"),
+        ...optionalText(options,"request-id","requestId"),
+        ...(options.values["owner-answer-json"] === undefined ? {} : {ownerAnswer:parseJsonPayload(options.values["owner-answer-json"]!,"owner-answer-json")}),
+        ...optionalText(options,"pattern","pattern"),...optionalText(options,"review","review"),
         ...factoryOptionalVersion(options, "factory.workflow.save"),
         ...(binding === undefined ? {} : { binding: parseJsonPayload(binding, "binding-json") }),
         ...(grants === undefined ? {} : { grants: parseJsonPayload(grants, "grants-json") }),
@@ -561,7 +607,11 @@ Object.assign(RUN_CLI_ADAPTERS, {
         ...optionalText(options, "part", "partLabel"),
         ...optionalText(options, "tool", "toolId"),
         ...optionalText(options, "task-handle", "taskHandle"),
+        ...optionalText(options,"request-id","requestId"),...optionalText(options,"attempt","attempt"),
+        ...(options.values.findings ? {findings:options.values.findings.split(",")} : {}),
+        ...(options.values["snapshot-json"] ? {snapshot:parseJsonPayload(options.values["snapshot-json"],"snapshot-json")} : {}),
         resetRounds: options.booleans.has("reset-rounds"),
+        ...(options.arrays["reset-subject"]?.length ? {resetSubjects:options.arrays["reset-subject"].flatMap(v=>v.split(","))} : {}),
         ...factoryProject(options),
       },
     };
@@ -569,11 +619,16 @@ Object.assign(RUN_CLI_ADAPTERS, {
   "factory.assignment.save": (options: OperationOptions) => ({
     input: {
       assignmentId: factoryPositional(options, "factory.assignment.save"),
+      ...optionalText(options,"request-id","requestId"),
+      ...(options.values.findings ? {findings:options.values.findings.split(",")} : {}),
+      ...optionalText(options,"launch-state","launchState"),...optionalText(options,"not-started-proof","notStartedProof"),
+      ...optionalText(options,"subject","subject"),...optionalText(options,"continues","continues"),...optionalText(options,"failure-code","failureCode"),
       expectedVersion: requiredPositiveInteger(options, "expected-version", operationPath("factory.assignment.save")),
       ...optionalText(options, "claim-id", "claimId"),
       ...optionalText(options, "status", "status"),
       ...optionalText(options, "reason", "reason"),
       ...optionalText(options, "task-handle", "taskHandle"),
+      ...(options.values["observed-json"] === undefined ? {} : { observed: parseJsonPayload(requiredValue(options, "observed-json", operationPath("factory.assignment.save")), "observed-json") }),
       ...optionalText(options, "grant-use", "grantUse"),
       ...factoryProject(options),
     },
@@ -855,7 +910,7 @@ export function adaptRunCliArgv(argv: string[]): AdaptedRunCliInvocation {
     );
   }
   refuseUnknownWriteOptions(operationId, rest);
-  const options = parseOperationOptions(rest, COMMAND_VALUE_FLAGS[operationId] ?? []);
+  const options = parseOperationOptions(rest, COMMAND_VALUE_FLAGS[operationId] ?? [], operationId === "work.evidence.checkpoint" ? ["note"] : []);
   return {
     id,
     operationId,

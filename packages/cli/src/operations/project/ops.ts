@@ -3,7 +3,7 @@ import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAsse
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerSkillAdoptionRecovery } from "../../skills-adoption";
-import { readInstallationStatus, readProjectRegisterList, recoverInstallationOperation, preparePlannedFileChange, sealInstallationOperation, withInstallationOperation, previewInstallationCheckoutMove, applyInstallationCheckoutMove, registerSeparateInstallationCheckout } from "../../store/installation-state";
+import { previewInstallationCheckoutRelease, applyInstallationCheckoutRelease, readInstallationStatus, readProjectRegisterList, recoverInstallationOperation, preparePlannedFileChange, sealInstallationOperation, withInstallationOperation, previewInstallationCheckoutMove, applyInstallationCheckoutMove, registerSeparateInstallationCheckout } from "../../store/installation-state";
 import { z } from "zod";
 import {
   PROJECT_READ_ACCESS,
@@ -86,15 +86,29 @@ const checkoutMovePreviewInput = z.object({
 const checkoutMoveApplyInput = z.object({
   targetRoot: z.string().min(1).optional(),
   sourceCheckoutId: z.string().min(1),
-  sourceRoot: z.string().min(1),
+  sourceRoot: z.string().min(1).optional(),
+  source: z.object({kind:z.literal("released"),releaseId:z.string().min(1)}).strict().optional(),
   reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
+const checkoutReleaseApplyInput = z.object({targetRoot:z.string().min(1).optional(),checkoutId:z.string().min(1),reviewDigest:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
 const checkoutRegisterApplyInput = z.object({
   targetRoot: z.string().min(1).optional(),
   reviewDigest: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 
 export const projectOperations: OperationDefinition[] = [{
+  id: "project.checkout-release.preview",
+  mcp: {profiles:["setup"],defaultExposure:"deferred"},
+  summary: "Review releasing one foreign path lookup while keeping every project record.",
+  mutates:"read",access:STORE_READ_PROJECT_READ_ACCESS,status:"active",inputSchema:projectListInput,
+  handler(rawInput,context) {const input=projectListInput.parse(rawInput);return previewInstallationCheckoutRelease(path.resolve(input.targetRoot??context.cwd),context.storeRoot,context.route);},
+}, {
+  id: "project.checkout-release.apply",
+  mcp: {profiles:["setup"],defaultExposure:"deferred"},
+  summary: "Release one reviewed path lookup; keep all identities, records and files.",
+  mutates:"write",access:STORE_WRITE_PROJECT_READ_ACCESS,status:"active",inputSchema:checkoutReleaseApplyInput,
+  handler(rawInput,context) {const input=checkoutReleaseApplyInput.parse(rawInput);return applyInstallationCheckoutRelease(path.resolve(input.targetRoot??context.cwd),input.checkoutId,input.reviewDigest,context.storeRoot,{route:context.route,dryRun:context.dryRun});},
+}, {
   id: "project.checkout-register.preview",
   mcp: { profiles: ["setup"], defaultExposure: "deferred" },
   summary: "Review a new checkout ID for an existing project without changing files or Store rows.",
@@ -145,8 +159,9 @@ export const projectOperations: OperationDefinition[] = [{
   inputSchema: checkoutMoveApplyInput,
   handler(rawInput, context) {
     const input = checkoutMoveApplyInput.parse(rawInput);
+    if(Boolean(input.sourceRoot)===Boolean(input.source)) throw new OperationError("Give exactly one of sourceRoot or a typed released source.");
     if (context.dryRun) return previewInstallationCheckoutMove(path.resolve(input.targetRoot ?? context.cwd), input.sourceCheckoutId, context.storeRoot);
-    return applyInstallationCheckoutMove(path.resolve(input.targetRoot ?? context.cwd), input.sourceCheckoutId, input.sourceRoot, input.reviewDigest, context.storeRoot);
+    return applyInstallationCheckoutMove(path.resolve(input.targetRoot ?? context.cwd), input.sourceCheckoutId, input.source ?? input.sourceRoot!, input.reviewDigest, context.storeRoot);
   },
 }, {
   id: "project.state.status",

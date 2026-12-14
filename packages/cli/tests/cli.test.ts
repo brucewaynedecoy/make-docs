@@ -2380,7 +2380,7 @@ personas:
     expect((await captureCliOutput(["-v"])).trim()).toBe(readPackageMeta().version);
   });
 
-  // W33 R0 P2 help snapshot (PRD 39 R-TOP-1): the eleven groups by capability, in plain words.
+  // PRD 39 R-TOP-1 adds the twelfth group when decision operations are admitted.
   const TOP_LEVEL_HELP = `make-docs
 
 Set up Make Docs, work with your project's docs and backlog, and serve tools to agents.
@@ -2405,6 +2405,7 @@ Groups:
   work         Run the work queue, sync the work store, find work items, and record work evidence.
   backlog      Read the backlog, use its review cache, and open the review app.
   lifecycle    Start, track, and finish lifecycle runs.
+  decision     Keep bounded delegation and a durable decision log.
   factory      Run approved backlog work through workers and review.
   check        Check PRDs, decomposition output, performance evidence, and user test records. Changes nothing.
   mcp          Serve Make Docs tools to agents over MCP.
@@ -2426,7 +2427,7 @@ Examples:
 Use --help or -h with a group to list its commands.
 `;
 
-  test("prints the exact top-level help: the eleven groups by capability, in plain words", async () => {
+  test("prints the exact top-level help: the twelve groups by capability, in plain words", async () => {
     setTTY(true);
 
     const output = await captureCliOutput(["--help"]);
@@ -2445,6 +2446,7 @@ Use --help or -h with a group to list its commands.
       "work",
       "backlog",
       "lifecycle",
+      "decision",
       "factory",
       "check",
       "mcp",

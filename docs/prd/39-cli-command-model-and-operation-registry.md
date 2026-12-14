@@ -127,7 +127,7 @@ The requirements below are the normative authority. Their stable identifiers pre
 
 ### Registry Group Surface (R-RUN)
 
-- R-RUN-1 (MUST): `run` is not a top-level group. The registry group surface is the `work`, `backlog`, `lifecycle`, `factory`, and `check` groups, and it exposes only registry operations. Each former `run` path is a hidden migration alias under R-MIG-1. It contains active `check` commands for `prd`, `decomposition`, `performance-evidence`, `uat scenario`, `uat persona`, `uat target`, `uat evidence`, `uat finding`, and `uat result`, active `work` commands for `item resolve`, `evidence record`, `evidence read`, `status`, `sync`, `next`, `claim`, `release`, `report`, `close`, `export`, and `add`, active `backlog` commands for `snapshot`, `cache lookup`, `cache write`, `review open`, and `review refresh`, active `lifecycle` commands for `start`, `show`, `list`, `checkpoint`, `pause`, `resume`, `attach-evidence`, `complete`, `fail`, and `abandon`, and active `factory` commands for `status`, `tools save`, `workflow save`, `workflow show`, `workflow list`, `proof save`, `assignment start`, `assignment save`, `assignment list`, `restore`, `tools list`, `file-backup save`, `grant-use record`, and `workflow clean`.
+- R-RUN-1 (MUST): `run` is not a top-level group. The registry group surface is the `work`, `backlog`, `lifecycle`, `factory`, and `check` groups, and it exposes only registry operations. Each former `run` path is a hidden migration alias under R-MIG-1. It contains active `check` commands for `prd`, `decomposition`, `performance-evidence`, `uat scenario`, `uat persona`, `uat target`, `uat evidence`, `uat finding`, and `uat result`, active `work` commands for `item resolve`, `evidence record`, `evidence checkpoint`, `evidence read`, `evidence export`, `evidence import`, `status`, `sync`, `next`, `claim`, `release`, `report`, `close`, `export`, and `add`, active `backlog` commands for `snapshot`, `cache lookup`, `cache write`, `review open`, and `review refresh`, active `lifecycle` commands for `start`, `show`, `list`, `checkpoint`, `pause`, `resume`, `attach-evidence`, `complete`, `fail`, and `abandon`, and active `factory` commands for `status`, `tools save`, `workflow save`, `workflow show`, `workflow list`, `proof save`, `assignment start`, `assignment save`, `assignment list`, `restore`, `tools list`, `file-backup save`, `grant-use record`, `pattern save`, `pattern list`, `pattern show`, `pattern export`, `pattern import`, `pattern remove`, and `workflow clean`.
 - R-RUN-2 (MUST NOT): wave-status, work-phase-state, phase-plan, phase-gate decision, scope-guard, closeout judgment, generation judgment, and other derivation-heavy workflow policy are not registry operations or group commands. The deterministic readiness, claim, report, close, and sync rules of [PRD 52](52-work-store-and-work-queue.md) are not workflow policy in this sense and are admitted operations.
 - R-RUN-3 (MUST): lifecycle adapters preserve the PRD 38 transition matrix without transport-specific changes. `show` and `list` read every status. `checkpoint` accepts `active` and `paused`. `attach-evidence` accepts every status but cannot change status or reopen a terminal run. `pause` accepts `active`; `resume` accepts `paused`; `complete` accepts `active`; and `fail` and `abandon` accept `active` or `paused`. Terminal runs reject checkpoints and later status transitions. CLI and MCP adapters return the same typed invalid-transition outcome for the same input.
 - R-RUN-4 (MUST): the work queue operations use identifiers `work.queue.status`, `work.queue.sync`, `work.queue.next`, `work.queue.claim`, `work.queue.release`, `work.queue.report`, `work.queue.close`, `work.queue.export`, and `work.queue.add`, with CLI paths `make-docs work <verb>` and MCP names `work_<verb>`. The factory operations use identifiers under `factory.*`, with CLI paths `make-docs factory <noun> <verb>` or `make-docs factory <verb>`, and MCP names that join the same words with underscores, for example `factory_workflow_save`. Exact flags follow [PRD 52](52-work-store-and-work-queue.md) and [PRD 53](53-factory-setup-and-orchestration.md). Writes use the shared write permission, `expectedVersion`, and typed Store results.
@@ -214,8 +214,8 @@ The registry admits these three-part IDs. Their MCP names derive from the CLI pa
 | --- | --- | --- | --- |
 | `project.checkout-move.preview` | `make-docs project move preview --source-checkout <id> --target-root <path>` | `project_move_preview` | Store read; project read; host config none |
 | `project.checkout-move.apply` | `make-docs project move apply --source-checkout <id> --target-root <path> --review <review-id>` | `project_move_apply` | Store write; project read; host config none |
-| `project.checkout-release.preview` | `make-docs project release-path preview [--target-root <path>]` | `project_release_path_preview` | Store read; project read; host config none |
-| `project.checkout-release.apply` | `make-docs project release-path apply --checkout <id> --review <review-id> [--target-root <path>] [--dry-run]` | `project_release_path_apply` | Store write; project read; host config none |
+| `project.checkout-release.preview` | `make-docs project release preview [--target-root <path>]` | `project_release_preview` | Store read; project read; host config none |
+| `project.checkout-release.apply` | `make-docs project release apply --checkout <id> --review <review-id> [--target-root <path>] [--dry-run]` | `project_release_apply` | Store write; project read; host config none |
 
 - R-CHECKOUT-4 (MUST): preview, status, dry-run, cancel, and unanswered review create no durable binding, identity, ownership, journal, or review token. Preview returns bounded versioned facts and a stateless review ID. Transient Store access leases may protect reads and must be released.
 - R-CHECKOUT-5 (MUST): the review ID binds evidence format version, project ID, selected checkout ID, both exact canonical paths/comparison keys, saved ledger/evidence digests, and proved target ownership facts. Apply recomputes this input under its write lock. A different source or stale facts reject apply. Preview is not a reservation or grant.
@@ -363,12 +363,14 @@ Code anchors:
 - R-RENDER-2 (MUST): lifecycle evidence references and run metadata are summarized rather than repeated in text mode; the full bounded run record stays available via `--json` and `show --json`.
 - R-RENDER-3 (MUST): MCP tool output derives directly from the canonical operation result, while native resource responses derive directly from the canonical resource resolver; the human render layer is CLI-only.
 - R-RENDER-4 (MUST): a CLI command of the reminder set prints the reminder line of [PRD 52](52-work-store-and-work-queue.md) R-WORK-REMIND-1 on standard error, after its normal output, when work files wait for import after its operation ended. Standard output does not change, so `--json` output is byte-identical with and without the reminder. The line never changes an exit code. One command run prints at most one reminder line. The line shows only when the command ends with exit code 0. A command that ends with another exit code prints no reminder, also when its operation returned a refusal and the CLI set the exit code after that. `--help` of any command, `setup`, `mcp`, `update`, and `uninstall` print no reminder.
-- R-RENDER-5 (MUST): the reminder set comes from the registry and never from a hand list: each active operation that runs in a Make Docs project and whose declared access includes a Store read. Four operations with such access are not in the set: `work.queue.status` and `work.queue.next`, which say the same in their own result, and `work.queue.sync` and `project.checkpoint.run`, which do the sync. An operation with Store access and no project access names no project, so it is not in the set: `setup.store.check`, `setup.store.clean`, `factory.tools.save`, and `factory.tools.list`. A test builds the set from the registry and fails when the set and the table below differ. The column "Syncs first" says whether the command runs sync before its own change, so that it shows no reminder after a good sync. The column "Shows the reminder" says when the command can show it. The set has 47 operations. 46 of them run the reminder check on each run. One, `work.backlog.snapshot`, is counted in the set and runs no reminder check of its own: it shows the reminder only when it ran with `--work-store` (`workStore: true` on MCP) and ran the sync check itself, because [PRD 51](51-backlog-review-and-reporting.md) R-BACKLOG-SNAPSHOT-24 says that the default snapshot reads no Store state. The default `make-docs backlog snapshot` shows no reminder and runs no check.
+- R-RENDER-5 (MUST): the reminder set comes from the registry and never from a hand list: each active operation that runs in a Make Docs project and whose declared access includes a Store read. Four operations with such access are not in the set: `work.queue.status` and `work.queue.next`, which say the same in their own result, and `work.queue.sync` and `project.checkpoint.run`, which do the sync. An operation with Store access and no project access names no project, so it is not in the set: `setup.store.check`, `setup.store.clean`, `factory.tools.save`, and `factory.tools.list`. A test builds the set from the registry and fails when the set and the table below differ. The column "Syncs first" says whether the command runs sync before its own change, so that it shows no reminder after a good sync. The column "Shows the reminder" says when the command can show it. The set has 51 operations. 50 of them run the reminder check on each run. One, `work.backlog.snapshot`, is counted in the set and runs no reminder check of its own: it shows the reminder only when it ran with `--work-store` (`workStore: true` on MCP) and ran the sync check itself, because [PRD 51](51-backlog-review-and-reporting.md) R-BACKLOG-SNAPSHOT-24 says that the default snapshot reads no Store state. The default `make-docs backlog snapshot` shows no reminder and runs no check.
 
 #### The Reminder Set
 
 | Registry identifier | Canonical CLI | Syncs first | Shows the reminder |
 | --- | --- | --- | --- |
+| `project.checkout-release.preview` | `make-docs project release preview` | No | On each run |
+| `project.checkout-release.apply` | `make-docs project release apply` | No | On each run |
 | `project.checkout-register.preview` | `make-docs project checkout preview` | No | On each run |
 | `project.checkout-register.apply` | `make-docs project checkout apply` | No | On each run |
 | `project.checkout-move.preview` | `make-docs project move preview` | No | On each run |
@@ -382,6 +384,9 @@ Code anchors:
 | `project.layout.verify` | `make-docs project layout verify` | No | On each run |
 | `project.doctor.fix` | `make-docs project doctor fix` | No | On each run |
 | `work.evidence.record` | `make-docs work evidence record` | No | On each run |
+| `work.evidence.checkpoint` | `make-docs work evidence checkpoint` | No | On each run |
+| `work.evidence.export` | `make-docs work evidence export` | No | On each run |
+| `work.evidence.import` | `make-docs work evidence import` | No | On each run |
 | `work.evidence.read` | `make-docs work evidence read` | No | On each run |
 | `work.backlog.snapshot` | `make-docs backlog snapshot` | No | Only with `--work-store` |
 | `work.backlog-cache.lookup` | `make-docs backlog cache lookup` | No | On each run |
@@ -404,6 +409,7 @@ Code anchors:
 | `work.queue.close` | `make-docs work close` | Yes | On each run |
 | `work.queue.export` | `make-docs work export` | Yes | On each run |
 | `work.queue.add` | `make-docs work add` | Yes | On each run |
+| `factory.pattern.save` | `make-docs factory pattern save` | No | On each run |
 | `factory.status` | `make-docs factory status` | No | On each run |
 | `factory.workflow.save` | `make-docs factory workflow save` | No | On each run |
 | `factory.workflow.show` | `make-docs factory workflow show` | No | On each run |
@@ -416,6 +422,14 @@ Code anchors:
 | `factory.file-backup.save` | `make-docs factory file-backup save` | No | On each run |
 | `factory.grant-use.record` | `make-docs factory grant-use record` | No | On each run |
 | `factory.workflow.clean` | `make-docs factory workflow clean` | No | On each run |
+| `decision.scope.start` | `make-docs decision scope start` | No | On each run |
+| `decision.scope.show` | `make-docs decision scope show` | No | On each run |
+| `decision.scope.change` | `make-docs decision scope change` | No | On each run |
+| `decision.scope.end` | `make-docs decision scope end` | No | On each run |
+| `decision.scope.revoke` | `make-docs decision scope revoke` | No | On each run |
+| `decision.log.add` | `make-docs decision log add` | No | On each run |
+| `decision.log.list` | `make-docs decision log list` | No | On each run |
+| `decision.overrule` | `make-docs decision overrule` | No | On each run |
 
 
 <a id="package-grammar-and-ship-r-gram"></a>
@@ -1009,6 +1023,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: Release preview and apply commands, a released move source, one `pathClaim` next action rule on every surface, and Store check and clean that give an admitted caller the same result from any folder.
 - Rationale: The owner-requested MD-10 amendment of W36 R0. These are target commands; nothing here is claimed as implemented.
 - Source: [Checkout Path Claim Release and Machine Store Scope design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md).
+
+### 2026-12-09 — W36 R0 P16
+
+- Date: 2026-12-09
+- Coordinate: W36 R0 P16
+- Affected requirement or section: Checkout Move Commands release rows.
+- Previous contract: Proposed release-path CLI and MCP names.
+- Replacement contract: `project release preview/apply` and `project_release_preview/apply`.
+- Rationale: ND-11 and orchestrator decision #21 finalize names within the 26-character MCP limit; operation IDs and access are unchanged.
+- Source: [P16 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p16-checkout-path-claim-release-and-reclaim).
 
 ## Source Anchors
 

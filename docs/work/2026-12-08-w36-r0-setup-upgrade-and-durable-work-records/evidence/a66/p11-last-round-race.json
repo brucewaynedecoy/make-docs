@@ -1,0 +1,15 @@
+{
+  "passed": 2,
+  "failed": 0,
+  "filtered": 34,
+  "tests": [
+    {
+      "name": "cli MD3-C10: two assignments on separate writers spend only one last ordinary round",
+      "status": "passed"
+    },
+    {
+      "name": "mcp MD3-C10: two assignments on separate writers spend only one last ordinary round",
+      "status": "passed"
+    }
+  ]
+}

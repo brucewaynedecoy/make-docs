@@ -32,6 +32,7 @@ export const NAME_GROUPS = [
   "work",
   "backlog",
   "lifecycle",
+  "decision",
   "factory",
   "check",
   "mcp",
@@ -58,6 +59,11 @@ export interface NameEndWord {
  * (owner decision ND-01). Each word is a plain verb or a documented exception.
  */
 export const NAME_END_WORDS: readonly NameEndWord[] = [
+  {word:"change",form:"verb"},
+  {word:"end",form:"verb"},
+  {word:"revoke",form:"verb"},
+  {word:"overrule",form:"verb"},
+
   { word: "abandon", form: "verb" },
   { word: "add", form: "verb" },
   { word: "apply", form: "verb" },
@@ -69,6 +75,8 @@ export const NAME_END_WORDS: readonly NameEndWord[] = [
   { word: "close", form: "verb" },
   { word: "complete", form: "verb" },
   { word: "ensure", form: "verb" },
+  { word: "import", form: "verb" },
+  { word: "remove", form: "verb" },
   { word: "export", form: "verb" },
   { word: "fail", form: "verb" },
   { word: "fix", form: "verb" },
@@ -124,7 +132,7 @@ export const NON_REGISTRY_COMMANDS = [
 
 export type NameCatalogEntryKind = "operation" | "hand-defined-tool";
 export type NameCatalogStatus = "current" | "planned";
-export type NameCatalogPlanner = "W29 R0" | "W30 R0" | "W31 R0" | "W32 R0" | "W34 R0" | "W35 R0";
+export type NameCatalogPlanner = "W36 R0" | "W29 R0" | "W30 R0" | "W31 R0" | "W32 R0" | "W34 R0" | "W35 R0";
 
 export interface NameCatalogEntry {
   /** Registry operation ID, or the current MCP name of a hand-defined tool. */
@@ -187,6 +195,7 @@ const DECIDED = "2026-11-22";
 
 /** Choices the rules leave open. The owner decided each one on 2026-11-22. */
 export const NAME_OWNER_DECISIONS: readonly NameOwnerDecision[] = [
+  {id:"ND-11",title:"Release commands fit the MCP name limit",choice:"Use project release preview and project release apply; orchestrator decision #21 confirms these short names.",outcome:"changed",proposed:"project release-path preview and project release-path apply",decidedOn:"2026-12-09"},
   {
     id: "ND-01",
     title: "`check` paths end with an object",
@@ -384,6 +393,15 @@ function tool(
 const TOOL_REASON = "MCP only. No CLI command exists, and W33 adds none. The name uses the path it would have.";
 
 export const NAME_CATALOG: readonly NameCatalogEntry[] = [
+  added("decision.scope.start", "W36 R0", "decision", "decision scope start"),
+  added("decision.scope.show", "W36 R0", "decision", "decision scope show"),
+  added("decision.scope.change", "W36 R0", "decision", "decision scope change"),
+  added("decision.scope.end", "W36 R0", "decision", "decision scope end"),
+  added("decision.scope.revoke", "W36 R0", "decision", "decision scope revoke"),
+  added("decision.log.add", "W36 R0", "decision", "decision log add"),
+  added("decision.log.list", "W36 R0", "decision", "decision log list"),
+  added("decision.overrule", "W36 R0", "decision", "decision overrule"),
+
   // setup
   tool("install_status", "setup", "setup status", `${TOOL_REASON} It reads the installed state.`),
   tool("install_plan", "setup", "setup plan", `${TOOL_REASON} \`make-docs setup --dry-run\` already shows the plan.`),
@@ -402,6 +420,8 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
     reason: "The owner kept the path. The MCP name now follows R-NAME-3.",
     decision: "ND-03",
   }),
+  added("project.checkout-release.preview", "W36 R0", "project", "project release preview", {decision:"ND-11",unshortenedCli:"project checkout-release preview",reason:"Shorten the full checkout-release path to fit the 26-character MCP limit."}),
+  added("project.checkout-release.apply", "W36 R0", "project", "project release apply", {decision:"ND-11",unshortenedCli:"project checkout-release apply",reason:"Shorten the full checkout-release path and keep one release command family."}),
   current("project.checkout-move.preview", "project", "project checkout-move preview", "checkout_move_preview", "project move preview", {
     unshortenedCli: "project checkout-move preview",
     reason: "Shortened: `project_checkout_move_preview` has 29 characters. Design row.",
@@ -468,6 +488,9 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
     reason: "The owner kept the path and the MCP name instead of the design row `work resolve`.",
     decision: "ND-09",
   }),
+  added("work.evidence.export", "W36 R0", "work", "work evidence export"),
+  added("work.evidence.import", "W36 R0", "work", "work evidence import"),
+  added("work.evidence.checkpoint", "W36 R0", "work", "work evidence checkpoint"),
   current("work.evidence.record", "work", "run work evidence record", "evidence_record", "work evidence record"),
   current("work.evidence.read", "work", "run work evidence read", "evidence_read", "work evidence read"),
   added("work.queue.status", W29, "work", "work status"),
@@ -502,6 +525,12 @@ export const NAME_CATALOG: readonly NameCatalogEntry[] = [
   // factory
   added("factory.status", W30, "factory", "factory status"),
   added("factory.tools.save", W30, "factory", "factory tools save"),
+  added("factory.pattern.save", "W36 R0", "factory", "factory pattern save"),
+  added("factory.pattern.list", "W36 R0", "factory", "factory pattern list"),
+  added("factory.pattern.show", "W36 R0", "factory", "factory pattern show"),
+  added("factory.pattern.export", "W36 R0", "factory", "factory pattern export"),
+  added("factory.pattern.import", "W36 R0", "factory", "factory pattern import"),
+  added("factory.pattern.remove", "W36 R0", "factory", "factory pattern remove"),
   added("factory.workflow.save", W30, "factory", "factory workflow save"),
   added("factory.workflow.show", W30, "factory", "factory workflow show"),
   added("factory.workflow.list", W30, "factory", "factory workflow list"),

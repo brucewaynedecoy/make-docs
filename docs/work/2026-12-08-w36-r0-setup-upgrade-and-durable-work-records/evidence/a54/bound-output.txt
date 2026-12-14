@@ -1,0 +1,15 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 35 skipped (36)
+   Start at  06:41:26
+   Duration  1.12s (tests 42%, transform 31%, import 27%, setup 1%)
+

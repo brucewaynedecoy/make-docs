@@ -1,5 +1,6 @@
+import { factoryCanonicalJson, factoryCanonicalDigest, factoryDigest } from '../src/operations/factory/plan';
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +24,8 @@ import { ResourceOperationError } from "../src/operations/resource";
 import { platform } from "../src/platform";
 import { getInstallationCheckoutId, previewInstallationCheckoutMove, registerSeparateInstallationCheckout } from "../src/store/installation-state";
 import { claimWorkUnit, createQuickItem, writeWorkStore } from "../src/store/work-store";
+import { withStoreWriteDatabase, withStoreReadOnlyDatabase } from "../src/store/installation-state";
+import { insertEvidenceEvent } from "../src/store/evidence-events";
 import { withStoreDatabase } from "../src/store/database";
 import { createLifecycleRun, readLifecycleRun } from "../src/store/lifecycle-runs";
 import { adaptRunCliArgv } from "../src/run/cli";
@@ -151,9 +154,37 @@ function secondCheckout(name: string, config = WORKFLOW_YAML(), projectName = "a
   return canonical;
 }
 
+let requestSerial=0;
 async function call(id: string, input: Record<string, unknown>, cwd = temp, now = NOW): Promise<Value> {
-  const invocation = await invokeOperation(id, input, createExecutionContext({ surface: "test", writesAllowed: true, storeRoot: store, cwd, now: () => now.toISOString() }));
-  return invocation.value as Value;
+  input={...input};
+  const invoke=async(id:string,value:Record<string,unknown>)=>(await invokeOperation(id,value,createExecutionContext({surface:"test",writesAllowed:true,storeRoot:store,cwd,now:()=>now.toISOString()}))).value as Value;
+  if(id==='factory.workflow.save' && input.grants)input.requestId??=`regression-grant-${++requestSerial}`;
+  if(id==='factory.assignment.start'){
+    input.requestId??=`regression-start-${++requestSerial}`;
+    const plan=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT * FROM factory_workflow_plans WHERE workflow_name=? ORDER BY revision DESC LIMIT 1').get(String(input.workflow))) as any;
+    if(plan)input.snapshot??={planRevision:plan.revision,planDigest:plan.plan_digest,bindingDigest:factoryCanonicalDigest(JSON.parse(plan.plan_json).binding),selection:JSON.parse(plan.plan_json).definition.roles[String(input.role)]?.selection??{},available:true,catalogEntry:{}};
+    if(input.resetRounds)input.resetSubjects=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT subject_id FROM factory_correction_subjects WHERE rounds_used>0').all()).map((r:any)=>r.subject_id);
+    const handle=input.taskHandle;if(handle==="$HOME")return invoke(id,input);delete input.taskHandle;
+    let result=await invoke(id,input);
+    if(handle && result.result==='started'){
+      result=await invoke('factory.assignment.save',{project:input.project,targetRoot:input.targetRoot,assignmentId:result.assignment.assignmentId,expectedVersion:result.assignment.version,claimId:input.claimId,requestId:`regression-mark-${++requestSerial}`,launchState:'launching'});
+      result=await invoke('factory.assignment.save',{project:input.project,targetRoot:input.targetRoot,assignmentId:result.assignment.assignmentId,expectedVersion:result.assignment.version,claimId:input.claimId,requestId:`regression-handle-${++requestSerial}`,status:'running',reason:'tool-started',taskHandle:handle});
+    }
+    return result;
+  }
+  if(id==='factory.assignment.save'){
+    input.requestId??=`regression-save-${++requestSerial}`;
+    const current=withStoreReadOnlyDatabase(store,db=>db.prepare('SELECT * FROM factory_assignments WHERE assignment_id=?').get(String(input.assignmentId))) as any;
+    if(current && current.entry_version===input.expectedVersion && input.status==='running' && current.launch_state==='reserved'){
+      const marked=await invoke(id,{...input,status:undefined,reason:undefined,requestId:`regression-mark-${++requestSerial}`,launchState:'launching'});
+      if(marked.result==='updated'){input.expectedVersion=marked.assignment.version;input.taskHandle??='regression-handle';}
+    }
+    if(current && input.status==='needs-correction'){
+      const finding='regression-finding';
+      withStoreWriteDatabase(store,db=>{if(!db.prepare('SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id=?').get(current.project_id,current.unit_store_id,finding))insertEvidenceEvent(db,{projectId:current.project_id,eventId:`regression-review-${++requestSerial}`,unitKey:current.unit_store_id,waveSlug:'',phasePath:'',kind:'review',schema:'typed',payload:{findings:[{findingId:finding,severity:'high',summary:'Regression issue'}]},origin:'recorded',recordedAt:now.toISOString()});});input.findings??=[finding];
+    }
+  }
+  return invoke(id,input);
 }
 
 function dump(): string {
@@ -230,7 +261,7 @@ describe("W30 R0 P3 registry, names, MCP profile, and scope", () => {
     // The check that setup runs on the command rules (harness access contract); `update` is a refused word in any rule.
     expect(() => validateHarnessCommandRules(rules, { list: listHarnessCommandRules, validate: validateRegistryHarnessCommandRules })).not.toThrow();
     expect(rules.some((rule) => rule.commandPrefix.includes("update"))).toBe(false);
-    expect(FACTORY_OPERATION_IDS.filter((id) => !rules.some((rule) => rule.operationIds.includes(id)))).toEqual([]);
+    expect(FACTORY_OPERATION_IDS.filter((id) => !rules.some((rule) => rule.operationIds.includes(id)))).toEqual(["factory.pattern.remove"]);
   });
 
   it("tags each operation as machine-level or project-scoped, as the contract's project scope table lists it (T25)", () => {
@@ -873,7 +904,7 @@ describe("W30 R0 P3 factory URIs", () => {
     }
     const assignments = await readUri("make-docs://project/aurora/factory/assignments/", plain);
     expect(assignments.text).toContain("lifecycle run run-9");
-    expect(assignments.data.assignments[0]).toMatchObject({ unit: "task 1", role: "builder", partLabel: "main", toolId: "tool-a", status: "offered", roundCount: 0, planRevision: 1, runId: "run-9" });
+    expect(assignments.data.assignments[0]).toMatchObject({ unit: "task 1", role: "builder", partLabel: "main", toolId: "tool-a", status: "running", roundCount: 0, planRevision: 1, runId: "run-9" });
     const index = await readUri("make-docs://project/aurora/factory/", plain);
     expect(index.data.workflows).toEqual([{ workflow: "ship", uri: "make-docs://project/aurora/factory/workflows/ship", latestRevision: 1, readyRevision: 1, savedReadiness: "ready" }]);
   });
@@ -1035,6 +1066,29 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
     expect(cli(["factory", "workflow", "list", "--target-root", aurora])).toEqual(await mcp("factory_workflow_list", { targetRoot: aurora }));
     expect(cli(["factory", "workflow", "show", "ship", "--target-root", aurora])).toEqual(await mcp("factory_workflow_show", { targetRoot: aurora, workflow: "ship" }));
     expect(cli(["factory", "assignment", "list", "--project", "aurora"])).toEqual(await mcp("factory_assignment_list", { project: "aurora" }));
+    const patternSaved=await mcp('factory_pattern_save',{fromWorkflow:'ship',name:'Parity pattern',targetRoot:aurora,allowWrite:true});
+    expect(patternSaved.result,JSON.stringify(patternSaved)).toBe('ok');
+    expect(cli(['factory','pattern','list'])).toEqual(await mcp('factory_pattern_list',{}));
+    expect(cli(['factory','pattern','show','Parity pattern'])).toEqual(await mcp('factory_pattern_show',{selector:'Parity pattern'}));
+    const patternFile=path.join(temp,'pattern-transfer.json');
+    expect(await mcp('factory_pattern_export',{selector:'Parity pattern',out:patternFile,allowWrite:true})).toMatchObject({result:'refused',code:'pattern-format-invalid',field:'revision'});
+    expect((await mcp('factory_pattern_export',{selector:'Parity pattern',revision:patternSaved.value.revision,out:patternFile,allowWrite:true})).result).toBe('ok');
+    expect(cli(['factory','pattern','import',patternFile])).toEqual(await mcp('factory_pattern_import',{file:patternFile,allowWrite:true}));
+    expect(cli(['factory','pattern','remove','Parity pattern'])).toEqual(await mcp('factory_pattern_remove',{selector:'Parity pattern',allowWrite:true}));
+    for(const [code,change] of [
+      ['pattern-format-newer',(v:any)=>{v.formatVersion=2;}],
+      ['pattern-format-invalid',(v:any)=>{v.manifest.preauthorized=true;}],
+      ['pattern-revision-conflict',(v:any)=>{v.manifest.description='Changed';}],
+      ['pattern-name-clash',(v:any)=>{v.manifest.patternId='fp-33333333-3333-4333-8333-333333333333';}],
+      ['pattern-dependency-missing',(v:any)=>{v.blobs=[];}],
+      ['pattern-dependency-unsupported',(v:any)=>{v.manifest.dependencies[0].kind='script';}],
+      ['never-log-field',(v:any)=>{v.manifest.description='$PRIVATE_SETTING';}],
+    ] as const){
+      const v=JSON.parse(readFileSync(patternFile,'utf8'));change(v);v.manifestDigest=factoryDigest(factoryCanonicalJson(v.manifest));delete v.exportDigest;v.exportDigest=factoryDigest(factoryCanonicalJson(v));
+      const bad=path.join(temp,'bad-pattern.json');writeFileSync(bad,JSON.stringify(v));
+      const result=cli(['factory','pattern','import',bad]);expect(result.code).toBe(code);expect(result).toEqual(await mcp('factory_pattern_import',{file:bad,allowWrite:true}));
+    }
+
     const badTools = JSON.stringify(TOOLS().map((tool) => ({ ...tool, capabilities: ["teleport"] })));
     const refusals: Array<[string[], string, Record<string, unknown>]> = [
       [["factory", "tools", "save", "--tools-json", badTools], "factory_tools_save", { tools: JSON.parse(badTools) }],
@@ -1050,4 +1104,51 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
       expect(fromCli, name).toEqual(await mcp(name, { ...input, allowWrite: true }));
     }
   });
+});
+
+describe('W36 P9 adoption',()=>{
+  it.each(['type', 'reference'])('keeps a linked %s outside the pattern', async kind => {
+    const root = project('aurora', WORKFLOW_YAML({type:'local-review'}));
+    const folder = path.join(root, 'docs/assets/project/factory/workflows');
+    mkdirSync(folder, {recursive:true});
+    const external = path.join(temp, 'external');
+    mkdirSync(external);
+    writeFileSync(path.join(external, 'local-review.md'), 'Type version: 1\n');
+    if (kind === 'type') {
+      // A directory junction also works on Windows without symlink privileges.
+      const { renameSync } = await import('node:fs');
+      renameSync(folder, folder + '-empty');
+      symlinkSync(external, folder, 'junction');
+    } else {
+      symlinkSync(external, path.join(folder, 'linked'), 'junction');
+      writeFileSync(path.join(folder, 'local-review.md'), 'Type version: 1\n[See](linked/local-review.md)\n');
+    }
+    expect(await call('factory.pattern.save',{fromWorkflow:'ship',name:'Linked',targetRoot:root}))
+      .toMatchObject({result:'refused',code:'pattern-dependency-unsupported',field:kind});
+    expect((await call('factory.pattern.list',{})).value).toEqual([]);
+  });
+  it('MD3-P9/P10: adoption reviews each field, changes plan revision and requires a fresh test',async()=>{
+    const root=project();const before=await readyWorkflow(root);
+    const saved=await call('factory.pattern.save',{fromWorkflow:'ship',name:'Reusable',targetRoot:root});
+    expect(saved.result,JSON.stringify(saved)).toBe('ok');
+    const pin=`${saved.value.patternId}@${saved.value.revision}`;
+    setConfig(root, WORKFLOW_YAML() + '      integrationOwner: builder\n');
+    const review=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin});
+    expect(review.fields).toContainEqual({field:'integrationOwner',before:'builder',after:null});
+    expect(review.summary).toContain('integrationOwner');
+    expect(review.summary).toContain(review.reviewDigest);
+    expect(review.result,JSON.stringify(review)).toBe('review');expect(review.fields.some((f:any)=>f.field==='pattern')).toBe(true);
+    const adopted=await call('factory.workflow.save',{workflow:'ship',targetRoot:root,pattern:pin,review:review.reviewDigest});
+    expect(adopted.result,JSON.stringify(adopted)).toBe('saved');expect(adopted.revision.planDigest).not.toBe(before);expect(adopted.readiness).toBe('wired');
+  });
+});
+
+describe('P9 correction attempt 1',()=>{
+ it.each(['fp-id','fp-id@abc','fp-id@0','fp-id@-1'])('refuses unpinned adoption %s without a write',async pattern=>{const root=project();const file=path.join(root,'.make-docs/config.yaml');const before=readFileSync(file,'utf8');expect(await call('factory.workflow.save',{targetRoot:root,workflow:'ship',pattern})).toMatchObject({result:'refused',code:'pattern-format-invalid'});expect(readFileSync(file,'utf8')).toBe(before);});
+ it('keeps a ready workflow available beside a missing pin',async()=>{const root=project();await readyWorkflow(root);const file=path.join(root,'.make-docs/config.yaml');const config=parseYaml(readFileSync(file,'utf8'));config.factory.workflows.broken={...config.factory.workflows.ship,pattern:{id:'fp-11111111-1111-4111-8111-111111111111',revision:1,digest:'a'.repeat(64)}};writeFileSync(file,stringifyYaml(config));const result=await call('factory.workflow.list',{targetRoot:root});expect(result.workflows.find((w:any)=>w.workflowName==='ship').readiness).toBe('ready');expect(result.workflows.find((w:any)=>w.workflowName==='broken')).toMatchObject({patternProblem:'pattern-missing',readiness:'unknown'});const {readyFactoryWorkflowsForCheckout}=await import('../src/operations/factory/handoff');expect(readyFactoryWorkflowsForCheckout(root,store)?.readyWorkflows).toEqual(['ship']);});
+ it('resolves relative transfer paths from the execution cwd and refuses existing output',async()=>{const root=project();await readyWorkflow(root);const saved=await call('factory.pattern.save',{targetRoot:root,fromWorkflow:'ship',name:'Relative'},root);expect(saved.result).toBe('ok');expect((await call('factory.pattern.export',{selector:'Relative',revision:1,out:'pattern.json'},root)).result).toBe('ok');expect((await call('factory.pattern.export',{selector:'Relative',revision:1,out:'pattern.json'},root)).code).toBe('pattern-export-exists');expect((await call('factory.pattern.import',{file:'pattern.json'},root)).value.result).toBe('already-present');});
+});
+
+describe('P9 explicit export revision',()=>{
+ it('refuses an export without revision before selecting the newest pattern or writing a file',async()=>{const root=project();expect(await call('factory.pattern.export',{selector:'Any pattern',out:'missing-revision.json'},root)).toMatchObject({result:'refused',code:'pattern-format-invalid',field:'revision'});expect(existsSync(path.join(root,'missing-revision.json'))).toBe(false);});
 });

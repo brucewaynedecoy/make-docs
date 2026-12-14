@@ -1,3 +1,4 @@
+import { SCHEMA_TEN_TABLE_NAMES, SCHEMA_TEN_TABLES } from './schema-ten';
 import { createHash } from "node:crypto";
 import { WORK_STORE_RMIN_ROWS } from "./work-store-schema";
 import { FACTORY_STORE_RMIN_ROWS } from "./factory-store-schema";
@@ -20,7 +21,7 @@ export const STORE_TABLE_CATALOG_ID = "make-docs.store-table-catalog.v1";
 export const STORE_TABLE_CATALOG_VERSION = 1;
 
 /** The physical schema version that this catalog describes. */
-export const STORE_TABLE_CATALOG_PHYSICAL_SCHEMA_VERSION = 9;
+export const STORE_TABLE_CATALOG_PHYSICAL_SCHEMA_VERSION = 10;
 
 /** PRD 38 R-MIN-1 record classes, in PRD order. */
 export const STORE_RECORD_CLASSES = [
@@ -39,6 +40,7 @@ export const STORE_MAINTENANCE_CLASSES = ["keep", "bounded", "disposable"] as co
 export type StoreMaintenanceClass = (typeof STORE_MAINTENANCE_CLASSES)[number];
 
 export const STORE_TABLE_NAMES = [
+  ...SCHEMA_TEN_TABLE_NAMES,
   "projects",
   "playbook_runs",
   "work_evidence",
@@ -309,7 +311,24 @@ export interface StoreTableCatalogEntry {
 
 const keepRows = (rows: string): StoreRowClassEntry => ({ rows, maintenanceClass: "keep", rule: null, limit: null });
 
+function schemaTenCatalogEntry(table: (typeof SCHEMA_TEN_TABLE_NAMES)[number]): StoreTableCatalogEntry {
+  const cached=table==='work_evidence_current'||table==='work_evidence_findings';
+  const pattern=table.startsWith('factory_pattern');
+  const recordClass:StoreRecordClass=cached?'Store-cached and rebuildable':pattern?'Store-canonical and non-rebuildable':'historical evidence';
+  const row=table==='work_evidence_events'?'Evidence events':table==='work_evidence_unit_aliases'?'Evidence unit aliases':cached?'Evidence current view and findings':table==='store_request_receipts'?'Request receipts':pattern?'Factory patterns':table.startsWith('factory_correction')?'Correction subjects':table==='decision_scope_end_conditions'?'Decision scope end conditions':table.startsWith('decision_')?'Decision scopes and decision log':'`installation_checkout_releases`';
+  return {table,sinceSchema:10,schemaStatus:'physical',
+    columns:[...SCHEMA_TEN_TABLES[table].matchAll(/(?:^|, )([a-z_]+) (?:TEXT|INTEGER)/g)].map(m=>m[1]!),
+    purpose:`Schema 10 ${table.replaceAll('_',' ')} records.`,
+    writers:['Schema 10 migration','Composite write runner',...(pattern?['Factory pattern save, import and reviewed remove']:['Scoped project deletion'])],
+    readers:['Evidence, factory and decision services','Backup','Compatibility'],recordClass,
+    rMinRows:[{row,classCell:cached?'Store-cached and rebuildable':pattern?'Store-canonical and non-rebuildable':table==='store_request_receipts'?'Historical evidence, kept with the records it describes':'Historical evidence'}],
+    rowClasses:pattern?[{rows:'Every revision and blob named by a kept plan, and the ten newest revisions per pattern.',maintenanceClass:'bounded',rule:null,limit:'Only reviewed pattern remove removes other revisions.'}]:[keepRows('Every row.')],
+    retention:pattern?'Keep pinned revisions and the ten newest; remove only by reviewed pattern remove.':'Keep; maintenance never removes these records.',
+    decisionItems:[],humanMeaning:`Your ${table.replaceAll('_',' ')} records.`};
+}
+
 export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.freeze<StoreTableCatalogEntry[]>([
+  ...SCHEMA_TEN_TABLE_NAMES.map(schemaTenCatalogEntry),
   {
     table: "projects",
     sinceSchema: 1,
@@ -348,8 +367,8 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     purpose: "Recorded sign-offs and decisions for work phases that the repository cannot rebuild.",
     writers: ["`work.evidence.record` and lifecycle checkpoint evidence through project-state.ts recordWorkEvidence", "Delete only: state-rows.ts deleteProjectRows through lifecycle.ts pruneProjectFromStore, which has no caller"],
     readers: ["Work evidence read", "Wave status", "Lifecycle views", "Export", "Compatibility"],
-    recordClass: "historical evidence",
-    rMinRows: [{ row: "`work_evidence`:", classCell: "Historical evidence for old rows; current rows are Store-canonical recorded decisions" }],
+    recordClass: "obsolete and removable after migration",
+    rMinRows: [{ row: "`work_evidence`:", classCell: "At Store schema version 9: historical evidence for old rows, and current rows are Store-canonical recorded decisions. From schema version 10: obsolete and removable after migration" }],
     rowClasses: [keepRows("Every row.")],
     retention: "Keep. Maintenance never removes it. A payload above 64 KiB of JSON is refused under R-MAINT-6 (state-rows.ts WORK_EVIDENCE_PAYLOAD_LIMIT_BYTES).",
     decisionItems: [],
@@ -407,14 +426,16 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     table: "installation_checkouts",
     sinceSchema: 3,
     schemaStatus: "physical",
-    columns: ["checkout_id", "project_id", "root_path", "created_at", "root_path_key", "verified_at", "verification_json"],
+    columns: ["checkout_id", "project_id", "root_path", "created_at", "root_path_key", "verified_at", "verification_json", "claim_state", "claim_generation"],
     purpose: "Binds one local clone or worktree to its project ID, with its folder path and last verification.",
-    writers: ["Reviewed checkout bind (installation-state.ts bindCheckout)", "Separate checkout registration (registerSeparateInstallationCheckout)", "The path-update rule: checkout move (applyInstallationCheckoutMove), the only writer of root_path and verification after bind", "Explicit legacy identity repair (adoptLegacyProjectIdentity)"],
+    writers: ["Release and reclaim checkout claims", "Reviewed checkout bind (installation-state.ts bindCheckout)", "Separate checkout registration (registerSeparateInstallationCheckout)", "The path-update rule: checkout move (applyInstallationCheckoutMove), the only writer of root_path and verification after bind", "Explicit legacy identity repair (adoptLegacyProjectIdentity)"],
     readers: ["Installation", "Recovery", "Status", "Setup", "Removal", "Lock planning", "`project list` and Store maintenance (W32 R0)"],
     recordClass: "Store-canonical and non-rebuildable",
     rMinRows: [
       { row: "`installation_checkouts`: `checkout_id`", classCell: "Store-canonical and non-rebuildable" },
       { row: "`installation_checkouts.root_path`", classCell: "Store-cached and rebuildable mutable lookup" },
+      { row: "`installation_checkouts` last verification", classCell: "Store-cached and rebuildable mutable lookup" },
+      { row: "`installation_checkouts.claim_state`", classCell: "Store-canonical and non-rebuildable" },
       { row: "`installation_checkouts.root_device`", classCell: "Obsolete and removable after migration" },
     ],
     rowClasses: [keepRows("Every row. A missing folder is a decision item, never an automatic removal.")],
@@ -745,7 +766,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     table: "factory_machine_tools",
     sinceSchema: 9,
     schemaStatus: "physical",
-    columns: ["tool_id", "tool_kind", "tool_label", "state", "reported_version", "capabilities_json", "reported_at", "entry_version"],
+    columns: ["tool_id", "tool_kind", "tool_label", "state", "reported_version", "capabilities_json", "reported_at", "entry_version", "selection_catalog_json"],
     purpose: "One row for each agent tool on this machine: its kind, label, state (`available`, `missing`, or `blocked`), reported version, and discovered capabilities. Every project on the machine shares it (PRD 53 R-FACTORY-15).",
     writers: ["factory-store.ts saveFactoryMachineTool, with an expected record version, for factory tools save"],
     readers: ["factory-store.ts readFactoryMachineTool and listFactoryMachineTools, for the current plan, drift, status, and the local copies"],
@@ -820,7 +841,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     table: "factory_grants",
     sinceSchema: 9,
     schemaStatus: "physical",
-    columns: ["grant_id", "project_id", "workflow_name", "action", "scope", "run_id", "expires_at", "spent_at", "granted_by", "granted_at", "entry_version"],
+    columns: ["grant_id", "project_id", "workflow_name", "action", "scope", "run_id", "expires_at", "spent_at", "granted_by", "granted_at", "entry_version", "permitted_selection_json"],
     purpose: "A person's permission for one action outside the default authority, with its scope (`once`, `run`, or `standing`), its lifecycle run, an optional expiry, and when a `once` grant was spent (R-FACTORY-24). Never in config, a copy, or a plan.",
     writers: ["factory-store.ts saveFactoryGrant, revokeFactoryGrant, useFactoryGrant, useFactoryGrantOnClaim, and startFactoryAssignment (which spends a `reset-correction-rounds` grant)", "factory-store.ts removeFactoryWorkflowRows, for the reviewed removal `factory workflow clean`", "work-store.ts deletePrunedProjectWorkRows, for a pruned project's workflows that have no backup record"],
     readers: ["factory-store.ts listFactoryGrants and useFactoryGrant, for assignment checks, workflow show, and status; each read uses the (project, workflow, action) index, and a grant use reads only the grants that can still hold"],
@@ -835,7 +856,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     table: "factory_grant_uses",
     sinceSchema: 9,
     schemaStatus: "physical",
-    columns: ["use_id", "project_id", "workflow_name", "grant_id", "action", "scope", "unit_store_id", "run_id", "used_at"],
+    columns: ["use_id", "project_id", "workflow_name", "grant_id", "action", "scope", "unit_store_id", "run_id", "used_at", "released_at", "release_reason", "subject_ids_json"],
     purpose: "One row for each recorded use of a grant: the grant ID, its action and scope, the work unit, the lifecycle run, and the time (R-FACTORY-72). It holds no content and no claim ID. A revoke of the grant keeps its use rows.",
     writers: ["factory-store.ts useFactoryGrant, in the same transaction as the grant check: for `factory assignment save --grant-use`, `factory grant-use record`, and a `reset-correction-rounds` grant that `factory assignment start` spends", "factory-store.ts removeFactoryWorkflowRows, for the reviewed removal `factory workflow clean`", "work-store.ts deletePrunedProjectWorkRows, for a pruned project's workflows that have no backup record"],
     readers: ["factory-store.ts listFactoryGrantUses (the newest 50, through the workflow and use time index) and countFactoryGrantUses, for workflow show"],
@@ -850,7 +871,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     table: "factory_assignments",
     sinceSchema: 9,
     schemaStatus: "physical",
-    columns: ["assignment_id", "project_id", "workflow_name", "checkout_id", "unit_store_id", "role", "part_label", "tool_id", "task_handle", "run_id", "status", "checked_at", "round_count", "plan_revision", "plan_digest", "history_json", "entry_version"],
+    columns: ["assignment_id", "project_id", "workflow_name", "checkout_id", "unit_store_id", "role", "part_label", "tool_id", "task_handle", "run_id", "status", "checked_at", "round_count", "plan_revision", "plan_digest", "history_json", "entry_version", "launch_state", "launch_correlation", "requested_selection_json", "observed_selection_json", "attempt_kind", "request_id"],
     purpose: "One job (work unit, role, and part label) run by one tool in one checkout, with its status, round count, plan revision, and 20 newest status changes (R-FACTORY-27). A partial unique index allows one open assignment for each job, and a trigger refuses a change to a final assignment. It never holds a claim ID.",
     writers: ["factory-store.ts startFactoryAssignment and updateFactoryAssignment, each after a check of the unit's live claim, with an expected record version for updates", "factory-store.ts removeFactoryWorkflowRows, for the reviewed removal `factory workflow clean`, which refuses an open assignment", "work-store.ts deletePrunedProjectWorkRows, which removes a pruned project's final assignments of each workflow that has no backup record, and refuses an open one; no foreign key removes an assignment by cascade"],
     readers: ["factory-store.ts readFactoryAssignment and listFactoryAssignments, for the Skills, status, takeover, and the plan keep rule"],
@@ -909,6 +930,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
  * a record kind, or this list.
  */
 export const STORE_NON_TABLE_RMIN_ROWS: readonly (StoreRMinRowClaim & { location: string })[] = Object.freeze([
+  { row: "Schema version 10 columns on existing factory tables", classCell: "As the class of their table", location: "factory_assignments, factory_grant_uses, factory_grants and factory_machine_tools." },
   { row: "Project config `projectId`", classCell: "Repository-canonical and portable", location: "Repository file `.make-docs/config.yaml`." },
   { row: "Global config machine preferences", classCell: "Store-canonical and non-rebuildable", location: "Store file `config.json`, not a table." },
   { row: "Global manifest minimum", classCell: "Store-canonical and non-rebuildable", location: "Store file for the global manifest, not a table." },
@@ -1202,7 +1224,7 @@ export const STORE_FIXED_RULES: readonly StoreFixedRule[] = Object.freeze<StoreF
         WHERE NOT EXISTS (
           SELECT 1 FROM installation_operations o
           JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-          WHERE o.status IN ${RECOVERABLE_SQL}
+          WHERE c.root_path IS NOT NULL AND o.status IN ${RECOVERABLE_SQL}
             AND (c.root_path = l.root_path OR c.root_path_key = l.root_path OR c.root_path_key = lower(l.root_path))
         )
         ORDER BY l.root_path`,
@@ -1606,9 +1628,9 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
   {
     id: "STORE-DECISION-001",
     title: "Checkout folder is missing",
-    prdPhrase: "a checkout whose folder is missing",
+    prdPhrase: "a bound checkout whose folder is missing",
     condition: [
-      "The row is in installation_checkouts.",
+      "The checkout is bound (root_path IS NOT NULL).",
       "The checkout-folder-missing proof passes for its root_path.",
     ],
     candidates: [{
@@ -1617,6 +1639,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
                (SELECT count(*) FROM installation_operations o WHERE o.checkout_id = c.checkout_id AND o.status IN ${RECOVERABLE_SQL}) AS pending_operations,
                (SELECT count(*) FROM backlog_review_cache b WHERE b.checkout_id = c.checkout_id) AS cache_rows
           FROM installation_checkouts c
+         WHERE c.root_path IS NOT NULL
          ORDER BY c.root_path`,
       key: ["checkout_id"],
     }],
@@ -1658,7 +1681,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
       sql: `SELECT o.operation_id, o.checkout_id, c.root_path, o.created_at
           FROM installation_operations o
           JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
-         WHERE o.status = 'pending' AND o.operation = 'legacy.recovery'
+         WHERE c.root_path IS NOT NULL AND o.status = 'pending' AND o.operation = 'legacy.recovery'
          ORDER BY o.created_at, o.operation_id`,
       key: ["operation_id"],
     }],
@@ -1703,9 +1726,9 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
     candidates: [{
       table: "factory_backups",
       // `backup` and `root_path` are empty here. `derive` fills both from backup_path, which SQL cannot split safely.
-      sql: `SELECT project_id, assignment_id, '' AS backup, '' AS root_path, backup_path, original_path
-          FROM factory_backups
-         ORDER BY project_id, backup_path`,
+      sql: `SELECT b.project_id, b.assignment_id, '' AS backup, '' AS root_path, b.backup_path, b.original_path, CASE WHEN c.checkout_id IS NOT NULL AND c.root_path IS NULL THEN 1 ELSE 0 END AS checkout_released
+          FROM factory_backups b LEFT JOIN factory_assignments a ON a.assignment_id=b.assignment_id AND a.project_id=b.project_id LEFT JOIN installation_checkouts c ON c.checkout_id=a.checkout_id
+         ORDER BY b.project_id, b.backup_path`,
       key: ["project_id", "backup"],
       // The reason shows the backup by its path inside the project, and root_path is only the input of the folder
       // proof. Both come from the shared split, at the last backup folder marker that the record's assignment ID
@@ -1713,7 +1736,7 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
       // absolute backup path leaves the row here.
       derive: (row) => {
         const split = splitFactoryBackupPath(String(row.backup_path), String(row.assignment_id), typeof row.original_path === "string" ? row.original_path : null);
-        return split ? { project_id: row.project_id, assignment_id: row.assignment_id, backup: split.projectPath, root_path: split.root } : null;
+        return split ? { project_id: row.project_id, assignment_id: row.assignment_id, backup: split.projectPath, root_path: Number(row.checkout_released) === 1 ? null : split.root, checkout_released: row.checkout_released } : null;
       },
     }],
     proofs: ["checkout-folder-missing"],
@@ -1973,6 +1996,10 @@ interface StoreCatalogDriftInput {
  * Any other row claimed by two catalog entries is drift.
  */
 export const STORE_SHARED_RMIN_ROWS: Readonly<Record<string, readonly StoreTableName[]>> = Object.freeze({
+  'Evidence current view and findings':['work_evidence_current','work_evidence_findings'],
+  'Factory patterns':['factory_patterns','factory_pattern_revisions','factory_pattern_blobs'],
+  'Correction subjects':['factory_correction_subjects','factory_correction_subject_findings'],
+  'Decision scopes and decision log':['decision_scopes','decision_log_entries'],
   [WORK_STORE_RMIN_ROWS.units]: ["work_units", "work_dependencies", "work_links"],
   [FACTORY_STORE_RMIN_ROWS.tools]: ["factory_machine_tools", "factory_capability_proofs"],
 });

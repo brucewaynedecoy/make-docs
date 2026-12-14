@@ -111,3 +111,11 @@ If the old version comes back first, the plan matches the `ready` revision again
 - When a proof that passed now fails, save it as `contradicted`. The workflow drifts with `proof-contradicted`.
 
 Never fix a sign-in, a permission, a payment, or an install yourself.
+
+## Bind the Requested Selection
+
+Take each role's `selection: {provider, model, effort}` from the person's choices or the adopted pattern's portable definition. Each part is a value or `tool-default`; omitted parts mean `tool-default`. Preserve pattern preferences through adoption, then bind a destination tool separately. A pattern carries no machine binding or permission.
+
+Check the tool's own recorded selection catalog before saving the workflow. A plan digest includes selection. On `model-not-in-catalog` or `effort-not-supported`, use the named part and listed entries to correct the configuration or refresh the catalog from the tool's own listing. Never substitute another provider, model or effort.
+
+Ask the person to accept any attestation loss at setup. Put `<role>:model-unattested` in binding `knownLosses` for an unattested provider or model, and `<role>:effort-unattested` for effort. Save the binding and plan before running the job: acceptance is scoped to that workflow, role, binding digest and plan revision. A self-report is never attestation, and a mismatch can never be accepted as a loss.

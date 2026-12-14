@@ -321,13 +321,16 @@ jobs:
 
       - name: Run W36 Track A installed boundaries
         if: github.event_name == 'workflow_dispatch'
+        shell: pwsh
         env:
           NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
           npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
+          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
+          PLATFORM: ${{ matrix.platform }}
         run: >-
           node scripts/w36-track-a-installed.mjs
-          --tarball .p6-candidate/${{ needs.package-candidate.outputs.tarball_name }}
-          --output .w36-evidence/${{ matrix.platform }}.json
+          --tarball ".p6-candidate/$env:TARBALL_NAME"
+          --output ".w36-evidence/$env:PLATFORM.json"
 
       - name: Upload W36 Track A evidence
         if: always()

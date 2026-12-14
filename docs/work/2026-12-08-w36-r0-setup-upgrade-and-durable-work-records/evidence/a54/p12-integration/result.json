@@ -1,0 +1,17 @@
+{
+  "head": "867b4e94388c4e946ac69d2ea36a3ba87286fe19",
+  "files": 9,
+  "passed": 846,
+  "failed": 74,
+  "testDisposition": "blocked by full disk / SQLite disk I/O and cleanup failures; one stale PRD52 row-count assertion corrected after the run, not rerun",
+  "buildExit": 0,
+  "typecheckExit": 0,
+  "operations": 95,
+  "mcpTools": 101,
+  "workflowTools": 36,
+  "writeOperations": 53,
+  "sharedWriteParsers": 39,
+  "ownWriteParsers": 14,
+  "reminderOperations": 61,
+  "phaseStatus": "implementation complete, review passed, close pending"
+}

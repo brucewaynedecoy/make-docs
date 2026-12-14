@@ -72,6 +72,13 @@ A custom role uses a new name. It never replaces a standard role.
 
 ## Capability Catalog
 
+### Selection Catalog and Role Routing
+
+At setup, read each bound tool's own help, model listing, or MCP listing. Record each selectable entry as `{provider, model, efforts[], source, observedAt, toolVersion}` in `selectionCatalog` with `factory_tools_save` or `make-docs factory tools save --tools-json <json>`. `source` identifies the tool's own listing, `observedAt` is its observation time, and `toolVersion` is the version observed. Include the complete catalog when saving the tool again. The CLI stores the agent's report; it never contacts a tool. No provider, model, or effort list ships with Make Docs.
+
+Each role may carry `selection: {provider, model, effort}`. Each part is a configured value or `tool-default`; an absent selection means three defaults. A pattern preserves these portable routing preferences through save, export, import and adoption. They select no destination tool and grant no permission: setup binds the destination tool separately and validates its catalog. Selection is in the plan digest. Save refuses `model-not-in-catalog` or `effort-not-supported`, names the part, and lists the available entries. Preserve the person's chosen names exactly; never substitute a different selection.
+
+
 Setup gives a role to a tool because of what the tool can do, not because of its name.
 
 | Capability ID | What it means | How setup proves it |
@@ -197,6 +204,14 @@ New on 2026-11-24. A tool can change after setup proved it. So:
 - Before the foreman takes new work, it checks each bound tool again: its version and its state. It saves any change with `make-docs factory tools save`. A changed tool then gives drift, as [How the CLI Finds the State](#how-the-cli-finds-the-state) says.
 - The CLI never does this check. Only an agent can look at a tool.
 
+## Patterns
+
+A pattern stores only a portable workflow definition and bounded texts, never tool bindings, grants, proofs, readiness, or test results. Save with `make-docs factory pattern save --from-workflow <workflow> --name <name> --target-root <checkout>`. List or show patterns before selecting a revision. Export one revision to a new file with `factory pattern export <id>@<revision> --out <new-file>`. Import at the destination with `factory pattern import <file>`; a name clash needs an explicit `--name`.
+
+Every named type text, including shipped types, is pinned by digest. Imports validate strict fields, bounds, hashes, complete dependencies, and credentials before one transaction. Repeating the same import changes nothing. An imported preference grants no permission: prove the destination tools, save destination grants when needed, and run its test task.
+
+Adopt explicitly with `factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>`. Review every before/after field, then repeat with `--review <digest>`. A new pin requires a new test task before ready. A workflow without a pin retains its existing behavior. Removal uses a review digest and preserves revisions named by kept plans.
+
 ## Saved Records
 
 | Record | Where | Why |
@@ -231,7 +246,7 @@ Each grant records:
 | `run` | The one lifecycle run that the grant names, until that run ends. |
 | `standing` | Every run of the workflow, until the person revokes it. |
 
-Before an action outside the default authority, the foreman records the use of a grant. There are two ways, and both make the same checks:
+Before an action outside the default authority, the foreman records the use of a grant. For ordinary actions there are two ways, and both make the same checks. Final-escalation and reset-correction-rounds are spent only by their named assignment start, never by a generic grant-use call:
 
 - On an open assignment of the unit: `make-docs factory assignment save` with `--grant-use <action>`.
 - On the live claim of a unit whose assignments are all final: `make-docs factory grant-use record`. This is for an action at the end of a scope, such as the merge after the person accepts the whole scope. It names the unit, the workflow, the action, and the lifecycle run of the unit's assignments. It takes the claim's private claim ID. A unit with an open assignment is refused with `assignment-open`, because the first way records that use.
@@ -240,11 +255,14 @@ The CLI refuses the use when no grant names the action, when the planned use is 
 
 Each recorded use adds one use row to the Store, in the same write as the grant check. A use row holds the grant ID, the action, the scope, the work unit, the lifecycle run, and the time. It holds no content and no claim ID. A refused use adds no row. A use changes the grant itself only when it spends a `once` grant. Use rows stay until the workflow is removed. A spent `once` grant, an ended `run` grant, and an expired grant stay until then too, unless the person revokes them. A revoke removes the grant and keeps its use rows. `make-docs factory workflow show` lists the use rows beside the grants. It shows every usable grant, the 50 newest other grants, and one page of at most 50 use rows, and it gives the totals. `--uses-before <use-id>` (MCP input `usesBefore`) shows the page of the use rows just older than that use, so every use row can be read. No local copy and no factory URI read shows a use row. Make Docs records the use and never does the action. New on 2026-11-24.
 
-`make-docs factory workflow save` writes each grant, at setup and during a run. During a run, after the person answers an escalation, the foreman records the person's answer with a grant-only save. A `run` grant names its lifecycle run. A grant-only save writes or revokes only the grant. It does not resolve the plan, save a revision, or change readiness.
+`make-docs factory workflow save` writes each grant, at setup and during a run. During a run, after the person answers an escalation, the foreman records the person's answer with a grant-only save. A `run` grant names its lifecycle run. A grant-only save writes or revokes grants. For a final attempt, it requires a request ID and the grant's `permittedSelection`. When a decision scope is active, the same write also saves the owner answer with its source and required `stopSet`; its receipt returns the grant IDs, entry ID and entry number. Replay returns the same receipt, and a different request under the same ID refuses. An entry refusal saves neither grant nor entry; save the grant alone with a fresh request ID and retain the answer in conversation and the end report, saying once that durable capture was unavailable. Never ask the owner twice. On an owner-entry refusal, the operation saves the grant alone under a newly minted request ID and returns that ID with the capture refusal; the refused combined ID has no receipt. If the result confirms that fallback, use the saved grant and do not save it again. Any separate fallback must use a new request ID, never the refused combined ID. Replaying the combined request returns the same fallback. It does not resolve the plan, save a revision, or change readiness.
 
 Setup recommends the narrowest scope that does the job. Grants are not part of the resolved plan, so a new or spent grant never needs a new test task. `make-docs factory workflow show` lists the grants beside the plan, never inside it.
 
 ## Resolved Plan
+
+With a pattern pin, resolve type text from the saved blobs. A missing pin needs an import; a digest mismatch needs a corrected pin; a newer move table requirement needs an upgrade. Use the pinned shipped type even when the installed type changes.
+
 
 A workflow has three sources:
 
@@ -354,15 +372,33 @@ An assignment links one job to the tool doing it. A job is one work unit, one ro
 - the checkout ID of the checkout that `assignment start` named, not a worker's working copy;
 - the status;
 - the time of the last check;
-- the correction round count;
+- the job's historical round count, alongside the per-issue correction subjects that govern permission;
+- the requested selection, attempt kind, launch state and launch correlation;
 - the revision number and the digest of the resolved plan that it runs under;
 - a short status history.
 
 It holds no prompt, no transcript, and no task graph. The tool keeps those.
 
+At Store schema 10, every assignment start and save needs `--request-id <id>` (MCP `requestId`), including checks and grant uses. Retry the same write with the same ID. Give each new write a fresh ID. A start also needs `--snapshot-json <json>` (MCP `snapshot`). Supply the task handle only on save after the launch mark.
+
+### Requested and Observed Selection
+
+Record the tool's actual selection on `factory_assignment_save` with `observed: {provider, model, effort, source}`, or with `make-docs factory assignment save <assignment> --observed-json <json> --request-id <id>` and the normal claim and version inputs. Sources are `tool-reported`, `harness-metadata`, `agent-self-report`, and `none`. Requested and observed stay separate. Missing observation, missing parts, source `none`, and parts the harness cannot attest normalize to `unknown` for each such part. A later save without an observation keeps the recorded observation.
+
+| Requested part | Observed part | Comparison |
+| --- | --- | --- |
+| A value | Same value from tool-reported or harness-metadata | match |
+| A value | Different value from any source, including agent-self-report | mismatch |
+| A value | Same value from agent-self-report, or unknown | unattested |
+| tool-default | Any value or unknown | not-requested |
+
+Acceptance refuses `model-mismatch` if any part mismatches, naming that part. Stop and escalate floor event 4. An unattested provider or model needs an accepted `<role>:model-unattested` known-loss entry; an unattested effort needs `<role>:effort-unattested`. The person accepts these in the machine binding at setup, scoped to that workflow and role. The binding digest and plan revision pin the acceptance; a later binding does not authorize an older assignment. Without the matching loss, acceptance refuses `model-unattested` or `effort-unattested`. With it, retain `unknown` or the value marked `agent-self-report`; never call it attested.
+
+Before reserving a job, observe outside the Store transaction that the bound tool still offers the exact requested selection. If unavailable, start no assignment and escalate floor event 4. If the tool refuses at launch, record not started with `selection-unavailable` through the launch boundary. Never switch selections. The observation snapshot includes the ready revision, plan digest, binding digest, exact selection, availability and catalog entry. `assignment start --request-id <id> --snapshot-json <json>` reserves without a task handle. Immediately before the external launch, save `--launch-state launching` with a new request ID and the current version. Launch only on a fresh `updated` result with `assignment.launch.launch_state` equal to `launching`. Pass the assignment ID as the tool correlation. Then launch outside the Store and save running with the returned handle and another request ID. A replay is historical, never a launch instruction. Record a proven no-start with `--launch-state not-started --not-started-proof selection-unavailable`, `tool-unavailable` or `proven-absent`; missing correlation alone is not proof. Unknown stays consumed. If the grant expired, was revoked, or its authorized run ended before the mark, the write records `failed` and `not-started` and releases the final spend. Stop there. A later loss of permission cannot prove the tool never started.
+
 | Status | Meaning |
 | --- | --- |
-| `offered` | The job was sent. The tool has not started it. |
+| `offered` | The assignment is reserved. It authorizes no launch until the launching mark commits. |
 | `running` | The tool is working on the job. |
 | `returned` | The tool returned a result. The foreman has not judged it yet. |
 | `in-review` | A reviewer is checking the result. |
@@ -390,9 +426,13 @@ This is move table version 1. Each move to `needs-correction` adds one correctio
 
 ### Correction Rounds
 
-Each assignment has a round count that starts at 0. The count goes up by one on each move from `returned` or `in-review` to `needs-correction`. A move from `unknown` to `needs-correction` also adds one, except when the status before `unknown` was already `needs-correction`, as the status history shows. Then the move adds no round. The CLI refuses a move that would take the count past the round limit of the assignment's plan revision, with the reason code `round-limit-reached`. The foreman then escalates floor event 3.
+Each issue has one correction subject rooted in its first finding. Correction moves name open findings with `--findings` and spend one round per distinct subject in the assignment transaction. Role, part, workflow, resume and unit aliases preserve the subject and its count. Superseded findings carry the subject; joined subjects sum counts. The plan limit defaults to 3. A repeated failure code stops early. At the limit, report floor event 3 once with the finding, rounds and attempts. The refusal details give the subject ID, rounds used and plan limit.
 
-The round count belongs to the job, not to the claim, so it survives a takeover. Only one assignment for each job is open at a time. Parts of one unit with different part labels can run at the same time, and each part has its own count. A new assignment for the same job starts at the round count of the one before it. Only the person can reset the count, through a `once` grant for the action `reset-correction-rounds`. `make-docs factory assignment start` spends that grant when it starts the new assignment, and the new assignment then starts at 0.
+Only a `once` reset-correction-rounds grant resets named subjects, through `assignment start --reset-rounds --reset-subject <id> --request-id <id>`. Reset never restores a used final allowance.
+
+Final escalation is off unless the plan enables its exact selection. A local final-escalation grant must permit that selection. Use an existing explicit owner instruction once within its actual scope; otherwise ask once. Save a yes through the existing workflow grant save with a request ID. With an active decision scope, include the owner answer and its required stop set in the same write. If capture refuses, that write saves nothing: save the grant alone with a new request ID, retain the answer in conversation and the end report, and say once that durable capture was unavailable. Never ask again. Patterns carry preferences and no grants.
+
+Reserve an attempt only after observing the exact selection outside the writer lock. Mark reserved assignments launching before the external launch, passing the assignment ID as correlation. Record the handle after launch. A receipt replay is historical and never orders launch. On resume, launch only from current reserved state after the mark. For launching without a handle, check correlation: found records running, proven absent records not-started, unclear remains unknown and is reported once. Never send a blind second launch. Proven not-started releases the final allowance and final grant use together; started and unknown stay consumed. A reset use is never released. An unavailable selection stops with floor event 4 and no substitute.
 
 ### Status History
 
@@ -446,6 +486,8 @@ Each workflow saves one human channel: how the factory sends a message (`message
 The last resort is "wait in session": the factory asks in the chat and waits for the person to come back.
 
 ## Escalation
+
+Decision scopes govern bounded choices only. Follow `make-docs://system/reference/decision-authority.md`; intersect incomparable governing delegations and add every applicable stop. Existing action permissions, lifecycle gates, and the escalation floor remain controlling. Capture failure stops only capture; authorized work continues with conversation-only logging and an end report.
 
 ### Escalation Floor
 
@@ -544,13 +586,13 @@ Drift results, refusals, and status history entries use reason codes. A reason c
 
 Drift codes: `config-changed`, `binding-changed`, `type-changed`, `type-name-clash`, `tool-missing`, `tool-version-changed`, `proof-contradicted`, and `permission-lost`.
 
-Refusal codes: `not-ready`, `claim-not-held`, `illegal-move`, `final-status`, `round-limit-reached`, `assignment-open`, `plan-digest-mismatch`, `proof-missing`, `unknown-capability`, `type-version-mismatch`, `grant-missing`, `grant-out-of-scope`, `grant-spent`, `grant-expired`, `never-log-field`, `project-missing`, `project-not-found`, `project-mismatch`, and `project-checkout-unclear`.
+Refusal codes: `not-ready`, `claim-not-held`, `illegal-move`, `final-status`, `round-limit-reached`, `assignment-open`, `plan-digest-mismatch`, `proof-missing`, `unknown-capability`, `type-version-mismatch`, `grant-missing`, `grant-out-of-scope`, `grant-spent`, `grant-expired`, `never-log-field`, `project-missing`, `project-not-found`, `project-mismatch`, and `project-checkout-unclear`, `correction-subject-required`, `repeated-failure`, `subject-terminal`, `reset-subject-required`, `selection-unavailable`, `launch-state-conflict`, `launch-proof-required`, `request-id-conflict`.
 
 A Store refusal can also give a service code that is not in these lists, such as `version-conflict`, `record-not-found`, `invalid-record`, `review-mismatch`, `backup-file-out-of-reach`, `backup-path-unsafe`, `backup-file-locked`, or `backup-file-changed`.
 
 Readiness codes: `test-failed`. New on 2026-11-24.
 
-Status history codes: `assigned`, `tool-started`, `result-returned`, `sent-to-review`, `review-passed`, `defects-found`, `correction-sent`, `handle-not-found`, `handle-checked`, `taken-over`, `stopped-by-person`, `stopped-by-foreman`, `tool-failed`, `round-limit-reached`, and `scope-changed`.
+Status history codes: `selection-unavailable`, `assigned`, `tool-started`, `result-returned`, `sent-to-review`, `review-passed`, `defects-found`, `correction-sent`, `handle-not-found`, `handle-checked`, `taken-over`, `stopped-by-person`, `stopped-by-foreman`, `tool-failed`, `round-limit-reached`, and `scope-changed`.
 
 ## Workflow Types
 
@@ -629,6 +671,12 @@ New on 2026-11-23. One Store serves every project on a machine. So each factory 
 
 | Command | Scope | Kind | How it finds the project |
 | --- | --- | --- | --- |
+| `make-docs factory pattern save` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern list` | Machine | Read | Store-wide definitions only. |
+| `make-docs factory pattern show` | Machine | Read | Store-wide definitions only. |
+| `make-docs factory pattern export` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern import` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern remove` | Machine | Write | Store-wide definitions only. |
 | `make-docs factory tools save` | Machine | Write | It takes no project. |
 | `make-docs factory tools list` | Machine | Read | It takes no project. |
 | `make-docs factory workflow save` | Project | Write | Named project only, also for a grant-only save. |
@@ -722,7 +770,7 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `assignment-fields` | An assignment holds its fields and no prompt, transcript, or task graph. | [Assignments](#assignments) | Built in W30 R0 P2 T3 and T17: the Store assignment record has only these fields. |
 | `assignment-status` | Status is one of the nine values. | [Assignments](#assignments) | Built in W30 R0 P2 T3: the Store assignment record accepts only these values. |
 | `status-moves` | An assignment moves only along the move table. A final status never changes. | [Status Moves](#status-moves) | Built in W30 R0 P3 T12: `factory.assignment.save` refuses other moves with `illegal-move` and `final-status`. |
-| `round-limit` | The CLI counts correction rounds for each job (unit, role, and part label) and refuses a move past the limit. The count survives a takeover. | [Correction Rounds](#correction-rounds) | Built in W30 R0 P3 T13: `factory.assignment.save` refuses with `round-limit-reached`, and `factory.assignment.start` refuses a second open assignment for one job and spends a reset grant. |
+| `round-limit` | The CLI counts correction rounds for each issue subject and refuses a move past its plan limit. Role, part, workflow, alias and takeover changes preserve the subject and count. | [Correction Rounds](#correction-rounds) | Built in W30 R0 P3 T13: `factory.assignment.save` refuses with `round-limit-reached`, and `factory.assignment.start` refuses a second open assignment for one job and spends a reset grant. |
 | `status-history` | Each assignment keeps its 20 newest status changes, each with a reason code and no free text. | [Status History](#status-history) | Built in W30 R0 P3 T14: `factory.assignment.save` adds the entry and keeps the 20 newest. |
 | `unknown-first` | Check an `unknown` assignment's handle before any other step. | [Assignments](#assignments), [The Loop](#the-loop) | Contract-only. Only an agent can check a task handle. The run Skill applies it (W30 R0 P5 T5). |
 | `claim-held` | Only the holder of a live claim starts or updates the unit's assignments. | [Claims and Lifecycle Runs](#claims-and-lifecycle-runs) | Built in W30 R0 P3 T5 and T24: `factory.assignment.start` and `factory.assignment.save` take the private claim ID and refuse a caller that no longer holds the claim. |
@@ -774,3 +822,5 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `workflow-removal-reviewed` | A saved workflow goes only through the reviewed removal, which names its project, refuses an open assignment, and deletes in a fixed order. | [Removing a Workflow](#removing-a-workflow) | Built in W30 R0 P6 T15: `factory.workflow.clean` changes nothing without the review digest, and refuses with `review-mismatch`, `assignment-open`, `backup-file-out-of-reach`, `backup-path-unsafe`, or `backup-file-locked`. The digest binds record identities and versions and the bytes of each backup file. A record whose files are not found on this computer now is dropped only here, after the review listed it. |
 | `backup-record-with-file` | A backup record goes only together with its file. A record whose file is out of reach stays and is reported. | [Backups Outside Git](#backups-outside-git) | Built in W30 R0 P6 T21: cleanup, the workflow removal, and the scoped cleanup of a pruned project never delete a record without its file, except a record that the reviewed removal drops because its files are not found on this computer now, and no delete goes through a symbolic link below the checkout folder. |
 | `history-kept-until-removal` | Spent and expired grants, grant uses, and each plan revision that a retained assignment names stay until the workflow is removed. | [Grants](#grants), [Plan Record](#plan-record) | Built in W30 R0 P6 T22: the keep rule keeps a final assignment's revision, and no rule trims a grant or a use row. |
+
+A final attempt cancelled or failed while still reserved, before any launching mark, is proven not started: the same write records not-started and releases its final grant use and allowance. After launching, failure or cancellation stays consumed unless the tool proves no work began. A reset use is never released.

@@ -1,0 +1,16 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./scripts/embedded-skills" without a file extension (vitest.config.ts:3:42). Add the file extension
+  - import "../src/embedded-skill-types" without a file extension (scripts/embedded-skills.ts:5:64). Add the file extension
+  - import "../src/skill-registry" without a file extension (scripts/embedded-skills.ts:6:47). Add the file extension
+  - import "./utils" without a file extension (src/skill-registry.ts:3:30). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.0.5 <repo>/packages/cli
+
+{"schemaVersion":2,"operation":"setup","ownershipItems":[],"resourcesSource":"flag","status":"complete","dryRun":false,"targetRoot":"<fixture>","machine":{"selections":{"codex":"none","claude-code":"none","github-copilot":"none"},"projectMayProceed":true,"states":[],"configured":[],"genericMcp":{"schemaVersion":1,"clientLabel":"p8-relative","harnessId":"generic-mcp-p8-relative","action":"configure","changed":false,"state":"current","accessCeiling":{"store":"write","project":"write","hostConfig":"none"},"review":"Generic MCP profile 'p8-relative' is current. Make Docs cannot show the prior secret proof. Use --generic-mcp-action rotate to produce a new configuration object.","nextAction":"Use the existing client configuration, or run setup again with --generic-mcp-action rotate.","configuration":null,"configurationDigest":"13042af6c5b9255492249b8ff721d572a53acbc9aee89428d7acd1704b77a882","intent":{"selected":true,"maximumMethod":"mcp","accessCeiling":{"store":"write","project":"write","hostConfig":"none"},"profileKind":"generic-mcp","clientLabel":"p8-relative","machineRoot":"<fixture>","mcpConnection":{"id":"a62bc64f-e49a-4512-89d0-64c7fc145c92","keySha256":"c11f73c5d88d3fbeed0148b65f5ac26aed13f0383c99ddf721daeabca2d55dfa","active":true,"method":"mcp","owner":"generic-mcp-p8-relative"},"configurationDigest":"13042af6c5b9255492249b8ff721d572a53acbc9aee89428d7acd1704b77a882","lifecycleState":"active"},"storeRoot":"<fixture>"}},"store":{"state":"supported-current","sourceSchemaVersion":10,"targetSchemaVersion":10,"disposition":"retain-history","mutationState":"none","changes":[],"blockers":[],"nextAction":"No compatibility conversion is required."},"storeMigration":null,"projectRecovery":null,"checkoutMove":null,"project":{"state":"ready","name":null,"nameProposal":{"name":"mcp-relative-project","source":"checkout-folder"},"nameWrite":null,"changed":true,"mutationState":"applied","actions":[]},"gitHooks":{"selection":"no-hook-input","preferenceOn":false,"newProject":false,"status":"none","message":"Git hooks: none installed in this run (--no-git-hooks).","hooksDir":null,"hooks":[],"kept":[],"takeoverFrom":null,"command":{"nodePath":"<host-path>","commandFile":"<repo>/node_modules/vitest/dist/workers/forks.js"},"runMode":"background","runFallback":"foreground","runStateDir":"<fixture>"},"failedCondition":null,"nextAction":null}
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 46 skipped (47)
+   Start at  07:08:16
+   Duration  2.95s (tests 69%, transform 16%, import 14%, setup 1%)
+

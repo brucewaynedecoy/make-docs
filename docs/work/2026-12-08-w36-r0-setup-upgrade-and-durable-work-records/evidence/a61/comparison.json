@@ -1,0 +1,340 @@
+{
+  "base": {
+    "head": "8a6f006e",
+    "passed": 887,
+    "failed": 11,
+    "skipped": 0,
+    "typecheckExit": 0,
+    "buildExit": 0,
+    "files": [
+      {
+        "file": "mcp-derivation.test.ts",
+        "passed": 7,
+        "failed": []
+      },
+      {
+        "file": "mcp-profile-discovery.test.ts",
+        "passed": 30,
+        "failed": []
+      },
+      {
+        "file": "mcp-profiles.test.ts",
+        "passed": 18,
+        "failed": []
+      },
+      {
+        "file": "mcp.test.ts",
+        "passed": 6,
+        "failed": []
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "passed": 44,
+        "failed": [
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+            "message": "AssertionError: expected [ \u2026(3) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+            "message": "AssertionError: expected [ \u2026(14) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+            "message": "AssertionError: expected [ \u2026(15) ] to have a length of 10 but got 15"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+            "message": "AssertionError: expected [ \u2026(4) ] to deeply equal [ Array(1) ]"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+            "message": "AssertionError: expected [ \u2026(15) ] to deeply equal [ Array(1) ]"
+          }
+        ]
+      },
+      {
+        "file": "operation-domains.test.ts",
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "file": "p3-operation-surfaces.test.ts",
+        "passed": 7,
+        "failed": [
+          {
+            "test": "W19 R1 P3 admitted operation surfaces enforces ensure write permission, approval, and stable failure codes",
+            "message": "InstallationStateError: The Store uses supported legacy schema 7. No project files changed. Run make-docs setup to review and apply the Store conversion, then run this command again."
+          }
+        ]
+      },
+      {
+        "file": "registry-contract.test.ts",
+        "passed": 7,
+        "failed": []
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "passed": 54,
+        "failed": [
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry",
+            "message": "AssertionError: expected 10 to be 9 // Object.is equality"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) moves v8 to v9 after one verified backup, keeps every row, and leaves the v8 Store readable until then",
+            "message": "AssertionError: expected 10 to be 9 // Object.is equality"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) refuses a newer schema with the existing typed error and changes no byte",
+            "message": "AssertionError: expected { state: 'supported-current', \u2026(2) } to match object { state: 'newer-unknown', \u2026(1) }"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) guards every factory table: a connection that Make Docs did not open cannot write",
+            "message": "AssertionError: expected [Function] to throw error matching /no such function/ but got 'table factory_machine_tools has 9 col\u2026'"
+          },
+          {
+            "test": "W30 R0 P2 R-MIN parity (T1, T6, A10) has a PRD 38 R-MIN row for every factory column, and the register matches the physical schema",
+            "message": "AssertionError: expected [ \u2026(11) ] to deeply equal []"
+          }
+        ]
+      },
+      {
+        "file": "w30-r0-p3-factory-operations.test.ts",
+        "passed": 45,
+        "failed": []
+      },
+      {
+        "file": "w33-r0-p5-leaf-help.test.ts",
+        "passed": 457,
+        "failed": []
+      },
+      {
+        "file": "w35-r0-p2-reminder.test.ts",
+        "passed": 45,
+        "failed": []
+      },
+      {
+        "file": "w35-r0-p7-unknown-write-option.test.ts",
+        "passed": 137,
+        "failed": []
+      },
+      {
+        "file": "w36-patterns.test.ts",
+        "passed": 26,
+        "failed": []
+      }
+    ]
+  },
+  "initialP10Matrix": {
+    "head": "8a6f006e plus uncommitted P10",
+    "passed": 910,
+    "failed": 13,
+    "skipped": 0,
+    "typecheckExit": 0,
+    "buildExit": 0,
+    "files": [
+      {
+        "file": "mcp-derivation.test.ts",
+        "passed": 7,
+        "failed": []
+      },
+      {
+        "file": "mcp-profile-discovery.test.ts",
+        "passed": 30,
+        "failed": []
+      },
+      {
+        "file": "mcp-profiles.test.ts",
+        "passed": 18,
+        "failed": []
+      },
+      {
+        "file": "mcp.test.ts",
+        "passed": 6,
+        "failed": []
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "passed": 44,
+        "failed": [
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+            "message": "AssertionError: expected [ \u2026(3) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+            "message": "AssertionError: expected [ \u2026(14) ] to deeply equal []"
+          },
+          {
+            "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+            "message": "AssertionError: expected [ \u2026(15) ] to have a length of 10 but got 15"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+            "message": "AssertionError: expected [ \u2026(4) ] to deeply equal [ Array(1) ]"
+          },
+          {
+            "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+            "message": "AssertionError: expected [ \u2026(15) ] to deeply equal [ Array(1) ]"
+          }
+        ]
+      },
+      {
+        "file": "operation-domains.test.ts",
+        "passed": 4,
+        "failed": []
+      },
+      {
+        "file": "p3-operation-surfaces.test.ts",
+        "passed": 6,
+        "failed": [
+          {
+            "test": "W19 R1 P3 admitted operation surfaces keeps activated UAT inputs strict and rejects unknown IDs",
+            "message": "Error: expected [Function] to throw error including 'This computer has no Make Docs Store.\u2026' but got 'The Store uses supported legacy schem\u2026'"
+          },
+          {
+            "test": "W19 R1 P3 admitted operation surfaces has no remaining pending admitted operation after P7 activation",
+            "message": "AssertionError: expected 'The Store uses supported legacy schem\u2026' to contain 'This computer has no Make Docs Store.\u2026'"
+          }
+        ]
+      },
+      {
+        "file": "registry-contract.test.ts",
+        "passed": 7,
+        "failed": []
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "passed": 54,
+        "failed": [
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry",
+            "message": "AssertionError: expected 10 to be 9 // Object.is equality"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) moves v8 to v9 after one verified backup, keeps every row, and leaves the v8 Store readable until then",
+            "message": "AssertionError: expected 10 to be 9 // Object.is equality"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) refuses a newer schema with the existing typed error and changes no byte",
+            "message": "AssertionError: expected { state: 'supported-current', \u2026(2) } to match object { state: 'newer-unknown', \u2026(1) }"
+          },
+          {
+            "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) guards every factory table: a connection that Make Docs did not open cannot write",
+            "message": "AssertionError: expected [Function] to throw error matching /no such function/ but got 'table factory_machine_tools has 9 col\u2026'"
+          },
+          {
+            "test": "W30 R0 P2 R-MIN parity (T1, T6, A10) has a PRD 38 R-MIN row for every factory column, and the register matches the physical schema",
+            "message": "AssertionError: expected [ \u2026(11) ] to deeply equal []"
+          }
+        ]
+      },
+      {
+        "file": "w30-r0-p3-factory-operations.test.ts",
+        "passed": 45,
+        "failed": []
+      },
+      {
+        "file": "w33-r0-p5-leaf-help.test.ts",
+        "passed": 457,
+        "failed": []
+      },
+      {
+        "file": "w35-r0-p2-reminder.test.ts",
+        "passed": 45,
+        "failed": []
+      },
+      {
+        "file": "w35-r0-p7-unknown-write-option.test.ts",
+        "passed": 137,
+        "failed": []
+      },
+      {
+        "file": "w36-p10-routing.test.ts",
+        "passed": 23,
+        "failed": [
+          {
+            "test": "P10 pattern routing and agentic twins preserves configured role preferences through a pattern and destination plan adoption",
+            "message": "OperationError: Invalid input for operation `factory.pattern.save`: (input): Unrecognized key: \"workflow\""
+          }
+        ]
+      },
+      {
+        "file": "w36-patterns.test.ts",
+        "passed": 27,
+        "failed": []
+      }
+    ]
+  },
+  "correctiveRechecks": {
+    "p10AndPatterns": {
+      "passed": 51,
+      "failed": 0,
+      "testTimeoutMs": 60000
+    },
+    "operationSurfacesFreshHome": {
+      "base": {
+        "passed": 8,
+        "failed": 0
+      },
+      "current": {
+        "passed": 8,
+        "failed": 0
+      }
+    }
+  },
+  "interpretation": "Ten schema/name failures were captured on both heads; review identified one omitted shipped-text-names failure, for eleven known common failures on that base. Operation-surface discrepancies disappear with a fresh isolated home on each head (8/8 each). The new adoption test initially used workflow rather than P9 fromWorkflow; corrected P10/pattern recheck passes 51/51. No new unresolved P10 failure remains.",
+  "reviewSupplement": {
+    "knownCommonFailureCount": 11,
+    "previouslyOmittedFile": "w33-r0-shipped-text-names.test.ts",
+    "note": "The original matrix captured ten common failures in its selected files; independent review identified the omitted shipped-text-names failure. Correction attempt 1 includes that file on the new base and candidate. The operation-surface discrepancies were fixture-state effects, not part of this common set.",
+    "knownCommonFailures": [
+      {
+        "file": "name-catalog.test.ts",
+        "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table"
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names"
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table"
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row"
+      },
+      {
+        "file": "name-catalog.test.ts",
+        "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry"
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) moves v8 to v9 after one verified backup, keeps every row, and leaves the v8 Store readable until then"
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) refuses a newer schema with the existing typed error and changes no byte"
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "test": "W30 R0 P2 schema v9 migration (T2, T5, A9) guards every factory table: a connection that Make Docs did not open cannot write"
+      },
+      {
+        "file": "w30-r0-p2-store-records-config-and-copies.test.ts",
+        "test": "W30 R0 P2 R-MIN parity (T1, T6, A10) has a PRD 38 R-MIN row for every factory column, and the register matches the physical schema"
+      },
+      {
+        "file": "w33-r0-shipped-text-names.test.ts",
+        "test": "finds no former or unknown command or tool name",
+        "source": "Independent review; omitted from the original selected-file matrix."
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "numTotalTests": 81,
+  "numPassedTests": 79,
+  "numFailedTests": 2,
+  "numPendingTests": 0,
+  "success": false,
+  "files": [
+    {
+      "file": "packages/cli/tests/w35-r0-p1-checkpoint-surfaces.test.ts",
+      "passed": 42,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry still refuses every other write operation without the write permission",
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry skips exactly three checks for a step operation, and runs each other check before the handler"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p3-routers-and-mcp-instructions.test.ts",
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    }
+  ]
+}

@@ -1370,5 +1370,24 @@
     "valid": true,
     "failingFindings": 0,
     "ioErrors": []
+  },
+  "integratedHandoff": {
+    "baseCommit": "f8924844",
+    "p4Commit": "4f84afda",
+    "passed": 339,
+    "failed": 0,
+    "skipped": 5,
+    "testTimeout": 60000,
+    "build": "passed",
+    "typecheck": "passed",
+    "newInstalls": false,
+    "fixtureCopies": false,
+    "committed": false,
+    "pathsValidation": {
+      "checkedFiles": 1228,
+      "failingFindings": 0,
+      "ioErrors": [],
+      "valid": true
+    }
   }
 }

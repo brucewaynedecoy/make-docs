@@ -1,0 +1,25 @@
+{
+  "sourceFingerprint": "1b45814d099f56ad1b33fb72b01f898963a4ec756d5c2eab41de846647b97860",
+  "profile": "PERF-008",
+  "version": 1,
+  "profileDigest": "4f79c1f2417d6f56ea8e2769611005f011f90257a01b5d7dabc1e0257c957c91",
+  "commit": "43cb8cad510a23652b1a1cf5c0d17c9eb970b725",
+  "lockDigest": "69600abfa60550dc09532279df2af52fc8fa875c3ee032c3b4d94b236732f3c0",
+  "machine": "arm64",
+  "os": "darwin 27.2.0",
+  "node": "v26.13.1",
+  "runner": "vitest 5.0.5 / performance.now",
+  "seed": 836008,
+  "steps": [
+    100,
+    1000,
+    10000
+  ],
+  "passes": 2,
+  "repetitions": 30,
+  "warmup": 1,
+  "pageSize": 50,
+  "scope": "one synthetic project, shared read operation path, no MCP transport or import/export timing",
+  "sourceState": "P8 uncommitted implementation; source fingerprint recorded separately",
+  "fixedStore": "<fixture>/store.db"
+}

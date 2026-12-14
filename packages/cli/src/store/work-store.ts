@@ -1,3 +1,4 @@
+import { recordScopeEndConditions } from './decisions';
 import { createHash, randomUUID } from "node:crypto";
 import { OperationError } from "../operations/types";
 import { WORK_CLAIM_POLICY } from "../operations/work/work-store/catalog";
@@ -518,6 +519,7 @@ export function putWorkUnit(
     const link = db.prepare("INSERT INTO work_links (unit_store_id, ordinal, direction, kind, path, anchor) VALUES (?, ?, ?, ?, ?, ?)");
     record.links.forEach((entry, ordinal) => link.run(record.storeId, ordinal, entry.direction, entry.kind, entry.path, entry.anchor));
     if (record.status === "closed") db.prepare("DELETE FROM work_claims WHERE unit_store_id = ?").run(record.storeId);
+    if (record.status === "closed" && current?.status !== "closed") recordScopeEndConditions(db, record, options.now?.toISOString());
     return readWorkUnit(db, record.storeId)!;
   });
 }

@@ -507,6 +507,18 @@
         "workflow",
         "backlog"
       ]
+    },
+    {
+      "uri": "make-docs://system/reference/decision-authority.md",
+      "profiles": [
+        "workflow"
+      ]
+    },
+    {
+      "uri": "make-docs://system/reference/operating-modes.md",
+      "profiles": [
+        "workflow"
+      ]
     }
   ],
   "systemWorkflows": [

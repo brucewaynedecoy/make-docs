@@ -1,3 +1,5 @@
+import { workEvidenceTransferOperations } from './evidence-transfer';
+import { workEvidenceCheckpointOperation } from './evidence-checkpoint';
 import type { OperationDefinition } from "../../registry";
 import { workEvidenceReadOperation } from "./evidence-read";
 import { workEvidenceRecordOperation } from "./evidence-record";
@@ -15,6 +17,8 @@ import { workBacklogSnapshotOperation } from "../backlog/operation";
  * pruned per the migrated-operations inventory disposition.
  */
 export const workOperations: OperationDefinition[] = [
+  workEvidenceCheckpointOperation,
+  ...workEvidenceTransferOperations,
   workItemResolveOperation as OperationDefinition,
   workEvidenceRecordOperation as OperationDefinition,
   workEvidenceReadOperation as OperationDefinition,

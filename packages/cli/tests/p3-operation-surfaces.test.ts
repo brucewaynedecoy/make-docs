@@ -76,7 +76,7 @@ describe("W19 R1 P3 admitted operation surfaces", () => {
     // W29 R0 P4 admits the nine work queue operations (PRD 52 R-WORK-QUEUE-12).
     const w29R0P4Ids = ["status", "sync", "next", "claim", "release", "report", "close", "export", "add"].map((verb) => `work.queue.${verb}`);
     // W30 R0 P3 admits the ten factory operations (PRD 53 R-FACTORY-49).
-    const w30R0P3Ids = ["factory.status","factory.tools.save","factory.workflow.save","factory.workflow.show","factory.workflow.list","factory.proof.save","factory.assignment.start","factory.assignment.save","factory.assignment.list","factory.restore","factory.tools.list","factory.file-backup.save","factory.grant-use.record","factory.workflow.clean"];
+    const w30R0P3Ids = ["factory.pattern.save","factory.pattern.list","factory.pattern.show","factory.pattern.export","factory.pattern.import","factory.pattern.remove","factory.status","factory.tools.save","factory.workflow.save","factory.workflow.show","factory.workflow.list","factory.proof.save","factory.assignment.start","factory.assignment.save","factory.assignment.list","factory.restore","factory.tools.list","factory.file-backup.save","factory.grant-use.record","factory.workflow.clean"];
     expect(admitted.filter(entry => w30R0P3Ids.includes(entry.id)).map(entry => ({ id: entry.id, status: entry.status }))).toEqual(
       w30R0P3Ids.map(id => ({ id, status: "active" })),
     );
@@ -86,7 +86,7 @@ describe("W19 R1 P3 admitted operation surfaces", () => {
     expect(admitted.filter(entry => w34R0P1Ids.includes(entry.id)).map(entry => ({ id: entry.id, status: entry.status }))).toEqual(
       w34R0P1Ids.map(id => ({ id, status: "active" })),
     );
-    const p3Admitted = admitted.filter((entry) => !w34R0P1Ids.includes(entry.id) && !w35R0P1Ids.includes(entry.id) && !w29R0P4Ids.includes(entry.id) && !w30R0P3Ids.includes(entry.id) && !w32R0P3Ids.includes(entry.id) && !entry.id.startsWith("backlog.review.") && !entry.id.startsWith("project.path-hygiene.") && !entry.id.startsWith("project.doctor.") && !entry.id.startsWith("setup.store.") && !entry.id.startsWith("project.checkout-move.") && !entry.id.startsWith("project.checkout-register.") && !r2P4Ids.includes(entry.id) && !r3Ids.includes(entry.id) && !r4Ids.includes(entry.id) && !w23R0P2Ids.includes(entry.id) && !w23R0P5Ids.includes(entry.id));
+    const p3Admitted = admitted.filter((entry) => !entry.id.startsWith("decision.") && !["work.evidence.checkpoint", "work.evidence.export", "work.evidence.import"].includes(entry.id) && !w34R0P1Ids.includes(entry.id) && !w35R0P1Ids.includes(entry.id) && !w29R0P4Ids.includes(entry.id) && !w30R0P3Ids.includes(entry.id) && !w32R0P3Ids.includes(entry.id) && !entry.id.startsWith("backlog.review.") && !entry.id.startsWith("project.path-hygiene.") && !entry.id.startsWith("project.doctor.") && !entry.id.startsWith("setup.store.") && !entry.id.startsWith("project.checkout-release.") && !entry.id.startsWith("project.checkout-move.") && !entry.id.startsWith("project.checkout-register.") && !r2P4Ids.includes(entry.id) && !r3Ids.includes(entry.id) && !r4Ids.includes(entry.id) && !w23R0P2Ids.includes(entry.id) && !w23R0P5Ids.includes(entry.id));
     expect(admitted.filter(entry => r2P4Ids.includes(entry.id)).map(entry => ({ id: entry.id, status: entry.status }))).toEqual([
       { id: "performance.evidence.validate", status: "active" },
     ]);

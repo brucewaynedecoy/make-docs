@@ -1,7 +1,14 @@
+import { recordProjectInRegister } from '../../store/project-register';
+import { writeEvidenceCheckpoint, type EvidenceComponent } from '../../store/evidence-checkpoint';
+import { legacyPhaseKey } from '../../store/schema-ten-conversion';
+import { resolveEvidenceSubject } from '../../store/composite-write';
+import type { z } from 'zod';
+import type { checkpointInputSchema } from './ops/evidence-checkpoint';
 import { validateInstallationStoreRoot } from "../../store/installation-state";
 import {
   existsSync,
   readdirSync,
+  realpathSync,
   statSync,
 } from "node:fs";
 import path from "node:path";
@@ -333,7 +340,8 @@ export function resolveWaveTarget(target: string, repoRoot?: string): WaveResolu
 export function resolveWorkItemIdentity(target: string, repoRoot?: string): WorkItemIdentityResolution {
   const root = findRepoRoot(repoRoot ? path.resolve(repoRoot) : undefined);
   const raw = target.trim();
-  const candidate = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
+  const spelling = path.isAbsolute(raw) ? path.resolve(raw) : path.resolve(root, raw);
+  const candidate=spelling;
   if (existsSync(candidate)) {
     if (statSync(candidate).isFile()) {
       const waveDir = path.dirname(candidate);
@@ -345,7 +353,7 @@ export function resolveWorkItemIdentity(target: string, repoRoot?: string): Work
     throw new OperationError(`Path does not resolve to a wave directory or phase file: ${candidate}`);
   }
 
-  const coordinate = parseCoordinateTarget(target, raw);
+  const coordinate = parseCoordinateTarget(target.replace(/ [TS][A-Za-z0-9._:-]+$/, ""), raw.replace(/ [TS][A-Za-z0-9._:-]+$/, ""));
   const waveDir = matchWaveDirectory(root, coordinate.wave, coordinate.revision);
   if (coordinate.phase === null) {
     return buildIdentityResolution(root, waveDir, null, "wave");
@@ -363,6 +371,7 @@ export function resolveWorkItemIdentity(target: string, repoRoot?: string): Work
  * JSON (R-SCOPE-1 — the PRD 38 schema is consumed as-is).
  */
 export function buildWorkEvidenceRecord(input: {
+  eventId?:string;
   target: string;
   repoRoot?: string;
   /** Explicit store root override (tests/sandboxes); defaults to the resolved global store. */
@@ -370,7 +379,8 @@ export function buildWorkEvidenceRecord(input: {
   evidenceKind: string;
   payload: JsonValue;
 }): Record<string, JsonValue> {
-  const resolution = resolveWorkItemIdentity(input.target, input.repoRoot);
+  input={...input,target:resolveEvidenceUnitTarget(input)};
+  const resolution = resolveEvidenceIdentity(input.target, input.repoRoot);
   if (!resolution.phasePath) {
     throw new OperationError(
       `Work-execution evidence requires a phase-level identity, but \`${input.target}\` resolves ` +
@@ -385,21 +395,26 @@ export function buildWorkEvidenceRecord(input: {
   };
   const projectId = requireProjectId(resolution.repoRoot);
   return withStoreDatabase(
-    validateInstallationStoreRoot(resolution.repoRoot, resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
+    validateInstallationStoreRoot(realpathSync(resolution.repoRoot), resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
     (db) => {
       // The register row and the evidence row commit together (R-REGISTER-1).
-      db.exec("BEGIN IMMEDIATE");
+      const legacy=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)<10;
+      if(legacy) db.exec("BEGIN IMMEDIATE");
+      let writeResult;
       try {
-        recordWorkEvidence(db, {
+        writeResult=recordWorkEvidence(db, {
+          targetCoordinate:input.target.match(/W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?/)?.[0],
+          unitKey:evidenceUnitKey(db,projectId,resolution,input.target),
+          eventId:input.eventId,
           projectId,
-          identity,
+          identity:{...identity,repoRoot:realpathSync(identity.repoRoot!)},
           evidenceKind: input.evidenceKind,
           payload: input.payload,
         });
-        db.exec("COMMIT");
+        if(legacy) db.exec("COMMIT");
       } catch (error) {
         try {
-          db.exec("ROLLBACK");
+          if(legacy) db.exec("ROLLBACK");
         } catch {
           // SQLite can roll back the transaction before this handler runs.
         }
@@ -410,10 +425,14 @@ export function buildWorkEvidenceRecord(input: {
         (item) => item.evidenceKind === input.evidenceKind,
       );
       return {
+        status:writeResult?.status??"recorded",
+        retrySafe:!!input.eventId,
         projectId,
         identity: identity as unknown as JsonValue,
         evidenceKind: input.evidenceKind,
-        recordedAt: row?.recordedAt ?? null,
+        eventId:input.eventId??writeResult?.result[0]??null,
+        recordedAt: input.eventId ? ((db.prepare("SELECT recorded_at FROM work_evidence_events WHERE project_id=? AND event_id=?").get(projectId,input.eventId) as {recorded_at:string}|undefined)?.recorded_at??null) : row?.recordedAt ?? null,
+        ...(["review","validation","closeout","commit","push","commit-policy","notes","finding-resolution"].includes(input.evidenceKind) ? {notice:"Saved as typed evidence. Use make-docs work evidence checkpoint for typed checkpoints."} : {}),
       };
     },
   );
@@ -425,16 +444,38 @@ export function buildWorkEvidenceRecord(input: {
  * rows; a wave-only target returns every row recorded for the wave.
  */
 export function buildWorkEvidenceRead(input: {
+  history?: boolean;
+  before?: string;
   target: string;
   repoRoot?: string;
   /** Explicit store root override (tests/sandboxes); defaults to the resolved global store. */
   storeRoot?: string;
 }): Record<string, JsonValue> {
-  const resolution = resolveWorkItemIdentity(input.target, input.repoRoot);
+  input={...input,target:resolveEvidenceUnitTarget(input)};
+  const resolution = resolveEvidenceIdentity(input.target, input.repoRoot);
   const projectId = requireProjectId(resolution.repoRoot);
   return withStoreDatabase(
-    validateInstallationStoreRoot(resolution.repoRoot, resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
+    validateInstallationStoreRoot(realpathSync(resolution.repoRoot), resolveStoreRoot(input.storeRoot ? { storeRoot: input.storeRoot } : {})),
     (db): Record<string, JsonValue> => {
+      if(input.history){
+        const key=resolution.phasePath?resolveEvidenceSubject(db,projectId,evidenceUnitKey(db,projectId,resolution,input.target)):null;
+        const params:Array<string|number>=[projectId,resolution.waveSlug];
+        let scope='project_id=? AND wave_slug=?';
+        if(key){
+          const aliases=db.prepare('SELECT alias_key,canonical_key FROM work_evidence_unit_aliases WHERE project_id=?').all(projectId) as {alias_key:string;canonical_key:string}[];
+          const keys=new Set([key]);let changed=true;
+          while(changed){changed=false;for(const alias of aliases)if(keys.has(alias.canonical_key)&&!keys.has(alias.alias_key)){keys.add(alias.alias_key);changed=true;}}
+          scope+=` AND (unit_key IN (${[...keys].map(()=>'?').join(',')})`;
+          params.push(...keys);
+          if(!/ [TS][A-Za-z0-9._:-]+$/.test(input.target)){scope+=' OR phase_path=?';params.push(resolution.phasePath!);}
+          scope+=')';
+        }
+        const total=Number((db.prepare(`SELECT count(*) AS n FROM work_evidence_events WHERE ${scope}`).get(...params) as {n:number}).n);
+        const cursor=input.before?db.prepare(`SELECT seq FROM work_evidence_events WHERE ${scope} AND event_id=?`).get(...params,input.before) as {seq:number}|undefined:undefined;
+        if(input.before&&!cursor)throw new OperationError('The before event is not in this history.');
+        const page=db.prepare(`SELECT * FROM work_evidence_events WHERE ${scope}${cursor?' AND seq<?':''} ORDER BY seq DESC LIMIT 50`).all(...params,...(cursor?[cursor.seq]:[])) as Array<Record<string,JsonValue>>;
+        return {projectId,events:page.map(e=>({...e,payload:JSON.parse(String(e.payload))})),total,before:page.length===50?String(page[49]!.event_id):null};
+      }
       if (resolution.phasePath) {
         const identity: WorkItemIdentity = {
           repoRoot: resolution.repoRoot,
@@ -444,7 +485,10 @@ export function buildWorkEvidenceRead(input: {
         return {
           projectId,
           identity: identity as unknown as JsonValue,
-          evidence: readWorkItemEvidence(db, { projectId, identity }) as unknown as JsonValue,
+          evidence: readEvidenceCurrent(db,projectId,resolution,input.target),
+          units: db.prepare("SELECT DISTINCT unit_key FROM work_evidence_events WHERE project_id=? AND phase_path=? ORDER BY unit_key").all(projectId,resolution.phasePath).map(row=>({unit:String(row.unit_key),evidence:readEvidenceCurrentByKey(db,projectId,resolveEvidenceSubject(db,projectId,String(row.unit_key)),resolution.repoRoot)})),
+          findings:db.prepare("SELECT * FROM work_evidence_findings WHERE project_id=? AND canonical_key=?").all(projectId,resolveEvidenceSubject(db,projectId,evidenceUnitKey(db,projectId,resolution,input.target))) as unknown as JsonValue,
+
         };
       }
       return {
@@ -453,6 +497,7 @@ export function buildWorkEvidenceRead(input: {
         evidence: listWaveEvidence(db, {
           projectId,
           waveSlug: resolution.waveSlug,
+          repoRoot: resolution.repoRoot,
         }) as unknown as JsonValue,
       };
     },
@@ -748,7 +793,7 @@ function buildIdentityResolution(
 }
 
 function requireProjectId(repoRoot: string): string {
-  const resolution = resolveProjectIdentity(repoRoot);
+  const resolution = resolveProjectIdentity(realpathSync(repoRoot));
   if (resolution.status === "resolved") {
     return resolution.projectId;
   }
@@ -814,7 +859,7 @@ function phaseNumber(value: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-function coordinateForPath(value: string): Coordinate {
+export function coordinateForPath(value: string): Coordinate {
   const wr = WR_DIR_RE.exec(normalizePath(value));
   return {
     w: wr ? Number(wr[1]) : null,
@@ -936,4 +981,55 @@ function parallelizationFor(phase: PhaseState): string[] {
     `Candidate parallel stages: ${independent.join(", ")}`,
     "Keep worker write scopes disjoint and integrate through the coordinator.",
   ];
+}
+
+export function buildWorkEvidenceCheckpoint(input:z.infer<typeof checkpointInputSchema>):Record<string,JsonValue>{
+ input={...input,target:resolveEvidenceUnitTarget(input)};
+ const suffix=input.target.match(/ ([TS][A-Za-z0-9._:-]+)$/)?.[1];
+ const quick=/^\d+$/.test(input.target);
+ const root=quick?findRepoRoot(input.repoRoot):null;
+ const r=quick?null:resolveEvidenceIdentity(suffix?input.target.slice(0,-suffix.length-1):input.target,input.repoRoot);
+ if(r&&!r.phasePath)throw new OperationError('Name an explicit phase.');
+ const repoRoot=root??r!.repoRoot;
+ const projectId=requireProjectId(repoRoot);
+ const components:EvidenceComponent[]=[];
+ const add=(kind:string,payload:Record<string,JsonValue|undefined>)=>{const fields=Object.fromEntries(Object.entries(payload).filter(([,v])=>v!==undefined)) as Record<string,JsonValue>;if(Object.keys(fields).length)components.push({kind,payload:fields});};
+ add('validation',{status:input.validationStatus,commands:input.validationCommands});add('review',{status:input.reviewStatus,required:input.reviewRequired,findings:input.findings});add('closeout',{status:input.closeoutStatus});add('commit',{status:input.commitStatus,sha:input.commitSha});add('push',{status:input.pushStatus});add('commit-policy',{policy:input.commitPolicy});
+ for(const text of input.notes??[])add('notes',{text});
+ for(const findingId of input.resolve??[])add('finding-resolution',{findingId,outcome:'resolved',reason:input.reason??''});
+ for(const pair of input.supersede??[]){const [findingId,supersededBy]=pair.split('=');add('finding-resolution',{findingId,outcome:'superseded',supersededBy,reason:input.reason??''});}
+ return withStoreDatabase(validateInstallationStoreRoot(realpathSync(repoRoot),resolveStoreRoot(input.storeRoot?{storeRoot:input.storeRoot}:{})),db=>{
+ const unit=quick?db.prepare("SELECT store_id FROM work_units WHERE project_id=? AND coordinate=? AND kind='quick-item'").get(projectId,input.target) as {store_id:string}|undefined:null;
+ if(quick&&!unit)throw new OperationError('The quick item does not exist in this project.');
+ return {...writeEvidenceCheckpoint(db,{projectId,unitKey:unit?.store_id??evidenceUnitKey(db,projectId,r!,input.target),waveSlug:r?.waveSlug??'',phasePath:r?.phasePath??'',targetCoordinate:quick?input.target:input.target.match(/W\d+ R\d+ P\d+(?: [TS][A-Za-z0-9._:-]+)?/)?.[0],checkpointId:input.checkpointId,components,beforeWrite:()=>recordProjectInRegister(db,{projectId,projectRoot:realpathSync(repoRoot)})})};
+ });
+}
+
+function evidenceUnitKey(db:import('../../store/database').StoreDatabase,projectId:string,r:WorkItemIdentityResolution,target:string):string {
+ const suffix=target.match(/ ([TS][A-Za-z0-9._:-]+)$/)?.[1];
+ if(!suffix)return legacyPhaseKey(db,projectId,r.waveSlug,r.phasePath!,realpathSync(r.repoRoot));
+ const unit=db.prepare('SELECT store_id FROM work_units WHERE project_id=? AND coordinate=?').get(projectId,target) as {store_id:string}|undefined;
+ return unit?.store_id??`${r.waveSlug}#${target}`;
+}
+
+function resolveEvidenceUnitTarget(input:{target:string;repoRoot?:string;storeRoot?:string}):string {
+ if(!input.target.startsWith('wu-'))return input.target;
+ const root=findRepoRoot(input.repoRoot);
+ return withStoreDatabase(resolveStoreRoot(input.storeRoot?{storeRoot:input.storeRoot}:{}),db=>{
+ const unit=db.prepare('SELECT coordinate FROM work_units WHERE project_id=? AND store_id=?').get(requireProjectId(root),input.target) as {coordinate:string}|undefined;
+ if(!unit)throw new OperationError('The work unit does not exist in this project.');return unit.coordinate;
+ });
+}
+
+function readEvidenceCurrent(db:import('../../store/database').StoreDatabase,projectId:string,r:WorkItemIdentityResolution,target:string):JsonValue {
+ return readEvidenceCurrentByKey(db,projectId,resolveEvidenceSubject(db,projectId,evidenceUnitKey(db,projectId,r,target)),r.repoRoot);
+}
+function readEvidenceCurrentByKey(db:import('../../store/database').StoreDatabase,projectId:string,key:string,repoRoot:string):JsonValue {
+ const rows=db.prepare('SELECT c.*,e.wave_slug,e.phase_path,e.recorded_at,e.origin,e.legacy_repo_root FROM work_evidence_current c JOIN work_evidence_events e ON e.project_id=c.project_id AND e.event_id=c.last_event_id WHERE c.project_id=? AND c.canonical_key=? ORDER BY c.evidence_kind').all(projectId,key) as Array<Record<string,JsonValue>>;
+ return rows.map(row=>({projectId,waveSlug:row.wave_slug!,phasePath:row.phase_path!,evidenceKind:row.evidence_kind!,payload:JSON.parse(String(row.projection)),repoRoot:row.origin==='legacy-baseline'?row.legacy_repo_root!:repoRoot,recordedAt:row.recorded_at!}));
+}
+
+/** Retain the caller's path spelling; only the private key computation canonicalizes it. */
+function resolveEvidenceIdentity(target:string,repoRoot?:string):WorkItemIdentityResolution {
+ return resolveWorkItemIdentity(target,repoRoot);
 }

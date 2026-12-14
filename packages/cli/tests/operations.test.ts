@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ import {
   resolveWaveTarget,
   runCloseoutHistory,
 } from "../src/operations";
-import { listWorkEvidence, loadSqliteDriver, withStoreDatabase } from "../src/store";
+import { listWorkEvidence, loadSqliteDriver, withStoreDatabase, STORE_MIGRATIONS, registerStoreWriteGuard, migrateStoreDatabaseAtCheckpoint9 } from "../src/store";
 import { cleanupTempDir, createTempDir, writeMinimalManifest } from "./helpers";
 
 const WAVE_SLUG = "2026-06-23-w16-r3-operation-test";
@@ -298,6 +299,18 @@ describe("make-docs shared operations", () => {
       withStoreDatabase(storeRoot, (db) => {
         const rows = listWorkEvidence(db, { projectId: fixture.projectId });
         const byKind = new Map(rows.map((row) => [row.evidenceKind, row.payload]));
+        // MD-4 rule 251: opaque reserved payloads are portable only as a
+        // legacy baseline with the ID computed from its own identity fields.
+        const converted = db.prepare("SELECT * FROM work_evidence_events WHERE project_id=? AND origin='legacy-baseline'").all(fixture.projectId) as Array<Record<string, string>>;
+        expect(converted).toHaveLength(7);
+        for (const event of converted) {
+          expect(event.schema).toBe("legacy-untyped");
+          expect(["validation", "review", "closeout", "commit", "push", "commit-policy", "notes"]).toContain(event.evidence_kind);
+          const digest = createHash("sha256").update(JSON.stringify([event.project_id, event.wave_slug, event.phase_path, event.evidence_kind])).digest("hex");
+          expect(event.event_id).toBe(`legacy:${digest.slice(0, 32)}`);
+          expect(event.legacy_repo_root).toBe(fixture.root);
+          expect(event.target_coordinate).toBe(event.unit_key.includes("#") ? event.unit_key.split("#")[1] : null);
+        }
         // Every genuine sign-off from the legacy file is queryable as evidence.
         expect(byKind.get("validation")).toEqual({ status: "passed", commands: ["npm test"] });
         expect(byKind.get("review")).toEqual({ status: "waived", required: true });
@@ -325,6 +338,13 @@ describe("make-docs shared operations", () => {
         }
       });
 
+      const eventCount = () => withStoreDatabase(storeRoot, db => db.prepare("SELECT count(*) AS n FROM work_evidence_events").get());
+      const beforeReplay = eventCount();
+      writeLegacyCheckpointState(fixture.root, phaseRelative);
+      expect(() => buildCheckpoint({ target: fixture.phaseOne, storeRoot })).not.toThrow();
+      expect(eventCount()).toEqual(beforeReplay);
+      expect(existsSync(legacyPath)).toBe(false);
+
       // The gate keeps passing evidence visible after the migration.
       const gateAfter = buildPhaseGateReport(fixture.phaseOne, undefined, { storeRoot });
       expect(gateAfter.commitPolicy).toBe("commit-and-push");
@@ -332,6 +352,39 @@ describe("make-docs shared operations", () => {
       expect(gateAfter.blockers).not.toContain("validation has not been recorded as passed");
     },
   );
+
+  test("legacy checkpoint conversion reuses baseline IDs already made by schema 10 migration", () => {
+    const fixture = createWaveFixture();
+    tempRoots.push(fixture.root);
+    const storeRoot = path.join(createTempDir("make-docs-baseline-replay-"), "store");
+    tempRoots.push(path.dirname(storeRoot));
+    mkdirSync(storeRoot);
+    const phaseRelative = `docs/work/${WAVE_SLUG}/01-alpha.md`;
+    const legacyPath = writeLegacyCheckpointState(fixture.root, phaseRelative);
+    const state = JSON.parse(readFileSync(legacyPath, "utf8"));
+    const phase = state.phases[path.basename(phaseRelative)];
+    const driver = loadSqliteDriver();
+    if (!driver.available) throw new Error(driver.reason);
+    const db = new driver.sqlite.DatabaseSync(path.join(storeRoot, "store.db"));
+    registerStoreWriteGuard(db);
+    try {
+      for (const migration of STORE_MIGRATIONS.filter(entry => entry.version <= 9)) {
+        for (const statement of migration.statements) db.exec(statement);
+        db.exec(`PRAGMA user_version=${migration.version}`);
+      }
+      const insert = db.prepare("INSERT INTO work_evidence VALUES (?,?,?,?,?,?,?)");
+      for (const kind of ["validation", "review", "closeout", "commit", "push", "notes", "commit-policy"]) {
+        insert.run(fixture.projectId, WAVE_SLUG, phaseRelative, kind, JSON.stringify(kind === "commit-policy" ? {policy:state.commitPolicy} : phase[kind]), fixture.root, state.updatedAt);
+      }
+    } finally { db.close(); }
+    migrateStoreDatabaseAtCheckpoint9(storeRoot, {receiptId:`sha256:${"a".repeat(64)}`, checkpoint:9, projectRootDigest:"0".repeat(64), snapshotId:`sha256:${"b".repeat(64)}`, committedAt:"2026-12-09T00:00:00.000Z", receiptJson:"{}"});
+    const events = () => withStoreDatabase(storeRoot, opened => opened.prepare("SELECT * FROM work_evidence_events ORDER BY seq").all());
+    const before = events();
+    expect(before).toHaveLength(7);
+    expect(() => buildCheckpoint({target:fixture.phaseOne,storeRoot})).not.toThrow();
+    expect(events()).toEqual(before);
+    expect(existsSync(legacyPath)).toBe(false);
+  });
 
   test("checkpoint refuses to record without a manifest-minted project identity", () => {
     const root = createTempDir("make-docs-operations-noid-");

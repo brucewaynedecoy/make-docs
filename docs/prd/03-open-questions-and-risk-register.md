@@ -1612,7 +1612,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Accepted design decision (DR-2, SD-14): one schema step from version 9 to 10 carries the evidence, request receipt, factory pattern, correction subject, and decision records, and ships in one release. | Backlog phases P6 and P15 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-DB-8 and R-LIFE-8 state the rule. |
+| Closed | Accepted design decision (DR-2, SD-14): one schema step from version 9 to 10 carries the evidence, request receipt, factory pattern, correction subject, and decision records, and ships in one release. | Backlog phases P6 and P15 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-DB-8 and R-LIFE-8 state the rule. Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: After the migration, every older Make Docs CLI refuses the whole Store with its newer-schema message, also for work that does not use the new records. A person with an older CLI on the same machine must upgrade it.
 
@@ -1623,6 +1623,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **To close**: A published older CLI refuses a migrated Store with its newer-schema message (MD-4 T8 and MD-7 U23 real form), the refusal stays distinct from `upgrade-required`, the release notes name the minimum version, and the release ships every schema version 10 feature together.
 
 **P14 acceptance update (2026-12-09)**: Track A remains schema 9 at head 5c35b969; migration/old-client schema-10 acceptance stays P6/P15. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** Published 2.1.1 returned `store-unsafe` with its newer-schema message after conversion. Both published clients lost access to the released checkout. The minimum reader is 2.2.0. Keep open through joint shipment.
+
 
 ### D-083 Setup Rotates Working MCP Keys and Blocks Reformatted Codex Entries
 
@@ -1660,7 +1663,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Defect. The accepted MD-4 design replaces the overwrite with append-only events, aliases, a current view, and tracked findings. | Backlog phases P6 to P8 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE and [PRD 38](38-global-store-and-project-state.md) R-DB-8 state the rule. |
+| Closed | Defect. The accepted MD-4 design replaces the overwrite with append-only events, aliases, a current view, and tracked findings. | Backlog phases P6 to P8 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE and [PRD 38](38-global-store-and-project-state.md) R-DB-8 state the rule. Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: The Store keeps one evidence row per kind and phase, so a new record replaces the old one, task and stage records collapse to their phase, and a later `passed` review hides earlier defects.
 
@@ -1669,6 +1672,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Migrate each row to a baseline event, append every later record, and block closeout on open tracked findings. State plainly that history lost before the upgrade cannot be recovered.
 
 **To close**: MD-4 cases T1 to T49 pass at their boundaries, and the migration summary says that overwritten history cannot be recovered.
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** Four published rows retained their values and times. A new typed review and note appended to history. The conversion warned that earlier overwritten records cannot be recovered. Keep open for the Windows and Linux T16 results.
+
 
 ### D-086 Release Digest and Version Guards Are Optional Maintainer Checks
 
@@ -1690,7 +1696,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Plan maintenance action MA-7: released CLIs keep their existing text; the new CLI records the minimum version for schema version 10 and names it for any later schema. | Backlog phase P6 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-LIFE-8 states the rule. |
+| Closed | Plan maintenance action MA-7: released CLIs keep their existing text; the new CLI records the minimum version for schema version 10 and names it for any later schema. | Backlog phase P6 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 38](38-global-store-and-project-state.md) R-LIFE-8 states the rule. |
 
 **Issue**: The existing newer-schema message of a released CLI says only that the Store uses a newer schema; it cannot name the package version that reads it.
 
@@ -1700,11 +1706,14 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: The schema version 10 journal row and the release notes name the minimum version, and a test proves that the new CLI names it for a synthetic later schema.
 
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** The schema 10 journal and release input name 2.2.0. The synthetic schema 11 case names 3.4.5 from its own journal and omits the minimum when the journal is unreadable. Published clients retain their original messages.
+
+
 ### D-088 Legacy Correction Round Counts Need a Subject Migration
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Accepted design decision (MD-3 DR-10): the migration creates one legacy correction subject per non-final job with a round count above 0, with the real count, no cap, and no invented finding. | Backlog phases P6 and P11 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-81 states the rule. |
+| Closed | Accepted design decision (MD-3 DR-10): the migration creates one legacy correction subject per non-final job with a round count above 0, with the real count, no cap, and no invented finding. | Backlog phases P6 and P11 of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md). [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-81 states the rule. |
 
 **Issue**: Round counts at schema version 9 belong to jobs, not issues. Jobs cannot be summed, because independent jobs were not always one issue.
 
@@ -1713,6 +1722,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **Recommendation**: Migrate per job, report each unit with a legacy subject at or past its limit, and let a new finding continue a legacy subject explicitly.
 
 **To close**: MD-3 case C9 passes and the migration summary names each unit at or past its limit.
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** MD3-C9 passed again with a published Store fixture. Independent job counts of 2, 3 and 27 survived without a cap. The summary named units at or above the limit. The installed cross-role case kept one issue through rounds 1, 2 and 3.
+
 
 ### D-089 Setup No-Op and Guard Disagree on Router Ownership
 
@@ -1828,7 +1840,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
-| Open | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. The MD-10 amendment of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md) adds diagnostics in Track A and a reviewed release in the schema 10 release unit. | Track A part: backlog phases P3 and P14 (MD10-D cases). Release part: P6, P16, and P15 (MD10-K cases, W36-I14). |
+| Closed | Reported by the owner on 2026-12-08; mechanism confirmed by source reading. The MD-10 amendment of the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md) adds diagnostics in Track A and a reviewed release in the schema 10 release unit. | Track A part: backlog phases P3 and P14 (MD10-D cases). Release part: P6, P16, and P15 (MD10-K cases, W36-I14). Closed on 2026-12-13 by the W36 R0 P15 acceptance ([evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#readiness-report-t13)); it ships with the schema 10 release. |
 
 **Issue**: When one project's folder is moved aside and another project with a different project ID is placed at the same path, the Store still binds the path to the first project. Status names no action, previews block with no candidates, Store clean does not help, no supported release exists, and a held project name can block adoption.
 
@@ -1839,6 +1851,9 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 **To close**: The MD10-D cases pass in P14 for the Track A part; the MD10-K cases and W36-I14 pass in P15 for the release part.
 
 **P14 acceptance update (2026-12-09)**: Reviewed P3 correction 5c35b969 passes local installed alias/case/recreated-path proof and real two-home Git clone claim/refusal checks. Windows drive/UNC/junction evidence remains T8; release remains schema-track work. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
+
+**[P15 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close) (2026-12-13)** The release part passed W36-I14 on macOS with a real Git clone, Store-only conversion, reviewed CLI release, separate adoption and verified reclaim. Authenticated MCP apply refused under the occupant grant. Keep open for K23 on Windows and Linux and the separate Track A result.
+
 
 ### D-097 Machine Store Maintenance Inherits Project Containment From the Current Folder
 
@@ -3501,7 +3516,21 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **What W35 R0 does not remove**: Each limit above.
 
-### R-053 A Changed Prepared Layout Has No Recovery Command
+### R-053 Evidence Current-View Findings and History Totals Grow With Event Volume
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Decision #29, 2026-12-09: PERF-008 stays `revise`, but the residual growth is outside the bounded history-page path. No P6 or P7 change is needed; P7 stays closed. | Make Docs maintainers own later investigation of current-view reads with many open findings and history `count(*)` totals, under a fresh finite performance authorization. This risk is not a product latency target or a P8 release gate. |
+
+**Issue**: [PERF-008](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/08-evidence-export-and-import.md#perf-008-work-evidence-event-growth-and-history-reads) retained 1,080 samples over two passes at 100, 1,000 and 10,000 synthetic events. After decision #27's SQL paging correction, full-operation history median ranges were 15.07–21.20 ms, 17.19–23.97 ms and 54.81–90.56 ms respectively. Those operation timings include Store opening and the history `count(*)` total; they are not timings of the bounded page query alone. Current-view median ranges were 16.27–24.87 ms, 16.48–23.34 ms and 51.80–66.30 ms across the same steps. Decision #29 attributes the remaining growth to current-view reads with many open findings and history totals, not to the bounded page query; the retained timings measure whole operations, not separate component timers. [Packet, raw timings and result](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p8-evidence-export-and-import-admission) record the one-machine scope, spread and retained outliers.
+
+**Why it matters**: Larger evidence histories and open-finding sets can make current evidence and total counts slower even when a history page selects at most 50 rows in SQL.
+
+**Recommendation**: Keep the implemented P7 paging, page size and P6 indexes. Under decision #29, treat the remaining growth as this owned risk, not a new P6/P7 task. Any later inquiry must separate current-view/finding work, count totals, Store opening and page-query costs before choosing a remedy; do not infer a product threshold from this characterization.
+
+**To close**: The maintainer owner accepts the bounded residual cost explicitly, or separately scopes and validates a remedy under a new finite authorization. Preserve the PERF-008 evidence and decision #29 lineage.
+
+### R-054 A Changed Prepared Layout Has No Recovery Command
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 ---
 title: "Phase 14: Track A Acceptance and Candidate Readiness"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P14"
 source:
   type: "prd"
@@ -129,7 +129,7 @@ Human Experience Review is separate. The agent inspects the real output of the i
 - [x] T14: Record the Human Experience Review (EB9) on the real output for each MD-1/2, MD-7, and MD-6 promise: setup review, blocked, and registration texts; upgrade refusal and recovery; release guard failures; ownership item text, `missingProof` reasons, the kept-file line, the headless disposition, the `ledger-invalid` text, the refusal of a recovery mode that is not admitted, the config-narrowing line, the unknown source version wording, and the nested diagnostic. Record observations, conclusions, limits, and next actions; also the MD-10 path claim status, preview, and refusal texts, and Store check from the home folder with its agent denial.
 - [x] T15: Prepare the advisory Guided Progress Review path and record its result.
 - [x] T16: Write the readiness report in the P14 section of [evidence.md](evidence.md): what passed, which optional checks ran or were blocked, what stays a limit, the candidate SHA-256, and the optional experience handoff (one to three normal-use steps, what to notice, an invitation for feedback). Do not wait for an answer.
-- [ ] T17: Run `make-docs project checkpoint`, get the cross-provider review of the P14 evidence, write the history record, and close P14.
+- [x] T17: Run `make-docs project checkpoint`, get the cross-provider review of the P14 evidence, write the history record, and close P14.
 
 ### Acceptance criteria
 
@@ -156,3 +156,5 @@ Human Experience Review is separate. The agent inspects the real output of the i
 
 - Pre-push review: restored the whole-link token and explicit URI equality guidance; corrected the manual-only CI step and Windows path scrubbing. T1 requires the new packed identity after this shipped-template correction; prior candidate evidence retains its original identity.
 - 2026-12-13: Final acceptance on Track A head `67114d87`: candidate SHA-256 `47f4ec72...37c1`; W36-I9 and U42 closed by decision #32; three-platform matrix run 49085637517 passed 26 of 26 records on each platform. T1, T4, T8 and T9 are complete; T17 remains.
+- 2026-12-13: Review attempt 1 corrections: final-package reruns of the published baselines (W36-I9, U42, R31), decision #40 for the unproducible Claude permission-rules variant, and installed MD10-S1/S4 cases (run 49091584634, 28 of 28 records on each platform).
+- 2026-12-13: Cross-provider re-review PASS (GPT-6.3 Astra). History record written; P14 closed in the work store.

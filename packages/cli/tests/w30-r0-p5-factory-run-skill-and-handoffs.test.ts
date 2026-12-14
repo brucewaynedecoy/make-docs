@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reservation } from "./factory-launch-fixture";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -179,6 +181,8 @@ class Foreman {
 
   /** Name the project, as the Skill says: --project for factory calls, the checkout path for work and lifecycle calls. */
   factory(id: string, input: Record<string, unknown>, now?: Date) {
+    if (id === "factory.assignment.start") input = { ...reservation(store, PROJECT_ID, String(input.role)), ...input };
+    if (id === "factory.assignment.save") input = { requestId: randomUUID(), ...input };
     return this.call(id, { project: this.name, ...input }, now);
   }
   work(id: string, input: Record<string, unknown>, now?: Date) {
@@ -235,7 +239,20 @@ async function job(foreman: Foreman, claim: { unit: string; claimId: string; run
   expect(started.result, JSON.stringify(started)).toBe("started");
   let version = started.assignment.version as number;
   const id = started.assignment.assignmentId as string;
+  const mark = await foreman.factory("factory.assignment.save", { assignmentId: id, expectedVersion: version, claimId: claim.claimId, launchState: "launching" });
+  expect(mark.assignment.launch.launch_state).toBe("launching");
+  version = mark.assignment.version;
+  let findingOpened = false;
   const move = async (status: string, reason: string, extra: Record<string, unknown> = {}) => {
+    if (reason === "tool-started") extra = { taskHandle: "task-" + id, ...extra };
+    if (status === "needs-correction") {
+      if (!findingOpened) {
+        const review = await foreman.call("work.evidence.checkpoint", { repoRoot: foreman.root, target: claim.unit, checkpointId: randomUUID(), findings: [{ findingId: "F1", severity: "high", summary: "Correct the result" }] });
+        expect(review.status).toBe("recorded");
+        findingOpened = true;
+      }
+      extra = { findings: ["F1"], ...extra };
+    }
     const value = await foreman.factory("factory.assignment.save", { assignmentId: id, expectedVersion: version, claimId: claim.claimId, status, reason, ...extra });
     if (value.result === "updated") version = value.assignment.version;
     return value;
@@ -278,6 +295,7 @@ function expectEveryCallNamesTheProject(foreman: Foreman): void {
       continue;
     }
     if (id.startsWith("factory.")) expect(input.project ?? input.targetRoot, id).toBeDefined();
+    else if (id === "work.evidence.checkpoint") expect(input.repoRoot, id).toBe(foreman.root);
     else if (id.startsWith("work.")) expect(input.targetRoot, id).toBe(foreman.root);
     else if (id.startsWith("lifecycle.")) expect(input.repoRoot, id).toBe(foreman.root);
   }
@@ -681,16 +699,19 @@ describe("W30 R0 P5 fixture runs", () => {
     for (const part of ["What happened:", "What I need:", "Required or optional:", "What it blocks:", "After you answer:"]) expect(message).toContain(part);
     // An illegal move is refused too.
     expect(await builder.move("accepted", "review-passed")).toMatchObject({ result: "refused", refusal: "illegal-move" });
+    expect(await builder.move("in-review", "sent-to-review")).toMatchObject({ result: "updated" });
+    expect(await builder.move("accepted", "review-passed")).toMatchObject({ result: "refused", refusal: "open-findings" });
     // The person allows more rounds: a once grant, the old assignment cancelled, and a new one with reset rounds (T16).
-    const grant = await foreman.factory("factory.workflow.save", { workflow: "ship", grants: { add: [{ action: "reset-correction-rounds", scope: "once", grantedBy: "the owner" }] }, targetRoot: root });
+    const grant = await foreman.factory("factory.workflow.save", { workflow: "ship", requestId: randomUUID(), grants: { add: [{ action: "reset-correction-rounds", scope: "once", grantedBy: "the owner" }] }, targetRoot: root });
     expect(grant).toMatchObject({ result: "saved", grantOnly: true });
     expect(await builder.move("cancelled", "round-limit-reached")).toMatchObject({ result: "updated", assignment: { status: "cancelled", roundCount: 1 } });
-    const fresh = await foreman.factory("factory.assignment.start", { workflow: "ship", unit: claim.unit, role: "builder", runId: claim.runId, claimId: claim.claimId, resetRounds: true, targetRoot: root });
+    expect(refused.details).toMatchObject({ roundLimit: 1, roundCount: 1, subjectId: expect.stringMatching(/^cs-/) });
+    const fresh = await foreman.factory("factory.assignment.start", { workflow: "ship", unit: claim.unit, role: "builder", runId: claim.runId, claimId: claim.claimId, resetRounds: true, resetSubjects: [refused.details.subjectId], targetRoot: root });
     expect(fresh).toMatchObject({ result: "started", assignment: { roundCount: 0, status: "offered" } });
     const grants = (await foreman.factory("factory.workflow.show", { workflow: "ship" })).grants;
     expect(grants.find((entry: Value) => entry.action === "reset-correction-rounds")).toMatchObject({ state: "spent" });
     // Without a reset grant, a new assignment keeps the count.
-    expect(await foreman.factory("factory.assignment.start", { workflow: "ship", unit: claim.unit, role: "builder", runId: claim.runId, claimId: claim.claimId, resetRounds: true, targetRoot: root })).toMatchObject({ result: "refused" });
+    expect(await foreman.factory("factory.assignment.start", { workflow: "ship", unit: claim.unit, role: "builder", runId: claim.runId, claimId: claim.claimId, resetRounds: true, resetSubjects: [refused.details.subjectId], targetRoot: root })).toMatchObject({ result: "refused" });
     expectEveryCallNamesTheProject(foreman);
   });
 

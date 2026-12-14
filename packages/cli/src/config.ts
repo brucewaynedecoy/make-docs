@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { isMap, isScalar, isSeq, parseDocument } from "yaml";
@@ -96,7 +97,13 @@ export interface EffectiveHarnessIntegration {
   source: "machine" | "project-narrow" | "project-disable";
 }
 
+export const InteractionConfigSchema = z.object({
+  question_style: z.object({ one_at_a_time: z.boolean().optional(), max_options: z.number().int().positive().optional(), recommendation_first: z.boolean().optional(), include_background: z.boolean().optional() }).strict().optional(),
+  stop_categories: z.array(z.object({ id: z.string().regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/), description: z.string().min(1).regex(/^[^\r\n]+$/), enforcement: z.enum(["mandatory", "advisory"]) }).strict()).superRefine((items, ctx) => { const seen = new Set<string>(); items.forEach((item, i) => { if (seen.has(item.id)) ctx.addIssue({code:"custom",path:[i,"id"],message:"duplicate id"}); seen.add(item.id); }); }).optional(),
+}).strict();
+export type InteractionConfig = z.infer<typeof InteractionConfigSchema>;
 export interface MakeDocsConfig {
+  interaction?: InteractionConfig;
   labels: {
     lifecycle: Record<LifecycleLabelKey, string>;
     documentKinds: Record<DocumentKindLabelKey, string>;
@@ -177,6 +184,7 @@ const TOP_LEVEL_KEYS = new Set([
   // PRD 24 R-CONFIG-WORK-2: the portable factory workflow choices. W30 R0 P2 admits
   // the block; PRD 53 owns their meaning.
   "factory",
+  "interaction",
 ]);
 const LABEL_GROUP_KEYS = new Set(["lifecycle", "documentKinds", "coordinates"]);
 const PERSONA_KEYS = new Set(["slug", "label", "description", "primitive"]);
@@ -394,6 +402,14 @@ export function loadMakeDocsConfig(targetDir: string): LoadedMakeDocsConfig {
     keyPath: "",
     value: parsed,
   });
+  if (parsed.interaction !== undefined) {
+    const interaction = InteractionConfigSchema.safeParse(parsed.interaction);
+    if (interaction.success) config.interaction = interaction.data;
+    else for (const issue of interaction.error.issues) {
+      const fields = issue.code === "unrecognized_keys" ? issue.keys.map(key => [...issue.path, key]) : [issue.path];
+      for (const field of fields) { const keyPath = ["interaction", ...field].join("."); diagnostics.push({code:"invalid-type",filePath:configPath,keyPath,message:`Invalid make-docs config (${keyPath}): ${issue.message}`}); }
+    }
+  }
   if (parsed.projectName !== undefined) {
     // R-CONFIG-STATE-9: the form follows PRD 38 R-ID-8.
     const problem = projectNameProblem(parsed.projectName);

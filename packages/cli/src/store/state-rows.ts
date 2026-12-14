@@ -1,3 +1,5 @@
+import { recordCompatEvidence } from './evidence-events';
+import { SCHEMA_TEN_PROJECT_TABLES } from './schema-ten';
 import { OperationError, type JsonValue } from "../operations/types";
 import type { StoreDatabase } from "./database";
 import { countRegisteredProjects } from "./project-register";
@@ -271,6 +273,7 @@ export function upsertWorkEvidence(
   const payload = JSON.stringify(input.payload);
   const payloadBytes = Buffer.byteLength(payload, "utf8");
   if (payloadBytes > WORK_EVIDENCE_PAYLOAD_LIMIT_BYTES) throw new WorkEvidencePayloadTooLargeError(payloadBytes);
+  if (Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) { recordCompatEvidence(db,input); return; }
   db.prepare(
     `INSERT INTO work_evidence (project_id, wave_slug, phase_path, evidence_kind, payload, repo_root, recorded_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -291,7 +294,7 @@ export function upsertWorkEvidence(
 
 export function listWorkEvidence(
   db: StoreDatabase,
-  filter: { projectId: string; waveSlug?: string; phasePath?: string },
+  filter: { projectId: string; waveSlug?: string; phasePath?: string; repoRoot?:string },
 ): WorkEvidenceRow[] {
   const clauses = ["project_id = ?"];
   const params: string[] = [filter.projectId];
@@ -303,10 +306,12 @@ export function listWorkEvidence(
     clauses.push("phase_path = ?");
     params.push(filter.phasePath);
   }
+  const schemaTen=Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10;
+  if(schemaTen && filter.repoRoot!==undefined) params.unshift(filter.repoRoot);
   const rows = db
     .prepare(
       `SELECT project_id, wave_slug, phase_path, evidence_kind, payload, repo_root, recorded_at
-       FROM work_evidence WHERE ${clauses.join(" AND ")}
+       FROM ${schemaTen ? `(SELECT c.project_id,e.wave_slug,e.phase_path,c.evidence_kind,c.projection AS payload,CASE WHEN e.origin='legacy-baseline' THEN e.legacy_repo_root ELSE coalesce((SELECT root_path FROM installation_checkouts WHERE checkout_id=e.checkout_id),${filter.repoRoot!==undefined?'?':'NULL'},(SELECT repo_root FROM work_evidence WHERE project_id=e.project_id AND wave_slug=e.wave_slug AND phase_path=e.phase_path AND repo_root IS NOT NULL LIMIT 1),(SELECT root_path FROM projects WHERE project_id=e.project_id),(SELECT root_path FROM installation_checkouts WHERE project_id=e.project_id AND claim_state='bound' ORDER BY created_at LIMIT 1)) END AS repo_root,e.recorded_at FROM work_evidence_current c JOIN work_evidence_events e ON e.project_id=c.project_id AND e.event_id=c.last_event_id)` : 'work_evidence'} WHERE ${clauses.join(" AND ")}
        ORDER BY wave_slug, phase_path, evidence_kind`,
     )
     .all(...params) as Array<Record<string, unknown>>;
@@ -352,10 +357,21 @@ export function deleteProjectRows(db: StoreDatabase, projectId: string): DeleteP
   db.exec("BEGIN IMMEDIATE");
   try {
     const changes = (sql: string, ...params: string[]) => Number(db.prepare(sql).run(...params).changes);
+    let removedEvidenceEvents = 0;
+    if(Number((db.prepare("PRAGMA user_version").get() as {user_version:number}).user_version)>=10) {
+      db.function('make_docs_project_delete', (id:unknown)=>id===projectId?1:0);
+      // Children before parents; released checkout records belong to the installation and remain while bound.
+      for(const table of ['decision_scope_end_conditions','decision_log_entries','decision_scopes','factory_correction_subject_findings','factory_correction_subjects','work_evidence_findings','work_evidence_current','work_evidence_events','work_evidence_unit_aliases','store_request_receipts'] as const) {
+        if(!SCHEMA_TEN_PROJECT_TABLES.includes(table)) throw new Error('Uncatalogued project table');
+        const count = changes(`DELETE FROM ${table} WHERE project_id=?`,projectId);
+        if (table === "work_evidence_events") removedEvidenceEvents = count;
+      }
+      changes('DELETE FROM installation_checkout_releases WHERE project_id=? AND NOT EXISTS (SELECT 1 FROM installation_checkouts WHERE project_id=?)',projectId,projectId);
+    }
     const removed = {
       run_evidence: changes("DELETE FROM run_evidence WHERE project_id = ?", projectId),
       runs: changes("DELETE FROM runs WHERE project_id = ?", projectId),
-      work_evidence: changes("DELETE FROM work_evidence WHERE project_id = ?", projectId),
+      work_evidence: changes("DELETE FROM work_evidence WHERE project_id = ?", projectId) + removedEvidenceEvents,
       project_register: changes(
         `DELETE FROM project_register WHERE project_id = ?
            AND NOT EXISTS (SELECT 1 FROM installation_checkouts WHERE project_id = ?)`,
@@ -368,8 +384,10 @@ export function deleteProjectRows(db: StoreDatabase, projectId: string): DeleteP
     );
     const remainingProjects = countRegisteredProjects(db, projectId);
     db.exec("COMMIT");
+    db.function("make_docs_project_delete",()=>0);
     return { removed, registerRowKept, remainingProjects };
   } catch (error) {
+    db.function("make_docs_project_delete",()=>0);
     try {
       db.exec("ROLLBACK");
     } catch {

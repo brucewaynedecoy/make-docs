@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "kind": "w36-r0-p14-final-package-reruns",
+  "date": "2026-12-13",
+  "candidate": {
+    "sha256": "47f4ec721f3fe16ff99872a975c8b00a09e3837ba8edddf0364ff43d45e637c1",
+    "source": "CI artifact w22-p6-package-candidate of Platform safety run 49085637517 (w36/track-a 67114d87; same bytes as run 49081549609)"
+  },
+  "baselines": {
+    "2.1.0": "198e4933ebac03053c09c69c3b08ef1ae4ba9c491236b2a99d7265cdc36bbf18",
+    "2.1.1": "e7ea8b18f1ff129765e41e7d8a3d957ff7e35dedfcc41143ee3f51964b811be7"
+  },
+  "isolation": "temporary HOME, nonempty MAKE_DOCS_HOME, separate npm prefix and userconfig per install; macOS",
+  "runs": [
+    {
+      "command": "node scripts/w36-p14-acceptance.mjs --candidate-cli <candidate>/dist/index.js --baseline210 <2.1.0>/dist/index.js --baseline211 <2.1.1>/dist/index.js --tarball <candidate.tgz> --output <report>",
+      "status": "passed",
+      "failure": null,
+      "results": 18,
+      "cases": [
+        "MD7-U28/U29/U31",
+        "MD7-U36 explicit none",
+        "MD7-U42",
+        "MD7-U43",
+        "MD7-U7/U18 edited to current body",
+        "W36-I9",
+        "W36-I9 final"
+      ]
+    },
+    {
+      "command": "W36_PUBLISHED_CLI=<2.1.1> MAKE_DOCS_P4_PUBLISHED_210=<2.1.0> npx vitest run --testTimeout=120000 tests/w36-r0-p1-transport.test.ts tests/w36-r0-p2-transport.test.ts tests/w36-r0-p4-boundary-corrections.test.ts (w36/track-a source at the candidate commit)",
+      "status": "passed",
+      "tests": "49 passed, 0 skipped, 3 files",
+      "includes": [
+        "MD12-R11/R29/R31/R38 published 2.1.1 durable receipt and old-client non-overwrite",
+        "MD12-R11 EB3 same-path binary replacement",
+        "MD7-U42 authenticated nested diagnostics",
+        "W36-I9 safety and review attempt 2 loops"
+      ]
+    },
+    {
+      "command": "node scripts/w36-track-a-installed.mjs --tarball <candidate.tgz> --output <report> (with 7ba7a433)",
+      "status": "passed",
+      "records": 28,
+      "s4": [
+        {
+          "input": "targetRoot contains the Store",
+          "code": "store-not-configured"
+        },
+        {
+          "input": "setup of a project that holds the Store",
+          "code": "store-unavailable"
+        }
+      ]
+    }
+  ],
+  "claudePermissionRulesProbe": {
+    "decision": 40,
+    "result": "Published 2.1.0 and 2.1.1 both return setup status blocked for --claude-code-method permission-rules: \"Claude Code does not select or preserve the exact receipt-bound Make Docs command for permission-rule matching.\" No Claude permission-rules state is written."
+  }
+}

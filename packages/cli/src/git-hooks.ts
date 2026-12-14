@@ -551,7 +551,7 @@ const NO_RECORD_FACTS = (key: string): GitHookRecordFacts => ({ key, record: nul
 function recordFacts(db: StoreDatabase, inspection: GitHookInspection, checkoutId: string | null, takeOver: boolean): GitHookRecordFacts {
   const lookup = lookupRecord(db, inspection, takeOver);
   if (!lookup.record) return { ...lookup, live: [], gone: [] };
-  const read = db.prepare("SELECT root_path FROM installation_checkouts WHERE checkout_id=?");
+  const read = db.prepare("SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL AND checkout_id=?");
   const recordedRootOf = (id: string): string | null => (read.get(id) as { root_path: string } | undefined)?.root_path ?? null;
   const rootOf = (id: string): string | null => {
     const root = recordedRootOf(id);

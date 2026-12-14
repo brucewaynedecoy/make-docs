@@ -82,6 +82,7 @@ export const FactoryRoleDefinitionSchema = z
     capabilities: z.array(capabilityIdForm).min(1).max(16),
     returns: portableText,
     /** Omitted: the contract default for `builder` and `reviewer`, and no context for any other role. */
+    selection: z.object({ provider: portableText.default("tool-default"), model: portableText.default("tool-default"), effort: portableText.default("tool-default") }).strict().optional(),
     context: z.array(contextKind).max(FACTORY_CONTEXT_KINDS.length).optional(),
   })
   .strict();
@@ -91,10 +92,12 @@ export const FACTORY_DEFAULT_ROUND_LIMIT = 3;
 
 export const FactoryWorkflowDefinitionSchema = z
   .object({
+    pattern: z.object({id:z.string().regex(/^fp-[a-f0-9-]{36}$/),revision:z.number().int().positive(),digest:z.string().regex(/^[a-f0-9]{64}$/)}).strict().optional(),
     type: factoryName,
     /** A plain number, as `Type version: N` in the type file states it (R-FACTORY-61). */
     typeVersion: z.number().int().positive(),
     roles: z.record(factoryName, FactoryRoleDefinitionSchema).refine((roles) => Object.keys(roles).length >= 1, "A workflow needs at least one role."),
+    finalEscalation: z.object({enabled:z.boolean(),selection:z.object({provider:portableText.default("tool-default"),model:portableText.default("tool-default"),effort:portableText.default("tool-default")}).strict()}).strict().optional(),
     roundLimit: z.number().int().min(0).max(20).default(FACTORY_DEFAULT_ROUND_LIMIT),
     limits: z
       .object({
@@ -158,9 +161,13 @@ export function factoryConfigPathSegment(segment: string): string {
 const FACTORY_CONFIG_KEYS: Readonly<Record<string, readonly string[] | "names">> = Object.freeze({
   "": ["workflows"],
   workflows: "names",
-  "workflows.*": ["type", "typeVersion", "roles", "roundLimit", "limits", "gates", "escalations", "steps", "integrationOwner", "humanChannel"],
+  "workflows.*.pattern": ["id", "revision", "digest"],
+  "workflows.*.finalEscalation": ["enabled", "selection"],
+  "workflows.*.finalEscalation.selection": ["provider", "model", "effort"],
+  "workflows.*": ["finalEscalation", "pattern", "type", "typeVersion", "roles", "roundLimit", "limits", "gates", "escalations", "steps", "integrationOwner", "humanChannel"],
   "workflows.*.roles": "names",
-  "workflows.*.roles.*": ["job", "capabilities", "returns", "context"],
+  "workflows.*.roles.*": ["job", "capabilities", "returns", "context", "selection"],
+  "workflows.*.roles.*.selection": ["provider", "model", "effort"],
   "workflows.*.limits": ["parallelWorkers", "claimSize"],
   "workflows.*.steps": ["preflight"],
 });

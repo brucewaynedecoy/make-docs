@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reservation } from "./factory-launch-fixture";
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -191,17 +193,19 @@ async function readyWorkflow(root: string, saveTools = true): Promise<void> {
 async function openJob(root: string): Promise<{ unit: string; claimId: string; assignmentId: string; version: number }> {
   await readyWorkflow(root);
   const { unit, claimId } = claimedUnit(root);
-  const started = await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+  const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
   expect(started.result, JSON.stringify(started)).toBe("started");
   return { unit, claimId, assignmentId: started.assignment.assignmentId, version: started.assignment.version };
 }
 
 /** Move the builder's assignment along the move table to `accepted`, so that every assignment of the unit is final. */
 async function acceptJob(root: string, job: { claimId: string; assignmentId: string; version: number }): Promise<Value> {
-  let version = job.version;
+  const mark = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, launchState: "launching" });
+  expect(mark.assignment.launch.launch_state).toBe("launching");
+  let version = mark.assignment.version;
   let last: Value = {};
   for (const [status, reason] of [["running", "tool-started"], ["returned", "result-returned"], ["in-review", "sent-to-review"], ["accepted", "review-passed"]]) {
-    last = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: version, claimId: job.claimId, status, reason });
+    last = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: version, claimId: job.claimId, status, reason, ...(status === "running" ? { taskHandle: "builder-task" } : {}) });
     expect(last.result, JSON.stringify(last)).toBe("updated");
     version = last.assignment.version;
   }
@@ -235,7 +239,7 @@ function setRoundLimit(root: string, limit: number): void {
 }
 
 async function cancel(root: string, job: { claimId: string; assignmentId: string; version: number }): Promise<void> {
-  const cancelled = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, status: "cancelled", reason: "stopped-by-person" });
+  const cancelled = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, status: "cancelled", reason: "stopped-by-person" });
   expect(cancelled.result, JSON.stringify(cancelled)).toBe("updated");
 }
 
@@ -288,7 +292,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     const job = await openJob(root);
     const backup = await backupNotes(root, job);
     await call("factory.workflow.save", { targetRoot: root, workflow: "ship", grants: { add: [{ action: "merge", scope: "standing", grantedBy: "the owner" }, { action: "deploy", scope: "once", grantedBy: "the owner" }] } });
-    const used = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
+    const used = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
     expect(used).toMatchObject({ result: "updated", grant: { state: "spent" } });
     const before = dump();
 
@@ -384,7 +388,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     await readyWorkflow(first);
     const second = secondCheckout(name);
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     expect(started.result, JSON.stringify(started)).toBe("started");
     const job = { claimId, assignmentId: started.assignment.assignmentId as string, version: started.assignment.version as number };
     const backup = await backupNotes(second, job);
@@ -582,7 +586,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     await readyWorkflow(first);
     const second = secondCheckout("aurora-two");
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     const assignmentId = started.assignment.assignmentId as string;
     const inner = "notes/.make-docs/backup/factory/inner.md";
     mkdirSync(path.join(second, path.dirname(inner)), { recursive: true });
@@ -665,7 +669,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     await readyWorkflow(first);
     const second = secondCheckout("aurora-two");
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     const assignmentId = started.assignment.assignmentId as string;
     const inner = `notes/.make-docs/backup/factory/${assignmentId}/in.md`;
     mkdirSync(path.join(second, path.dirname(inner)), { recursive: true });
@@ -698,7 +702,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     // Job B: a backup in a second checkout, which then stops being a bound checkout while its folder stays.
     const second = secondCheckout("aurora-two");
     const unitB = claimedUnit(second, "Write more notes");
-    const startedB = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit: unitB.unit, role: "builder", runId: "run-1", claimId: unitB.claimId });
+    const startedB = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit: unitB.unit, role: "builder", runId: "run-1", claimId: unitB.claimId });
     expect(startedB.result, JSON.stringify(startedB)).toBe("started");
     const jobB = { claimId: unitB.claimId, assignmentId: startedB.assignment.assignmentId as string, version: startedB.assignment.version as number };
     const backupB = await backupNotes(second, jobB);
@@ -738,7 +742,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
     const root = project();
     const job = await openJob(root);
     await call("factory.workflow.save", { targetRoot: root, workflow: "ship", grants: { add: [{ action: "deploy", scope: "once", grantedBy: "the owner" }] } });
-    const used = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
+    const used = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
     await cancel(root, { ...job, version: used.assignment.version });
     // No factory command can name a pruned project, so the workflow removal cannot reach these rows.
     const result = withStoreDatabase(store, (db) => {
@@ -858,7 +862,7 @@ describe("W30 R0 Store lifecycle fixes: the removal deletes nothing through a li
     await readyWorkflow(link);
     // Cleanup through the linked root: accepted work removes its backup file with its record.
     const one = claimedUnit(link, "First notes");
-    const startedOne = await call("factory.assignment.start", { targetRoot: link, workflow: "ship", unit: one.unit, role: "builder", runId: "run-1", claimId: one.claimId });
+    const startedOne = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: link, workflow: "ship", unit: one.unit, role: "builder", runId: "run-1", claimId: one.claimId });
     expect(startedOne.result, JSON.stringify(startedOne)).toBe("started");
     const jobOne = { claimId: one.claimId, assignmentId: startedOne.assignment.assignmentId as string, version: startedOne.assignment.version as number };
     const backupOne = await backupNotes(link, jobOne);
@@ -867,7 +871,7 @@ describe("W30 R0 Store lifecycle fixes: the removal deletes nothing through a li
     expect(existsSync(backupOne)).toBe(false);
     // A second job with a backup, for the removal.
     const two = claimedUnit(link, "Second notes");
-    const startedTwo = await call("factory.assignment.start", { targetRoot: link, workflow: "ship", unit: two.unit, role: "builder", runId: "run-1", claimId: two.claimId });
+    const startedTwo = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: link, workflow: "ship", unit: two.unit, role: "builder", runId: "run-1", claimId: two.claimId });
     const jobTwo = { claimId: two.claimId, assignmentId: startedTwo.assignment.assignmentId as string, version: startedTwo.assignment.version as number };
     const backupTwo = await backupNotes(link, jobTwo);
     await cancel(link, jobTwo);
@@ -1060,7 +1064,7 @@ describe("W30 R0 Store lifecycle fixes: backup records and files stay together (
     await readyWorkflow(first);
     const second = secondCheckout("aurora-two");
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     const job = { claimId, assignmentId: started.assignment.assignmentId as string, version: started.assignment.version as number };
     const backup = await backupNotes(second, job);
     // Cleanup in the first checkout, after 30 days: the record is due, but its file is in the other checkout.
@@ -1087,7 +1091,7 @@ describe("W30 R0 Store lifecycle fixes: backup records and files stay together (
     await readyWorkflow(first);
     const second = secondCheckout("aurora-two");
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     const job = { claimId, assignmentId: started.assignment.assignmentId as string, version: started.assignment.version as number };
     await backupNotes(second, job);
     rmSync(second, { recursive: true, force: true });
@@ -1115,7 +1119,7 @@ describe("W30 R0 Store lifecycle fixes: backup records and files stay together (
     // The checkout folder's own path holds `.make-docs` and the whole backup folder marker.
     const second = secondCheckout(".make-docs-area/.make-docs/backup/factory/deep");
     const { unit, claimId } = claimedUnit(second);
-    const started = await call("factory.assignment.start", { targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const started = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: second, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     expect(started.result, JSON.stringify(started)).toBe("started");
     const job = { claimId, assignmentId: started.assignment.assignmentId as string, version: started.assignment.version as number };
     await backupNotes(second, job);
@@ -1175,7 +1179,7 @@ expect(shown.live.reason).toBe(`It failed at ${later(1).toISOString()}, so the w
     expect(statusText).toContain("Reason code: test-failed.");
     expect(statusText).toContain("Next: Fix what the test task found.");
     // It takes no new work, and a save that asks for ready is refused.
-    const refusedStart = await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
+    const refusedStart = await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId });
     expect(refusedStart).toMatchObject({ result: "refused", refusal: "not-ready" });
     // The refusal names the code and the next step: pass a new test task.
     const startText = refusedStart.lines.join("\n");
@@ -1196,7 +1200,7 @@ expect(shown.live.reason).toBe(`It failed at ${later(1).toISOString()}, so the w
     const passed = await call("factory.proof.save", proofInput(root, "passed", digest, 1), temp, later(2));
     expect(passed).toMatchObject({ result: "saved", readiness: "ready", readinessCode: null, readyRevision: 1 });
     expect((await call("factory.workflow.show", { targetRoot: root, workflow: "ship" })).live).toMatchObject({ readiness: "ready", readinessCode: null, reason: null });
-    expect(await call("factory.assignment.start", { targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId })).toMatchObject({ result: "started" });
+    expect(await call("factory.assignment.start", { ...reservation(store, PROJECT_ID, "builder"), targetRoot: root, workflow: "ship", unit, role: "builder", runId: "run-1", claimId })).toMatchObject({ result: "started" });
     // The Store still keeps exactly the two results that the rule needs.
     expect(count("factory_proof_results")).toBe(2);
   });
@@ -1278,7 +1282,7 @@ describe("W30 R0 Store lifecycle fixes: retention (finding 4)", () => {
       { action: "publish", scope: "standing", expiresAt: later(1).toISOString(), grantedBy: "the owner" },
       { action: "merge", scope: "standing", grantedBy: "the owner" },
     ] } });
-    const used = await call("factory.assignment.save", { targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
+    const used = await call("factory.assignment.save", { requestId: randomUUID(), targetRoot: root, assignmentId: job.assignmentId, expectedVersion: job.version, claimId: job.claimId, grantUse: "deploy" });
     expect(used.grant).toMatchObject({ state: "spent" });
     // A year later the spent grant and the expired grant are still there, and each still refuses with its own code.
     const shown = await call("factory.workflow.show", { targetRoot: root, workflow: "ship" }, temp, later(365));

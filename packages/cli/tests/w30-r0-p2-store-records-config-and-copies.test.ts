@@ -1,3 +1,4 @@
+import { insertEvidenceEvent } from "../src/store/evidence-events";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -158,7 +159,16 @@ function columns(db: { prepare(sql: string): { all(...args: unknown[]): unknown[
 }
 
 function physical(): Record<string, string[]> {
-  return withStoreDatabase(store, (db) => readPhysicalStoreSchema(db).tables as Record<string, string[]>);
+  // This register owns the schema-9 fields. Schema-10 additions have a
+  // separate R-MIN row and catalog coverage in the P6 migration suite.
+  const db = new DatabaseSync(":memory:");
+  db.function("make_docs_write_guard", () => null);
+  try {
+    for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= 9)) {
+      for (const statement of migration.statements) db.exec(statement);
+    }
+    return readPhysicalStoreSchema(db).tables as Record<string, string[]>;
+  } finally { db.close(); }
 }
 
 function refusal(fn: () => unknown): FactoryStoreRefusalError {
@@ -290,7 +300,10 @@ function start(ready: Ready, db: StoreDatabase, overrides: Partial<Parameters<ty
 }
 
 function move(ready: Ready, db: StoreDatabase, assignment: FactoryAssignmentRecord, status: FactoryAssignmentStatus, reason: Parameters<typeof updateFactoryAssignment>[3]["reason"], now = T0): FactoryAssignmentRecord {
-  return updateFactoryAssignment(db, PROJECT_ID, assignment.assignmentId, { status, reason }, { claimId: ready.claimId, expectedVersion: assignment.version, now });
+  if (status === "needs-correction" && !db.prepare("SELECT 1 FROM work_evidence_findings WHERE project_id=? AND canonical_key=? AND finding_id='F1'").get(PROJECT_ID, ready.unitStoreId)) {
+    insertEvidenceEvent(db, { projectId: PROJECT_ID, eventId: "review", unitKey: ready.unitStoreId, waveSlug: "", phasePath: "", kind: "review", schema: "typed", origin: "recorded", recordedAt: now.toISOString(), payload: { findings: [{ findingId: "F1", severity: "high", summary: "Correct the notes" }] } });
+  }
+  return updateFactoryAssignment(db, PROJECT_ID, assignment.assignmentId, { status, reason, findings: status === "needs-correction" ? ["F1"] : undefined }, { claimId: ready.claimId, expectedVersion: assignment.version, now });
 }
 
 function write<T>(ready: Ready, fn: (db: StoreDatabase) => T): T {
@@ -302,10 +315,10 @@ function write<T>(ready: Ready, fn: (db: StoreDatabase) => T): T {
 /* ------------------------------------------------------------------------ */
 
 describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
-  it("creates a fresh Store at schema v9 with every factory table, its guard triggers, its journal row, and its catalog entry", () => {
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(9);
+  it("creates a fresh current Store including schema v9 tables with every factory table, its guard triggers, its journal row, and its catalog entry", () => {
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
     withStoreDatabase(store, (db) => {
-      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
       expect(inspectStoreWriteGuard(db)).toEqual([]);
       const triggers = new Set((db.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger'").all() as Array<{ name: string }>).map((row) => row.name));
       for (const table of FACTORY_STORE_TABLE_NAMES) {
@@ -344,18 +357,18 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
     expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-legacy", schemaVersion: 8 });
     const db = openStoreSqliteConnection(path.join(store, "store.db"), {}, "migrate");
     try {
-      expect(applyStoreMigrations(db, 8)).toBe(9);
-      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: 9 });
+      expect(applyStoreMigrations(db, 8)).toBe(CURRENT_STORE_SCHEMA_VERSION);
+      expect(db.prepare("PRAGMA user_version").get()).toEqual({ user_version: CURRENT_STORE_SCHEMA_VERSION });
       expect(db.prepare("SELECT checkout_id FROM installation_checkouts").all()).toEqual([{ checkout_id: "checkout-old" }]);
-      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual([3, 4, 5, 6, 7, 8, 9]);
+      expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
       expect(inspectStoreWriteGuard(db)).toEqual([]);
     } finally {
       db.close();
     }
-    const backups = readdirSync(store).filter((file) => /^store\.db\.bridge-v8-to-v9-.*\.backup$/.test(file));
+    const backups = readdirSync(store).filter((file) => new RegExp(`^store\\.db\\.bridge-v8-to-v${CURRENT_STORE_SCHEMA_VERSION}-.*\\.backup$`).test(file));
     expect(backups).toHaveLength(1);
     expect(isVerifiedStoreBackupFile(path.join(store, backups[0]!))).toBe(true);
-    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-current", schemaVersion: 9 });
+    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-current", schemaVersion: CURRENT_STORE_SCHEMA_VERSION });
   });
 
   it("rolls the whole v9 migration back when one statement fails, and the v8 Store stays usable", () => {
@@ -379,12 +392,12 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
   it("refuses a newer schema with the existing typed error and changes no byte", () => {
     withStoreDatabase(store, () => undefined);
     const raw = new DatabaseSync(path.join(store, "store.db"));
-    raw.exec("PRAGMA user_version=10");
+    raw.exec(`PRAGMA user_version=${CURRENT_STORE_SCHEMA_VERSION + 1}`);
     raw.close();
     const bytes = readFileSync(path.join(store, "store.db"));
-    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: 10 });
+    expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "newer-unknown", schemaVersion: CURRENT_STORE_SCHEMA_VERSION + 1 });
     expect(() => openStoreDatabase(store)).toThrow(StoreSchemaNewerError);
-    expect(() => openStoreDatabase(store)).toThrow(/schema version 10, but this CLI supports up to version 9/);
+    expect(() => openStoreDatabase(store)).toThrow(new RegExp(`schema version ${CURRENT_STORE_SCHEMA_VERSION + 1}, but this CLI supports up to version ${CURRENT_STORE_SCHEMA_VERSION}`));
     expect(readFileSync(path.join(store, "store.db")).equals(bytes)).toBe(true);
   });
 
@@ -402,7 +415,7 @@ describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
     withStoreDatabase(store, () => undefined);
     const raw = new DatabaseSync(path.join(store, "store.db"));
     try {
-      expect(() => raw.prepare("INSERT INTO factory_machine_tools VALUES ('tool-a','agent-harness','Tool A','available',NULL,'[]','2042-06-15T12:00:00.000Z',1)").run()).toThrow(/no such function/);
+      expect(() => raw.prepare("INSERT INTO factory_machine_tools (tool_id,tool_kind,tool_label,state,reported_version,capabilities_json,reported_at,entry_version) VALUES ('tool-a','agent-harness','Tool A','available',NULL,'[]','2042-06-15T12:00:00.000Z',1)").run()).toThrow(/no such function/);
       raw.exec(`DROP TRIGGER ${storeWriteGuardTriggerName("factory_grants", "update")}`);
     } finally {
       raw.close();
@@ -531,7 +544,7 @@ describe("W30 R0 P2 assignments (T3, T17, A11, A52)", () => {
     write(ready, (db) => {
       const assignment = start(ready, db);
       expect(Object.keys(assignment).sort()).toEqual([
-        "assignmentId", "checkedAt", "checkoutId", "history", "partLabel", "planDigest", "planRevision", "projectId", "role", "roundCount", "runId", "status", "taskHandle", "toolId", "unitStoreId", "version", "workflowName",
+        "assignmentId", "checkedAt", "checkoutId", "history", "observedSelection", "partLabel", "planDigest", "planRevision", "projectId", "requestedSelection", "role", "roundCount", "runId", "status", "taskHandle", "toolId", "unitStoreId", "version", "workflowName",
       ]);
       expect(assignment).toMatchObject({ partLabel: "main", roundCount: 0, planRevision: 1, planDigest: ready.planDigest, status: "offered", history: [{ status: "offered", at: T0.toISOString(), reason: "assigned" }] });
       expect(FACTORY_ASSIGNMENT_STATUSES).toContain(assignment.status);
@@ -622,21 +635,23 @@ describe("W30 R0 P2 assignments (T3, T17, A11, A52)", () => {
       }
       assignment = move(ready, db, assignment, "returned", "result-returned");
       assignment = move(ready, db, assignment, "in-review", "sent-to-review");
-      const limit = refusal(() => move(ready, db, assignment, "needs-correction", "defects-found"));
-      expect(limit.refusal).toBe("round-limit-reached");
-      expect(limit.details).toMatchObject({ roundLimit: 2, roundCount: 2 });
+      expect(() => move(ready, db, assignment, "needs-correction", "defects-found")).toThrowError(expect.objectContaining({ code: "round-limit-reached", details: expect.objectContaining({ roundLimit: 2, roundCount: 2 }) }));
       move(ready, db, assignment, "failed", "round-limit-reached");
       // A new assignment for the same job starts at the count of the one before it (a takeover keeps it too).
       const next = start(ready, db, { taskHandle: "thread-2" });
       expect(next.roundCount).toBe(2);
       move(ready, db, next, "cancelled", "stopped-by-foreman");
       // Only a once grant for reset-correction-rounds resets the count, and the start spends it.
-      expect(refusal(() => start(ready, db, { resetRounds: true })).refusal).toBe("grant-missing");
+      const subject = db.prepare("SELECT subject_id,rounds_used FROM factory_correction_subjects WHERE project_id=? AND canonical_key=?").get(PROJECT_ID, ready.unitStoreId)!;
+      expect(subject.rounds_used).toBe(2);
+      const resetInput = { resetRounds: true, resetSubjects: [String(subject.subject_id)] };
+      expect(refusal(() => start(ready, db, resetInput)).refusal).toBe("grant-missing");
       saveFactoryGrant(db, { projectId: PROJECT_ID, workflowName: "ship", action: "reset-correction-rounds", scope: "standing", runId: null, expiresAt: null, grantedBy: "the owner" }, { now: T0 });
-      expect(refusal(() => start(ready, db, { resetRounds: true })).refusal).toBe("grant-out-of-scope");
+      expect(refusal(() => start(ready, db, resetInput)).refusal).toBe("grant-out-of-scope");
       saveFactoryGrant(db, { projectId: PROJECT_ID, workflowName: "ship", action: "reset-correction-rounds", scope: "once", runId: null, expiresAt: null, grantedBy: "the owner" }, { now: T0 });
-      const reset = start(ready, db, { resetRounds: true }, at(1));
+      const reset = start(ready, db, resetInput, at(1));
       expect(reset.roundCount).toBe(0);
+      expect(db.prepare("SELECT rounds_used FROM factory_correction_subjects WHERE subject_id=?").get(subject.subject_id)).toEqual({ rounds_used: 0 });
       expect(listFactoryGrants(db, PROJECT_ID, "ship").find((grant) => grant.scope === "once")!.spentAt).toBe(at(1).toISOString());
     });
   });
@@ -896,7 +911,7 @@ describe("W30 R0 P2 local copies (T9, T10, T11, T21, A13, A14, A15, A55)", () =>
         assignment = move(ready, db, move(ready, db, assignment, "returned", "result-returned"), "needs-correction", "defects-found");
         assignment = move(ready, db, assignment, "running", "correction-sent");
       }
-      expect(refusal(() => move(ready, db, move(ready, db, assignment, "returned", "result-returned"), "needs-correction", "defects-found")).refusal).toBe("round-limit-reached");
+      expect(() => move(ready, db, move(ready, db, assignment, "returned", "result-returned"), "needs-correction", "defects-found")).toThrowError(expect.objectContaining({ code: "round-limit-reached" }));
       const rewritten = writeFactoryCopies(db, ready.root, PROJECT_ID);
       expect(rewritten.removed).toEqual(["stale.md"]);
       expect(readFileSync(file, "utf8")).toBe(original);
@@ -1323,11 +1338,12 @@ describe("W30 R0 P2 review: smaller fixes (findings 5 to 8)", () => {
     });
   });
 
-  it("spends a reset grant only when the round count is above 0 (finding 7)", () => {
+  it("refuses an unnamed reset at zero without spending the grant (finding 7)", () => {
     const ready = readyWorkflow("reset-zero");
     write(ready, (db) => {
       saveFactoryGrant(db, { projectId: PROJECT_ID, workflowName: "ship", action: "reset-correction-rounds", scope: "once", runId: null, expiresAt: null, grantedBy: "the owner" }, { now: T0 });
-      expect(start(ready, db, { resetRounds: true }).roundCount).toBe(0);
+      expect(() => start(ready, db, { resetRounds: true })).toThrowError(expect.objectContaining({ code: "reset-subject-required" }));
+      expect(start(ready, db).roundCount).toBe(0);
       expect(listFactoryGrants(db, PROJECT_ID, "ship")[0]!.spentAt).toBeNull();
     });
   });
@@ -1469,7 +1485,7 @@ describe("W30 R0 P2 owner decisions of 2026-11-23", () => {
         assignment = move(ready, db, assignment, "running", "correction-sent");
       }
       assignment = move(ready, db, assignment, "unknown", "handle-not-found");
-      expect(refusal(() => move(ready, db, assignment, "needs-correction", "defects-found")).refusal).toBe("round-limit-reached");
+      expect(() => move(ready, db, assignment, "needs-correction", "defects-found")).toThrowError(expect.objectContaining({ code: "round-limit-reached" }));
     });
     expect(nextFactoryRoundCount("unknown", "needs-correction", 0)).toBe(1);
     expect(nextFactoryRoundCount("unknown", "running", 0)).toBe(0);

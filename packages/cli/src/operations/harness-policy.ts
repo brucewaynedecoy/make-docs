@@ -183,7 +183,7 @@ export function resolveHarnessOperationPolicy(input: {
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
   const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
-  if (machine && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
+  if ((machine || input.operation?.startsWith("project.checkout-release.")) && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
   const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
   const loadedProject = loadMakeDocsConfigOrThrow(physicalTargetRoot);
   const records = loadedProject.config.harnessIntegrations;
@@ -358,7 +358,7 @@ export function assertHarnessOperationAllowed(input: {
           : typeof record.nextAction === "string" && record.nextAction
           ? record.nextAction
           : "Restore access to the configured Make Docs Store, then retry only this operation.",
-        details: { projectRoot: input.targetRoot, ...(issue ? { issue: { ...issue } } : {}) },
+        details: { projectRoot: input.targetRoot, ...(typeof record.cause === 'string' ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
       });
     }
     if (["writer-active", "ownership-unverified", "recovery-required", "snapshot-drift"].includes(String(record.code))) {

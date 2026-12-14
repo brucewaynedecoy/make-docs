@@ -1,0 +1,156 @@
+{
+  "coordinate": "W36 R0 P7",
+  "baseHead": "70391dbde158f1803e15f0a09d241b33d4dbc93f",
+  "boundary": "requested pin and P7 files only; not a full suite or installed-candidate acceptance",
+  "totals": {
+    "files": 14,
+    "passed": 834,
+    "failed": 5,
+    "skipped": 0
+  },
+  "inventory": {
+    "operations": 85,
+    "MCPTools": 91,
+    "setupProfile": 27,
+    "workflowProfile": 26,
+    "factoryProfile": 20,
+    "writeCommands": 45,
+    "sharedWriteParsers": 31,
+    "ownWriteParsers": 14,
+    "reminderOperations": 51
+  },
+  "files": [
+    {
+      "file": "tests/mcp-derivation.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/mcp-profile-discovery.test.ts",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/mcp-profiles.test.ts",
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/mcp.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "passed": 44,
+      "failed": 5,
+      "skipped": 0
+    },
+    {
+      "file": "tests/operation-domains.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/p3-operation-surfaces.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/registry-contract.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/reorganization-verification.test.ts",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/w33-r0-p5-leaf-help.test.ts",
+      "passed": 472,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/w35-r0-p2-reminder.test.ts",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/w35-r0-p7-unknown-write-option.test.ts",
+      "passed": 142,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/w36-evidence-identity.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "file": "tests/w36-typed-checkpoint.test.ts",
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0
+    }
+  ],
+  "failures": [
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+      "status": "failed",
+      "scope": "later-phase catalog contract; remains unresolved"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+      "status": "failed",
+      "scope": "later-phase catalog contract; remains unresolved"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+      "status": "failed",
+      "scope": "later-phase catalog contract; remains unresolved"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+      "status": "failed",
+      "scope": "later-phase catalog contract; remains unresolved"
+    },
+    {
+      "file": "tests/name-catalog.test.ts",
+      "test": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+      "status": "failed",
+      "scope": "later-phase catalog contract; remains unresolved"
+    }
+  ],
+  "build": "passed",
+  "CLITypecheck": "passed",
+  "P7OnlyDiff": true,
+  "unmergedIndexEntries": 0,
+  "twins": "upstream factory reference equals .agents and .claude; P10 selection guidance and P7 evidence guidance both retained",
+  "validation": {
+    "paths": {
+      "checkedFiles": 1228,
+      "valid": true,
+      "findings": 0,
+      "ioErrors": 0
+    },
+    "diffCheck": "passed",
+    "unmergedIndexEntries": 0,
+    "projectCheckpoint": "isolated Store absent; work files authoritative; synced nothing"
+  }
+}

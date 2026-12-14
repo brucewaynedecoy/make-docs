@@ -348,7 +348,7 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
     }
 
     // Store clean must not create or prepare a Store, so its admission opens read only.
-    const readOnly = access === "read" || operation === "setup.store.clean" || operation.startsWith("project.checkout-move.") || operation.startsWith("project.checkout-register.");
+    const readOnly = access === "read" || operation === "setup.store.clean" || operation.startsWith("project.checkout-move.") || operation.startsWith("project.checkout-register.") || operation.startsWith("project.checkout-release.");
     // Register D-069, owner option B (2026-11-23): an operation never creates a
     // missing Store. Only setup initializes one (PRD 38 R-DB-4, R-TEST-12). A
     // write admission would create it, so a missing Store database is refused
@@ -367,13 +367,23 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
       });
     }
 
+    // A schema 9 ledger can explain the required router repair before write
+    // admission stops for conversion. Only reviewed setup may actually convert it.
+    if (operation === "project.surface.ensure" || operation === "resource.ensure" || operation === "project.layout.apply") {
+      const { loadManifest } = await import("../manifest");
+      const manifest = loadManifest(targetRoot, storeRoot, "review-schema-9");
+      if (manifest) {
+        const { assertInstalledAssetsCompatible } = await import("./installed-assets");
+        assertInstalledAssetsCompatible(targetRoot, manifest);
+      }
+    }
     // Prove the selected Store is safe and usable before the handler runs.
     // The outer shared session then stays active while nested handler access
     // reuses the same process lease.
     withInstallationDatabase(
       targetRoot,
       (database) => {
-        const diagnostic = operation === "project.register.list" || operation === "project.state.status" || operation === "project.checkout-register.preview" || operation === "project.checkout-move.preview";
+        const diagnostic = operation.startsWith("project.checkout-release.") || operation === "project.register.list" || operation === "project.state.status" || operation === "project.checkout-register.preview" || operation === "project.checkout-move.preview";
         const claim = !machine && !diagnostic ? pathClaim(database, targetRoot) : null;
         if (claim) throw Object.assign(new InstallationStateError("ownership-unverified", claim.nextAction, undefined, claim.nextAction), {pathClaim: claim});
         return database.prepare("SELECT 1 AS admitted").get();

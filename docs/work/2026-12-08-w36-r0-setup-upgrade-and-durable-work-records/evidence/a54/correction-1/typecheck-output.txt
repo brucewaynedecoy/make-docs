@@ -1,0 +1,1 @@
+tsc --noEmit -p packages/cli/tsconfig.json: exit 0, no output.

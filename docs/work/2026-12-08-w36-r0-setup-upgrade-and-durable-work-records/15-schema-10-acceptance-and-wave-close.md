@@ -1,7 +1,7 @@
 ---
 title: "Phase 15: Schema 10 Acceptance and Wave Close"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P15"
 source:
   type: "prd"
@@ -67,8 +67,8 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [ ] T1: Pack the integrated candidate from the branch head that holds every closed phase. Record its tarball SHA-256 and the commit SHA. No version or digest file changes.
-- [ ] T2: Enumerate every new or changed Tracks B to D MCP tool from the actual surface (evidence checkpoint, history read, export, import; every factory pattern tool; the factory save with an owner answer; every decision scope and log tool), and record the list; also the release preview and apply tools and the released-source move.
+- [x] T1: Pack the integrated candidate from the branch head that holds every closed phase. Record its tarball SHA-256 and the commit SHA. No version or digest file changes. [Final candidate](evidence/a15/p15-platform-matrix.json) from `3713a4df4eaa5cef44b22a02afb21d621016588f`, SHA-256 `cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778`.
+- [x] T2: Enumerate every new or changed Tracks B to D MCP tool from the actual surface (evidence checkpoint, history read, export, import; every factory pattern tool; the factory save with an owner answer; every decision scope and log tool), and record the list; also the release preview and apply tools and the released-source move.
 
 ### Acceptance criteria
 
@@ -82,9 +82,9 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [ ] T3: Run the [schema 10 published-baseline regression](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/07-coverage-maintenance-and-acceptance.md#schema-10-published-baseline-regression-eb3): a schema 9 Store made by the published 2.1.1 in an isolated home; the candidate migrates it through the explicit route; default reads are equal (MD4-T7, T25 at EB3); 2.1.1 against the migrated Store refuses with its newer-schema message and is not shown as `upgrade-required` (MD4-T8, MD7-U23 real form); also W36-I14 and MD10-K17 with the published 2.1.0 and 2.1.1 clients.
-- [ ] T4: Re-run P14 scenarios 1, 2, and 5 unchanged on the integrated candidate and compare with the P14 results. This is a regression check, not a new acceptance of Track A.
-- [ ] T5: Run the platform matrix (EB4): MD4-T16; MD3-P2 (two installations) and MD3-D5; MD5-A12; also MD10-K23.
+- [x] T3: Run the [schema 10 published-baseline regression](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/07-coverage-maintenance-and-acceptance.md#schema-10-published-baseline-regression-eb3): a schema 9 Store made by the published 2.1.1 in an isolated home; the candidate migrates it through the explicit route; default reads are equal (MD4-T7, T25 at EB3); 2.1.1 against the migrated Store refuses with its newer-schema message and is not shown as `upgrade-required` (MD4-T8, MD7-U23 real form); also W36-I14 and MD10-K17 with the published 2.1.0 and 2.1.1 clients.
+- [x] T4: Re-run P14 scenarios 1, 2, and 5 unchanged on the integrated candidate and compare with the P14 results. This is a regression check, not a new acceptance of Track A.
+- [x] T5: Run the platform matrix (EB4): MD4-T16; MD3-P2 (two installations) and MD3-D5; MD5-A12; also MD10-K23. [Platform safety run 49203055256](evidence/a15/p15-platform-matrix.json) passed 25 of 25 records on each of Windows, Linux and macOS.
 
 ### Acceptance criteria
 
@@ -100,9 +100,9 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [ ] T6: Run one authenticated MCP transport case with a fixture key for each tool from T2 (MD4-T12 included), or state the narrower coverage.
-- [ ] T7: Rerun the schema 10 concurrency, fault, and stale-state cases: MD4-T5, T20, T21, T27, T46; MD3-C10, C11, C12, L5 to L8; MD5-A8, A19 to A21, A29 to A31; W36-I4 and W36-I5 (fault form).
-- [ ] T15: Rerun MD10-K14 and K25 through the authenticated transport and MD10-K5 to K10 on the integrated candidate.
+- [x] T6: Run one authenticated MCP transport case with a fixture key for each tool from T2 (MD4-T12 included), or state the narrower coverage.
+- [x] T7: Rerun the schema 10 concurrency, fault, and stale-state cases: MD4-T5, T20, T21, T27, T46; MD3-C10, C11, C12, L5 to L8; MD5-A8, A19 to A21, A29 to A31; W36-I4 and W36-I5 (fault form).
+- [x] T15: Rerun MD10-K14 and K25 through the authenticated transport and MD10-K5 to K10 on the integrated candidate.
 
 ### Acceptance criteria
 
@@ -117,13 +117,13 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [ ] T8: Coverage pass under the guide and coverage pass contracts for the work and factory guides: evidence history and checkpoint, patterns and transfer, routing, correction subjects, decision scopes, operating modes, with a verdict for each topic.
-- [ ] T9: Write the release notes input: schema 10, the older-client refusal, the minimum version (MA-7), and the new refusal codes and commands.
-- [ ] T10: Update each schema 10 entry of D-082 to D-097 (D-096 release part) in PRD 03 from the evidence; D-095 (MD-9) stays open and outside W36.
-- [ ] T11: Record the Human Experience Review (EB9) on the real output for each MD-4, MD-3, MD-5, and MD-8 promise: checkpoint failure, history, import summary, migration summary; pattern import result, model refusals, round-limit and final-attempt messages, Store access causes; scope start, resume line, stale-scope refusal, overrule result, end reports; and a check that no shipped default names one owner's style, stop list, provider, or model; also the MD-10 release preview, apply, follow-up, name-blocked, reclaim supported and unsupported, and MCP apply denial texts.
-- [ ] T12: Prepare the advisory Guided Progress Review path and record its result.
-- [ ] T13: Write the readiness report in the P15 section of [evidence.md](evidence.md) with the same parts as P14 and the optional experience handoff. Do not wait for an answer.
-- [ ] T14: Run `make-docs project checkpoint`, get the cross-provider review of the P15 evidence, write the history record, close P15, and close the Wave units with `make-docs work close`.
+- [x] T8: Coverage pass under the guide and coverage pass contracts for the work and factory guides: evidence history and checkpoint, patterns and transfer, routing, correction subjects, decision scopes, operating modes, with a verdict for each topic.
+- [x] T9: Write the release notes input: schema 10, the older-client refusal, the minimum version (MA-7), and the new refusal codes and commands.
+- [x] T10: Update each schema 10 entry of D-082 to D-097 (D-096 release part) in PRD 03 from the evidence; D-095 (MD-9) stays open and outside W36.
+- [x] T11: Record the Human Experience Review (EB9) on the real output for each MD-4, MD-3, MD-5, and MD-8 promise: checkpoint failure, history, import summary, migration summary; pattern import result, model refusals, round-limit and final-attempt messages, Store access causes; scope start, resume line, stale-scope refusal, overrule result, end reports; and a check that no shipped default names one owner's style, stop list, provider, or model; also the MD-10 release preview, apply, follow-up, name-blocked, reclaim supported and unsupported, and MCP apply denial texts.
+- [x] T12: Prepare the advisory Guided Progress Review path and record its result.
+- [x] T13: Write the readiness report in the P15 section of [evidence.md](evidence.md) with the same parts as P14 and the optional experience handoff. Do not wait for an answer.
+- [x] T14: Run `make-docs project checkpoint`, get the cross-provider review of the P15 evidence, write the history record, close P15, and close the Wave units with `make-docs work close`.
 
 ### Acceptance criteria
 

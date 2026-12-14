@@ -21,6 +21,7 @@ export function resolveRunRenderMode(input: {
  * falls back to the full JSON.
  */
 export function renderRunOperationText(id: string, value: JsonValue): string[] | null {
+  if (id.startsWith("decision.")) return renderDecisionText(id,value);
   const renderer = TEXT_RENDERERS[id] ?? genericRenderer;
   try {
     return renderer(value);
@@ -152,4 +153,24 @@ function genericRenderer(value: JsonValue): string[] | null {
   const record = asRecord(value);
   const lines = stringList(record, "lines");
   return record && lines.length > 0 ? lines : null;
+}
+
+function renderDecisionText(id:string,value:JsonValue):string[]|null {
+ const record=asRecord(value);if(!record)return null;
+ const result=asRecord(record.result)??record;
+ const lines:string[]=[];
+ if(typeof record.line==='string')lines.push(record.line);
+ if(typeof result.line==='string')return [...lines,result.line];
+ if(Array.isArray(result.scopes))return asArray(result.scopes).map(item=>{const s=asRecord(item)!;const state=asRecord(s.effective);return `${s.name}: ${state?.status??s.status}${state?.reason?` (${state.reason})`:''}. Version ${s.version}. Mode: ${s.mode}. Delegated: ${asArray(s.delegation).join(', ') || 'none'}. Stops: ${[...asArray(s.alsoStop),'mandatory stops'].join(', ')}.`;});
+ const entries=asArray(result.entries);
+ if(id==='decision.log.list')return entries.map(item=>{const e=asRecord(item)!;return `DL-${e.number}: ${e.subject}${e.pick?` — ${e.pick}`:''}`;});
+ if(id==='decision.scope.end'||id==='decision.scope.revoke'){
+  if (Array.isArray(result.report)) return [...lines, ...stringList(result, 'report')];
+  lines.push(id.endsWith('.revoke')?'Delegation revoked.':'Scope ended.');
+  lines.push('Done, reversible');
+  for(const item of entries){const e=asRecord(item)!;if(!['owner-answer','agent-decision','overrule'].includes(String(e.kind)))continue;lines.push(`DL-${e.number}: ${e.subject}. Pick: ${e.pick??''}. Background: ${e.background??''}. Option not picked: ${e.option_not_picked??''}. Reason: ${e.reason??''}. Reverse with an overrule of DL-${e.number}.`);if(e.convenience)lines.push(`Convenience pick; redo cost: ${e.redo_cost??''}.`);}
+  return lines;
+ }
+ if(result.number!==undefined){lines.push(`DL-${result.number} saved.`);for(const document of asArray(result.documents))lines.push(`Rework needed: ${document}.`);return lines;}
+ return [...lines,'Scope updated.'];
 }

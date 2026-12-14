@@ -19,7 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
 import { createExecutionContext } from "../src/operations/context";
-import { FactoryWorkflowDefinitionSchema, parseFactoryConfigBlock } from "../src/operations/factory/config-block";
+import { FactoryRoleDefinitionSchema, FactoryWorkflowDefinitionSchema, parseFactoryConfigBlock } from "../src/operations/factory/config-block";
 import { FACTORY_SHIPPED_TYPES } from "../src/operations/factory/live-plan";
 import { FACTORY_OPERATION_SCOPES, type FactoryOperationId } from "../src/operations/factory/project-scope";
 import * as FACTORY_RECORDS from "../src/operations/factory/records";
@@ -335,6 +335,7 @@ describe("W30 R0 P4 factory-setup twin of the CLI", () => {
       ...FACTORY_CONTEXT_KINDS,
       ...FACTORY_TOOL_KINDS,
       ...FACTORY_STANDARD_ROLES,
+      ...Object.values(FactoryRoleDefinitionSchema.shape.selection.unwrap().parse({})),
       ...FACTORY_SHIPPED_TYPES,
       ...OTHER_NAMES,
     ]);

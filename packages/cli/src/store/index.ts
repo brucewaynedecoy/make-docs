@@ -234,3 +234,6 @@ export {
   type ProjectListResult,
   type ProjectRegisterRow,
 } from "./project-register";
+
+export { runCompositeWrite, resolveEvidenceSubject, StoreRequestConflictError } from './composite-write';
+export { insertEvidenceEvent, checkTypedEvidence } from './evidence-events';

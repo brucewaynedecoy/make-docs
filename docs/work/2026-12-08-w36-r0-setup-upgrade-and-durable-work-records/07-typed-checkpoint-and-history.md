@@ -1,7 +1,7 @@
 ---
 title: "Phase 7: Typed Checkpoint, Findings, Aliases, and History"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P7"
 source:
   type: "prd"
@@ -65,11 +65,11 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T1: Copy the exact field lists from today's `buildCheckpoint` in `packages/cli/src/operations/lifecycle/index.ts` into typed schemas for the reserved kinds `review`, `validation`, `closeout`, `commit`, `push`, `commit-policy`, `notes`, and `finding-resolution`, plus the finding fields. Status payloads hold request values only; no Store-set time.
-- [ ] T2: Add operation `work.evidence.checkpoint`: CLI `make-docs work evidence checkpoint <unit>` and MCP `work_evidence_checkpoint` in the `workflow` and `all` profiles, as PRD 39 R-NAME-7 and PRD 25 R-MCP-PROFILE-13 confirm. Inputs: `--checkpoint-id`, statuses, findings, notes, `--resolve`, `--supersede`. It runs in the P6 runner in the MD-4 Atomic Writes order.
-- [ ] T3: Derive child event IDs from the request ID and the request digest over ordered components, with the P6 fixtures; compare `subject_key` through `resolve`.
-- [ ] T4: Make `buildCheckpoint` a thin caller of the same writer.
-- [ ] T5: Add `--event-id` (MCP `eventId`) to `work evidence record`, with the three-part retry comparison and `evidence-id-conflict` naming the part that differs. An old writer of a reserved kind keeps working through the compat route or gets one exact command.
+- [x] T1: Copy the exact field lists from today's `buildCheckpoint` in `packages/cli/src/operations/lifecycle/index.ts` into typed schemas for the reserved kinds `review`, `validation`, `closeout`, `commit`, `push`, `commit-policy`, `notes`, and `finding-resolution`, plus the finding fields. Status payloads hold request values only; no Store-set time.
+- [x] T2: Add operation `work.evidence.checkpoint`: CLI `make-docs work evidence checkpoint <unit>` and MCP `work_evidence_checkpoint` in the `workflow` and `all` profiles, as PRD 39 R-NAME-7 and PRD 25 R-MCP-PROFILE-13 confirm. Inputs: `--checkpoint-id`, statuses, findings, notes, `--resolve`, `--supersede`. It runs in the P6 runner in the MD-4 Atomic Writes order.
+- [x] T3: Derive child event IDs from the request ID and the request digest over ordered components, with the P6 fixtures; compare `subject_key` through `resolve`.
+- [x] T4: Make `buildCheckpoint` a thin caller of the same writer.
+- [x] T5: Add `--event-id` (MCP `eventId`) to `work evidence record`, with the three-part retry comparison and `evidence-id-conflict` naming the part that differs. An old writer of a reserved kind keeps working through the compat route or gets one exact command.
 
 ### Acceptance criteria
 
@@ -84,8 +84,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T6: Write `promoted` aliases in the work-store take-charge transaction and `moved` aliases in a work-store move, in P7's own functions (P12 alone edits `putWorkUnit`). Refuse alias cycles under the transaction.
-- [ ] T7: Build the findings projection, `effectiveStatus: passed-with-open-findings`, `openFindings`, and the closeout refusal `open-findings` for a unit and for a phase over its tasks and stages, naming each blocker and its command.
+- [x] T6: Write `promoted` aliases in the work-store take-charge transaction and `moved` aliases in a work-store move, in P7's own functions (P12 alone edits `putWorkUnit`). Refuse alias cycles under the transaction.
+- [x] T7: Build the findings projection, `effectiveStatus: passed-with-open-findings`, `openFindings`, and the closeout refusal `open-findings` for a unit and for a phase over its tasks and stages, naming each blocker and its command.
 
 ### Acceptance criteria
 
@@ -100,9 +100,9 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T8: Add `--history` and `--before` (MCP `history`, `before`) to `work evidence read`: 50 per page, newest first, with totals. The default read keeps today's shape.
-- [ ] T9: In the factory run loop, record one checkpoint per assignment round with ID `<assignment-id>:r<round>`; acceptance follows the open-findings rule (PRD 53 R-FACTORY-85).
-- [ ] T10: Write the agentic twins upstream first, then copy them: `packages/docs/template/.make-docs/system/references/work-store.md` (evidence is append-only; pass an ID on retry; CLI-free path keeps evidence in the work files and says Store capture was unavailable), `packages/skills/factory/references/run-loop.md` (evidence step), and `packages/skills/preflight/references/store.md` if it records evidence.
+- [x] T8: Add `--history` and `--before` (MCP `history`, `before`) to `work evidence read`: 50 per page, newest first, with totals. The default read keeps today's shape.
+- [x] T9: In the factory run loop, record one checkpoint per assignment round with ID `<assignment-id>:r<round>`; acceptance follows the open-findings rule (PRD 53 R-FACTORY-85).
+- [x] T10: Write the agentic twins upstream first, then copy them: `packages/docs/template/.make-docs/system/references/work-store.md` (evidence is append-only; pass an ID on retry; CLI-free path keeps evidence in the work files and says Store capture was unavailable), `packages/skills/factory/references/run-loop.md` (evidence step), and `packages/skills/preflight/references/store.md` if it records evidence.
 
 ### Acceptance criteria
 
@@ -117,8 +117,8 @@ Human Experience Review is separate and recorded in P15.
 
 ### Tasks
 
-- [ ] T11: Run every owned case MD4-T1 to T6, T11 to T15, T17 to T21, T27, T33, T35 at EB1, through CLI and the shared operation path. MD4-T12 runs here at EB1; its EB5 run is in P15.
-- [ ] T12: Record results and the twin review in the P7 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P7.
+- [x] T11: Run every owned case MD4-T1 to T6, T11 to T15, T17 to T21, T27, T33, T35 at EB1, through CLI and the shared operation path. MD4-T12 runs here at EB1; its EB5 run is in P15.
+- [x] T12: Record results and the twin review in the P7 section of [evidence.md](evidence.md), run `make-docs project checkpoint`, get the cross-provider phase review, write the history record, and close P7.
 
 ### Acceptance criteria
 
@@ -136,4 +136,14 @@ Human Experience Review is separate and recorded in P15.
 - Optional experience handoff: given in the P15 readiness report.
 - Explicit human acceptance gate: none.
 - Evidence report: [P7 section](evidence.md#p7-typed-checkpoint-findings-aliases-and-history).
-- Phase / capability status: not started. Not releasable alone.
+- Phase / capability status: complete; the orchestrator closed P7 on 2026-12-09. Cross-provider review (Claude Opus 5.5): review 1 FAIL (the core writer was right, but P7 broke `work report --note`, blocked reports on open findings, dropped the old checkpoint result shape, changed returned path spelling, and missed count, help, and skill-text pins; one minor); correction 1 fixed all eight; after two rebases onto the integrated head the re-review PASSED with three minor findings, fixed (claim and version checks now precede the open-findings check; only a `done` close is blocked, decision #24; regression test added: 36 passed). Authenticated MCP and live factory resume remain P15 evidence. Not releasable alone (release unit P6 to P13 and P16).
+- Departures: no commit, work claim/report/close, or real Store access under this implementation assignment.
+- Evidence limits: CLI and shared-operation checks are in-process; authenticated MCP transport and EB5 factory acceptance remain P15. The broader targeted run has the seven known future-name failures and one unrelated lifecycle backup fixture failure at the macOS temporary-directory symlink boundary.
+
+
+
+## Change History
+
+### 2026-12-09 — Decision #27 correction
+
+The orchestrator authorized the PERF-008 history-read correction here as P7 work. History now scopes and pages in SQL (LIMIT 50), queries totals separately, and validates the cursor in the same scope; it expands alias keys without materializing the wave’s events. The page size and existing P6 indexes stay unchanged. This departs from the profile’s original “index or page size” remedy by correcting the read path instead. The former open T13 is removed; P7 stays closed. P8 records the newly authorized characterization rerun and its supported-scope limits.

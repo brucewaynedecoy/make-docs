@@ -1,0 +1,758 @@
+{
+  "baseCommit": "867b4e94388c4e946ac69d2ea36a3ba87286fe19",
+  "passed": 138,
+  "failed": 7,
+  "skipped": 0,
+  "files": [
+    {
+      "file": "name-catalog.test.ts",
+      "tests": [
+        {
+          "name": "W33 R0 P1 name catalog lists 84 current operations, 6 hand-defined tools, and no planned operations",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog passes R-NAME-1 to R-NAME-4 and has unique names",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog covers every registry operation and hand-defined tool with their current names, and nothing else",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: the live CLI paths and MCP names are the new names",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: keeps every name from before W33 R0 for the P3 aliases",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog W33 R0 P2: fails a current entry whose current name is not its new name, or a planned entry with a former name",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog uses only the eleven groups and retires `run`",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog keeps the design's example rows except where a rule or the owner changed them",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog records a reason and an owner decision for every shortened path and every MCP-only tool",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog applies the owner's 2026-11-22 decisions",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog lists only end words that are verbs or documented exceptions, and only words the catalog uses",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog puts only read-only registry operations in `check`",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog agrees with the W29 R0 P1 work store operation list",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+          "status": "failed",
+          "error": "AssertionError: expected [ \u2026(2) ] to deeply equal []"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 53 Operations table",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-DOCTOR table",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-STORE-CMD table",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog W34 R0 P1: PRD 39 R-SKILL-CHECK table",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog W35 R0 P1: PRD 39 R-CHECKPOINT-CMD table",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-RUN-4",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 39 R-RUN-1",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+          "status": "failed",
+          "error": "AssertionError: expected [ \u2026(2) ] to deeply equal []"
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog PRD 51 R-BACKLOG-APP-1 paths",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+          "status": "failed",
+          "error": "AssertionError: expected [ \u2026(15) ] to have a length of 10 but got 15"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures accepts the clean fixture",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-1: a group outside R-TOP-1, a path outside its group, or a group word inside another group",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-2: bad words, no final verb, or a verb at the end of a `check` path",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-3: an MCP name that is not the path with underscores",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures R-NAME-4: a name longer than 26 characters",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a duplicate CLI path or MCP name",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a new name that is another entry's old name",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures one operation family split across two groups",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a full command that also starts a longer command",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a `check` entry that writes or that the registry does not hold",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a path that takes the place of a command outside the registry",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a shortened path with no reason, a shortening that is not forced, an MCP-only tool with no reason, or an unknown decision",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures coverage: a missing or extra operation, a missing or extra tool, a planned entry that landed, or a changed current name",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+          "status": "failed",
+          "error": "AssertionError: expected [ \u2026(3) ] to deeply equal [ Array(1) ]"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 53 list that differs: a dropped grouped operation or an unknown one",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W34 R0 P1: a PRD 39 R-SKILL-CHECK table that differs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W35 R0 P1: a PRD 39 R-CHECKPOINT-CMD table that differs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W35 R0 P1: the checkpoint name passes R-NAME-4 with 18 characters",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-DOCTOR or R-STORE-CMD table that differs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-RUN-4 list that differs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W34 R0 P1: a PRD 39 R-RUN-1 list without `check decomposition` fails",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 39 R-RUN-1 list that differs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures W33 R0 P4: a PRD 39 R-RUN-1 list that names a former `run` path fails",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have",
+          "status": "failed",
+          "error": "AssertionError: expected [ \u2026(3) ] to deeply equal [ Array(1) ]"
+        },
+        {
+          "name": "W33 R0 P1 name catalog fails on broken fixtures a PRD 51 R-BACKLOG-APP-1 path that differs",
+          "status": "passed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "file": "p3-operation-surfaces.test.ts",
+      "tests": [
+        {
+          "name": "W19 R1 P3 admitted operation surfaces pins the exact 24 P3 IDs and separate later-phase admissions",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces rejects the 14 retired Playbook and four package registry projections",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces keeps activated UAT inputs strict and rejects unknown IDs",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces has no remaining pending admitted operation after P7 activation",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces keeps CLI, derived MCP tools, and native MCP resources byte- and provenance-equivalent",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces implements resource filters, origins, table, raw, and JSON modes",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces rejects invalid resource formats and command-specific flags",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W19 R1 P3 admitted operation surfaces enforces ensure write permission, approval, and stable failure codes",
+          "status": "passed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "file": "w30-r0-p3-factory-operations.test.ts",
+      "tests": [
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope admits the ten factory operations with CLI paths, MCP names of at most 26 characters, leaf help, and the factory profile (T1, T10, A25)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope admits factory assignment save as a native command rule, and every rule passes the setup check (register D-076)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope tags each operation as machine-level or project-scoped, as the contract's project scope table lists it (T25)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope keeps one reason code list in code that matches the contract lists (T23, A63)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope keeps the capability IDs equal to the contract catalog, and fails when a released ID is removed or renamed (T16)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 registry, names, MCP profile, and scope parses the CLI flags into the same inputs as MCP, including --run as a value for status",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 project scope refuses each project write that names no project, also inside a project folder, and changes nothing (A74)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 project scope acts on the same project by --project and by --target-root, and refuses an unknown name, a mismatch, and an unclear checkout (A75)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 project scope names this machine for tools save, and the project for every project result (A76)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 project scope reads the current folder's project and says so, says named for --project, and refuses a folder that is not a project (A77, T29)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations checks tools and proofs, refuses an unknown capability, and keeps expected versions (T2, T7, T15, T16)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations saves a workflow as wired, refuses ready without a passed proof and names it, and saves no new revision for no change (T3, T18, A20, A60)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations refuses a type version that does not match the type file, and an unknown capability in the config (T16, T18)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations records a proof only for the current plan and makes it ready on a pass (T4, T19)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations refuses a passed test task for a draft plan: only a wired plan becomes ready",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations writes and revokes grants in a grant-only save without a plan revision or a readiness change (T17, A59)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 save operations refuses a credential, an environment setting, a prompt, and a file body in each kind of record, and never shows the value (T22, A62)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 live readiness and drift shows ready, then drifted with the code and one next step for each change, and ready again after the undo (A24, A58, A61)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 live readiness and drift shows type-changed for a changed project type and type-name-clash for a project type with a shipped name (A61)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 live readiness and drift status groups one project by checkout, then by lifecycle run, with each checkout's own readiness, and --run shows one (T8, T33, A23, A83)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes starts an assignment only for a role of the ready plan and only with its bound tool (review item 1)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes refuses a workflow save whose config lacks a role that the type's Roles table names (review item 2)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes names only config-changed when only the config changed a role's capabilities (review item 3)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes names every role and every capability in one merged drift line for a tool that fills two roles (re-check item 1)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes refuses an assignment for a lifecycle run that the project does not have, or that has ended (review item 4)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes says plainly what to do with a workflow removed from the config, and names the reviewed removal (review item 6, owner decision 2026-11-24)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 review fixes refuses a --project call on a project with two checkouts, because a grant belongs to one checkout, and accepts --target-root (review item 7)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 assignments refuses a start that is not ready, without the claim ID, or with a wrong one, and never shows a claim ID (T21, T24, A21, A73)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 assignments accepts the moves in the table, refuses others and changes to final assignments, counts rounds, and stops at the limit (T12 to T14, A56, A57)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 assignments checks moves and rounds against the assignment's own plan revision after a newer revision exists (T21, A61)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 assignments records grant uses: refuses each grant code, spends a once grant once, and keeps a run grant to its own run (T17, A59)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 factory URIs gives the same answer from any folder, ends with the status note, shows run IDs, and shows no grant, claim ID, or prompt (A78, A80)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 factory URIs refuses an unknown project and an unlisted factory path with resource-not-found, and creates no Store (A78, T32)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 checks and records only starts no process and opens no network connection in any factory operation (A22)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 MCP grants and CLI parity reads another project's factory URI with the working folder's grant, and refuses a folder that is not a project (A79)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 MCP grants and CLI parity admits a factory MCP read and write by the acted-on project's own grant, and refuses them as store-denied without it (A79)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W30 R0 P3 MCP grants and CLI parity gives the same result in CLI JSON and MCP for reads and for each save operation's refusal (A19, A76)",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36 P9 adoption MD3-P9/P10: adoption reviews each field, changes plan revision and requires a fresh test",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 refuses unpinned adoption fp-id without a write",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 refuses unpinned adoption fp-id@abc without a write",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 refuses unpinned adoption fp-id@0 without a write",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 refuses unpinned adoption fp-id@-1 without a write",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 keeps a ready workflow available beside a missing pin",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 correction attempt 1 resolves relative transfer paths from the execution cwd and refuses existing output",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P9 explicit export revision refuses an export without revision before selecting the newest pattern or writing a file",
+          "status": "passed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "file": "w36-decisions.test.ts",
+      "tests": [
+        {
+          "name": "MD5-A1/A2/A3: start, missing end, delegated choice and typed refusal",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A8/A13/A14/A15/A28: state, receipt first replay, version and capture refusal",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A16/A23/A24/A25/A26: narrower scope governs and stops add up",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "A75: shared functions participate in caller rollback",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36-I1/I2/I3: permanent facts never mutate scopes; a new scope can start",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A9/A17/A22: basis authority and project boundaries",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A18/A19/A20: overrules win once and rollback late finding failure",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A21/A27: numbering survives independent writes and reads change nothing",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A11: new digest conflicts without writing",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A32: CLI and MCP share start and replay",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36-I11/I12: committed close stays ended after reopen; refused and faulted closes leave no fact",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36-I4/MD5-A8/A21: concurrent starts, numbers, and ends serialize",
+          "status": "failed",
+          "error": "AssertionError: expected [ 1, 1 ] to deeply equal [ +0, 2 ]"
+        },
+        {
+          "name": "MD5-A13/A15/A27/A29/A30/A31: revoke races, refreshable versions, expiry and historical replay",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A25/A26/A32: incomparable named-work scopes intersect and normalize paths",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A7/A19/A20: rework findings commit together, replay once, and gate only named work",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "all eight decision operations share CLI and MCP dispatch",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A6/A24/A25/A32/W36-I12a/e: omitted assignment runs apply; refused close and cleanup boundaries",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36-I1/I2: equivalent named paths and expired predecessor preserve historical bytes",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "W36-I12c/d: coordinate alias resolves the first close; a second close preserves its fact",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A18: already-applied and document-only rework add no unit finding",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD5-A25/A26: incomparable named-work scopes intersect; mixed cadence is check-in",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a active scope",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a ended scope",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: agent-decision cannot claim owner basis on a revoked scope",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1 / decision 26: explicit stop set, sourced exceptions and level-one boundary",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: schema and CLI/MCP reject forged authority and omitted stop sets; overrule actor is required",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "re-review followup: exactAuthorization wildcard clears no mandatory or scope stop",
+          "status": "passed",
+          "error": null
+        }
+      ]
+    },
+    {
+      "file": "w36-typed-checkpoint.test.ts",
+      "tests": [
+        {
+          "name": "MD4-T1/T5/T11/T19: append, ordered children and retry across resume",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T4/T20: shape failure and late fault leave no events or receipt",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T3/T14/T21/T35: history-only findings block until one resolution",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T6/T17/T18/T33: promotion preserves receipts, mismatched unit conflicts, cycles refuse",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "P6 fixed child vectors used by writer",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T2/T15: task and stage subjects stay separate",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T13: a reserved kind rejects a raw status",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T27: a busy transaction never claims success",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T12/T1: CLI and shared MCP operation path replay one checkpoint and history pages",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T5/T21: concurrent processes retain both notes; exactly one closes a finding",
+          "status": "failed",
+          "error": "Error: "
+        },
+        {
+          "name": "MD4-T6/T17/T18: single-event retries compare kind, payload and aliased unit",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T14: closeout and resolution commit together and retry ignores later blockers",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "MD4-T2: a task recorded first cannot become the phase subject",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: ordinary report notes stay scalar; checkpoint notes repeat locally",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "correction 1: compatibility refusal maps policy, request values and quoting",
+          "status": "passed",
+          "error": null
+        },
+        {
+          "name": "closeout findings respect claim/version checks and only block done; reports remain allowed",
+          "status": "passed",
+          "error": null
+        }
+      ]
+    }
+  ]
+}

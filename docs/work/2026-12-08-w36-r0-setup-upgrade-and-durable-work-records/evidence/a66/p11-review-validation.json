@@ -1,0 +1,84 @@
+{
+  "integratedHead": "2553483cf3b6fd8c80c31fe0e55ab04498bfbc17",
+  "buildExitCode": 0,
+  "typecheckExitCode": 0,
+  "byteParity": [
+    {
+      "source": "packages/docs/template/.make-docs/system/contracts/factory-contract.md",
+      "copy": ".make-docs/system/contracts/factory-contract.md",
+      "equal": true
+    },
+    {
+      "source": "packages/skills/factory/references/messages.md",
+      "copy": ".agents/skills/factory/references/messages.md",
+      "equal": true
+    },
+    {
+      "source": "packages/skills/factory/references/working-rules.md",
+      "copy": ".agents/skills/factory/references/working-rules.md",
+      "equal": true
+    },
+    {
+      "source": "packages/skills/factory/references/run-loop.md",
+      "copy": ".agents/skills/factory/references/run-loop.md",
+      "equal": true
+    }
+  ],
+  "paths": {
+    "exitCode": 0,
+    "output": {
+      "schemaVersion": 1,
+      "targetRoot": "<repo>",
+      "inventorySource": "content",
+      "inventoryNotice": "Checked local content only. This is not installation evidence.",
+      "checkedFiles": 1264,
+      "changedFiles": [],
+      "findings": [],
+      "ioErrors": [],
+      "valid": true,
+      "failingFindings": 0
+    }
+  },
+  "checkpoint": {
+    "exitCode": 0,
+    "output": {
+      "operation": "project.checkpoint.run",
+      "run": "direct",
+      "event": null,
+      "checkout": {
+        "root": "<repo>",
+        "checkoutId": null
+      },
+      "firstSync": false,
+      "firstSyncWaits": false,
+      "sync": null,
+      "imported": [],
+      "written": [],
+      "removed": [],
+      "waiting": [],
+      "conflicts": [],
+      "held": [],
+      "notWritten": [],
+      "unreadable": [],
+      "claims": [],
+      "readyCount": 0,
+      "next": [],
+      "authority": "files",
+      "storeState": "not-configured",
+      "reason": "The docs/work/ files are the authority, because this computer has no Make Docs Store.",
+      "nextAction": "Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.",
+      "syncRan": false,
+      "syncSkipped": "files-authority",
+      "nothingDue": true,
+      "quiet": false,
+      "lines": [
+        "The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.",
+        "Run make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.",
+        "Scope state could not be read; check-in."
+      ],
+      "summary": "The docs/work/ files are the authority, because this computer has no Make Docs Store. The checkpoint synced nothing.\nRun make-docs setup to create the Store. Read and edit the docs/work/ files directly. They are the authority until the Store is usable.\nScope state could not be read; check-in."
+    }
+  },
+  "unresolvedConflicts": false,
+  "protectedFilesChanged": false
+}

@@ -157,7 +157,7 @@ describe("W32 R0 P5 Store wording", () => {
     expect(text).not.toContain("Store check:");
     expect(count(text, "Next: ")).toBe(1);
     expect(count(text, "Store: ")).toBe(1);
-    expect(text).toContain("(schema 9,");
+    expect(text).toContain("(schema 10,");
     expect(text).toContain("Fixed rules:");
   });
 

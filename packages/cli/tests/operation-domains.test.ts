@@ -47,6 +47,7 @@ describe("operation domain modules", () => {
       "decomposition",
       // W30 R0 P3 (PRD 53).
       "factory",
+      "decision",
     ]);
 
     const identifiers = domains.flatMap((domain) => domain.commands.map((command) => command.id));
@@ -54,6 +55,8 @@ describe("operation domain modules", () => {
       // Appended by W18 R12 P3 (PRD 41 R-GRAM-3).
       "prd.authority.validate",
       "performance.evidence.validate",
+      "project.checkout-release.preview",
+      "project.checkout-release.apply",
       "project.checkout-register.preview",
       "project.checkout-register.apply",
       "project.checkout-move.preview",
@@ -79,6 +82,9 @@ describe("operation domain modules", () => {
       "project.checkpoint.run",
       "setup.store.check",
       "setup.store.clean",
+      "work.evidence.checkpoint",
+      "work.evidence.export",
+      "work.evidence.import",
       "work.item.resolve",
       "work.evidence.record",
       "work.evidence.read",
@@ -118,7 +124,7 @@ describe("operation domain modules", () => {
       "uat.result.validate",
       "decomposition.output.validate",
       // W30 R0 P3 factory (PRD 53).
-      "factory.status",
+      "factory.pattern.save","factory.pattern.list","factory.pattern.show","factory.pattern.export","factory.pattern.import","factory.pattern.remove","factory.status",
       "factory.tools.save",
       "factory.workflow.save",
       "factory.workflow.show",
@@ -132,6 +138,7 @@ describe("operation domain modules", () => {
       "factory.file-backup.save",
       "factory.grant-use.record",
       "factory.workflow.clean",
+      "decision.scope.start","decision.scope.show","decision.scope.change","decision.scope.end","decision.scope.revoke","decision.log.add","decision.log.list","decision.overrule",
     ]);
     expect(new Set(identifiers).size).toBe(identifiers.length);
 
@@ -153,6 +160,7 @@ describe("operation domain modules", () => {
         .filter((command) => command.mutates)
         .map((command) => command.id),
     ).toEqual([
+      "project.checkout-release.apply",
       "project.checkout-register.apply",
       "project.checkout-move.apply",
       "project.state.recover",
@@ -165,6 +173,9 @@ describe("operation domain modules", () => {
       "project.markdown-style.repair",
       "project.checkpoint.run",
       "setup.store.clean",
+      "work.evidence.checkpoint",
+      "work.evidence.export",
+      "work.evidence.import",
       "work.evidence.record",
       "work.backlog-cache.write",
       "work.queue.sync",
@@ -183,6 +194,7 @@ describe("operation domain modules", () => {
       "lifecycle.complete",
       "lifecycle.fail",
       "lifecycle.abandon",
+      "factory.pattern.save", "factory.pattern.export", "factory.pattern.import", "factory.pattern.remove",
       "factory.tools.save",
       "factory.workflow.save",
       "factory.proof.save",
@@ -192,6 +204,7 @@ describe("operation domain modules", () => {
       "factory.file-backup.save",
       "factory.grant-use.record",
       "factory.workflow.clean",
+      "decision.scope.start","decision.scope.change","decision.scope.end","decision.scope.revoke","decision.log.add","decision.overrule",
     ]);
 
     const prunedNames = [

@@ -1,0 +1,161 @@
+{
+  "sourceCommit": "3713a4df4eaa5cef44b22a02afb21d621016588f",
+  "harnessCommit": "3713a4df4eaa5cef44b22a02afb21d621016588f",
+  "candidateSha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
+  "platform": "darwin",
+  "node": "v26.13.1",
+  "status": "passed",
+  "baselines": [
+    "2.1.0",
+    "2.1.1"
+  ],
+  "upgrade": [
+    {
+      "variant": "none",
+      "methods": [
+        "none",
+        "none",
+        "none"
+      ],
+      "baselineReproduced": true,
+      "refusalCode": "upgrade-required",
+      "transportParity": true,
+      "refusalUnchanged": true,
+      "dryRunUnchanged": true,
+      "recoveryComplete": true,
+      "repeatUnchanged": true
+    },
+    {
+      "variant": "configured",
+      "methods": [
+        "mcp",
+        "mcp",
+        "none"
+      ],
+      "baselineReproduced": true,
+      "refusalCode": "upgrade-required",
+      "transportParity": true,
+      "refusalUnchanged": true,
+      "dryRunUnchanged": true,
+      "recoveryComplete": true,
+      "repeatUnchanged": true
+    }
+  ],
+  "relocation": {
+    "cases": [
+      "MD12-R1",
+      "MD12-R3",
+      "MD12-R8",
+      "MD12-R32"
+    ],
+    "status": "passed"
+  },
+  "schemaTen": [
+    {
+      "cases": [
+        "MD4-T7/T8/T12/T16/T25",
+        "MD7-U23"
+      ],
+      "migration": "4 evidence rows converted; 0 legacy correction subjects. Records that were overwritten before this upgrade cannot be recovered.",
+      "olderClient": "store-unsafe"
+    },
+    {
+      "cases": [
+        "MD3-D5/P2/R1/C1/D1",
+        "MD5-A12"
+      ],
+      "installations": 2,
+      "rounds": [
+        1,
+        2,
+        3
+      ],
+      "stale": "scope-changed",
+      "denied": "write-permission-denied"
+    },
+    {
+      "cases": [
+        "W36-I14",
+        "MD10-K14/K16/K17/K23/K25"
+      ],
+      "aliases": [
+        "symlink",
+        "recreated",
+        "case-insensitive"
+      ],
+      "oldClients": [
+        "2.1.0",
+        "2.1.1"
+      ],
+      "profiles": [
+        "setup",
+        "all",
+        "core",
+        "backlog"
+      ]
+    },
+    {
+      "changed": [
+        "project_release_preview",
+        "project_release_apply",
+        "project_move_apply",
+        "work_evidence_checkpoint",
+        "work_evidence_export",
+        "work_evidence_import",
+        "work_evidence_record",
+        "work_evidence_read",
+        "factory_pattern_save",
+        "factory_pattern_list",
+        "factory_pattern_show",
+        "factory_pattern_export",
+        "factory_pattern_import",
+        "factory_pattern_remove",
+        "factory_tools_save",
+        "factory_workflow_save",
+        "factory_assignment_start",
+        "factory_assignment_save",
+        "decision_scope_start",
+        "decision_scope_show",
+        "decision_scope_change",
+        "decision_scope_end",
+        "decision_scope_revoke",
+        "decision_log_add",
+        "decision_log_list",
+        "decision_overrule"
+      ],
+      "authenticatedCalls": {
+        "work_evidence_record": 1,
+        "work_evidence_checkpoint": 3,
+        "work_evidence_read": 1,
+        "work_evidence_export": 1,
+        "work_evidence_import": 1,
+        "decision_scope_start": 2,
+        "decision_log_add": 2,
+        "decision_overrule": 1,
+        "factory_tools_save": 1,
+        "factory_workflow_save": 4,
+        "factory_proof_save": 1,
+        "decision_log_list": 1,
+        "decision_scope_change": 1,
+        "decision_scope_end": 2,
+        "decision_scope_show": 1,
+        "decision_scope_revoke": 1,
+        "factory_pattern_save": 1,
+        "factory_pattern_list": 1,
+        "factory_pattern_show": 1,
+        "factory_pattern_export": 1,
+        "factory_workflow_show": 1,
+        "factory_tools_list": 1,
+        "factory_assignment_start": 3,
+        "factory_assignment_save": 15,
+        "factory_assignment_list": 3,
+        "factory_pattern_import": 1,
+        "factory_pattern_remove": 1,
+        "project_release_preview": 2,
+        "project_release_apply": 2,
+        "project_move_preview": 1,
+        "project_move_apply": 1
+      }
+    }
+  ]
+}

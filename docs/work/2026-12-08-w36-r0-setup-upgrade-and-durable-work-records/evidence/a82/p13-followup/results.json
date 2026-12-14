@@ -1,0 +1,291 @@
+{
+  "numTotalTests": 1631,
+  "numPassedTests": 1612,
+  "numFailedTests": 13,
+  "numPendingTests": 6,
+  "success": false,
+  "files": [
+    {
+      "file": "packages/cli/tests/config.test.ts",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/consistency.test.ts",
+      "passed": 38,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/mcp-derivation.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/mcp-profile-discovery.test.ts",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/mcp-profiles.test.ts",
+      "passed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/mcp.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/name-catalog.test.ts",
+      "passed": 44,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        "W33 R0 P1 name catalog PRD command lists match the catalog PRD 52 Operations table",
+        "W33 R0 P1 name catalog PRD command lists match the catalog PRD 25 R-MCP-PROFILE tool names",
+        "W33 R0 P1 name catalog PRD command lists match the catalog reads every row of each table",
+        "W33 R0 P1 name catalog fails on broken fixtures a PRD 52 list that differs: a changed path, a changed tool, or a missing row",
+        "W33 R0 P1 name catalog fails on broken fixtures a PRD 25 R-MCP-PROFILE line with a name the catalog does not have"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/operation-domains.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/p3-operation-surfaces.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/registry-contract.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/reorganization-verification.test.ts",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/resource-mcp-profiles.test.ts",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/template-links.test.ts",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w33-r0-p5-leaf-help.test.ts",
+      "passed": 512,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p1-checkpoint-core.test.ts",
+      "passed": 33,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p1-checkpoint-surfaces.test.ts",
+      "passed": 39,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry still refuses every other write operation without the write permission",
+        "W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17) the registry skips exactly three checks for a step operation, and runs each other check before the handler",
+        "W35 R0 P1 make-docs project checkpoint (T6 to T10, A3 to A9) with no usable Store it says that the docs/work/ files are the authority, exits 0, and creates no Store",
+        "W35 R0 P1 make-docs project checkpoint (T6 to T10, A3 to A9) with a broken project config a direct run gives the first line of the problem and the next step, exits 0, and a trigger run prints nothing",
+        "W35 R0 P1 CLI and MCP parity with a real setup and real access limits (A3, A7) gives the same result on the built CLI and the MCP tool, and a caller with read access only gets the read steps"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p2-reminder.test.ts",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p3-routers-and-mcp-instructions.test.ts",
+      "passed": 34,
+      "failed": 3,
+      "skipped": 0,
+      "failures": [
+        "W35 R0 P3 the router lines (T1, T2, A31) the managed block of the root AGENTS.md holds the one work store line",
+        "W35 R0 P3 the router lines (T1, T2, A31) the managed block of the root CLAUDE.md holds the one work store line",
+        "W35 R0 P3 the update path of the managed blocks (T5, A33, PRD 15) reconstructs the published 2.1.0 bodies before the P3 and later P4 guidance"
+      ]
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p4-git-hook-facts.test.ts",
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p4-hook-checkpoint.test.ts",
+      "passed": 16,
+      "failed": 0,
+      "skipped": 1,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p4-sync-race.test.ts",
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-git-hook-block.test.ts",
+      "passed": 25,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-hook-background.test.ts",
+      "passed": 20,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-hook-end-to-end.test.ts",
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-hook-ownership.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-hook-wait-limit.test.ts",
+      "passed": 21,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-setup-git-hooks.test.ts",
+      "passed": 17,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-setup-offer.test.ts",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p5-test-path-guard.test.ts",
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p6-agent-hook-method.test.ts",
+      "passed": 86,
+      "failed": 0,
+      "skipped": 1,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p6-agent-hook-run.test.ts",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 1,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p6-setup-agent-hooks.test.ts",
+      "passed": 134,
+      "failed": 0,
+      "skipped": 1,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p7-connection-method-recovery.test.ts",
+      "passed": 40,
+      "failed": 0,
+      "skipped": 2,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p7-retired-branch-hook.test.ts",
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p7-store-hook-run-files.test.ts",
+      "passed": 11,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p7-third-tool-hook.test.ts",
+      "passed": 26,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w35-r0-p7-unknown-write-option.test.ts",
+      "passed": 166,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    },
+    {
+      "file": "packages/cli/tests/w36-decisions.test.ts",
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "failures": []
+    }
+  ]
+}

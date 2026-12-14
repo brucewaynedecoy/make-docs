@@ -388,6 +388,7 @@ export const WorkClaimRefusalSchema = z.enum(WORK_CLAIM_REFUSALS);
 export type WorkClaimRefusal = z.infer<typeof WorkClaimRefusalSchema>;
 
 export const WORK_UPDATE_REFUSALS = [
+  "open-findings",
   "not-claim-holder",
   "claim-expired",
   "version-conflict",

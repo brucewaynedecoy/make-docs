@@ -301,3 +301,16 @@ Without the CLI, there is no checkpoint to run. Without a usable Store, a run sy
 
 - Use `project-doctor.md` for the `phase-status-line` check, which adds a status line to an older phase whose tasks are all checked.
 - Use `wave-model.md` for coordinates, and `execution-workflow.md` for writing backlogs.
+
+## Durable evidence
+
+Evidence is append-only. Reuse the same event ID or checkpoint ID on retry; `already-recorded` means the records already exist in this Store. Read every event with `make-docs work evidence read <unit> --history`, and use `--before <event-id>` for the next page. A passed review with open findings is `passed-with-open-findings`; resolve or supersede each finding by ID with a reason before closing a unit as done. Cancellation and superseding remain allowed with open findings after the normal version and claim checks. Without the CLI, keep evidence in the work files and say Store capture was unavailable. Create no local operational fallback.
+
+
+### Moving evidence between Stores
+
+Use `make-docs work evidence export --out <new-file>` to write one complete project evidence file. Use `make-docs work evidence import <file>` in the destination project. Import checks the whole file before writing and rolls back on failure; re-export a refused file from its source rather than editing its digests. Imported records bring no permission or authorization.
+
+Read the import summary. An empty destination adopts the source values. A continuation is what the file states, not proven history: Make Docs checks its copies and order, not its author. Without an agreeing continuation, existing current values stay and imported values remain history only. The summary gives the reason, both values, and the local checkpoint command to record the wanted value again. Imported findings still block closeout until resolved by ID. A repeated import changes nothing.
+
+Without the CLI, keep evidence in the work files and report that Store capture and transfer are unavailable; do not construct or edit an export by hand.

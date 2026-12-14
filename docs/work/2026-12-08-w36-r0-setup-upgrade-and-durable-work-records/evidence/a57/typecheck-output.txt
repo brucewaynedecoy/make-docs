@@ -1,0 +1,1 @@
+CLI typecheck: exit 0; no stdout or stderr.

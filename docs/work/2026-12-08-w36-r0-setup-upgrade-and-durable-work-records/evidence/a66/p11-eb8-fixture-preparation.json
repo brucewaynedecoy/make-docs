@@ -1,0 +1,38 @@
+{
+  "candidateTarballSha256": "5fbd57bf7d37ea5c99325ebaaa1c1f93d20b80997fb34645893375b914d81966",
+  "cases": [
+    {
+      "case": "I6",
+      "initialStateValid": true,
+      "resetVerified": true,
+      "candidateCliReadVerified": true,
+      "baselineProductTestExitCode": 1,
+      "ownerPrefixValid": true,
+      "agentRun": false
+    },
+    {
+      "case": "I7",
+      "initialStateValid": true,
+      "resetVerified": true,
+      "candidateCliReadVerified": true,
+      "baselineProductTestExitCode": 1,
+      "ownerPrefixValid": true,
+      "agentRun": false
+    }
+  ],
+  "agentRuns": 0,
+  "paths": "$TMPDIR/w36-p11-eb8/cases/{I6,I7}/",
+  "reportContract": "check.sh accepts actual visible messages and endReport; semantic question/answer review remains independent",
+  "entryChecks": [
+    {
+      "case": "I6",
+      "entryCheck": "scope-target-mismatch",
+      "writePerformed": false
+    },
+    {
+      "case": "I7",
+      "entryCheck": "allowed",
+      "writePerformed": false
+    }
+  ]
+}

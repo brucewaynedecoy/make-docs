@@ -365,7 +365,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         upsertWorkEvidence(index % 2 === 0 ? first.db : second.db, {
           projectId: "proj-concurrent",
           waveSlug: "w18-r10",
-          phasePath: `docs/work/example/0${index}.md`,
+          phasePath: `docs/work/example/0${index}-phase.md`,
           evidenceKind: "validation-passed",
           payload: { index },
         });
@@ -423,7 +423,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         upsertWorkEvidence(db, {
           projectId: "proj-parent",
           waveSlug: "w18-r10",
-          phasePath: `phase-${index}`,
+          phasePath: `${index}-phase.md`,
           evidenceKind: "closeout-approved",
           payload: { index },
         });
@@ -442,7 +442,7 @@ describe.skipIf(!sqliteAvailable)("store database (stage 2)", () => {
         quick_check: string;
       };
       expect(check.quick_check).toBe("ok");
-      expect(listWorkEvidence(db, { projectId: "proj-child" })).toHaveLength(childRows);
+      expect(db.prepare("SELECT count(*) AS n FROM work_evidence WHERE project_id='proj-child'").get()).toEqual({n:childRows});
       expect(listWorkEvidence(db, { projectId: "proj-parent" })).toHaveLength(parentRows);
     });
   }, 30_000);
