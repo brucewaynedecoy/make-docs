@@ -1,7 +1,7 @@
 ---
 title: "Phase 4: Upgrade Compatibility Classifier and Recovery"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P4"
 source:
   type: "prd"

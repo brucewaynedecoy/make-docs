@@ -1,7 +1,7 @@
 ---
 title: "Phase 15: Schema 10 Acceptance and Wave Close"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P15"
 source:
   type: "prd"
