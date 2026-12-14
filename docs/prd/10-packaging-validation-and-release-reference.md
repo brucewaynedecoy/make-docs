@@ -175,6 +175,14 @@ R-SKILL-PACK-4 (MUST): retain the tested package identity and observed results, 
 
 - R-PLATFORM-PROOF-6 (MUST): checkout-move candidate proof extends the existing fixed matrix rather than replacing it. Exercise the exact final 2.0.6 digest on real Windows, macOS, and Linux hosts with source unavailable and Node.js 24. Record exact runtime and package-manager versions. Retain persistent package-manager link, no-scripts, full smoke, installed CLI/MCP, native path, recovery, and Store-free continuation cases. Simulated path tests and development artifacts do not replace these results. Report every unrun required case as blocked unless R-PLATFORM-PROOF-3 has a valid explicit exception.
 
+## CI and release jobs
+
+After package detection, `build-candidate` packs one reviewed artifact independently of source tests. Linux `full-suite` uses four shards with three workers each and includes the safety files. `platform-contract` runs those files on four Windows shards with two workers each and one macOS shard with three workers. See [shard maintenance](09-dogfood-and-maintainer-operations.md#maintaining-ci-shards).
+
+Once the candidate is ready, `installed-package` exercises it on all three hosts with `--source-matrix deferred`. Each platform reports installed results with `requiredSourceMatrix: false`. `scripts/w22-p6-package-proof.mjs` and Track A prefer an explicit `--npm-cache` and otherwise can reuse a warmed `MAKE_DOCS_PROOF_NPM_CACHE` with `--prefer-offline` and isolated install prefixes. Windows Defender exclusions for temporary paths and the npm cache are best effort on ephemeral runners. On package dispatches, macOS also runs W36 Track A inside its installed job. Ubuntu and Windows run `w36-track-a-installed` separately. After serial installs, Track A runs `track-a-core` and `schema-ten` in parallel. Only after `platform-contract`, `full-suite` and `installed-package` succeed does `compare-installed-package` pass `--source-matrix passed` to certify the source checks. Comparison still rejects failed source reports and verifies all three installed proofs. The **PR merge gate** also requires applicable Track A jobs. [PERF-009](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-009) measures the whole dispatch.
+
+On a published release, `publish-npm.yml` runs `verify-tag` before four `test-cli` shards with three workers each. `publish` requires verification and every shard, repacks and checks the reviewed digest, rechecks the registry tag and alone receives OIDC write permission for staging with provenance. [PERF-010](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-010) remains `revise`. Separate verification and publish jobs plus uncached installs put the projection at about 285–370 s. Measure verification through staging on the next published release after v2.2.0.
+
 ## Requirement History
 
 ### 2026-09-18 — W22 R0
@@ -267,6 +275,14 @@ R-SKILL-PACK-4 (MUST): retain the tested package identity and observed results, 
 - Replacement contract: The pull request #74 behavior is kept with regression checks; the decision moves into one tested script; optional guards keep published digests immutable, declare release intent only by a `release/v<version>` branch, and stop `latest` from moving backward.
 - Rationale: The accepted MD-6 design. A version or digest change alone was a circular release signal. These are target maintainer requirements.
 - Source: [Release Digest and Version Guards design](../designs/2026-12-08-release-digest-and-version-guards.md), its [evidence record](../assets/project/2026-12-08-setup-upgrade-and-release-design-evidence/md6-release-guard-evidence.md), and the [W36 R0 release guards plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/02-release-guards.md).
+
+### 2026-12-14 — W37 R0 (non-normative)
+
+- Affected requirement or section: CI and release jobs.
+- Previous contract: Installed proofs repeated source checks and release tests ran serially.
+- Replacement contract: Sharded source jobs and concurrent installed proofs gate the same candidate and release safeguards.
+- Rationale: Reduce duplicate work while preserving three-host coverage and separate timing evidence.
+- Source: [W37 plan](../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) and [measurements](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#timing-log).
 
 ## Source Anchors
 

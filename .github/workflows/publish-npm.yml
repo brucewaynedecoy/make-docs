@@ -8,8 +8,107 @@ permissions:
   contents: read
 
 jobs:
+  verify-tag:
+    name: Verify release tag and version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release tag
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        # v4.4.0 restores only with `cache` set and saves only from that state.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+
+      - name: Check tag, main, and package version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git merge-base --is-ancestor HEAD origin/main
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const { name, version } = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'));
+          const tag = process.env.RELEASE_TAG;
+          const isPrerelease = process.env.RELEASE_PRERELEASE === 'true';
+          if (name !== '@brucewaynedecoy/make-docs') throw new Error('Unexpected package name');
+          if (!/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(tag)) {
+            throw new Error('Release tag must be a version starting with v');
+          }
+          if (tag !== `v${version}`) throw new Error('Tag and package version differ');
+          if (isPrerelease !== version.includes('-')) throw new Error('Release prerelease flag and version differ');
+          NODE
+
+      - name: Check that this version is new to npm
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const { name, version } = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'));
+          const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`;
+          const response = await fetch(url, { cache: 'no-store' });
+          if (response.status === 200) throw new Error(`${name}@${version} is already on npm`);
+          if (response.status !== 404) throw new Error(`npm registry returned ${response.status}`);
+          NODE
+
+      - name: Keep latest from moving backward
+        env:
+          GUARD_MODE: publish
+        run: node scripts/release-guards.mjs
+
+  test-cli:
+    name: Test CLI (${{ matrix.shard }}/4)
+    needs: verify-tag
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release tag
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        # v4.4.0 restores only with `cache` set and saves only from that state.
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Prepare the CLI test package
+        run: npm run prepack -w packages/cli
+
+      - name: Test proof harness, shard selection, and defaults
+        if: matrix.shard == 1
+        run: |
+          npm run test:smoke-harness
+          node --test scripts/tests/ci-shard.test.mjs
+          npm run validate:defaults
+
+      - name: Run CLI test shard
+        run: >-
+          node scripts/ci-shard.mjs --suite full --platform linux
+          --shard ${{ matrix.shard }} --total 4 --run -- --testTimeout=120000 --maxWorkers=3
+
   publish:
     name: Publish CLI to npm
+    needs: [verify-tag, test-cli]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,46 +148,11 @@ jobs:
           test "$("${npm_dir}/bin/npm" --version)" = "${version}"
           echo "${npm_dir}/bin" >> "${GITHUB_PATH}"
 
-      - name: Check tag, main, and package version
-        env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
-        run: |
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          git merge-base --is-ancestor HEAD origin/main
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const { name, version } = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'));
-          const tag = process.env.RELEASE_TAG;
-          const isPrerelease = process.env.RELEASE_PRERELEASE === 'true';
-          if (name !== '@brucewaynedecoy/make-docs') throw new Error('Unexpected package name');
-          if (!/^v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(tag)) {
-            throw new Error('Release tag must be a version starting with v');
-          }
-          if (tag !== `v${version}`) throw new Error('Tag and package version differ');
-          if (isPrerelease !== version.includes('-')) throw new Error('Release prerelease flag and version differ');
-          NODE
-
-      - name: Check that this version is new to npm
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const { name, version } = JSON.parse(readFileSync('packages/cli/package.json', 'utf8'));
-          const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`;
-          const response = await fetch(url, { cache: 'no-store' });
-          if (response.status === 200) throw new Error(`${name}@${version} is already on npm`);
-          if (response.status !== 404) throw new Error(`npm registry returned ${response.status}`);
-          NODE
-
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Build and test the CLI
-        run: |
-          npm run prepack -w packages/cli
-          npm run test:smoke-harness
-          npm test -w packages/cli -- --testTimeout=120000
-          npm run validate:defaults
+      - name: Prepare the CLI test package
+        run: npm run prepack -w packages/cli
 
       - name: Pack and inspect the exact package
         id: pack

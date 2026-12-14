@@ -73,19 +73,38 @@ jobs:
           fi
 
   platform-contract:
-    name: ${{ matrix.os }} platform contract
+    name: ${{ matrix.os }} platform contract (${{ matrix.shard }}/${{ matrix.total }})
     needs: changes
     if: needs.changes.outputs.package == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            test_args: ""
           - os: macos-latest
-            test_args: ""
+            platform: macos
+            shard: 1
+            total: 1
+            test_args: "--maxWorkers=3"
           - os: windows-latest
-            test_args: "--no-file-parallelism --maxWorkers=1"
+            platform: windows
+            shard: 1
+            total: 4
+            test_args: "--maxWorkers=2"
+          - os: windows-latest
+            platform: windows
+            shard: 2
+            total: 4
+            test_args: "--maxWorkers=2"
+          - os: windows-latest
+            platform: windows
+            shard: 3
+            total: 4
+            test_args: "--maxWorkers=2"
+          - os: windows-latest
+            platform: windows
+            shard: 4
+            total: 4
+            test_args: "--maxWorkers=2"
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out source
@@ -93,6 +112,22 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+
+      - &windows-defender
+        name: Exclude ephemeral Windows runner paths from Defender
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          try {
+            $paths = @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:TMP)
+            $cache = $env:NPM_CONFIG_CACHE ?? (Join-Path $env:LOCALAPPDATA 'npm-cache')
+            if (Test-Path -LiteralPath $cache -PathType Container) { $paths += $cache }
+            if (Test-Path -LiteralPath 'C:\npm\cache' -PathType Container) { $paths += 'C:\npm\cache' }
+            $paths = $paths | Where-Object { $_ } | Sort-Object -Unique
+            Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
+          } catch {
+            Write-Warning "Defender exclusion skipped: $_"
+          }
 
       - name: Use Node.js 24
         # actions/setup-node v4.4.0
@@ -104,53 +139,16 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Check TypeScript
-        run: npm exec -- tsc --noEmit -p packages/cli/tsconfig.json
-
       - name: Build CLI package
         run: npm run build -w packages/cli
 
       - name: Run platform safety contracts
         run: >-
-          npm test -w packages/cli --
-          --testTimeout=120000
-          ${{ matrix.test_args }}
-          tests/w22-r0-p3-platform-safety.test.ts
-          tests/installation-state.test.ts
-          tests/resource-resolver.test.ts
-          tests/w19-r6-harness-adapters.test.ts
-          tests/w19-r6-harness-system-operations.test.ts
-          tests/w19-r8-store-access-remediation.test.ts
-          tests/w19-r3-callers.test.ts
-          tests/w19-r3-lease-recovery.test.ts
-          tests/w19-r3-global-asset-lock.test.ts
-          tests/w19-r5-standard-skill-layout.test.ts
-          tests/p4-projection-lifecycle.test.ts
-          tests/w22-r0-p5-compatibility-bridge.test.ts
-          tests/w22-r1-ownership.test.ts
-          tests/store.test.ts
-          tests/w22-r0-p9-windows-session-admission.test.ts
-          tests/w35-r0-p4-git-hook-facts.test.ts
-          tests/w35-r0-p4-hook-checkpoint.test.ts
-          tests/w35-r0-p4-sync-race.test.ts
-          tests/w35-r0-p5-git-hook-block.test.ts
-          tests/w35-r0-p5-setup-git-hooks.test.ts
-          tests/w35-r0-p5-hook-wait-limit.test.ts
-          tests/w35-r0-p5-hook-end-to-end.test.ts
-          tests/w35-r0-p5-hook-ownership.test.ts
-          tests/w35-r0-p5-test-path-guard.test.ts
-          tests/w35-r0-p5-hook-background.test.ts
-          tests/w35-r0-p5-setup-offer.test.ts
-          tests/w35-r0-p6-agent-hook-method.test.ts
-          tests/w35-r0-p6-agent-hook-run.test.ts
-          tests/w35-r0-p6-setup-agent-hooks.test.ts
-          tests/w35-r0-p7-retired-branch-hook.test.ts
-          tests/w35-r0-p7-connection-method-recovery.test.ts
-          tests/w35-r0-p7-unknown-write-option.test.ts
-          tests/w35-r0-p7-third-tool-hook.test.ts
-          tests/w35-r0-p7-store-hook-run-files.test.ts
+          node scripts/ci-shard.mjs --suite platform-safety --platform ${{ matrix.platform }}
+          --shard ${{ matrix.shard }} --total ${{ matrix.total }}
+          --run -- --testTimeout=120000 ${{ matrix.test_args }}
 
-  package-candidate:
+  build-candidate:
     name: Build one installed-package candidate
     needs: changes
     if: needs.changes.outputs.package == 'true'
@@ -176,12 +174,6 @@ jobs:
 
       - name: Prepare the CLI test package
         run: npm run prepack -w packages/cli
-
-      - name: Run source and proof-harness tests
-        run: |
-          npm run test:smoke-harness
-          npm test -w packages/cli -- --testTimeout=120000
-          npm run validate:defaults
 
       - name: Build the package candidate
         id: package
@@ -222,22 +214,65 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  full-suite:
+    name: Linux full test suite (${{ matrix.shard }}/4)
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out source
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Prepare the CLI test package
+        run: npm run prepack -w packages/cli
+
+      - name: Check TypeScript
+        if: matrix.shard == 1
+        run: npm exec -- tsc --noEmit -p packages/cli/tsconfig.json
+
+      - name: Test proof harness, shard selection, and defaults
+        if: matrix.shard == 1
+        run: |
+          npm run test:smoke-harness
+          node --test scripts/tests/ci-shard.test.mjs
+          npm run validate:defaults
+
+      - name: Run CLI test shard
+        run: >-
+          node scripts/ci-shard.mjs --suite full --platform linux
+          --shard ${{ matrix.shard }} --total 4 --run -- --testTimeout=120000 --maxWorkers=3
+
   installed-package:
     name: ${{ matrix.platform }} installed package
-    needs: [changes, platform-contract, package-candidate]
+    needs: [changes, build-candidate]
+    if: needs.changes.outputs.package == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             platform: ubuntu-latest
-            test_args: ""
           - os: macos-latest
             platform: macos-latest
-            test_args: ""
           - os: windows-latest
             platform: windows-latest
-            test_args: "--no-file-parallelism --maxWorkers=1"
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out proof harness
@@ -245,6 +280,8 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+
+      - *windows-defender
 
       - name: Use Node.js 24
         # actions/setup-node v4.4.0
@@ -259,45 +296,13 @@ jobs:
       - name: Prepare the CLI test package
         run: npm run prepack -w packages/cli
 
-      - name: Run required source safety matrix
-        run: >-
-          npm test -w packages/cli --
-          --testTimeout=120000
-          ${{ matrix.test_args }}
-          tests/w22-r0-p3-platform-safety.test.ts
-          tests/installation-state.test.ts
-          tests/resource-resolver.test.ts
-          tests/w19-r6-harness-adapters.test.ts
-          tests/w19-r6-harness-system-operations.test.ts
-          tests/w19-r8-store-access-remediation.test.ts
-          tests/w19-r3-callers.test.ts
-          tests/w19-r3-lease-recovery.test.ts
-          tests/w19-r3-global-asset-lock.test.ts
-          tests/w19-r5-standard-skill-layout.test.ts
-          tests/p4-projection-lifecycle.test.ts
-          tests/w22-r0-p5-compatibility-bridge.test.ts
-          tests/w22-r1-ownership.test.ts
-          tests/store.test.ts
-          tests/w22-r0-p9-windows-session-admission.test.ts
-          tests/w35-r0-p4-git-hook-facts.test.ts
-          tests/w35-r0-p4-hook-checkpoint.test.ts
-          tests/w35-r0-p4-sync-race.test.ts
-          tests/w35-r0-p5-git-hook-block.test.ts
-          tests/w35-r0-p5-setup-git-hooks.test.ts
-          tests/w35-r0-p5-hook-wait-limit.test.ts
-          tests/w35-r0-p5-hook-end-to-end.test.ts
-          tests/w35-r0-p5-hook-ownership.test.ts
-          tests/w35-r0-p5-test-path-guard.test.ts
-          tests/w35-r0-p5-hook-background.test.ts
-          tests/w35-r0-p5-setup-offer.test.ts
-          tests/w35-r0-p6-agent-hook-method.test.ts
-          tests/w35-r0-p6-agent-hook-run.test.ts
-          tests/w35-r0-p6-setup-agent-hooks.test.ts
-          tests/w35-r0-p7-retired-branch-hook.test.ts
-          tests/w35-r0-p7-connection-method-recovery.test.ts
-          tests/w35-r0-p7-unknown-write-option.test.ts
-          tests/w35-r0-p7-third-tool-hook.test.ts
-          tests/w35-r0-p7-store-hook-run-files.test.ts
+      - name: Resolve warmed npm cache
+        id: proof-cache
+        shell: pwsh
+        run: |
+          $cache = (npm config get cache).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$cache) { throw "Cannot resolve npm cache" }
+          "path=$cache" >> $env:GITHUB_OUTPUT
 
       - name: Download the exact candidate
         # actions/download-artifact v4.3.0
@@ -310,22 +315,104 @@ jobs:
         # On Windows, Git Bash's tar treats drive letters as remote hosts.
         shell: pwsh
         env:
-          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
         run: >-
           node scripts/w22-p6-package-proof.mjs verify
           --candidate .p6-candidate/candidate.json
           --tarball ".p6-candidate/$env:TARBALL_NAME"
           --platform ${{ matrix.platform }}
-          --source-matrix passed
+          --source-matrix deferred
           --output .p6-evidence/${{ matrix.platform }}.json
 
+      - name: Upload platform evidence
+        if: always()
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: w22-p6-evidence-${{ matrix.platform }}
+          path: .p6-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
       - name: Run W36 Track A installed boundaries
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'macos-latest'
         shell: pwsh
         env:
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
           NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
           npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
-          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
+          PLATFORM: ${{ matrix.platform }}
+        run: >-
+          node scripts/w36-track-a-installed.mjs
+          --tarball ".p6-candidate/$env:TARBALL_NAME"
+          --output ".w36-evidence/$env:PLATFORM.json"
+
+      - name: Upload W36 Track A evidence
+        if: always() && github.event_name == 'workflow_dispatch' && matrix.platform == 'macos-latest'
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: w36-track-a-evidence-${{ matrix.platform }}
+          path: .w36-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  w36-track-a-installed:
+    name: ${{ matrix.platform }} W36 Track A installed
+    needs: [changes, build-candidate]
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.package == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: ubuntu-latest
+          - os: windows-latest
+            platform: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out proof harness
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - *windows-defender
+
+      - name: Use Node.js 24
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked proof dependencies
+        run: npm ci
+
+      - name: Resolve warmed npm cache
+        id: proof-cache
+        shell: pwsh
+        run: |
+          $cache = (npm config get cache).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$cache) { throw "Cannot resolve npm cache" }
+          "path=$cache" >> $env:GITHUB_OUTPUT
+
+      - name: Download the exact candidate
+        # actions/download-artifact v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: w22-p6-package-candidate
+          path: .p6-candidate
+
+      - name: Run W36 Track A installed boundaries
+        shell: pwsh
+        env:
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
+          NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
+          npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
           PLATFORM: ${{ matrix.platform }}
         run: >-
           node scripts/w36-track-a-installed.mjs
@@ -340,24 +427,24 @@ jobs:
           name: w36-track-a-evidence-${{ matrix.platform }}
           path: .w36-evidence/
           include-hidden-files: true
-          if-no-files-found: warn
-
-      - name: Upload platform evidence
-        if: always()
-        # actions/upload-artifact v4.6.2
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: w22-p6-evidence-${{ matrix.platform }}
-          path: .p6-evidence/
-          include-hidden-files: true
           if-no-files-found: error
 
   compare-installed-package:
     name: Compare installed-package evidence
-    needs: installed-package
+    needs: [platform-contract, full-suite, installed-package]
     if: ${{ always() && needs.installed-package.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful source and installed tests
+        env:
+          PLATFORM_RESULT: ${{ needs.platform-contract.result }}
+          FULL_SUITE_RESULT: ${{ needs.full-suite.result }}
+          INSTALLED_RESULT: ${{ needs.installed-package.result }}
+        run: |
+          test "${PLATFORM_RESULT}" = success
+          test "${FULL_SUITE_RESULT}" = success
+          test "${INSTALLED_RESULT}" = success
+
       - name: Check out proof harness
         # actions/checkout v4.4.0
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -382,6 +469,7 @@ jobs:
         run: >-
           node scripts/w22-p6-package-proof.mjs compare
           --evidence-dir .p6-evidence
+          --source-matrix passed
           --output .p6-comparison/comparison.json
 
       - name: Upload comparison
@@ -395,17 +483,20 @@ jobs:
 
   pr-merge-gate:
     name: PR merge gate
-    needs: [changes, platform-contract, package-candidate, installed-package, compare-installed-package]
+    needs: [changes, build-candidate, full-suite, platform-contract, installed-package, w36-track-a-installed, compare-installed-package]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require package proof when package files change
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          FULL_SUITE_RESULT: ${{ needs.full-suite.result }}
+          TRACK_A_RESULT: ${{ needs.w36-track-a-installed.result }}
           CHANGES_RESULT: ${{ needs.changes.result }}
           PACKAGE_CHANGED: ${{ needs.changes.outputs.package }}
           PLATFORM_RESULT: ${{ needs.platform-contract.result }}
-          CANDIDATE_RESULT: ${{ needs.package-candidate.result }}
+          CANDIDATE_RESULT: ${{ needs.build-candidate.result }}
           INSTALLED_RESULT: ${{ needs.installed-package.result }}
           COMPARE_RESULT: ${{ needs.compare-installed-package.result }}
         run: |
@@ -414,7 +505,13 @@ jobs:
             test "${PLATFORM_RESULT}" = success
             test "${CANDIDATE_RESULT}" = success
             test "${INSTALLED_RESULT}" = success
+            test "${FULL_SUITE_RESULT}" = success
             test "${COMPARE_RESULT}" = success
+            if [ "${EVENT_NAME}" = workflow_dispatch ]; then
+              test "${TRACK_A_RESULT}" = success
+            else
+              test "${TRACK_A_RESULT}" = skipped || test "${TRACK_A_RESULT}" = success
+            fi
           else
             test "${PACKAGE_CHANGED}" = false
           fi

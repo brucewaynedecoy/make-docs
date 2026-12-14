@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, renameSync, symlinkSync, chmodSync, readdirSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,8 +8,9 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { withInstallationOperation, withInstallationDatabase, sealInstallationOperation, preparePlannedFileChange, recordPlannedFileChange, readInstallationStatus, recoverInstallationOperation, readDeclarativeProjectId, readMigrationState, recordMigrationState, acquireInstallationLock, releaseInstallationLock, getInstallationCheckoutId, canonicalInstallationPath } from '../src/store/installation-state';
 import { serializeOperationError } from '../src/operations/context';
-import { platform } from '../src/platform';
+import * as platformModule from '../src/platform';
 
+const { platform } = platformModule;
 let temp:string, project:string, store:string;
 beforeEach(()=>{temp=mkdtempSync(path.join(os.tmpdir(),'make-docs-installation-'));project=path.join(temp,'project');store=path.join(temp,'store');mkdirSync(project);});
 afterEach(()=>rmSync(temp,{recursive:true,force:true}));
@@ -25,6 +26,124 @@ describe('Store-owned installation safety',()=>{
   it('saves only payload references and stable identity, no local state/manifest',()=>{operation(()=>replace('note.md','private document body'));const id=readDeclarativeProjectId(project);expect(id).toBeTruthy();expect(existsSync(path.join(project,'.make-docs/state'))).toBe(false);expect(existsSync(path.join(project,'.make-docs/manifest.json'))).toBe(false);withInstallationDatabase(project,db=>{const step=db.prepare("SELECT after_json FROM installation_steps WHERE relative_path='note.md'").get() as any;expect(step.after_json).not.toContain('private document body');expect(step.after_json).toContain('payload');expect(db.prepare('PRAGMA user_version').get()).toEqual({user_version:CURRENT_STORE_SCHEMA_VERSION});},{storeRoot:store,readOnly:true});operation(()=>replace('note.md','updated'));expect(readDeclarativeProjectId(project)).toBe(id);});
   it('preserves config comments and fields',()=>{mkdirSync(path.join(project,'.make-docs'));writeFileSync(path.join(project,'.make-docs/config.yaml'),'# human note\nlabels: {}\n');operation(()=>{});expect(readFileSync(path.join(project,'.make-docs/config.yaml'),'utf8')).toContain('# human note\nlabels: {}');});
   it('holds a failed operation and resumes only its known change',()=>{expect(()=>operation(()=>{replace('note.md','new');sealInstallationOperation(project);throw new Error('injected');})).toThrow('injected');const id=pendingId();expect(()=>operation(()=>replace('other','unsafe'))).toThrow(/recover/);expect(existsSync(path.join(project,'other'))).toBe(false);expect(recoverInstallationOperation(project,id,'resume',true,store).status).toBe('ready');expect(recoverInstallationOperation(project,id,'resume',false,store).status).toBe('completed');expect(readFileSync(path.join(project,'note.md'),'utf8')).toBe('new');});
+  it.each([false, true])('reuses a FULL writer through nesting and releases it on exit (throw=%s)', throws => {
+    let writer!: DatabaseSync;
+    const run = () => operation(() => {
+      writer = withInstallationDatabase(project, db => db);
+      operation(() => replace('nested.md', 'saved'));
+      withInstallationDatabase(project, db => {
+        expect(db).toBe(writer);
+        expect(db.prepare('PRAGMA synchronous').get()).toEqual({ synchronous: 2 });
+        expect(db.prepare('PRAGMA foreign_keys').get()).toEqual({ foreign_keys: 1 });
+      });
+      withInstallationDatabase(project, db => {
+        expect(() => db.exec('CREATE TABLE forbidden(id INTEGER)')).toThrow(/readonly/i);
+      }, { readOnly: true });
+      if (throws) throw new Error('injected exit');
+    });
+    if (throws) expect(run).toThrow('injected exit');
+    else run();
+    expect(() => writer.prepare('SELECT 1')).toThrow();
+    expect(existsSync(path.join(store, 'store-access.lock'))).toBe(false);
+    rmSync(store, { recursive: true });
+    operation(() => replace('fresh.md', 'fresh'));
+    expect(readInstallationStatus(project, store)).toMatchObject({ storeAvailable: true, pendingOperation: null });
+  });
+
+  it.each([false, true])('rolls back and evicts a writer left in a transaction (throw=%s)', throws => {
+    operation(() => {
+      const writer = withInstallationDatabase(project, db => db);
+      const failure = new Error('injected transaction failure');
+      const attempt = () => withInstallationDatabase(project, db => {
+        expect(db).toBe(writer);
+        db.exec("BEGIN IMMEDIATE; INSERT INTO tool_operations VALUES ('uncommitted','self.update','pending',1,'host','{}','today',NULL)");
+        if (throws) throw failure;
+      });
+      expect(attempt).toThrow(throws ? failure : /left an open transaction/);
+      expect(writer.isOpen).toBe(false);
+      withInstallationDatabase(project, db => {
+        expect(db === writer).toBe(false);
+        expect(db.isTransaction).toBe(false);
+        expect(db.prepare("SELECT 1 FROM tool_operations WHERE operation_id='uncommitted'").get()).toBeUndefined();
+      });
+      replace('after.md', 'saved');
+    });
+    withInstallationDatabase(project, db => {
+      expect(db.prepare("SELECT applied FROM installation_steps WHERE relative_path='after.md'").get()).toEqual({ applied: 1 });
+    }, { storeRoot: store, readOnly: true });
+  });
+
+  it.each([true, false])('handles Windows metadata guards across a growing WAL checkpoint (birth time available=%s)', hasBirthTime => {
+    operation(() => {});
+    const file = path.join(store, 'store.db');
+    const windows = platformModule.createPlatformService('win32');
+    operation(() => {
+      const before = statSync(file);
+      const service = vi.spyOn(platformModule, 'platform', 'get').mockReturnValue({
+        ...platform,
+        captureFileGuard(stats, kind) {
+          // Simulate a Windows file number outside JavaScript's safe integer range.
+          return windows.captureFileGuard(Object.assign(stats, {
+            ino: 2 ** 53, birthtimeMs: hasBirthTime ? stats.birthtimeMs : 0,
+          }), kind);
+        },
+      });
+      try {
+        const first = withInstallationDatabase(project, db => {
+          db.exec(`CREATE TABLE checkpoint_growth AS SELECT zeroblob(1048576) AS data;
+                   DROP TABLE checkpoint_growth;
+                   PRAGMA wal_checkpoint(TRUNCATE);`);
+          return db;
+        });
+        expect(statSync(file).size).toBeGreaterThan(before.size);
+        if (!hasBirthTime) expect(() => first.prepare('SELECT 1')).toThrow();
+        const second = withInstallationDatabase(project, db => db);
+        expect(second === first).toBe(hasBirthTime);
+        if (!hasBirthTime) expect(() => second.prepare('SELECT 1')).toThrow();
+      } finally {
+        service.mockRestore();
+      }
+    });
+    expect(existsSync(path.join(store, 'store-access.lock'))).toBe(false);
+    expect(readInstallationStatus(project, store)).toMatchObject({ storeAvailable: true, pendingOperation: null });
+  });
+
+  it.skipIf(process.platform === 'win32')('refuses a replacement database before writing through a stale handle', () => {
+    const file = path.join(store, 'store.db');
+    expect(() => operation(() => {
+      replace('first.md', 'saved');
+      renameSync(file, file + '.old');
+      writeFileSync(file, 'replacement');
+      replace('second.md', 'unsafe');
+    })).toThrow(expect.objectContaining({ code: 'store-unavailable' }));
+    expect(existsSync(path.join(project, 'second.md'))).toBe(false);
+    expect(readFileSync(file, 'utf8')).toBe('replacement');
+  });
+
+  it('restores the journal chain and ordinal after a failed link and resumes the sealed fallback', () => {
+    operation(() => {});
+    expect(() => operation(() => {
+      replace('note.md', 'first');
+      const link = preparePlannedFileChange(project, 'note.md', { kind: 'symlink', target: 'other.md' }, () => {
+        throw new Error('link denied');
+      });
+      expect(link).toThrow('link denied');
+      preparePlannedFileChange(project, 'note.md', { kind: 'file', content: 'fallback' }, () => {});
+      sealInstallationOperation(project);
+      throw new Error('power loss');
+    })).toThrow('power loss');
+    const id = pendingId();
+    withInstallationDatabase(project, db => {
+      const rows = db.prepare('SELECT * FROM installation_steps WHERE operation_id=? ORDER BY ordinal').all(id);
+      expect(rows).toMatchObject([
+        { ordinal: 1, relative_path: 'note.md', before_json: '{"kind":"missing"}', applied: 1 },
+        { ordinal: 2, relative_path: 'note.md', before_json: rows[0].after_json, applied: 0 },
+      ]);
+    }, { storeRoot: store, readOnly: true });
+    expect(recoverInstallationOperation(project, id, 'resume', false, store).status).toBe('completed');
+    expect(readFileSync(path.join(project, 'note.md'), 'utf8')).toBe('fallback');
+  });
+
   it('resumes a fully saved multi-step plan from its latest file state',()=>{expect(()=>operation(()=>{
     const first=preparePlannedFileChange(project,'note.md',{kind:'file',content:'first'},()=>writeFileSync(path.join(project,'note.md'),'first'));
     const second=preparePlannedFileChange(project,'note.md',{kind:'file',content:'second'},()=>writeFileSync(path.join(project,'note.md'),'second'));

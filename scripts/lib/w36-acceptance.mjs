@@ -11,8 +11,8 @@ import { parse as toml } from 'smol-toml';
 import { parse as yaml, stringify as yamlStringify } from 'yaml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { resolveNpmLaunch } from './w22-p6-package-proof.mjs';
-export function createAcceptanceProof() {
+import { proofInstallFlags, resolveNpmLaunch } from './w22-p6-package-proof.mjs';
+export function createAcceptanceProof({ npmCache } = {}) {
     const root = mkdtempSync(path.join(os.tmpdir(), 'make-docs-w36-installed-'));
     const hash = b => createHash('sha256').update(b).digest('hex'), reports = [];
     const packageName = '@brucewaynedecoy/make-docs';
@@ -20,7 +20,14 @@ export function createAcceptanceProof() {
     const installEnv = environment(path.join(root, 'installer'));
     const npmPaths = process.platform === 'win32' ? spawnSync('where.exe', ['npm.cmd'], { encoding: 'utf8' }).stdout.trim().split(/\r?\n/) : [];
     const npm = resolveNpmLaunch({ npmCommandPaths: npmPaths });
-    function install(name, spec) { const prefix = path.join(root, name); const r = spawnSync(npm.file, [...npm.prefixArgs, 'install', '--global', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', spec], { env: installEnv, encoding: 'utf8', timeout: 180000 }); assert.equal(r.status, 0, r.stderr); return path.join(prefix, ...(process.platform === 'win32' ? ['node_modules'] : ['lib', 'node_modules']), ...packageName.split('/'), 'dist', 'index.js'); }
+    function install(name, spec) {
+        const prefix = path.join(root, name);
+        const flags = proofInstallFlags(prefix, { npmCache, fallbackCache: installEnv.npm_config_cache });
+        const r = spawnSync(npm.file, [...npm.prefixArgs, 'install', '--global', ...flags, spec],
+            { env: installEnv, encoding: 'utf8', timeout: 180000 });
+        assert.equal(r.status, 0, r.stderr);
+        return path.join(prefix, ...(process.platform === 'win32' ? ['node_modules'] : ['lib', 'node_modules']), ...packageName.split('/'), 'dist', 'index.js');
+    }
     function cli(f, bin, args, cwd = f.project) { assert(f.env.MAKE_DOCS_HOME); const r = spawnSync(process.execPath, [bin, ...args], { cwd, env: f.env, encoding: 'utf8', timeout: 90000 }); assert.ifError(r.error); assert(!/ENOSPC|No space left on device/.test(r.stderr + r.stdout), 'ENOSPC: stop this run'); let value; for (const stream of [r.stdout, r.stderr]) {
         try {
             value ??= JSON.parse(stream.trim());
