@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import { NAME_CATALOG, NAME_GROUPS, NON_REGISTRY_COMMANDS, type NameCatalogEntry } from "../src/operations/name-catalog";
 import { PACKAGE_ROOT } from "../src/utils";
+import { CURRENT_STORE_SCHEMA_VERSION } from "../src/store/database";
 
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "../..");
 
@@ -221,6 +222,24 @@ function shippedTextFiles(repoRoot = REPO_ROOT): string[] {
 
 const TREE = buildCommandTree(NAME_CATALOG);
 
+// Decision #35: these exact PRD paths belong to the schema-10 release unit.
+// Track A still scans every shipped resource and every other PRD name. The
+// integrated branch checks all names, including these, without exclusions.
+const SCHEMA_10_PRD_PATHS: Readonly<Record<string, readonly string[]>> = {
+  "docs/prd/39-cli-command-model-and-operation-registry.md": [
+    "make-docs work evidence checkpoint", "make-docs work evidence export", "make-docs work evidence import",
+    "make-docs factory pattern save", "make-docs decision scope start",
+    "make-docs project release-path preview", "make-docs project release-path apply",
+  ],
+  "docs/prd/52-work-store-and-work-queue.md": [
+    "make-docs work evidence checkpoint", "make-docs work evidence export", "make-docs work evidence import",
+  ],
+  "docs/prd/53-factory-setup-and-orchestration.md": [
+    "make-docs factory pattern save", "make-docs factory pattern list", "make-docs factory pattern show",
+    "make-docs factory pattern export", "make-docs factory pattern import", "make-docs factory pattern remove",
+  ],
+};
+
 describe("W33 R0 P4 shipped text names only current commands and tools (PRD 39 R-NAME-6)", () => {
   it("covers the template, the dogfood copy, Skills, READMEs, guides, and current PRDs", () => {
     const files = shippedTextFiles();
@@ -257,6 +276,7 @@ describe("W33 R0 P4 shipped text names only current commands and tools (PRD 39 R
     const problems: string[] = [];
     for (const file of shippedTextFiles()) {
       for (const stale of findStaleNames(readFileSync(path.join(REPO_ROOT, file), "utf8"), TREE)) {
+        if (CURRENT_STORE_SCHEMA_VERSION < 10 && stale.kind === "cli" && SCHEMA_10_PRD_PATHS[file]?.includes(stale.name)) continue;
         problems.push(`${file}:${stale.line}: ${stale.kind} \`${stale.name}\`${stale.current ? ` -> \`${stale.current}\`` : ""}`);
       }
     }

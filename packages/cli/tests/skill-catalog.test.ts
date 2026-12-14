@@ -1,4 +1,5 @@
 import { homedir } from "node:os";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   getDesiredSkillAssets,
@@ -204,16 +205,19 @@ describe("skill catalog", () => {
     selections.skillScope = "global";
 
     const assets = await getDesiredSkillAssets(selections);
+    const sharedRoot = path.join(homedir(), ".agents", "skills") + path.sep;
+    const claudeRoot = path.join(homedir(), ".claude", "skills") + path.sep;
 
     expect(assets.length).toBeGreaterThan(0);
     expect(
       assets.every((asset) =>
-        asset.relativePath.startsWith(`${homedir()}/.agents/skills/`) ||
-        asset.relativePath.startsWith(`${homedir()}/.claude/skills/`),
+        asset.relativePath.startsWith(sharedRoot) ||
+        asset.relativePath.startsWith(claudeRoot),
       ),
     ).toBe(true);
+    expect(assets.some((asset) => asset.relativePath.startsWith(claudeRoot))).toBe(true);
     expect(
-      assets.some((asset) => asset.relativePath.includes(".codex/")),
+      assets.some((asset) => /\.codex[\\/]/.test(asset.relativePath)),
     ).toBe(false);
   });
 

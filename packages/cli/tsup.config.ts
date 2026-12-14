@@ -14,10 +14,10 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   bundle: true,
-  // `zod` is bundled because the operation registry imports it eagerly at CLI
-  // startup; the packed tarball must keep working when invoked directly with
-  // `node dist/index.js` and no installed node_modules.
-  noExternal: ["@clack/core", "@clack/prompts", "yaml", "zod"],
+  // Startup dependencies stay bundled so copied dist commands (including update)
+  // work without installed node_modules. The MCP SDK loads only in the lazy
+  // MCP server branch, whose installed package supplies its dependencies.
+  noExternal: ["@clack/core", "@clack/prompts", "yaml", "zod", "smol-toml"],
   esbuildPlugins: [
     embeddedSkillsEsbuildPlugin(packageDir),
     {

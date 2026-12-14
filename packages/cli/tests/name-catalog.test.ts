@@ -27,6 +27,8 @@ import { MAKE_DOCS_MCP_TOOLS, listDerivedMcpOperationTools } from "../src/mcp/to
 import { WORK_STORE_OPERATIONS } from "../src/operations/work/work-store";
 import { PACKAGE_ROOT } from "../src/utils";
 
+import { CURRENT_STORE_SCHEMA_VERSION } from "../src/store/database";
+
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "../..");
 const readPrd = (file: string) => readFileSync(path.join(REPO_ROOT, "docs/prd", file), "utf8");
 const PRD_39 = readPrd("39-cli-command-model-and-operation-registry.md");
@@ -52,11 +54,36 @@ function requirementLine(markdown: string, id: string): string {
   return line;
 }
 
+// Decision #35: Track A ships schema 9. Only these schema-10 release-unit
+// names are deferred; the integrated branch (schema 10) checks every PRD row.
+const TRACK_A = CURRENT_STORE_SCHEMA_VERSION < 10;
+const SCHEMA_10_OPERATIONS = new Set([
+  "work.evidence.checkpoint", "work.evidence.export", "work.evidence.import",
+  "factory.pattern.save", "factory.pattern.list", "factory.pattern.show",
+  "factory.pattern.export", "factory.pattern.import", "factory.pattern.remove",
+]);
+const SCHEMA_10_TOOLS = new Set([
+  "work_evidence_checkpoint", "work_evidence_export", "work_evidence_import",
+  "factory_pattern_save", "factory_pattern_list", "factory_pattern_show",
+  "factory_pattern_export", "factory_pattern_import", "factory_pattern_remove",
+  "decision_scope_start", "decision_scope_show", "decision_scope_change",
+  "decision_scope_end", "decision_scope_revoke", "decision_log_add",
+  "decision_log_list", "decision_overrule",
+  "project_release_path_preview", "project_release_path_apply",
+]);
+function trackARows<T extends { id: string }>(rows: T[]): T[] {
+  return TRACK_A ? rows.filter((row) => !SCHEMA_10_OPERATIONS.has(row.id)) : rows;
+}
+function trackAMcpProfiles(markdown: string): string {
+  return TRACK_A ? markdown.replace(/`([^`]+)`/g, (token, name: string) =>
+    SCHEMA_10_TOOLS.has(name) ? name : token) : markdown;
+}
+
 const PRD_LISTS = {
   prd52: (markdown: string) =>
     comparePrdCommandList(
       "PRD 52 Operations",
-      parsePrdOperationTable(markdownSection(markdown, "### Operations")),
+      trackARows(parsePrdOperationTable(markdownSection(markdown, "### Operations"))),
       NAME_CATALOG,
       // W35 R0 P1: the Operations table also holds the project checkpoint row (PRD 52 R-WORK-CHECKPOINT).
       (item) => item.id.startsWith("work.queue.") || item.id === "project.checkpoint.run",
@@ -64,7 +91,7 @@ const PRD_LISTS = {
   prd53: (markdown: string) =>
     comparePrdCommandList(
       "PRD 53 Operations",
-      parsePrdGroupedOperationTable(markdownSection(markdown, "### Operations")),
+      trackARows(parsePrdGroupedOperationTable(markdownSection(markdown, "### Operations"))),
       NAME_CATALOG,
       (item) => item.id.startsWith("factory."),
     ),
@@ -99,7 +126,7 @@ const PRD_LISTS = {
     ),
   rRun4: (markdown: string) => compareRRun4(requirementLine(markdown, "R-RUN-4"), NAME_CATALOG),
   rRun1: (markdown: string) => compareRRun1(requirementLine(markdown, "R-RUN-1"), NAME_CATALOG),
-  mcpProfiles: (markdown: string) => compareMcpProfileNames(markdown, NAME_CATALOG),
+  mcpProfiles: (markdown: string) => compareMcpProfileNames(trackAMcpProfiles(markdown), NAME_CATALOG),
   backlogApp: (markdown: string) => compareBacklogAppPaths(markdown, NAME_CATALOG),
 };
 
@@ -333,8 +360,10 @@ describe("W33 R0 P1 name catalog", () => {
     it("PRD 51 R-BACKLOG-APP-1 paths", () => expect(PRD_LISTS.backlogApp(PRD_51)).toEqual([]));
 
     it("reads every row of each table", () => {
-      expect(parsePrdOperationTable(markdownSection(PRD_52, "### Operations"))).toHaveLength(10);
-      expect(parsePrdGroupedOperationTable(markdownSection(PRD_53, "### Operations"))).toHaveLength(14);
+      expect(parsePrdOperationTable(markdownSection(PRD_52, "### Operations"))).toHaveLength(15);
+      expect(trackARows(parsePrdOperationTable(markdownSection(PRD_52, "### Operations")))).toHaveLength(TRACK_A ? 12 : 15);
+      expect(parsePrdGroupedOperationTable(markdownSection(PRD_53, "### Operations"))).toHaveLength(20);
+      expect(trackARows(parsePrdGroupedOperationTable(markdownSection(PRD_53, "### Operations")))).toHaveLength(TRACK_A ? 14 : 20);
       expect(parsePrdOperationTable(markdownSection(PRD_39, "### Skill Check Commands (R-SKILL-CHECK)"))).toHaveLength(4);
       expect(parsePrdOperationTable(markdownSection(PRD_39, "### Project Checkpoint Command (R-CHECKPOINT-CMD)"))).toHaveLength(1);
     });

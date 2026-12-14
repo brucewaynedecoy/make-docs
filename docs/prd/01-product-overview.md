@@ -22,6 +22,11 @@ The product also treats maintainer and dogfood workflows as first-class capabili
 - **Human Experience Standard and Intent**: Make Docs provides one product-wide standard for human quality. Governed work classifies its human impact, states the intended human outcome, and carries observable experience promises into evidence and acceptance. See [PRD 49](49-human-experience-standard-and-intent.md).
 - **Proportionate testing and human-centered validation**: Make Docs selects only the testing that can change a current decision. It separates Automated Implementation Testing, Performance Testing, Guided Progress Review, and Unassisted Goal Testing; applies explicit effort, stop, evidence, and gate rules; and makes every request to a person short, goal-led, and non-redundant. See [PRD 50](50-proportionate-testing-and-human-centered-validation.md).
 
+- **Decision authority and operating modes**: an owner can delegate bounded choices to agents for one run, coordinate, or named piece of work, keep every answer, decision, and overrule in an append-only log, and choose how often agents ask (`check-in` or `decision-log`). A decision scope never adds a permission and never moves an existing stop. See [PRD 54](54-decision-authority-and-operating-modes.md).
+- **Portable factory patterns and model routing**: a factory workflow shape can be saved as an immutable, definition-only pattern and moved between installations; a plan can name the exact provider, model, and effort for each role, which is checked and never substituted; correction rounds are counted per issue. See [PRD 53](53-factory-setup-and-orchestration.md).
+- **Durable work evidence**: work evidence is append-only history with a current view, tracked findings that block closeout, retry-safe writes, and admitted export and import. See [PRD 52](52-work-store-and-work-queue.md) and [PRD 38](38-global-store-and-project-state.md).
+- **Safe upgrade and setup**: after a package upgrade, one shared classifier separates edited from out-of-date managed files and gives one copyable recovery that keeps the person's harness and resource choices; setup keeps working MCP keys and native entries working. See [PRD 18](18-compatibility-classification-and-migration-safety.md) and [PRD 28](28-shared-agentics-installation-and-harness-exposure.md).
+
 - Profile-scoped scaffold installation: `defaultSelections` in `packages/cli/src/profile.ts` enables `designs`, `plans`, `prd`, and `work`, while `CAPABILITY_DEPENDENCIES` ensures `prd` depends on `plans` and `work` depends on both `plans` and `prd`. This gives the product a single install model for both full and partial documentation systems.
 - Contract-aware resource delivery: `packages/docs/template/` is the upstream authoring source of truth for contracts, prompts, references, templates, routers, and default structure. The installed CLI exposes deterministic `resource list` and `resource read` behavior over stable `make-docs://system/...` identities, native MCP resources expose the same effective URI set and bytes where supported, the configured-harness router skeleton is always local, and optional local resource bodies preserve explicit ownership and provenance without rewriting source content.
 - Non-destructive sync and reconfigure: `inferInstallIntent` and `resolveSelections` in `packages/cli/src/cli.ts` distinguish saved-selection sync from explicit reconfiguration; `createInstallPlan` in `packages/cli/src/planner.ts` classifies create, update, generate, remove-managed, and conflict actions; and `applyInstallPlan` in `packages/cli/src/install.ts` writes managed files while staging unresolved replacements under `.make-docs/conflicts/<run-id>/`.
@@ -53,6 +58,7 @@ Out of scope, Make Docs v2 owns neither Playbooks nor Protocols as document kind
 - Built-in skills are distributed through a packaged registry plus remote fetches, not through bundled local skill payloads. `loadSkillRegistry` and `validateSkillRegistryManifest` in `packages/cli/src/skill-registry.ts` also support explicit local or pinned alternate-manifest policies, but the built-in entries still resolve through `resolveSkillSource` and `fetchRemote` in `packages/cli/src/skill-resolver.ts`; built-in skill installation is therefore more network-dependent than the base docs scaffold.
 - Dogfood freshness is manual by design. `packages/docs/README.md` requires contributors to copy updated template-owned files back into repo-root `docs/`, but there is no automated freshness check that proves template-owned root copies still mirror `packages/docs/template/` after upstream edits.
 - The unused `packages/content/` placeholder is approved for retirement. Any future content-fragment capability requires a new accepted design and owning PRD authority before implementation.
+- The decision authority, operating mode, durable evidence, factory pattern, model routing, upgrade classification, MCP key lifecycle, and release guard requirements of PRDs 54, 53, 52, 38, 18, 28, and 10 are target requirements. At base `4aabf926` none of them is implemented, and the Store is at schema version 9. Their implementation needs a separate owner approval.
 
 ## Requirement History
 
@@ -108,8 +114,19 @@ Out of scope, Make Docs v2 owns neither Playbooks nor Protocols as document kind
 - Rationale: Keep overview, command, and package consumers aligned with their current asset, config, Persona, and Store owners.
 - Source: [Project Assets and Persona Discovery](../designs/2026-09-09-project-assets-and-persona-discovery.md), [W19 R4 plan](../plans/2026-09-09-w19-r4-project-assets-and-persona-discovery/00-overview.md), [Store ownership](38-global-store-and-project-state.md). Runtime R4 implementation has not started.
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: `Key Capabilities`; `Current Limitations`.
+- Previous contract: The capability list did not name decision authority, portable factory patterns, durable work evidence, or safe upgrade and setup.
+- Replacement contract: The list names these four capabilities with their owning PRDs, and the limitations state that they are target requirements not yet implemented.
+- Rationale: The accepted W36 designs add or change these product capabilities.
+- Source: The [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md#prd-change-obligations).
+
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [Proportionate Testing and Human-Centered Validation design](../designs/2026-08-28-proportionate-testing-and-human-centered-validation.md)
 - [W21 R0 Proportionate Testing and Human-Centered Validation plan](../plans/2026-08-28-w21-r0-proportionate-testing-and-human-centered-validation/00-overview.md)
 - [Proportionate Testing and Human-Centered Validation](50-proportionate-testing-and-human-centered-validation.md)

@@ -20,6 +20,8 @@ Apply and sync stay intentionally non-destructive. Changed paths are classified 
 
 Reseeding must be explicitly scoped and reviewed. Use the installed CLI and the shared ownership, conflict, and Store operation service for managed changes. A manual or agent-assisted layout move follows a prepared Store plan and returns to the CLI for byte and link verification; it does not replace installation ownership with handwritten state.
 
+- R-RELEASE-TWIN-1 (MUST): the release guards of [PRD 10](10-packaging-validation-and-release-reference.md) R-RELEASE-GUARD have a deterministic side, the guard script and the two release workflows, and an agentic side, `RELEASING.md` and the repository `AGENTS.md` section "Package Version and Release Digest" that agents read before they touch the version or a digest file. A change to either side triggers review of the other in the same change. These are maintainer rules for this repository; no shipped template asset changes.
+
 ### Scoped Reseed and Freshness Proof
 
 - Reseeding is reviewed and scoped, never a blind recursive copy. It selects only affected template-owned files, skips project-owned files or surfaces them for explicit review, and routes locally changed managed files through compatibility classification and managed-file conflict rules.
@@ -36,6 +38,8 @@ Dogfood operations integrate directly with the packaging pipeline in the fixed o
 Packaged validation installs into an isolated target, verifies Store-owned installation evidence and absence of local operational state, exercises idempotent setup, selected skills, backup, and project removal, and proves that machine uninstall preserves the Store unless the separate explicit removal choice is authorized. Local backup payloads and project-owned content remain protected.
 
 Finally, the subsystem integrates with repo hygiene and release prep. The root workspace scripts in `package.json:13-18` wrap `build`, `test`, `validate:defaults`, and `smoke:pack`; `scripts/check-wave-numbering.sh:48-58` audits duplicate `wN-rN` directories across both the repo-root docs tree and `packages/docs/template/docs`; and `packages/cli/src/README.md:179-204` acts as the maintainer-side release checklist that turns dogfood validation into publish readiness.
+
+The release guard script under `scripts/` is a maintainer tool of this repository. Its decisions follow [PRD 10](10-packaging-validation-and-release-reference.md) R-RELEASE-GUARD, and its agentic twin follows R-RELEASE-TWIN-1.
 
 ## Rebuild Notes
 
@@ -110,8 +114,19 @@ R-SKILL-DOGFOOD-3 (MUST): destructive removal checks use isolated projects and h
 - Rationale: Maintainer validation must exercise the same ownership and recovery path offered to consumers.
 - Source: [First-Party Skills and Managed Adoption design](../designs/2026-09-09-first-party-skills-and-managed-adoption.md) and [W19 R5 plan](../plans/2026-09-09-w19-r5-first-party-skills-and-managed-adoption/00-overview.md).
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: `Contracts and Data` (new R-RELEASE-TWIN-1); `Integrations`.
+- Previous contract: Not specified. The release rule lived in `RELEASING.md`, the repository `AGENTS.md`, and inline workflow shell, with no twin rule.
+- Replacement contract: The guard script and workflows are the deterministic side and `RELEASING.md` with the `AGENTS.md` section are the agentic side; a change to either triggers review of the other.
+- Rationale: The accepted MD-6 design, D6. This is a target maintainer requirement.
+- Source: [Release Digest and Version Guards design](../designs/2026-12-08-release-digest-and-version-guards.md#d6-twins-m) and the [W36 R0 release guards plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/02-release-guards.md).
+
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - `docs/designs/2026-08-12-make-docs-v2-product-boundary-and-missing-migration-recovery.md`
 - `docs/plans/2026-08-13-w19-r1-make-docs-v2-product-boundary-and-missing-migration-recovery/00-overview.md`
 - `README.md`

@@ -1,0 +1,66 @@
+{
+  "coordinate": "W36 R0 P2",
+  "decision": 38,
+  "baseCommit": "5242957f",
+  "candidateSha256": "f1f8dd3f354025b1317607fd103301d194d3c93a130c5944f2def258fc1f3779",
+  "packageVersion": "2.1.1",
+  "platform": "darwin",
+  "bundlingChange": "smol-toml added to noExternal",
+  "dependencyReview": {
+    "copiedUpdateExternalNpmPackages": [],
+    "remainingExternalPackage": "@modelcontextprotocol/sdk",
+    "reachableFromCopiedUpdate": false,
+    "reachability": "Only the lazy MCP-server branch imports the SDK; installed MCP launches receive it from the declared package dependency. Left external."
+  },
+  "proofs": [
+    {
+      "script": "scripts/smoke-pack.mjs --mode local --tarball <candidate>",
+      "status": "passed",
+      "copiedUpdateExecutable": "passed",
+      "durationSeconds": 29.6
+    },
+    {
+      "script": "scripts/w36-track-a-installed.mjs --tarball <candidate> --output <report>",
+      "status": "passed",
+      "reportEntries": 26,
+      "caseGroups": [
+        [
+          "MD12-R1",
+          "MD12-R3",
+          "MD12-R8",
+          "MD12-R32"
+        ],
+        [
+          "MD7-U1",
+          "MD7-U2",
+          "MD7-U3",
+          "MD7-U12"
+        ],
+        [
+          "MD10-S1",
+          "MD10-S13"
+        ],
+        [
+          "MD12-R17",
+          "MD12-R18",
+          "MD12-R24"
+        ],
+        [
+          "MD10-D1",
+          "MD10-D3",
+          "MD10-D11"
+        ]
+      ]
+    }
+  ],
+  "isolation": "Temporary HOME, USERPROFILE, nonempty MAKE_DOCS_HOME, npm prefix/cache and empty npm userconfig; proof helpers use their own isolated install homes.",
+  "releaseFilesChanged": false,
+  "committed": false,
+  "pathsValidation": {
+    "checkedFiles": 1194,
+    "valid": true,
+    "failingFindings": 0,
+    "ioErrors": []
+  },
+  "diffCheck": "passed"
+}

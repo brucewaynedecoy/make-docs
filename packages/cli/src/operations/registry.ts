@@ -31,6 +31,7 @@ import { workOperations } from "./work/ops";
 import { backlogReviewOperations } from "./work/backlog/review-operation";
 import {
   accessAtMost,
+  isUnconfiguredIdentityDiagnostic,
   assertHarnessOperationAllowed,
   resolveProjectHarnessAccessProjection,
 } from "./harness-policy";
@@ -713,6 +714,7 @@ export async function invokeOperation(
     }
   }
   const targetRoot = resolved && "targetRoot" in resolved ? resolved.targetRoot : operationTargetRoot(parsed.data, context.cwd);
+  const targetSource = resolved || ["targetRoot", "targetDir", "repoRoot"].some(key => typeof (parsed.data as Record<string, unknown>)[key] === "string") ? "explicit" as const : "cwd" as const;
   const explainDenial = resolved && "targetRoot" in resolved ? resolved.explainDenial : undefined;
   if (
     (context.surface === "cli" || context.surface === "mcp") &&
@@ -732,6 +734,7 @@ export async function invokeOperation(
         assertHarnessOperationAllowed({
           operation: id,
           required: definition.access,
+          targetSource,
           targetRoot,
           storeRoot: context.storeRoot,
           route: context.route,
@@ -754,7 +757,7 @@ export async function invokeOperation(
   // W35 R0 P2: an operation that runs inside another one leaves the reminder to the outermost one.
   const outermost = enterReminderScope(context);
   try {
-    value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition)
+    value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition) || isUnconfiguredIdentityDiagnostic(id, targetRoot, context.route)
       ? await run()
       : await context.withStoreSession(
           definition.access.store,
@@ -762,6 +765,7 @@ export async function invokeOperation(
           definition.access,
           targetRoot,
           run,
+          targetSource,
         );
   } catch (error) {
     throw scopeStoreAccessFailure(error, id, targetRoot);
@@ -792,6 +796,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
   const issue = record.issue && typeof record.issue === "object"
     ? record.issue as Record<string, unknown>
     : null;
+  if (error instanceof OperationError && code === "snapshot-drift" && ["project.layout.apply", "project.layout.verify"].includes(operation)) return error;
   if (code === "store-unavailable") {
     const changedOutside = issue?.code === "changed-outside" && typeof issue.path === "string";
     const unsafe = changedOutside || issue?.code === "corrupt" || issue?.code === "schema-newer" || issue?.code === "schema-unknown";
@@ -814,8 +819,8 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
       code: "store-unsafe",
       operation,
       reason: error instanceof Error ? error.message : String(error),
-      nextAction: `Run \`make-docs project state status --target-root ${JSON.stringify(targetRoot)}\` and use its exact recovery action.`,
-      details: { projectRoot: targetRoot, priorCode: code },
+      nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : `Run \`make-docs project state status --target-root ${JSON.stringify(targetRoot)}\` and use its exact recovery action.`,
+      details: { projectRoot: targetRoot, priorCode: code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
     });
   }
   return error;

@@ -23,7 +23,7 @@ Install, reconfigure, provider refresh, package sync, cache recovery, audit, bac
 
 - R-CONFIG-STATE-1 (MUST): local config may hold stable project identity and desired settings that are meaningful to share, including selected capabilities, harnesses, Skills, and resource projection intent. It must not hold applied versions, effective installation facts, ownership hashes, receipts, checkpoints, checkout ids, locks, writer records, or recovery data.
 - R-CONFIG-STATE-2 (MUST): setup previews and preserves existing config fields and comments when adding identity or supported desired settings. Unsupported, conflicting, or malformed config stops automatic transfer. The CLI must not replace a user's config merely to remove a local manifest.
-- R-CONFIG-STATE-3 (MUST): a clone may share project identity and desired settings. Only the Store's verified checkout binding proves local installation ownership. Changes to desired settings require the normal reviewed setup path before applied state changes.
+- R-CONFIG-STATE-3 (MUST): a clone may share project identity and desired settings. Only the Store's verified checkout binding proves local installation ownership. Changes to desired settings require the normal reviewed setup path before applied state changes. Two folders that declare different `projectId` values are two projects, even with the same repository remote; Make Docs never joins them, and sharing one project across folders starts from the same declared `projectId`.
 
 - R-CONFIG-STATE-4 (MUST): setup reads and validates the explicit target's declarative `projectId` before path-bound installation lookup or fresh-install classification. It can use that ID to find candidate Store checkout records. The ID does not prove a move, local installed ownership, or which same-project checkout the user intends.
 - R-CONFIG-STATE-5 (MUST): move identity uses the valid declared project ID, not equality of the entire config file with an old checksum. Comments and unrelated desired settings do not become durable move blockers. Current config validation still rejects unsupported, malformed, contradictory, or unsafe identity input. A change after review can invalidate the reviewed snapshot without becoming a permanent ownership claim.
@@ -111,14 +111,21 @@ The project harness-integration schema is separate from `harnessCapabilities`. I
 
 - R-CONFIG-WORK-1 (MUST): an optional top-level `work` block holds shared work store intent: `projection` (`on` or `off`, default `on`) for the `docs/work/` repo copy, `syncHold` for the repository-relative work folders or files that sync never writes or removes, and `tracker` for the selected tracker connection name and its field map. [PRD 52](52-work-store-and-work-queue.md) owns their meaning. The local store is the only v1 connection.
 - R-CONFIG-WORK-2 (MUST): an optional top-level `factory` block holds portable workflow choices: each workflow's type and type version; the roles it needs, with each role's job, the capabilities it needs, what it returns, and the context kinds it gets; its round limit and other limits; its gates and added escalation events; its optional steps such as preflight; its integration owner role; and its human channel kind. [PRD 53](53-factory-setup-and-orchestration.md) owns their meaning, and its never-log list applies to the whole block.
-- R-CONFIG-WORK-3 (MUST): neither block holds grants, tool bindings, task handles, machine IDs, machine paths, digests, receipts, claims, locks, proof results, or secrets. Those stay in the Store or in the tools that own them. Validation rejects them in either block. In the `work` block, it names each such key and what it holds, and it refuses a field map value that looks like a key or a token.
+- R-CONFIG-WORK-3 (MUST): neither block holds grants, tool bindings, task handles, machine IDs, machine paths, digests, receipts, claims, locks, proof results, or secrets. Those stay in the Store or in the tools that own them. Validation rejects them in either block. The one exception is the `digest` field of a workflow's `pattern` pin (R-CONFIG-WORK-5): it holds the manifest digest of a definition revision, which names the definition and proves nothing about a tool, a machine, or a run. Validation accepts a digest only in that field; a digest anywhere else in either block is still refused. In the `work` block, it names each such key and what it holds, and it refuses a field map value that looks like a key or a token.
 - R-CONFIG-WORK-4 (MUST): Make Docs writes these blocks only through the same comment- and unknown-key-preserving config writer that setup uses, after the person reviews the change. Dry run shows the exact change. An absent block keeps the defaults: repo copies on, no tracker map beyond the local store, and no factory workflow.
+- R-CONFIG-WORK-5 (MUST): a workflow entry of the `factory` block can hold an optional `pattern` pin with three fields: `id` (the pattern ID), `revision` (a positive integer), and `digest` (the revision's manifest digest). A workflow without `pattern` resolves exactly as before. [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-77 owns its meaning. The pin is definition only: it holds no grant, binding, proof, or secret, and only a reviewed `factory workflow save --pattern` writes it.
+
+### Interaction Settings
+
+- R-CONFIG-INTERACTION-1 (MUST): an optional top-level `interaction` block holds a project's question style and stop categories for agents ([PRD 54](54-decision-authority-and-operating-modes.md) R-OPMODE-3 and R-OPMODE-4). `question_style` can hold `one_at_a_time` (boolean), `max_options` (a positive integer; absent means real alternatives only, with no fixed count), `recommendation_first` (boolean), and `include_background` (boolean). `stop_categories` is a list of entries, each with an `id` (lower-case kebab-case, unique in the list), a one-line `description`, and `enforcement` (`mandatory` or `advisory`). The block has no `default_mode` key and holds no mode, scope, grant, or permission. An absent block keeps the product defaults: the shipped preflight question style and no stop category. A present block with an unknown key, a wrong type, or a duplicate `id` is an error that names the field. These are configurable project choices, never a universal floor, and the shipped template sets none of them. A factory pattern can carry the same values as preference text, and they reach this block only through the person's explicit save.
 
 ### Validation
 
 Validation must reject structural rename attempts, including attempts to rename `persona`, redefine `kind` values, replace route identifiers, redirect canonical paths, or change primitive names.
 
 Validation must cover absent config, absent and empty Persona lists, inherited built-ins, valid custom extensions, built-in label/description overrides, attempted built-in removal or reclassification, reserved and unsafe slugs, invalid primitive values, duplicate persona slugs, invalid structural rename attempts, legacy Playbook-oriented harness capability inputs as non-activating compatibility data, generated prose that uses configured labels, CLI output that applies labels without changing routing, package-template parity, dogfood parity, local config preservation, and unchanged behavior for canonical metadata readers.
+
+Validation must also cover the `pattern` pin and the `interaction` block: their absent forms keep today's behavior, and each invalid form names its field. An absent `resourceProjection` is not an explicit empty selection: it means that config states no desired selection, and [PRD 17](17-system-asset-materialization-and-local-bootstrap.md) R-RESOURCE-STATE-6 resolves the effective selection. A present `resourceProjection`, also `[]`, is the desired value and wins over the ledger's last applied selection; an invalid value refuses before any write and never falls back to the ledger.
 
 ### Source-First Templates
 
@@ -291,8 +298,29 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Rationale: the owner approved the resolved workflow plan on 2026-11-23. The portable half of the plan must live in committed config.
 - Source: [Factory design](../designs/2026-11-21-factory.md) and [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-55.
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: `Work and Factory Settings` (R-CONFIG-WORK-3 and new R-CONFIG-WORK-5); new `Interaction Settings` (R-CONFIG-INTERACTION-1); `Validation`.
+- Previous contract: R-CONFIG-WORK-3 refused every digest in the `work` and `factory` blocks with no exception. Otherwise not specified. A workflow could name only a type file, config held no question style or stop categories, and the Validation section did not say how an absent `resourceProjection` differs from `[]`.
+- Replacement contract: A workflow can pin a pattern revision, and the pin's manifest digest is the one digest that the `factory` block accepts; every other R-CONFIG-WORK-3 refusal stays; an optional `interaction` block holds a project's question style and stop categories with no mode key; an absent `resourceProjection` states no desired selection, while a present one, also `[]`, wins over the ledger.
+- Rationale: The accepted MD-3, MD-8, and MD-7 designs. The key name `interaction` is confirmed here, as the plan asked. These are target requirements.
+- Source: [Portable Factory Patterns design](../designs/2026-12-08-portable-factory-patterns-and-model-routing.md#using-a-pattern), [Check-In and Decision-Log Modes design](../designs/2026-12-08-check-in-and-decision-log-modes.md#project-configuration), [Upgrade Compatibility Classification design](../designs/2026-12-08-upgrade-compatibility-classification.md), and the [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md#prd-change-obligations).
+
+### 2026-12-08 — W36 R0 Checkout Path Claim Release and Machine Store Scope
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: R-CONFIG-STATE-3 (one sentence added).
+- Previous contract: R-CONFIG-STATE-3 said a clone may share project identity and desired settings, and that only the Store's verified checkout binding proves local installation ownership. It did not say that the same remote is not shared identity.
+- Replacement contract: Different declared `projectId` values are two projects, even with the same repository remote.
+- Rationale: The owner-requested MD-10 amendment of W36 R0. These are target requirements; nothing here is claimed as implemented.
+- Source: [Checkout Path Claim Release and Machine Store Scope design](../designs/2026-12-08-checkout-path-claim-release-and-machine-store-scope.md).
+
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [Accepted recovery design](../designs/2026-08-12-make-docs-v2-product-boundary-and-missing-migration-recovery.md)
 - [W19 R1 recovery plan](../plans/2026-08-13-w19-r1-make-docs-v2-product-boundary-and-missing-migration-recovery/00-overview.md)
 - [../designs/2026-06-20-configuration-and-convention-overlay.md](../designs/2026-06-20-configuration-and-convention-overlay.md)

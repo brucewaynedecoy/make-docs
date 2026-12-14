@@ -1,0 +1,207 @@
+import { SYSTEM_RESOURCE_TYPE_DIRECTORIES } from "./resource/types";
+import { platform } from "../platform";
+import { resolveResourceSelection } from "../resource-selection";
+import { makeDocsInvocation } from "../self/invocation";
+import { loadMakeDocsConfigOrThrow } from "../config";
+import { loadGlobalConfig } from "../store/global-config";
+import { resolveStoreRoot } from "../store/paths";
+import { lstatSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { getManifestFileHash, loadManifest } from "../manifest";
+import { getDesiredAssetsForMaterializationMode } from "../catalog";
+import { createThinRouterAssets, getThinRouterManagedBody } from "../project-projection";
+import { resolveInstallProfile } from "../profile";
+import { hashText, readPackageMeta } from "../utils";
+import { loadInstalledSystemResourceProvider } from "./resource/provider";
+import type { InstallManifest, ManifestFileEntry } from "../types";
+import { OperationError } from "./types";
+
+export type AssetTrust = "trusted" | "project-owned" | "untrusted" | "untracked";
+export interface InstalledAssetClassification {
+  path: string;
+  kind: "router-block" | "system-resource" | "other-managed";
+  assetClass: "router-block" | "system-resource" | "other-managed";
+  runningVersion: string;
+  protected: boolean;
+  reason: string;
+  trust: AssetTrust;
+  integrity: "not-checked" | "unsafe" | "missing" | "malformed" | "edited" | "intact";
+  freshness: "not-checked" | "fresh" | "stale";
+  recordedSourceVersion: string;
+  missingProof: string[];
+}
+
+/** Ownership proof is independent of the current package and of matching bytes. */
+export function installedAssetTrust(manifest: InstallManifest, relativePath: string, currentHash?: string | null): AssetTrust {
+  const file = manifest.files[relativePath];
+  if (!file) return "untracked";
+  const router = manifest.routerOwnership?.routers[relativePath];
+  if (router || file.sourceId.startsWith("router:")) {
+    if (!router || router.sourceId !== file.sourceId || router.installedHash !== file.hash || router.provenanceState !== "verified" || router.lifecycleDisposition !== "active") return "untrusted";
+    if (router.ownershipClass === "project-owned" && file.ownershipClass === "project-owned" && router.adoptionReceipt) return "project-owned";
+    return router.ownershipClass === "managed-snapshot" && file.ownershipClass === "managed-block" ? "trusted" : "untrusted";
+  }
+  if (file.sourceId.startsWith("resource:")) {
+    const uri = file.sourceId.slice(9);
+    const resource = manifest.resourceProjection?.resources[uri];
+    if (!resource || resource.uri !== uri || resource.managedDestination !== relativePath || resource.lifecycleDisposition !== "active") return "untrusted";
+    if (resource.ownershipClass === "project-owned" && file.ownershipClass === "project-owned" && currentHash === file.hash && currentHash === resource.installedDigest) return "project-owned";
+    return resource.ownershipClass === "managed-snapshot" && file.ownershipClass === "managed-projection" && file.hash === resource.installedDigest ? "trusted" : "untrusted";
+  }
+  if (file.ownershipClass === "project-owned") return "project-owned";
+  if (isSkill(file)) return file.ownershipClass === "selected-skill" && manifest.skillFiles.includes(relativePath) ? "trusted" : "untrusted";
+  if (file.ownershipClass !== "managed-snapshot") return "untrusted";
+  const system = file.systemAsset;
+  return !system || (system.logicalAssetId === relativePath && system.localPath === relativePath && system.expectedHashes.includes(file.hash)) ? "trusted" : "untrusted";
+}
+export function installedAssetMissingProof(manifest: InstallManifest, relativePath: string, currentHash?: string | null): string[] {
+  const file = manifest.files[relativePath];
+  if (!file) return ["file-record"];
+  const router = manifest.routerOwnership?.routers[relativePath];
+  if (router || file.sourceId.startsWith("router:")) {
+    if (!router) return ["router-record"];
+    const missing: string[] = [];
+    if (router.provenanceState !== "verified") missing.push("provenanceState:verified");
+    if (router.lifecycleDisposition !== "active") missing.push("lifecycleDisposition:active");
+    if (router.sourceId !== file.sourceId) missing.push("sourceId-pair");
+    if (router.installedHash !== file.hash) missing.push("installedHash-pair");
+    if (router.ownershipClass === "project-owned" ? file.ownershipClass !== "project-owned" || !router.adoptionReceipt : file.ownershipClass !== "managed-block") missing.push("ownership-pair");
+    return missing;
+  }
+  const missing: string[] = [];
+  if (file.sourceId.startsWith("resource:")) {
+    const uri = file.sourceId.slice(9);
+    const resource = manifest.resourceProjection?.resources[uri];
+    if (!resource) return ["resource-record"];
+    if (resource.uri !== uri) missing.push("uri-pair");
+    if (resource.managedDestination !== relativePath) missing.push("managedDestination-pair");
+    if (resource.lifecycleDisposition !== "active") missing.push("lifecycleDisposition:active");
+    if (resource.ownershipClass === "project-owned") {
+      if (file.ownershipClass !== "project-owned") missing.push("ownership-pair");
+      if (currentHash !== file.hash || currentHash !== resource.installedDigest) missing.push("currentHash-pair");
+    } else {
+      if (file.ownershipClass !== "managed-projection") missing.push("file.ownershipClass:managed-projection");
+      if (file.hash !== resource.installedDigest) missing.push("installedDigest-pair");
+    }
+    return missing;
+  }
+  if (file.ownershipClass === "project-owned") return [];
+  if (isSkill(file)) {
+    if (file.ownershipClass !== "selected-skill") missing.push("file.ownershipClass:selected-skill");
+    if (!manifest.skillFiles.includes(relativePath)) missing.push("skillFiles-membership");
+    return missing;
+  }
+  if (file.ownershipClass !== "managed-snapshot") missing.push("file.ownershipClass:managed-snapshot");
+  if (file.systemAsset) {
+    if (file.systemAsset.logicalAssetId !== relativePath) missing.push("systemAsset.logicalAssetId-pair");
+    if (file.systemAsset.localPath !== relativePath) missing.push("systemAsset.localPath-pair");
+    if (!file.systemAsset.expectedHashes.includes(file.hash)) missing.push("systemAsset.expectedHashes-membership");
+  }
+  return missing;
+}
+
+function isSkill(file: ManifestFileEntry): boolean {
+  return file.sourceId.startsWith("skill:") || !!file.skillExposure || !!file.agenticOwnership;
+}
+
+/** Read-only: inspect every ancestor before reading bytes, and never dereference links. */
+export function classifyInstalledAssets(targetRoot: string, manifest: InstallManifest) {
+  const runningVersion = readPackageMeta().version;
+  const profile = resolveInstallProfile(manifest.selections);
+  const desired = new Map([...getDesiredAssetsForMaterializationMode(profile, manifest.systemAssetMaterialization.mode), ...createThinRouterAssets(profile)].map(asset => [asset.relativePath, asset]));
+  const provider = loadInstalledSystemResourceProvider();
+  if (!provider.ok && ((manifest.selections.resourceProjection?.length ?? 0) > 0 || Object.values(manifest.files).some(file => file.sourceId.startsWith("resource:")))) throw Object.assign(new OperationError(provider.error.message), {code: provider.error.code, recovery: provider.error.recovery});
+  const resources = new Map(provider.ok ? provider.value.resources.map(entry => [entry.identity.uri, entry.digest]) : []);
+  const resourcePaths = new Map(provider.ok ? provider.value.resources.filter(entry => manifest.selections.resourceProjection?.includes(entry.identity.type)).map(entry => [`.make-docs/system/${SYSTEM_RESOURCE_TYPE_DIRECTORIES[entry.identity.type]}/${entry.identity.path}`, entry.identity.uri]) : []);
+  const items: InstalledAssetClassification[] = [];
+  for (const relativePath of [...new Set([...Object.keys(manifest.files), ...desired.keys(), ...resourcePaths.keys(), ...manifest.skillFiles])].sort()) {
+    const file = manifest.files[relativePath];
+    const router = manifest.routerOwnership?.routers[relativePath];
+    const sourceId = file?.sourceId ?? desired.get(relativePath)?.sourceId;
+    const kind = router || sourceId?.startsWith("router:") ? "router-block" : sourceId?.startsWith("resource:") || resourcePaths.has(relativePath) ? "system-resource" : "other-managed";
+    const item: InstalledAssetClassification = { path: relativePath, kind, assetClass: kind, runningVersion, protected: false, reason: "Not checked.", trust: installedAssetTrust(manifest, relativePath), integrity: "not-checked", freshness: "not-checked", recordedSourceVersion: "unknown", missingProof: installedAssetMissingProof(manifest, relativePath) };
+    if (item.trust === "trusted" && kind === "system-resource") item.recordedSourceVersion = manifest.resourceProjection?.resources[file.sourceId.slice(9)]?.providerVersion ?? "unknown";
+    if (item.trust === "trusted" && kind === "other-managed" && !isSkill(file)) item.recordedSourceVersion = file.systemAsset?.sourceVersion ?? "unknown";
+    items.push(item);
+    const inspectionRoot = path.isAbsolute(relativePath) && (manifest.skillFiles.includes(relativePath) || (file && isSkill(file))) ? platform.userHome() : targetRoot;
+    const inspectedPath = path.isAbsolute(relativePath) ? path.relative(inspectionRoot, relativePath) : relativePath;
+    const parts = inspectedPath.split(/[\\/]/);
+    if ((path.isAbsolute(relativePath) && inspectionRoot === targetRoot) || path.isAbsolute(inspectedPath) || parts.includes("..")) { item.integrity = "unsafe"; continue; }
+    let safe = true;
+    try { if (!lstatSync(inspectionRoot).isDirectory() || lstatSync(inspectionRoot).isSymbolicLink()) { item.integrity = "unsafe"; continue; } } catch { item.integrity = "missing"; continue; }
+    for (let i = 1; i <= parts.length; i++) {
+      try {
+        const stat = lstatSync(path.join(inspectionRoot, ...parts.slice(0, i)));
+        const exposureLink = i === parts.length && file?.skillExposure?.mode === "symlink";
+        const exposureDirectory = i === parts.length && !!file?.skillExposure && file.skillExposure.mode === "copy-mirror";
+        if ((exposureLink ? !stat.isSymbolicLink() : stat.isSymbolicLink()) || (i < parts.length && !stat.isDirectory()) || (i === parts.length && (exposureDirectory ? !stat.isDirectory() : !stat.isFile() && !exposureLink))) { item.integrity = "unsafe"; safe = false; break; }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+        item.integrity = "missing"; safe = false; break;
+      }
+    }
+    if (!safe) continue;
+    if (file?.skillExposure) continue;
+    const content = readFileSync(path.resolve(inspectionRoot, inspectedPath), "utf8");
+    const digest = getManifestFileHash(relativePath, content);
+    item.trust = installedAssetTrust(manifest, relativePath, digest);
+    item.missingProof = installedAssetMissingProof(manifest, relativePath, digest);
+    if (item.trust === "project-owned" || item.trust !== "trusted") continue;
+    item.integrity = digest === null ? "malformed" : digest !== file.hash ? "edited" : "intact";
+    if (item.integrity !== "intact") continue;
+    const expected = kind === "router-block" ? hashText(getThinRouterManagedBody(relativePath, profile)) : kind === "system-resource" ? resources.get(file.sourceId.slice(9)) : isSkill(file) ? undefined : desired.get(relativePath) ? getManifestFileHash(relativePath, desired.get(relativePath)!.content) : undefined;
+    if (expected) item.freshness = expected === digest ? "fresh" : "stale";
+    if (kind === "router-block" && item.freshness === "fresh" && manifest.packageVersion === readPackageMeta().version) item.recordedSourceVersion = manifest.packageVersion;
+  }
+  for (const item of items) {
+    item.protected = item.integrity === "edited";
+    item.reason = item.integrity === "unsafe" ? "A symbolic link or unexpected file form makes this path unsafe." : item.integrity === "missing" ? "The file is missing." : item.trust === "project-owned" ? "Kept as your file." : item.trust === "untracked" ? "Make Docs has no record for this file." : item.trust === "untrusted" ? `The Make Docs record is not verified: ${item.missingProof.join(", ")}.` : item.integrity === "edited" ? "You edited the Make Docs block or managed file." : item.integrity === "malformed" ? "The managed block markers are broken." : item.freshness === "stale" ? "The installed instructions differ from this version." : item.freshness === "fresh" ? "The recorded baseline is intact and matches this version." : "Freshness is not checked for this recorded asset.";
+  }
+  const state = items.some(item => item.integrity === "unsafe") ? "unsafe" : items.some(item => item.trust === "untrusted" || item.trust === "untracked" || ["missing", "malformed", "edited"].includes(item.integrity)) ? "conflict" : items.some(item => item.freshness === "stale") ? "upgrade-required" : "compatible";
+  return { state, runningVersion, items };
+}
+
+export function renderRecoveryCommand(argv: readonly string[], hostPlatform: NodeJS.Platform = process.platform): string {
+  if (hostPlatform === "win32") return "& " + argv.map(value => "'" + value.replaceAll("'", "''") + "'").join(" ");
+  return argv.map(value => /^[A-Za-z0-9_./:@=-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\"'\"'") + "'").join(" ");
+}
+
+export function installedAssetRecovery(targetRoot: string, manifest: InstallManifest, review = false) {
+  const { config } = loadMakeDocsConfigOrThrow(targetRoot);
+  const machine = loadGlobalConfig(resolveStoreRoot()).config.settings.harnesses;
+  const argv = [...makeDocsInvocation().split(" "), "setup", "reconfigure", "--target", targetRoot];
+  let interactive = review;
+  const keeps: Record<string, string> = {};
+  const methodDisagreements: Array<{harness: string; project: string; machine: string}> = [];
+  for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
+    if (!manifest.selections.harnesses[harness]) { argv.push(`--no-${harness}`); keeps[harness] = "none"; continue; }
+    const project = config.harnessIntegrations.find(record => record.harness === harness);
+    const saved = machine[harness]?.maximumMethod;
+    const method = project?.mode === "disable" ? "none" : project?.method ?? saved ?? "none";
+    if (!method || (project?.method && saved && project.method !== saved)) { interactive = true; if (project?.method && saved) methodDisagreements.push({harness, project: project.method, machine: saved}); }
+    else { argv.push(`--${harness}-method`, method); keeps[harness] = method; }
+  }
+  const resourceChoice = resolveResourceSelection({configured: config.resourceProjection, manifest, targetRoot});
+  const selected = resourceChoice.source === "proposed-from-files" || resourceChoice.source === "unresolved" ? undefined : resourceChoice.types;
+  if (resourceChoice.source === "unset" || resourceChoice.source === "unresolved" || resourceChoice.source === "proposed-from-files") interactive = true;
+  if (selected !== undefined && resourceChoice.source !== "proposed-from-files" && resourceChoice.source !== "unresolved") argv.push("--project-resources", selected.join(",") || "none");
+  if (!interactive) argv.push("--yes");
+
+  const classification = classifyInstalledAssets(targetRoot, manifest);
+  const byPath = new Map(classification.items.map(item => [item.path, item]));
+  const appliedResources = resolveResourceSelection({manifest}).types;
+  return { argv, command: renderRecoveryCommand(argv), interactive, methodDisagreements, resourceProposal: resourceChoice.source === "proposed-from-files" || resourceChoice.source === "unresolved" ? {types: resourceChoice.types, paths: resourceChoice.paths, nextAction:"Choose --project-resources <types|none> explicitly; physical presence does not prove ownership."} : undefined, keeps: {...keeps, resources: selected ?? "unset", resourcesSource: resourceChoice.source === "unset" ? "unresolved" : resourceChoice.source}, resourcesPending: resourceChoice.source === "config" && appliedResources !== undefined && JSON.stringify(selected) !== JSON.stringify(appliedResources) ? {applied: appliedResources, desired: selected ?? [], removals: Object.values(manifest.resourceProjection?.resources ?? {}).filter(resource => !selected?.some(type => resource.uri.startsWith(`make-docs://system/${type}/`)) && resource.ownershipClass === "managed-snapshot" && byPath.get(resource.managedDestination)?.trust === "trusted" && ["intact", "missing"].includes(byPath.get(resource.managedDestination)?.integrity ?? "")).map(resource => resource.managedDestination)} : undefined, writes: classification.items.filter(item => item.freshness === "stale" || item.integrity === "missing").map(item => item.path) };
+}
+
+export function assertInstalledAssetsCompatible(targetRoot: string, manifest = loadManifest(targetRoot)): void {
+  if (!manifest) return;
+  const result = classifyInstalledAssets(targetRoot, manifest);
+  if (result.state === "compatible") return;
+  const code = result.state === "unsafe" ? "managed-asset-unsafe" : result.state === "conflict" ? "managed-asset-conflict" : "upgrade-required";
+  const assets = result.items.filter(item => item.integrity === "unsafe" || item.trust === "untrusted" || item.trust === "untracked" || ["missing", "malformed", "edited"].includes(item.integrity) || item.freshness === "stale");
+  const reason = (item: InstalledAssetClassification) => item.integrity === "unsafe" ? "a symbolic link or an unexpected file form makes this path unsafe" : item.trust === "untracked" ? "Make Docs has no record for this file" : item.trust === "untrusted" ? `the Make Docs record is not verified (${item.missingProof.join(", ")})` : item.integrity === "edited" ? "you edited the Make Docs block" : item.integrity === "malformed" ? "the block markers are broken" : item.integrity === "missing" ? "the file is missing" : "instructions differ from this version";
+  const recovery = result.state === "unsafe" ? null : installedAssetRecovery(targetRoot, manifest, result.state === "conflict");
+  const compatibility = {...result, assets, recordedSourceVersions: [...new Set(assets.map(item => item.recordedSourceVersion))]};
+  const message = `${code}: Make Docs is running ${result.runningVersion}. ${assets.map(item => `${item.path}: ${reason(item)}${item.recordedSourceVersion !== "unknown" ? ` (recorded source ${item.recordedSourceVersion})` : ""}`).join("; ")}. Nothing was changed. ${recovery ? `Run ${recovery.command} and review the plan. This keeps your current tool choices. ${recovery.methodDisagreements.map(item => `${item.harness} records disagree: project ${item.project}, machine ${item.machine}; choose interactively.`).join(" ")} ${result.state === "conflict" ? "Alternatively, add --conflict-resolution <path>=keep for each edited file to keep it and update the rest; guarded commands will still refuse kept files. " : ""}Then run your command again.` : "Restore a plain file at each unsafe path before retrying."}`;
+  throw Object.assign(new OperationError(message), { code, compatibility, recovery });
+}

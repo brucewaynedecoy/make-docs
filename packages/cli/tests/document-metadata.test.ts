@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   LIFECYCLE_DEPARTURES,
   extractIntendedFollowOn,
@@ -302,4 +303,25 @@ persona: "maintainer"
     }
   });
 
+});
+
+
+test("MA-6: the whole-link design handoff renders consistently upstream and in dogfood", () => {
+  const template = readFileSync(new URL("../../docs/template/.make-docs/system/templates/design.md", import.meta.url), "utf8");
+  expect(readFileSync(new URL("../../../.make-docs/system/templates/design.md", import.meta.url), "utf8")).toBe(template);
+  expect(template).toContain("- Next Prompt: {{NEXT_PROMPT_LINK}}");
+  const values: Record<string, string> = {
+    TITLE: "Template handoff acceptance", FOLLOW_ON_ROUTE: "baseline-plan",
+    PROMPT_FILE: "designs-to-plan.prompt.md",
+    NEXT_PROMPT_LINK: "[Planning prompt](make-docs://system/prompt/designs-to-plan.prompt.md)",
+    FOLLOW_ON_WHY: "Proceed to planning.",
+    COORDINATE_HANDOFF: "unresolved; planner must resolve before writing.",
+  };
+  const rendered = template.replace(/\{\{([^}]+)\}\}/g, (_match, key: string) => values[key] ?? "none")
+    .replace(/## Human Experience Intent[\s\S]*?## Performance Evidence Candidates/, "## Human Experience Intent\n\nImpact: `none`\n\nReason: Template validation.\n\nPreserved experience: The existing handoff.\n\nEvidence required: Metadata validation.\n\n## Performance Evidence Candidates")
+    .replace("- Route: `baseline-plan` or `change-plan`", "- Route: `baseline-plan`")
+    .replace("- Why: Explain why this design should flow into that planning path.", "- Why: Proceed to planning.")
+    .replace(/- Coordinate Handoff:.*$/m, "- Coordinate Handoff: unresolved; planner must resolve before writing.");
+  expect(rendered).not.toContain("{{");
+  expect(validateGeneratedDocumentMetadata(rendered)).toEqual([]);
 });

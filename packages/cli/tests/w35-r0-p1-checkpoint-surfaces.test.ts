@@ -327,7 +327,7 @@ describe("W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17)", () => {
     // invokeOperation reads the admission kind directly in two lines only: the route guard and the Store session.
     expect(body.split("\n").filter((line) => !line.trim().startsWith("//") && /storeAdmission|["'`]step["'`]/.test(line)).map((line) => line.trim())).toEqual([
       'definition.access.store !== "none" && definition.storeAdmission !== "optional"',
-      'value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition)',
+      'value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition) || isUnconfiguredIdentityDiagnostic(id, targetRoot, context.route)',
     ]);
     const skips = body.split("\n").filter((line) => line.includes("checksWriteAtStep(definition)")).map((line) => line.trim());
     expect(skips).toEqual([
@@ -335,8 +335,8 @@ describe("W35 R0 P1 step Store admission (PRD 25 R-ACCESS-17)", () => {
       'if (definition.mutates === "write" && !context.writesAllowed && !checksWriteAtStep(definition)) {',
       // 2. The caller check against the declared access.
       "if (!checksWriteAtStep(definition)) {",
-      // 3. The outer Store session.
-      'value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition)',
+      // 3. The outer Store session. Decision #32 separately admits authenticated identity diagnostics without a config.
+      'value = definition.access.store === "none" || definition.storeAdmission === "optional" || definition.storeAdmission === "handler" || checksWriteAtStep(definition) || isUnconfiguredIdentityDiagnostic(id, targetRoot, context.route)',
     ]);
     // The second skip sits after the route guard, and covers only the caller check.
     const guard = body.indexOf('throw new OperationError("A production Store operation needs an explicit route.")');

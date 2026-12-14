@@ -44,3 +44,5 @@ export {
   type ToolUpdateOptions,
   type ToolUpdateResult,
 } from "./update-tool";
+
+export { makeDocsInvocation } from "./invocation";

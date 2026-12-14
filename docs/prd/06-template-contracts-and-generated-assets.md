@@ -168,6 +168,17 @@ R-SKILL-SOURCE-3 (MUST): system workflow resources retain their stable identitie
 - R-TASK-RESOURCE-2 (MUST): the project doctor agent twin uses stable URI `make-docs://system/reference/project-doctor.md`. It explains each doctor check of [PRD 39](39-cli-command-model-and-operation-registry.md) R-DOCTOR for an agent without the CLI. It uses the existing reference type, the installed provider, and the optional projection model, and it is authored in `packages/docs/template/` first.
 - R-WORK-RESOURCE-1 (MUST): the work store agent twin uses stable URI `make-docs://system/reference/work-store.md` under [PRD 52](52-work-store-and-work-queue.md) R-WORK-STORE-6 and R-WORK-QUEUE-11. It uses the existing reference type, the installed provider, and the optional projection model, in the `workflow` and `backlog` resource profiles. It is authored in `packages/docs/template/` first, and the bundled and dogfood copies have the same bytes.
 
+## Setup, Upgrade, Evidence, Factory, and Decision Twin Resources
+
+These requirements name the shipped text that carries the agentic twin of the setup, upgrade, evidence, factory, and decision capabilities. They are target requirements: no shipped template, reference, router, or Skill text changes until the implementation phases that own it, and each change is authored upstream first.
+
+- R-TWIN-RESOURCE-1 (MUST): the shipped text that tells an agent how to handle harness access without the CLI carries the native entry rule of [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-CODEX-ENTRY-7. The implementation phase finds the owning shipped text and names it in its evidence.
+- R-TWIN-RESOURCE-2 (MUST): the shipped router and reference text that tells an agent what to do when managed instructions look out of date carries the rule of [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-12 and [PRD 15](15-agent-instruction-ownership-and-managed-blocks.md) R-ROUTER-KEEP-4, within the existing short-router budget.
+- R-TWIN-RESOURCE-3 (MUST): two new references carry the decision authority and operating mode rules of [PRD 54](54-decision-authority-and-operating-modes.md) R-DECISION-18, with the proposed stable URIs `make-docs://system/reference/decision-authority.md` and `make-docs://system/reference/operating-modes.md`. They use the existing reference type, the installed provider, and the optional projection model, and add no resource type. `make-docs://system/reference/human-experience.md` points to the question style. No router line points to the operating modes reference by default; a router line is added only by a reviewed decision under the rule that routers do not infer unavailable policy.
+- R-TWIN-RESOURCE-4 (MUST): the factory contract `make-docs://system/contract/factory-contract.md` gains or changes its sections for patterns, saved records, the resolved plan, the capability catalog, assignments, correction rounds and limits, and grants and escalation, to carry [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-76 to R-FACTORY-87; its floor event list does not change. The first-party `factory-setup`, `factory`, and `preflight` Skill references that state the same rules change with it under [PRD 08](08-skills-catalog-and-distribution.md) delivery. Examples describe tools by capability only.
+- R-TWIN-RESOURCE-5 (MUST): `make-docs://system/reference/work-store.md` states that work evidence is append-only, that a retry passes the same event or checkpoint ID, and the CLI-free rule of [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE-10, with R-WORK-RESOURCE-1 otherwise unchanged.
+- R-TWIN-RESOURCE-6 (MUST): each resource of R-TWIN-RESOURCE-1 to R-TWIN-RESOURCE-5 is authored in `packages/docs/template/` or `packages/skills/` first, then projected into the package and this repository's dogfood instance, with the parity checks of R-WORK-RESOURCE-3. A change to a rule's deterministic side triggers review of its resource, and the reverse.
+
 ## Requirement History
 
 ### 2026-09-18 — W22 R0
@@ -305,8 +316,19 @@ R-SKILL-SOURCE-3 (MUST): system workflow resources retain their stable identitie
 - Rationale: the checkpoint has a CLI form, so it needs its written agent form under the same twin rule (PRD 52 R-WORK-STORE-6 and R-WORK-QUEUE-11).
 - Source: [Agent checkpoints and triggers design](../designs/2026-11-27-agent-checkpoints-and-triggers.md), [W35 R0 P1](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/01-checkpoint-command.md), and its [evidence report](../work/2026-11-27-w35-r0-agent-checkpoints-and-triggers/evidence.md#p1-checkpoint-command).
 
+### 2026-12-08 — W36 R0
+
+- Date: 2026-12-08
+- Coordinate: W36 R0
+- Affected requirement or section: new `Setup, Upgrade, Evidence, Factory, and Decision Twin Resources` (R-TWIN-RESOURCE-1 to R-TWIN-RESOURCE-6).
+- Previous contract: Not specified. No shipped resource carried the MCP entry, upgrade, evidence history, pattern, correction subject, decision scope, or operating mode rules for an agent without the CLI.
+- Replacement contract: Named shipped text carries each agentic twin, with two new references for decision authority and operating modes under proposed names, all authored upstream first.
+- Rationale: The accepted designs require deterministic and agentic twins. These are target requirements; the shipped text changes only in its implementation phase.
+- Source: The [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md#prd-change-obligations) and its phase files.
+
 ## Source Anchors
 
+- [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [Human Experience Standard and Intent design](../designs/2026-08-28-human-experience-standard-and-intent.md)
 - [W20 R0 Human Experience Standard and Intent plan](../plans/2026-08-28-w20-r0-human-experience-standard-and-intent/00-overview.md)
 - [Human Experience Standard and Intent](49-human-experience-standard-and-intent.md)

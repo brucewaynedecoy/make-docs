@@ -1,0 +1,1292 @@
+{
+  "candidateSha256": "09e6e5da2fe73eaa6c7a182e2edb9deb7a53decf2ee693e73b5324ba03368a57",
+  "commit": "5c35b96914fa233f9a92275f62f0b2b79720200a",
+  "sourceDelta": [
+    "packages/docs/template/.make-docs/system/templates/design.md"
+  ],
+  "sourceTesting": {
+    "p1-final": {
+      "passed": 33,
+      "failed": 0,
+      "pendingOrFiltered": 2,
+      "files": [
+        {
+          "file": "w36-r0-p1-key-lifecycle.test.ts",
+          "cases": [
+            {
+              "name": "codex: keeps the same connection on repeat; owner and Store are checked",
+              "status": "passed"
+            },
+            {
+              "name": "codex: explicit rotation explains the reason and invalidates only the old key",
+              "status": "passed"
+            },
+            {
+              "name": "codex: a missing owned entry in an unwritable file stays mint/first-install",
+              "status": "passed"
+            },
+            {
+              "name": "Codex writable file in a read-only parent offers manual entry",
+              "status": "passed"
+            },
+            {
+              "name": "codex: a malformed owned native file reports malformed rather than launch-changed",
+              "status": "passed"
+            },
+            {
+              "name": "codex: an invalid key with a changed launch reports launch-changed",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code: keeps the same connection on repeat; owner and Store are checked",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code: explicit rotation explains the reason and invalidates only the old key",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code: a missing owned entry in an unwritable file stays mint/first-install",
+              "status": "passed"
+            },
+            {
+              "name": "Codex writable file in a read-only parent offers manual entry",
+              "status": "skipped"
+            },
+            {
+              "name": "claude-code: a malformed owned native file reports malformed rather than launch-changed",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code: an invalid key with a changed launch reports launch-changed",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot: keeps the same connection on repeat; owner and Store are checked",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot: explicit rotation explains the reason and invalidates only the old key",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot: a missing owned entry in an unwritable file stays mint/first-install",
+              "status": "passed"
+            },
+            {
+              "name": "Codex writable file in a read-only parent offers manual entry",
+              "status": "skipped"
+            },
+            {
+              "name": "github-copilot: a malformed owned native file reports malformed rather than launch-changed",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot: an invalid key with a changed launch reports launch-changed",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p1-transport.test.ts",
+          "cases": [
+            {
+              "name": "codex MD12-R1/R2/R4/R6: CLI and MCP transport share key decisions",
+              "status": "passed"
+            },
+            {
+              "name": "codex MD12-R20: inactive owned key rotates through the approved run",
+              "status": "passed"
+            },
+            {
+              "name": "codex MD12-R14/R16: manual offers require a missing and unwritable entry",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R1/R2/R4/R6: CLI and MCP transport share key decisions",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R20: inactive owned key rotates through the approved run",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R14/R16: manual offers require a missing and unwritable entry",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot MD12-R1/R2/R4/R6: CLI and MCP transport share key decisions",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot MD12-R20: inactive owned key rotates through the approved run",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot MD12-R14/R16: manual offers require a missing and unwritable entry",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R25/R26: missing-key repairs credentials without changing launch",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R25/R26: other-harness repairs credentials without changing launch",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot MD12-R25/R26: missing-key repairs credentials without changing launch",
+              "status": "passed"
+            },
+            {
+              "name": "github-copilot MD12-R25/R26: other-harness repairs credentials without changing launch",
+              "status": "passed"
+            },
+            {
+              "name": "codex EB3 MD12-R1/R2/R3/R5/R6: real published 2.1.0 receipt and candidate",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code EB3 MD12-R1/R2/R3/R5/R6: real published 2.1.0 receipt and candidate",
+              "status": "passed"
+            },
+            {
+              "name": "codex MD12-R19: fault hook between plan and apply refuses the stale native file",
+              "status": "passed"
+            },
+            {
+              "name": "claude-code MD12-R19: fault hook between plan and apply refuses the stale native file",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    },
+    "p2-final": {
+      "passed": 42,
+      "failed": 0,
+      "pendingOrFiltered": 0,
+      "files": [
+        {
+          "file": "w36-r0-p2-codex.test.ts",
+          "cases": [
+            {
+              "name": "MD12-R10: equivalent quoting and spacing have equal semantic values",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R9/R12: updates preserve comments, unknown keys, and unrelated tables between markers",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R15/R33: duplicate definitions are malformed; hidden representations are unsupported",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R10: inline env matches standard env",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R25: a missing key can be restored without changing launch or extra settings",
+              "status": "passed"
+            },
+            {
+              "name": "unknown multiline strings, arrays, quoted headers, and embedded fake tables stay byte-for-byte",
+              "status": "passed"
+            },
+            {
+              "name": "restores all missing fields and an absent env without adding duplicate headers",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R23: removes only owned statements from standard and inline env, retaining unknown bytes",
+              "status": "passed"
+            },
+            {
+              "name": "span byte offsets account for Unicode; owned literal strings may contain triple double quotes",
+              "status": "passed"
+            },
+            {
+              "name": "refuses multiline owned strings with a line, without exposing source excerpts",
+              "status": "passed"
+            },
+            {
+              "name": "quoted dotted keys in unrelated tables cannot masquerade as the Make Docs table",
+              "status": "passed"
+            },
+            {
+              "name": "valid but incompatible mcp_servers parents never receive an invalid insertion",
+              "status": "passed"
+            },
+            {
+              "name": "whole-file validation preserves TOML 64-bit integers, nonfinite floats, and dates",
+              "status": "passed"
+            },
+            {
+              "name": "refusal handoff reuses installed or package-runner invocation without exposing an executable path",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p2-transport.test.ts",
+          "cases": [
+            {
+              "name": "MD12-R10/R12/R13/R15/R21/R33: Codex semantic CLI and MCP decisions",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R11/R29/R31/R38: published 2.1.1 durable receipt migrates and old client never overwrites semantic receipt",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R8/R11/R29: saved real Codex 0.172 rewrite with candidate receipt",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic missing",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic other-harness",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic wrapper",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic different-valid-id",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic tampered-digest",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: semantic bad-structure",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R8/R11/R29: saved real Codex 0.172 rewrite with published receipt",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy missing",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy other-harness",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy wrapper",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy different-valid-id",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy tampered-digest",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: legacy bad-structure",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R22: failed post-edit validation leaves native bytes and time unchanged",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R23: real removal plan retains unknown settings after CLI/MCP inspection",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R34: persistIntent false leaves a linked legacy receipt identity-only with a different valid ID",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R21/R14/R6: replace authority is per harness in CLI and MCP; alternate Store needs rotation",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R34: interruption after durable receipt, before intent, leaves the old intent and no guessed key link",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R28/R38: equal desired launch adopts a changed receipt without native writes",
+              "status": "passed"
+            },
+            {
+              "name": "MA-2/MD12-R30: a caller-identity-only receipt falls back to key proof, without key-block reconstruction",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R9/R12: a path update changes only the command token amid unknown settings and moved markers",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R15/R33: every unsupported representation and malformed duplicate reports file and line without a paste",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R11 EB3: replacing a published binary at the same path migrates only the receipt",
+              "status": "passed"
+            },
+            {
+              "name": "missing launch settings restore safely with a separate review line; invalid key false",
+              "status": "passed"
+            },
+            {
+              "name": "missing launch settings restore safely with a separate review line; invalid key true",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    },
+    "p34-final": {
+      "passed": 101,
+      "failed": 0,
+      "pendingOrFiltered": 0,
+      "files": [
+        {
+          "file": "document-metadata.test.ts",
+          "cases": [
+            {
+              "name": "generated document metadata validation parses generated frontmatter and Intended Follow-On rendering",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation reports YAML and body follow-on drift for route, prompt, reason, and coordinate handoff",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation allows configured labels in body prose while YAML metadata stays canonical",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation reports configured label drift against canonical YAML metadata",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation rejects configured display labels as metadata route or persona identifiers",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation accepts every configured lifecycle departure value as machine-readable metadata",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation reports invalid route, lifecycle departure, kind, and source type values",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation keeps unresolved or deferred advisory handoffs valid when YAML and body agree",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation reports missing metadata or body when only one follow-on surface is present",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation enforces persona frontmatter on persona-scoped asset documents",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation reports audience path and frontmatter persona drift",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation validates nested current audience assets and explicit legacy inputs",
+              "status": "passed"
+            },
+            {
+              "name": "generated document metadata validation does not treat shared or retired structural paths as audiences",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p3-alias.test.ts",
+          "cases": [
+            {
+              "name": "MD10-D11: production preview through a root alias reports the physical path's claim",
+              "status": "passed"
+            },
+            {
+              "name": "S.3: an alias cannot hide a Store inside the project and denials retain its spelling",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p3.test.ts",
+          "cases": [
+            {
+              "name": "A14 invocation /prefix/lib/node_modules/make-docs/dist/index.js",
+              "status": "passed"
+            },
+            {
+              "name": "A14 invocation /cache/_npx/abc/node_modules/make-docs/dist/index.js",
+              "status": "passed"
+            },
+            {
+              "name": "A14 invocation /cache/dlx-123/make-docs/dist/index.js",
+              "status": "passed"
+            },
+            {
+              "name": "A14 invocation /cache/bunx-123/make-docs/dist/index.js",
+              "status": "passed"
+            },
+            {
+              "name": "A14 invocation /maintainer/checkout/src/index.ts",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D1 D2 D5: status and preview report one terminal foreign claim",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D3: core refusal carries the same claim",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S1 S2 S3: direct machine checks ignore cwd and invalid config",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S4: explicit containment remains refused",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D4 legacy schema 6 reports claim and preserves conversion next action",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D4 legacy schema 7 reports claim and preserves conversion next action",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D4 legacy schema 8 reports claim and preserves conversion next action",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D4 pending tool precedence and selected Store through both operation surfaces",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D8 D9: held name notice and exact path matching",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D11 local macOS symlink alias and recreated path select the same claim",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D2 D3 D5 W36-I15: CLI and MCP previews/refusals end without a repeated command",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S4 S5 S6 S7 S11: real MCP grants, implicit cwd, explicit containment and sequential admission",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D7 S9: CLI and MCP check/clean preserve all path claims",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S12 CLI target flag is refused",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S8: symlink Store gives same refusal from every cwd",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S8: corrupt Store gives same refusal from every cwd",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S8: newer Store gives same refusal from every cwd",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S8: inside-bound Store gives same refusal from every cwd",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S10 project containment gives machine maintenance action without a loop",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D6: setup removal retains binding, moved checkout refuses without project changes",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D3 W36-I15: executable setup and guarded commands retain terminal claim facts",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-S11 nested production machine session never admits a contained project call",
+              "status": "passed"
+            },
+            {
+              "name": "MD10-D4 missing schema-required table is unsafe rather than an empty claim",
+              "status": "passed"
+            },
+            {
+              "name": "review 1: setup wording reflects an actual folder binding (false)",
+              "status": "passed"
+            },
+            {
+              "name": "review 1: setup wording reflects an actual folder binding (true)",
+              "status": "passed"
+            },
+            {
+              "name": "review 3: adopt and work next keep foreign claim, code and priorCode",
+              "status": "passed"
+            },
+            {
+              "name": "review 4: machine denial uses the shared package-runner invocation",
+              "status": "passed"
+            },
+            {
+              "name": "review 5: project list remains diagnostic under a foreign claim",
+              "status": "passed"
+            },
+            {
+              "name": "review 6: persisted package proof contains no absolute temporary paths",
+              "status": "passed"
+            },
+            {
+              "name": "MD12-R24: reuse requires every selected harness current and reads without native writes",
+              "status": "passed"
+            },
+            {
+              "name": "review 2: an unbound folder with invalid projectId has no path claim",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p4-adoption-recovery.test.ts",
+          "cases": [
+            {
+              "name": "MD7-U40: a fault after adoption writes recover to one coherent managed pair",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p4-installed-assets.test.ts",
+          "cases": [
+            {
+              "name": "separates an intact stale router from an edited router, including edited-to-current",
+              "status": "passed"
+            },
+            {
+              "name": "does not turn equal bytes into trusted ownership",
+              "status": "passed"
+            },
+            {
+              "name": "never reads a symlink target",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+              "status": "passed"
+            },
+            {
+              "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+              "status": "passed"
+            },
+            {
+              "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+              "status": "passed"
+            },
+            {
+              "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+              "status": "passed"
+            },
+            {
+              "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+              "status": "passed"
+            },
+            {
+              "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+              "status": "passed"
+            }
+          ]
+        },
+        {
+          "file": "w36-r0-p4-newer-journal.test.ts",
+          "cases": [
+            {
+              "name": "MD7-U23: a synthetic newer journal keeps the existing Store refusal ahead of classification",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    },
+    "p14-links": {
+      "passed": 4,
+      "failed": 0,
+      "pendingOrFiltered": 0,
+      "files": [
+        {
+          "file": "w36-r0-p14-symlink.test.ts",
+          "cases": [
+            {
+              "name": "MD7-U41/U22: project-owned with a symlinked file is unsafe without following it",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U41/U22: project-owned with a symlinked parent is unsafe without following it",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U41/U22: incomplete with a symlinked file is unsafe without following it",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U41/U22: incomplete with a symlinked parent is unsafe without following it",
+              "status": "passed"
+            }
+          ]
+        }
+      ]
+    },
+    "packed-guards": {
+      "passed": 14,
+      "failed": 0,
+      "pendingOrFiltered": 34,
+      "files": [
+        {
+          "file": "w36-r0-p4-installed-assets.test.ts",
+          "cases": [
+            {
+              "name": "separates an intact stale router from an edited router, including edited-to-current",
+              "status": "skipped"
+            },
+            {
+              "name": "does not turn equal bytes into trusted ownership",
+              "status": "skipped"
+            },
+            {
+              "name": "never reads a symlink target",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+              "status": "skipped"
+            },
+            {
+              "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+              "status": "skipped"
+            }
+          ]
+        }
+      ]
+    },
+    "hx-guards": {
+      "passed": 4,
+      "failed": 0,
+      "pendingOrFiltered": 44,
+      "files": [
+        {
+          "file": "w36-r0-p4-installed-assets.test.ts",
+          "cases": [
+            {
+              "name": "separates an intact stale router from an edited router, including edited-to-current",
+              "status": "skipped"
+            },
+            {
+              "name": "does not turn equal bytes into trusted ownership",
+              "status": "skipped"
+            },
+            {
+              "name": "never reads a symlink target",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: incomplete remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: ambiguous remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: contradictory remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: preserved-export remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: superseded-managed remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: conflict remains protected until an explicit per-path adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U33/U38: rejects an incoherent planned ledger before reserving an operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U35/U36: explicit and configured resource choices outrank preservation evidence",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32: a defective committed record is ledger-invalid on status and diagnostics",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32/U34: resume admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U32/U34: rollback admission refuses before replay or Store cleanup for dry run and apply",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: stale refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: edited refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: malformed refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: missing refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: unsafe refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: other-edited refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-edited refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-stale refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: system-asset-untrusted refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-missing refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-edited refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-unsafe refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: skill-untracked refusal matches across CLI and MCP transport",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U6/U8/U9/U10/U12/U25: ledger-invalid refusal matches across CLI and MCP transport",
+              "status": "passed"
+            },
+            {
+              "name": "MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U19/U40: changed bytes refuse before opening a new write operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U19/U40: changed record refuse before opening a new write operation",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U24/U35/U38: recovery names recorded choices and asks on differing methods",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I13: other managed assets use installed integrity; recorded Skill exposure links are never followed",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U42: nested diagnostic identifies its own missing installation, without loading its parent",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U11/U20 and W36-I8: stale project guards do not spread to reads, Store work, or another project",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept older router remains the person's file until explicit adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U28/U29/U31: a kept equal router remains the person's file until explicit adoption",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U29(g): contradictory per-path choices refuse as usage errors",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U37: resource inference preserves evidence and refuses unsafe or partial evidence",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I8: resource ensure and managed-path repair refuse before writes; content-only repair stays unguarded",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I9: a prepared layout retains its byte proof across an independently repaired router",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U32(d-f): status and setup review qualify saved candidates independently of the committed ledger",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful keep ownership outcome",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U31: machine partial preserves the truthful overwrite ownership outcome",
+              "status": "skipped"
+            },
+            {
+              "name": "MD7-U37: physical resource evidence is a read-only proposal and never an implicit selection or refresh",
+              "status": "skipped"
+            },
+            {
+              "name": "W36-I13: an untracked global Skill output is a conflict within the home boundary",
+              "status": "skipped"
+            },
+            {
+              "name": "review: kept conflicts name the path and guarded refusal in the completed result",
+              "status": "skipped"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "additionalChecks": {
+    "smoke": "passed, local installed package including released-2.0.5 subprocess",
+    "humanExperience": "material gaps U42 and W36-I9",
+    "platform": "macOS W36 proof passed; Windows/Linux not run",
+    "typecheck": "passed",
+    "freshDesignMetadataFindings": 0,
+    "releaseAndProofHarnessTests": {
+      "passed": 43,
+      "failed": 0
+    },
+    "pathValidation": {
+      "checkedFiles": 1194,
+      "findings": 0,
+      "ioErrors": 0
+    },
+    "workflow": "YAML parsed; contents read, false release-digest default, three platform entries",
+    "diffCheck": "passed"
+  },
+  "notRun": [
+    "GitHub workflow",
+    "push",
+    "phase close/cross-provider review",
+    "live native harness EB6"
+  ],
+  "prePushCorrection": {
+    "scope": "whole-link token and metadata render parity; manual-only W36 step; warn on absent evidence; native Windows path expansion; precise outside-checkout evidence",
+    "candidateIdentity": "source template changed after the recorded packed candidate; not repacked in this correction",
+    "requestedTests": {
+      "executions": 1,
+      "passed": 78,
+      "failed": 1,
+      "skipped": 0,
+      "files": [
+        {
+          "file": "document-metadata.test.ts",
+          "status": "passed"
+        },
+        {
+          "file": "template-links.test.ts",
+          "status": "failed"
+        },
+        {
+          "file": "w36-r0-p14-symlink.test.ts",
+          "status": "passed"
+        },
+        {
+          "file": "w36-r0-p4-installed-assets.test.ts",
+          "status": "passed"
+        }
+      ],
+      "failureCause": "The ignored packages/cli/template build copy still contained the former partial-link target at the time of the run.",
+      "afterRun": "Refreshed the generated copy from upstream, then directly validated all three design copies with zero findings. The requested test files were not rerun."
+    },
+    "releaseGuardTests": {
+      "executions": 1,
+      "passed": 24,
+      "failed": 0
+    },
+    "directDesignLinkValidation": {
+      "copies": 3,
+      "findings": 0,
+      "byteParity": true
+    }
+  }
+}

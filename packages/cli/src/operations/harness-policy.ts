@@ -1,3 +1,4 @@
+import { makeDocsInvocation } from "../self/invocation";
 import path from "node:path";
 import {
   encodeHarnessCallerIdentity,
@@ -24,7 +25,7 @@ import {
 import { loadGlobalConfig } from "../store/global-config";
 import { matchMcpConnection } from "../mcp-connection";
 import { readCurrentHarnessIntegrationReceipt } from "../store/harness-integration-receipts";
-import { validateInstallationStoreRoot } from "../store/installation-state";
+import { canonicalInstallationPath, validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
 import { NO_ACCESS, type OperationAccess } from "./access";
 import type { OperationRoute } from "./context";
 import { OperationError } from "./types";
@@ -61,7 +62,7 @@ export class HarnessOperationAccessDeniedError extends StoreAccessStateError {
       code,
       operation,
       message,
-      nextAction ?? (code === "store-not-configured"
+      nextAction ?? ((operation === "setup.store.check" || operation === "setup.store.clean") ? `Run \`${makeDocsInvocation()} ${operation.replaceAll(".", " ")}\` in a terminal.` : code === "store-not-configured"
         ? `Run \`make-docs setup --generic-mcp-client <label> --target ${JSON.stringify(targetRoot)}\` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.`
         : `Run \`make-docs setup --target ${JSON.stringify(targetRoot)}\` to review machine and project access.`),
       { projectRoot: targetRoot },
@@ -162,9 +163,15 @@ export function resolveProjectHarnessAccessProjection(
 }
 
 /** Resolve verified effective access for one exact caller or all project limits. */
+/** Only these identity diagnostics may read an unconfigured target through an authenticated MCP connection. */
+export function isUnconfiguredIdentityDiagnostic(operation: string | undefined, targetRoot: string, route: string): boolean {
+  return route === "mcp" && (operation === "project.state.status" || operation === "setup.compatibility.check") && !loadMakeDocsConfigOrThrow(canonicalInstallationPath(targetRoot)).present;
+}
+
 export function resolveHarnessOperationPolicy(input: {
   operation?: string;
   targetRoot: string;
+  targetSource?: "explicit" | "cwd";
   storeRoot: string;
   route: Exclude<OperationRoute, "test">;
   callerIdentityRaw?: string;
@@ -175,7 +182,10 @@ export function resolveHarnessOperationPolicy(input: {
   runtimeExecutablePath?: string;
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
-  const loadedProject = loadMakeDocsConfigOrThrow(input.targetRoot);
+  const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
+  if (machine && input.route === "direct-cli") return {configured: true, verified: true, access: {...FULL_OPERATION_ACCESS}, harnesses: [], methods: [], reason: "Direct CLI machine Store access."};
+  const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
+  const loadedProject = loadMakeDocsConfigOrThrow(physicalTargetRoot);
   const records = loadedProject.config.harnessIntegrations;
   const hasCaller = Boolean(input.callerIdentityRaw || input.callerReference);
   if (input.route === "direct-cli") {
@@ -190,15 +200,20 @@ export function resolveHarnessOperationPolicy(input: {
   }
 
   if (input.route === "mcp") {
-    const storeRoot = validateInstallationStoreRoot(input.targetRoot, input.storeRoot);
+    const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(physicalTargetRoot, input.storeRoot));
     const global = loadGlobalConfig(storeRoot).config;
     const match = matchMcpConnection(
       global.settings.harnesses,
+      Object.entries(global.settings.harnesses).find(([, intent]) => intent.mcpConnection?.id === input.mcpConnectionId)?.[0] ?? "",
       input.mcpConnectionId,
       input.mcpConnectionKey,
     );
     if (!match) {
       throw denied(input.operation ?? "unknown", "The MCP connection key is absent, disabled, or invalid.", input.targetRoot);
+    }
+    if (isUnconfiguredIdentityDiagnostic(input.operation, physicalTargetRoot, input.route)) {
+      if (!match.intent.selected || match.intent.maximumMethod !== "mcp") throw denied(input.operation!, "The MCP connection is not selected for MCP access.", input.targetRoot);
+      return {configured: true, verified: true, access: intersectAccess(match.intent.accessCeiling, {store: "read", project: "read", hostConfig: "none"}), harnesses: [match.owner], methods: ["mcp"], reason: "Authenticated read-only identity diagnostic for this unconfigured folder only."};
     }
     const project = records.find(record => record.harness === match.owner);
     if (!project) {
@@ -242,7 +257,7 @@ export function resolveHarnessOperationPolicy(input: {
     };
   }
 
-  const storeRoot = validateInstallationStoreRoot(input.targetRoot, input.storeRoot);
+  const storeRoot = (machine ? validateMachineStoreRoot(input.storeRoot, input.targetSource === "cwd" ? undefined : input.targetRoot) : validateInstallationStoreRoot(physicalTargetRoot, input.storeRoot));
   const global = loadGlobalConfig(storeRoot).config;
   let identity: ParsedHarnessCallerIdentity;
   try {
@@ -285,6 +300,7 @@ export function assertHarnessOperationAllowed(input: {
   operation: string;
   required: OperationAccess;
   targetRoot: string;
+  targetSource?: "explicit" | "cwd";
   storeRoot: string;
   route: Exclude<OperationRoute, "test">;
   callerIdentityRaw?: string;
@@ -294,9 +310,12 @@ export function assertHarnessOperationAllowed(input: {
   runtimeExecutablePath?: string;
   commandRuleAuthority?: HarnessCommandRuleAuthority;
 }): HarnessOperationPolicyResult {
+  const machine = input.operation === "setup.store.check" || input.operation === "setup.store.clean";
+  const physicalTargetRoot = machine ? input.targetRoot : canonicalInstallationPath(input.targetRoot);
   if (
     input.route !== "direct-cli" &&
-    loadMakeDocsConfigOrThrow(input.targetRoot).config.harnessIntegrations.length === 0
+    (!isUnconfiguredIdentityDiagnostic(input.operation, physicalTargetRoot, input.route) || !input.mcpConnectionId || !input.mcpConnectionKey) &&
+    loadMakeDocsConfigOrThrow(physicalTargetRoot).config.harnessIntegrations.length === 0
   ) {
     throw new HarnessOperationAccessDeniedError(
       input.operation,
@@ -347,8 +366,8 @@ export function assertHarnessOperationAllowed(input: {
         code: "store-unsafe",
         operation: input.operation,
         reason: message(error),
-        nextAction: `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and use its exact recovery action.`,
-        details: { projectRoot: input.targetRoot, priorCode: record.code },
+        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and use its exact recovery action.`,
+        details: { projectRoot: input.targetRoot, priorCode: record.code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
       });
     }
     throw denied(input.operation, message(error), input.targetRoot);

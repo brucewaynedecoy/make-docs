@@ -152,7 +152,10 @@ describe("W26 P3 cross-interface proof", () => {
     const other = path.join(root, "other-project");
     mkdirSync(other);
     const before = [contents(other), contents(store, true)];
+    // Decision #32: an authenticated identity read needs no project config grant.
     await expect(callMakeDocsMcpTool("project_state_status", { targetRoot: other }))
+      .resolves.toMatchObject({ result: { status: "unregistered", projectId: null, storeAvailable: true } });
+    await expect(callMakeDocsMcpTool("project_surface_ensure", { targetRoot: other, surface: "assets", allowWrite: true }))
       .rejects.toMatchObject({ code: "store-not-configured" });
     expect([contents(other), contents(store, true)]).toEqual(before);
 

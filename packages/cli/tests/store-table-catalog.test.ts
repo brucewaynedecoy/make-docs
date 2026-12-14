@@ -53,7 +53,40 @@ import { cleanupTempDir, createTempDir } from "./helpers";
 
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, "../..");
 const PRD_38 = readFileSync(path.join(REPO_ROOT, "docs/prd/38-global-store-and-project-state.md"), "utf8");
-const R_MIN_ROWS = parseStoreRMinRows(PRD_38);
+// Decision #35: only the schema-10 release unit is deferred on Track A.
+// The integrated branch checks all rows and decision items without this projection.
+const TRACK_A = CURRENT_STORE_SCHEMA_VERSION < 10;
+const SCHEMA_10_RMIN_ROWS = [
+  "`installation_checkouts.claim_state` and `claim_generation`",
+  "`installation_checkout_releases` (schema version 10):",
+  "Evidence events (`work_evidence_events`, schema version 10):",
+  "Evidence unit aliases (`work_evidence_unit_aliases`):",
+  "Evidence current view and findings (`work_evidence_current`, `work_evidence_findings`):",
+  "Request receipts (`store_request_receipts`, schema version 10):",
+  "Factory patterns (`factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, schema version 10):",
+  "Correction subjects (`factory_correction_subjects`, `factory_correction_subject_findings`, schema version 10):",
+  // assignments: launch state/correlation, requested/observed selection, attempt kind,
+  // request ID; grant uses: release time/reason, subjects; grants: permitted selection;
+  // machine tools: selection catalog.
+  "Schema version 10 columns on existing factory tables:",
+  "Decision scopes and decision log (`decision_scopes`, `decision_log_entries`, schema version 10):",
+  "Decision scope end conditions (`decision_scope_end_conditions`, schema version 10):",
+];
+const ALL_R_MIN_ROWS = parseStoreRMinRows(PRD_38);
+const VERIFICATION_ROW = "`installation_checkouts` last verification time/evidence, including the versioned `verification_json` envelope";
+const R_MIN_ROWS = TRACK_A ? ALL_R_MIN_ROWS
+  .filter((row) => !SCHEMA_10_RMIN_ROWS.some((label) => row.label.startsWith(label)) && row.label !== VERIFICATION_ROW)
+  .map((row) => row.label.startsWith("`work_evidence`:") ? {
+    ...row,
+    // Preserve the schema-9 class check in the PRD's version-qualified row.
+    classCell: row.classCell.replace(
+      "At Store schema version 9: historical evidence for old rows, and current rows are Store-canonical recorded decisions. From schema version 10: obsolete and removable after migration",
+      "Historical evidence for old rows; current rows are Store-canonical recorded decisions",
+    ),
+  } : row) : ALL_R_MIN_ROWS;
+// R-MAINT-4 changes this item's wording to bound/released checkout semantics in
+// schema 10. Its fields and every other Track A decision item remain checked.
+const SCHEMA_10_DECISION_ITEMS = new Set(["STORE-DECISION-001"]);
 const sqliteAvailable = loadSqliteDriver().available;
 
 function section(start: string, end: string): string {
@@ -176,6 +209,14 @@ describe("W32 R0 P1 migration record kinds (A1)", () => {
 describe("W32 R0 P1 drift test (A2)", () => {
   it.skipIf(!sqliteAvailable)("matches the physical schema and the PRD 38 R-MIN rows", () => {
     expect(CURRENT_STORE_SCHEMA_VERSION).toBe(STORE_TABLE_CATALOG_PHYSICAL_SCHEMA_VERSION);
+    if (TRACK_A) {
+      // PRD 38 split verification from the path row for schema 10; these are
+      // existing schema-9 columns, so keep their class and physical coverage.
+      expect(ALL_R_MIN_ROWS.filter((row) => row.label === VERIFICATION_ROW)).toEqual([
+        { label: VERIFICATION_ROW, classCell: "Store-cached and rebuildable mutable lookup" },
+      ]);
+      expect(readFreshSchema().tables.installation_checkouts).toEqual(expect.arrayContaining(["verified_at", "verification_json"]));
+    }
     const physical = readFreshSchema();
     expect(R_MIN_ROWS.length).toBeGreaterThan(30);
     expect(storeCatalogDrift(physical, R_MIN_ROWS)).toEqual([]);
@@ -260,7 +301,7 @@ describe("W32 R0 P1 fixed rules and decision items", () => {
   it("states every R-MAINT-4 decision item", () => {
     const rMaint4 = section("- R-MAINT-4 (MUST)", "- R-MAINT-5 (MUST)");
     for (const item of STORE_DECISION_ITEMS) {
-      expect(rMaint4, item.id).toContain(item.prdPhrase);
+      if (!TRACK_A || !SCHEMA_10_DECISION_ITEMS.has(item.id)) expect(rMaint4, item.id).toContain(item.prdPhrase);
       expect(item.reasonText.trim().length).toBeGreaterThan(0);
       expect(item.nextAction.trim().length).toBeGreaterThan(0);
       expect(item.condition.length).toBeGreaterThan(0);

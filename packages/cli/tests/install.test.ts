@@ -1575,6 +1575,7 @@ describe("installer integration", () => {
 
       const existingManifest = loadManifest(targetDir);
       const plan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections: defaultSelections(),
         existingManifest,
@@ -1976,6 +1977,7 @@ describe("installer integration", () => {
       if (existsSync(path.join(targetDir, ".make-docs/manifest.json"))) importLegacyInstallationState(targetDir);
       const existingManifest = loadManifest(targetDir);
       const initialPlan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest,
@@ -1989,6 +1991,7 @@ describe("installer integration", () => {
       ]);
 
       const plan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest,
@@ -2055,6 +2058,7 @@ describe("installer integration", () => {
       if (existsSync(path.join(targetDir, ".make-docs/manifest.json"))) importLegacyInstallationState(targetDir);
       const existingManifest = loadManifest(targetDir);
       const plan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest,
@@ -2118,6 +2122,7 @@ describe("installer integration", () => {
       }
 
       const plan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections: defaultSelections(),
         existingManifest: loadManifest(targetDir),
@@ -2203,6 +2208,7 @@ describe("installer integration", () => {
     try {
       const selections = defaultSelections();
       const createPlan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest: loadManifest(targetDir),
@@ -2227,6 +2233,7 @@ describe("installer integration", () => {
       expect(initialResult.manifest.skillFiles).toEqual([]);
 
       const noopPlan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest: loadManifest(targetDir),
@@ -2254,6 +2261,7 @@ describe("installer integration", () => {
       writeManifest(targetDir, manifest);
 
       const updatePlan = await planInstall({
+        systemAssetMaterializationMode: "full-snapshot",
         targetDir,
         selections,
         existingManifest: loadManifest(targetDir),
@@ -2473,16 +2481,9 @@ describe("installer integration", () => {
       const selections = structuredClone(installed.manifest.selections);
       selections.capabilities.work = false;
 
-      const plan = await planInstall({
-        targetDir,
-        selections,
-        existingManifest: installed.manifest,
-        operation: "setup.reconfigure",
-      });
-
-      expect(getPlannedAction(plan, "docs/work/AGENTS.md")).toMatchObject({
-        type: "skip-conflict",
-      });
+      await expect(planInstall({
+        targetDir,selections,existingManifest:installed.manifest,operation:"setup.reconfigure",
+      })).rejects.toThrow(/coherent ownership pair/);
       expect(readFileSync(routerPath, "utf8")).toBe(modified);
     } finally {
       cleanupTempDir(targetDir);

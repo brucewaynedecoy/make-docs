@@ -1,10 +1,11 @@
+import { makeDocsInvocation } from "../self/invocation";
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, fsyncSync, unlinkSync, readdirSync, rmdirSync, symlinkSync, readlinkSync, chmodSync, fstatSync } from 'node:fs';
 import path from 'node:path';
 import { parseDocument } from 'yaml';
 import { recoverDeadStoreLeases } from './lease-recovery';
 import { acquireGlobalAssetLock, assertGlobalAssetLockActive, releaseGlobalAssetLock, type GlobalAssetLock } from './global-asset-lock';
-import { acquireStoreAccess, applyStoreMigrations, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
+import { acquireStoreAccess, openStoreForReview, applyStoreMigrations, classifyStoreCheckpoint9State, CURRENT_STORE_SCHEMA_VERSION, fillInstallationOperationReceipt, formatStoreIssue, readStoreSchemaJournal, inspectStoreBrokenReferences, describeStoreBrokenReferences, listUnguardableStoreTables, isSqliteContention, STORE_WRITE_GUARD_LIMIT, STORE_WRITE_GUARD_SINCE_SCHEMA, makeStoreIssue, openStoreSqliteConnection, waitedSecondsText, storeBusyTimeoutMs, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain, waitForStoreRetry, type StoreDatabase, type StoreIssue } from './database';
 import { resolveStoreRoot, getStoreDatabasePath } from './paths';
 import { validateAndMigrateManifest } from '../manifest';
 import { parseManagedBlock } from '../managed-block';
@@ -137,6 +138,7 @@ const active = new Map<string, {
     storeRoot: string;
     projectId: string;
     depth: number;
+    retiredLayoutOperationIds: string[];
 }>();
 const sha = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const now = () => new Date().toISOString();
@@ -348,8 +350,8 @@ export function prepareDetachedInstallationOperation(projectRoot: string, operat
         const id = randomUUID();
         withInstallationDatabase(root, db => transaction(db, () => {
             const row = bindCheckout(db, root, operation === 'setup.skills.adopt' ? plan.afterLedger?.projectId : undefined);
-            const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as {operation_id: string} | undefined;
-            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. Inspect project state status.`);
+            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. ` + installationRecoveryChoices(root, pending, row.project_id, detachedSnapshot(db, pending)?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]).nextAction);
             recordProjectInRegister(db, { projectId: row.project_id, projectRoot: root });
             const ledger = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {manifest_json: string} | undefined)?.manifest_json ?? null;
             const afterLedger = plan.afterLedger === undefined ? ledger : plan.afterLedger === null ? null : JSON.stringify(plan.afterLedger);
@@ -386,7 +388,7 @@ export function readDetachedInstallationOperation(projectRoot: string, operation
     return withInstallationDatabase(root, db => {
         const row = checkout(db, root);
         if (!row) fail('ownership-unverified', 'No checkout binding for this operation.');
-        assertCheckoutIdentity(row, root);
+        assertCheckoutIdentity(row, root, db);
         const op = db.prepare('SELECT * FROM installation_operations WHERE operation_id=? AND checkout_id=?').get(operationId, row.checkout_id) as unknown as Operation | undefined;
         if (!op || op.operation !== operation) fail('ownership-unverified', 'This operation does not belong to the requested layout and checkout.');
         const plan = detachedSnapshot(db, op);
@@ -415,9 +417,33 @@ export function validateInstallationStoreRoot(projectRoot: string, storeRoot = r
     const store = canonicalInstallationPath(storeRoot);
     if (inside(project, store)) {
         const issue = makeStoreIssue('unsafe-path', store, 'validate Store root', new Error('The Make Docs Store must be outside the project.'));
-        fail('store-unavailable', formatStoreIssue(issue), issue);
+        const nextAction = `Run ${makeDocsInvocation()} setup store check for machine maintenance.`;
+        fail('store-unavailable', `Unsafe Store path: ${store}. The Store is inside this folder. Project commands need a project folder that does not contain the Store. Nothing was changed. ${nextAction}`, issue, nextAction);
     }
     return validateStoreStatePaths(store);
+}
+/** Validate machine paths without interpreting cwd as a project containment target. */
+export function validateMachineStoreRoot(storeRoot: string, explicitTarget?: string): string {
+    const store = explicitTarget ? validateInstallationStoreRoot(explicitTarget, storeRoot) : validateStoreStatePaths(canonicalInstallationPath(storeRoot));
+    if (existsSync(getStoreDatabasePath(store))) {
+        let db: StoreDatabase | undefined;
+        try {
+        db = openStoreForReview(getStoreDatabasePath(store), "validate machine Store").db;
+        if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='installation_checkouts'").get()) {
+            for (const row of db.prepare('SELECT root_path FROM installation_checkouts').all() as {root_path: string}[]) {
+                if (inside(canonicalInstallationPath(row.root_path), store)) {
+                    const issue = makeStoreIssue('unsafe-path', store, 'validate machine Store', new Error('The Store is inside a bound checkout.'));
+                    fail('store-unavailable', formatStoreIssue(issue), issue);
+                }
+            }
+        }
+        } catch (error) {
+            if (error instanceof InstallationStateError || error instanceof StoreUnavailableError) throw error;
+            const issue = makeStoreIssue('corrupt', getStoreDatabasePath(store), 'validate machine Store', error);
+            fail('store-unavailable', formatStoreIssue(issue), issue);
+        } finally { db?.close(); }
+    }
+    return store;
 }
 /**
  * Read the Store with no project folder (W29 R0 P4 T10). A project resource
@@ -702,9 +728,11 @@ export function withInstallationDatabase<T>(projectRoot: string, fn: (db: StoreD
     storeRoot?: string;
     readOnly?: boolean;
     skipPreparation?: boolean;
+    machineScope?: boolean;
 } = {}): T {
     const root = canonicalInstallationPath(projectRoot);
-    const store = validateInstallationStoreRoot(root, options.storeRoot ?? active.get(root)?.storeRoot ?? held.get(root)?.storeRoot ?? resolveStoreRoot());
+    const selectedStore = options.storeRoot ?? active.get(root)?.storeRoot ?? held.get(root)?.storeRoot ?? resolveStoreRoot();
+    const store = options.machineScope ? validateMachineStoreRoot(selectedStore) : validateInstallationStoreRoot(root, selectedStore);
     if (!options.readOnly && !options.skipPreparation && !held.has(root))
         prepareStore(root, store);
     const databasePath = getStoreDatabasePath(store);
@@ -911,17 +939,43 @@ function savedEvidenceAccepts(saved: CheckoutVerificationEvidence | null, curren
     return sameCheckoutEvidence(saved, current);
 }
 
-function assertCheckoutIdentity(row: Checkout, root: string): void {
+/** Track A diagnostic only: no release or identity inference. */
+export function pathClaim(db: StoreDatabase, root: string) {
+    const schema = readStoreSchemaJournal(db).schemaVersion;
+    if (schema < 6) return null;
+    for (const table of ['installation_checkouts', 'installation_operations', 'installation_locks', 'tool_operations', ...(schema >= 7 ? ['project_register'] : []), ...(schema >= 9 ? ['factory_assignments'] : [])]) {
+        if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table))
+            fail('store-unavailable', `Required Store table ${table} is missing. Nothing was changed.`, makeStoreIssue('schema-unknown', root, 'read path claim', new Error(`Missing ${table}`)));
+    }
+    const row = checkout(db, root);
+    if (!row) return null;
     const id = readDeclarativeProjectId(root);
-    if (id && id !== row.project_id)
-        fail('ownership-unverified', 'The config project identity conflicts with the checkout binding.');
+    if (!id || id === row.project_id) return null;
+    const name = (projectId: string) => schema >= 7 ? (db.prepare('SELECT project_name FROM project_register WHERE project_id=?').get(projectId) as {project_name: string | null} | undefined)?.project_name ?? null : null;
+    const holderName = name(row.project_id);
+    const doc = parseDocument(readFileSync(path.join(root, '.make-docs/config.yaml'), 'utf8')).toJS() as {projectName?: string};
+    const occupantName = doc.projectName ?? null;
+    let nextAction = `Project ${id} is in this folder, but this Store binds the folder to project ${row.project_id} (checkout ${row.checkout_id}). This version of Make Docs has no supported way to release that binding. Nothing was changed. Keep this output.`;
+    if (db.prepare("SELECT 1 FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id)) nextAction += ' The holder has pending work; keep its recovery evidence.';
+    if (findInstallationLocks(db, root).some(lock => !isDead(lock.pid, lock.hostname))) nextAction += ' Wait for the active writer.';
+    if (db.prepare("SELECT 1 FROM tool_operations WHERE status='pending'").get()) nextAction += ' Review the package manager result before completing the pending tool operation.';
+    return {holder: {projectId: row.project_id, projectName: holderName, checkoutId: row.checkout_id, claimedRoot: row.root_path}, occupant: {projectId: id, projectName: occupantName}, release: {supported: false, blocker: 'release-unavailable-in-this-version'}, nameNotice: holderName && holderName === occupantName ? {name: holderName, heldBy: row.project_id, file: '.make-docs/config.yaml', field: 'projectName'} : null, nextAction};
+}
+export type PathClaim = NonNullable<ReturnType<typeof pathClaim>>;
+
+function assertCheckoutIdentity(row: Checkout, root: string, db: StoreDatabase): void {
+    const id = readDeclarativeProjectId(root);
+    if (id && id !== row.project_id) {
+        const claim = pathClaim(db, root);
+        throw Object.assign(new InstallationStateError('ownership-unverified', claim?.nextAction ?? 'The config project identity conflicts with the checkout binding.', undefined, claim?.nextAction), {pathClaim: claim});
+    }
     if (!platform.samePath(row.root_path, root))
         fail('ownership-unverified', 'The checkout path does not match this Store binding.');
 }
 function bindCheckout(db: StoreDatabase, root: string, projectId?: string): Checkout {
     const prior = checkout(db, root);
     if (prior) {
-        assertCheckoutIdentity(prior, root);
+        assertCheckoutIdentity(prior, root, db);
         if (projectId && projectId !== prior.project_id)
             fail('ownership-unverified', 'Conflicting project identity.');
         return prior;
@@ -953,6 +1007,9 @@ export interface CheckoutMovePreview {
     projectId: string | null;
     targetRoot: string;
     candidates: CheckoutMoveCandidate[];
+    pathClaim?: PathClaim;
+    checkoutId?: string;
+    store?: {databasePath: string};
     separateReviewDigest?: string | null;
     nextAction: string;
 }
@@ -1005,13 +1062,13 @@ function readStoreUserVersion(db: StoreDatabase): number {
 export function previewInstallationCheckoutMove(projectRoot: string, sourceCheckoutId?: string, storeRoot?: string): CheckoutMovePreview {
     const root = canonicalInstallationPath(projectRoot);
     const id = readDeclarativeProjectId(root);
-    const base = { schemaVersion: 1 as const, projectId: id, targetRoot: root };
+    const base = { schemaVersion: 1 as const, projectId: id, targetRoot: root, store: {databasePath: getStoreDatabasePath(storeRoot ?? resolveStoreRoot())} };
     if (!id) return { ...base, status: 'none', candidates: [], nextAction: 'A valid projectId in .make-docs/config.yaml is required before checkout move.' };
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
         return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.` };
-    return withInstallationDatabase(root, db => previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), {storeRoot: store, readOnly: true});
+    return withInstallationDatabase(root, db => ({...previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), store: {databasePath: getStoreDatabasePath(store)}}), {storeRoot: store, readOnly: true});
 }
 
 function hasCompletedRemoval(db: StoreDatabase, checkoutId: string): boolean {
@@ -1021,9 +1078,11 @@ function hasCompletedRemoval(db: StoreDatabase, checkoutId: string): boolean {
 
 function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: string, id: string, sourceCheckoutId?: string): CheckoutMovePreview {
         const base = { schemaVersion: 1 as const, projectId: id, targetRoot: root };
+        const claim = pathClaim(db, root);
+        if (claim) return {...base, status: 'blocked', candidates: [], pathClaim: claim, nextAction: claim.nextAction};
         const bound = checkout(db, root);
         if (bound && bound.project_id === id) {
-            assertCheckoutIdentity(bound, root);
+            assertCheckoutIdentity(bound, root, db);
             const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed') LIMIT 1").get(bound.checkout_id) as { operation_id: string } | undefined;
             if (pending) return { ...base, status: 'recovery-required' as const, candidates: [], nextAction: `Run make-docs project state status --target-root ${JSON.stringify(root)} before recovery.` };
             const ledger = db.prepare('SELECT 1 FROM installation_ledgers WHERE checkout_id=?').get(bound.checkout_id);
@@ -1031,7 +1090,7 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
             return ledger
                 ? { ...base, status: 'bound' as const, candidates: [], nextAction: 'This checkout is already bound. Continue setup.' }
                 : removed ? { ...base, status: 'bound' as const, candidates: [], nextAction: 'Review the completed removal before setup.' }
-                : { ...base, status: 'portable-unregistered' as const, candidates: [], nextAction: 'Run make-docs setup --adopt to complete this checkout.' };
+                : { ...base, checkoutId: bound.checkout_id, status: 'portable-unregistered' as const, candidates: [], nextAction: 'Run make-docs setup --adopt to complete this checkout.' };
         }
         const rows = db.prepare('SELECT * FROM installation_checkouts WHERE project_id=? ORDER BY checkout_id').all(id) as unknown as Checkout[];
         const targetKey = platform.comparisonKey(root);
@@ -1108,7 +1167,7 @@ export function registerSeparateInstallationCheckout(projectRoot: string, review
         recordProjectInRegisterWhenPresent(db, { projectId: id, projectRoot: root });
         return { status: 'registered' as const, projectId: id, checkoutId, targetRoot: root,
             effect: 'new-checkout-binding' as const, projectFilesChanged: false,
-            nextAction: 'Run setup for this target to review its own installation state.' };
+            nextAction: `Next: run \`${makeDocsInvocation()} setup --adopt --yes\` in this checkout to complete the install.` };
     }), {storeRoot: store, skipPreparation: true});
 }
 
@@ -1178,7 +1237,7 @@ export function getExistingInstallationCheckoutIdFromDatabase(projectRoot: strin
     const row = checkout(db, root);
     if (!row)
         return null;
-    assertCheckoutIdentity(row, root);
+    assertCheckoutIdentity(row, root, db);
     return row.checkout_id;
 }
 export function acquireInstallationLock(projectRoot: string, storeRoot?: string): InstallationLock {
@@ -1234,7 +1293,7 @@ export function assertInstallationLockActive(lock: InstallationLock): void {
     if (current?.globalLock)
         assertGlobalAssetLockActive(current.globalLock);
     withInstallationDatabase(lock.projectRoot, db => { const identity = checkout(db, lock.projectRoot); if (identity)
-        assertCheckoutIdentity(identity, lock.projectRoot); const rows = findInstallationLocks(db, lock.projectRoot); if (rows.length !== 1 || rows[0].token !== lock.token)
+        assertCheckoutIdentity(identity, lock.projectRoot, db); const rows = findInstallationLocks(db, lock.projectRoot); if (rows.length !== 1 || rows[0].token !== lock.token)
         fail('writer-active', 'Checkout lock ownership changed.'); }, { storeRoot: lock.storeRoot, readOnly: true });
 }
 export function releaseInstallationLock(lock: InstallationLock): void {
@@ -1287,7 +1346,7 @@ export function readInstallationManifest(projectRoot: string, storeRoot?: string
         const row = checkout(db, root);
         if (!row)
             return null;
-        assertCheckoutIdentity(row, root);
+        assertCheckoutIdentity(row, root, db);
         const op = active.get(root);
         const pending = op ? db.prepare('SELECT after_ledger FROM installation_operations WHERE operation_id=?').get(op.id) as {
             after_ledger: string | null;
@@ -1356,6 +1415,46 @@ function commitOperation(db: StoreDatabase, id: string, root: string, rollback =
         return recordProjectInRegister(db, { projectId: owner.project_id, projectRoot: root, onNameConflict: 'keep' }).nameConflict;
     });
 }
+// A reviewed CLI layout with its complete before-byte proof and no saved apply effects
+// can be superseded by approved setup. Drift, applied steps, failure, or staging still blocks.
+function pristinePreparedLayout(db: StoreDatabase, root: string, op: Operation): boolean {
+    if (op.operation !== 'project.layout.prepare' || op.status !== 'pending' || !op.plan_complete) return false;
+    if (!db.prepare("SELECT 1 FROM installation_ledgers WHERE checkout_id=? AND manifest_json IS NOT NULL AND manifest_json!='null'").get(op.checkout_id)) return false;
+    try {
+        const plan = detachedSnapshot(db, op);
+        if (!plan || plan.mode !== 'cli') return false;
+        const steps = db.prepare('SELECT * FROM installation_steps WHERE operation_id=?').all(op.operation_id) as unknown as Step[];
+        if (steps.some(step => step.applied || !matches(root, step.relative_path, JSON.parse(step.before_json)))) return false;
+        if (db.prepare("SELECT 1 FROM installation_migration_records WHERE checkout_id=? AND kind='backup' AND record_id LIKE ?").get(op.checkout_id, `atomic:${op.operation_id}:%`)) return false;
+        return detachedHooks.get(op.operation)!.validate(root, plan.metadata, 'before').length === 0;
+    } catch { return false; }
+}
+
+/** Setup preflight hint only; approved setup rechecks under its operation lock. Public status stays unchanged. */
+export function hasOnlyRetirableSetupLayouts(projectRoot: string, storeRoot?: string): boolean {
+    const root = canonicalInstallationPath(projectRoot);
+    try { return withInstallationDatabase(root, db => {
+        const row = checkout(db, root);
+        if (!row) return false;
+        const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").all(row.checkout_id) as unknown as Operation[];
+        return pending.length > 0 && pending.every(op => pristinePreparedLayout(db, root, op));
+    }, {storeRoot, readOnly: true}); } catch { return false; }
+}
+
+/** The supported exit for a pending CLI layout, using this person's current runner. */
+export function pendingLayoutApplyNextAction(projectRoot: string, storeRoot?: string): string | null {
+    const status = readInstallationStatus(projectRoot, storeRoot);
+    const pending = "pendingOperation" in status ? status.pendingOperation as {operation_id: string; operation: string; mode?: string} | null : null;
+    return pending?.operation === 'project.layout.prepare' && pending.mode === 'cli'
+        ? `${makeDocsInvocation()} project layout apply ${pending.operation_id} --target-root ${JSON.stringify(canonicalInstallationPath(projectRoot))}`
+        : null;
+}
+
+/** Retirements made by this setup operation, available while constructing its result. */
+export function currentRetiredLayoutOperationIds(projectRoot: string): string[] {
+    return [...(active.get(canonicalInstallationPath(projectRoot))?.retiredLayoutOperationIds ?? [])];
+}
+
 export function withInstallationOperation<T>(projectRoot: string, operation: string, fn: () => T, options: {
     storeRoot?: string;
     projectId?: string;
@@ -1378,11 +1477,15 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
     try {
         const bound = withInstallationDatabase(root, db => transaction(db, () => {
             const row = bindCheckout(db, root, options.projectId);
-            const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as {
-                operation_id: string;
-            } | undefined;
-            if (pending)
-                fail('recovery-required', `Run make-docs project state recover ${pending.operation_id} --resume --dry-run --target-root ${JSON.stringify(root)}.`);
+            const pendingRows = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").all(row.checkout_id) as unknown as Operation[];
+            const supersedable = ['setup', 'setup.sync', 'setup.reconfigure', 'setup.migration'].includes(operation) ? pendingRows.filter(op => pristinePreparedLayout(db, root, op)) : [];
+            const pending = pendingRows.find(op => !supersedable.includes(op));
+            // Retire only after all blocking operations have been ruled out, inside approved setup's transaction.
+            if (!pending) for (const proposal of supersedable) {
+                db.prepare("UPDATE installation_operations SET status='rolled-back',finished_at=? WHERE operation_id=?").run(now(), proposal.operation_id);
+                fillInstallationOperationReceipt(db, proposal.operation_id);
+            }
+            if (pending) fail('recovery-required', `Operation ${pending.operation_id} is pending. ` + installationRecoveryChoices(root, pending, row.project_id, detachedSnapshot(db, pending)?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]).nextAction);
             const ledger = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
             } | undefined)?.manifest_json ?? null;
@@ -1391,7 +1494,7 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
             recordProjectInRegister(db, { projectId: row.project_id, projectRoot: root });
             const id = randomUUID();
             db.prepare('INSERT INTO installation_operations (operation_id,checkout_id,operation,status,before_ledger,after_ledger,created_at,finished_at) VALUES (?,?,?,?,?,?,?,NULL)').run(id, row.checkout_id, operation, 'pending', ledger, ledger, now());
-            return { id, projectId: row.project_id };
+            return { id, projectId: row.project_id, retiredLayoutOperationIds: supersedable.map(proposal => proposal.operation_id) };
         }), { storeRoot: lock.storeRoot });
         opId = bound.id;
         active.set(root, { ...bound, storeRoot: lock.storeRoot, depth: 1 });
@@ -1488,8 +1591,11 @@ function targetPath(root: string, relative: string): string {
 function assertSafeFilePath(root: string, relative: string): string {
     if (path.isAbsolute(relative)) {
         let lexicalParent = path.dirname(relative);
-        const home = platform.userHome();
-        while (lexicalParent !== path.dirname(lexicalParent) && lexicalParent !== home) {
+        const boundaries = [platform.userHome(), path.dirname(getHarnessSkillDirectory('codex', 'global')),
+            path.dirname(getHarnessSkillDirectory('claude-code', 'global'))]
+            .map(boundary => canonicalInstallationPath(boundary));
+        // Configured native homes can be outside HOME; compare both sides canonically before walking above them.
+        while (lexicalParent !== path.dirname(lexicalParent) && !boundaries.includes(canonicalInstallationPath(lexicalParent))) {
             if (lstatSync(lexicalParent, {throwIfNoEntry: false})?.isSymbolicLink()) fail('ownership-unverified', `Symbolic-link parent: ${lexicalParent}`);
             lexicalParent = path.dirname(lexicalParent);
         }
@@ -1762,7 +1868,7 @@ function selectDetachedCopyFallback(root: string, op: Operation, plan: DetachedI
 }
 export function readInstallationStatus(projectRoot: string, storeRoot?: string) {
     const root = canonicalInstallationPath(projectRoot);
-    const base = { schemaVersion: 1 as const, projectRoot: root, projectName: path.basename(root) };
+    const base = { schemaVersion: 1 as const, projectRoot: root, store: {databasePath: getStoreDatabasePath(storeRoot ?? resolveStoreRoot())}, projectName: path.basename(root), toolOperations: [] as {operationId: string; operation: string; startedAt: string; status: string; nextAction: string}[] };
     try {
         const id = readDeclarativeProjectId(root);
         const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
@@ -1770,10 +1876,12 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
             return { ...base, status: 'unregistered', projectId: id, storeAvailable: false, nextAction: 'Run make-docs setup and review the installation plan.' };
         const c = classifyStoreCheckpoint9State(store);
         if (c.state === 'supported-legacy')
-            return { ...base, status: 'unregistered', projectId: id, storeAvailable: true, nextAction: 'Run make-docs setup and review legacy transfer.' };
+            return withInstallationDatabase(root, db => ({ ...base, store: {databasePath: getStoreDatabasePath(store)}, ...(c.schemaVersion >= 6 ? {pathClaim: pathClaim(db, root)} : {}), status: 'unregistered', projectId: id, storeAvailable: true, nextAction: 'Run make-docs setup and review legacy transfer.' }), {storeRoot: store, readOnly: true});
         if (c.state !== 'supported-current')
             fail('store-unavailable', 'issue' in c && c.issue ? formatStoreIssue(c.issue) : `Store is ${c.state}.`, 'issue' in c ? c.issue : undefined);
         return withInstallationDatabase(root, db => {
+            const claim = pathClaim(db, root);
+            const base = {schemaVersion: 1 as const, projectRoot: root, projectName: path.basename(root), toolOperations: [] as {operationId: string; operation: string; startedAt: string; status: string; nextAction: string}[], store: {databasePath: getStoreDatabasePath(store)}, ...(claim ? {pathClaim: claim} : {})};
             const schema = readStoreSchemaJournal(db);
             const storeSchema = {
                 schemaVersion: schema.schemaVersion,
@@ -1806,31 +1914,35 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
             }[]).map(op => ({ ...op, nextAction: 'Review the package manager result before completing this tool operation.' }));
             if (toolOperations.length)
                 return { ...base, projectId: id, storeAvailable: true, status: 'recovery-required', toolOperations, nextAction: 'A tool operation is pending. Review its package manager result before managed changes.' };
+            if (claim) return {...base, status: 'ownership-unverified', projectId: id, storeAvailable: true, nextAction: claim.nextAction};
             const row = checkout(db, root);
             if (!row) {
                 const prior = id ? db.prepare('SELECT 1 FROM installation_checkouts WHERE project_id=? LIMIT 1').get(id) : null;
                 return { ...base, status: prior ? 'ownership-unverified' : id ? 'portable-unregistered' : 'unregistered', projectId: id, storeAvailable: true, storeSchema, storeIntegrity, nextAction: prior ? 'Review checkout move or separate checkout registration before setup.' : id ? 'Run make-docs setup --adopt to register this checkout.' : 'Run make-docs setup and review this checkout.' };
             }
-            assertCheckoutIdentity(row, root);
             const lock = findInstallationLocks(db, root)[0];
             const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
             const prepared = pending ? detachedSnapshot(db, pending) : null;
             const manifest = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
             } | undefined)?.manifest_json;
-            const pendingAction = pending
-                ? prepared
-                    ? detachedHooks.get(pending.operation)!.nextAction(root, pending.operation_id, prepared.mode)
-                    : pending.plan_complete
-                        ? `make-docs project state recover ${pending.operation_id} --resume --dry-run --target-root ${JSON.stringify(root)}`
-                        : `make-docs project state recover ${pending.operation_id} --rollback --dry-run --target-root ${JSON.stringify(root)}`
-                : null;
+            if (manifest && !id && !existsSync(path.join(root, '.make-docs/config.yaml'))) return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: 'ownership-unverified', missingLocalInstallationFiles: true, nextAction: `This checkout belongs to project ${row.project_id}, but its local installation files are missing. Restore this checkout's .make-docs/config.yaml and installation files, then inspect project state status again. No parent project configuration was used.`};
+            assertCheckoutIdentity(row, root, db);
+            const choices = pending ? installationRecoveryChoices(root, pending, row.project_id, prepared?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]) : null;
+            const pendingAction = choices?.nextAction ?? null;
+            const candidates = choices?.candidates ?? [];
+            const admitted = choices?.admitted;
+            const ledgerDefect = installationLedgerDefect(manifest ?? null, row.project_id);
+            const candidateDefect = !admitted ? candidates.find(candidate => candidate.ledger === "invalid") : undefined;
+            if (!(lock && !isDead(lock.pid, lock.hostname)) && (ledgerDefect || candidateDefect)) {
+                return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: pending && admitted ? "recovery-required" : "ledger-invalid", ledgerDefect: ledgerDefect ?? (candidateDefect ? {rule: candidateDefect.rule, recordPath: candidateDefect.recordPath} : null), recovery: null, pendingOperation: pending ? {operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), candidates, ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, nextAction: choices?.nextAction ?? "The installation record cannot be read. Nothing was changed. Independent work that does not need this record can continue. Keep this output and report the failed rule to the Make Docs maintainers as a defect."};
+            }
             const removed = !manifest && hasCompletedRemoval(db, row.checkout_id);
-            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest ? JSON.parse(manifest).packageVersion : null, pendingOperation: pending ? {operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: lock && !isDead(lock.pid, lock.hostname) ? 'writer-active' : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
+            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest && !ledgerDefect ? JSON.parse(manifest).packageVersion : null, ...(ledgerDefect ? {ledgerDefect, recovery: null} : {}), pendingOperation: pending ? {candidates, operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: lock && !isDead(lock.pid, lock.hostname) ? 'writer-active' : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
         }, { storeRoot: store, readOnly: true });
     }
     catch (e) {
-        return { ...base, status: e instanceof InstallationStateError ? e.code : 'store-unavailable', storeAvailable: false, nextAction: e instanceof Error ? e.message : String(e) };
+        return { ...base, status: e instanceof InstallationStateError && e.issue?.code === 'schema-unknown' ? 'store-unsafe' : e instanceof InstallationStateError ? e.code : 'store-unavailable', storeAvailable: false, nextAction: e instanceof Error ? e.message : String(e) };
     }
 }
 
@@ -1916,7 +2028,7 @@ export function reviewCompletedRemovalHandoff(
 
             const blockers: string[] = [];
             try {
-                assertCheckoutIdentity(row, root);
+                assertCheckoutIdentity(row, root, db);
             }
             catch (error) {
                 blockers.push(
@@ -2135,6 +2247,30 @@ function listCompletedRemovalBackupFiles(root: string, backupRoot: string): stri
     }
     return files.sort();
 }
+/** Read-only candidate admission; a defective record cannot authorize replay. */
+export function installationLedgerDefect(candidate: string | null, projectId?: string): { rule: string; recordPath: string } | null {
+    if (candidate === null || candidate === 'null') return null;
+    try {
+        const manifest = validateAndMigrateManifest(JSON.parse(candidate), 'Recovery candidate installation ledger');
+        if (projectId && manifest.projectId !== projectId) return {rule: 'Candidate projectId differs from the checkout projectId.', recordPath: 'manifest.projectId'};
+        return null;
+    } catch (error) { const rule = (error instanceof Error ? error.message : String(error)).replace(/\. Fix or remove[\s\S]*$/, ""); return {rule, recordPath: /manifest[.][^ :]+/.exec(rule)?.[0] ?? 'manifest'}; }
+}
+
+export function installationRecoveryAdmission(op: Pick<Operation, "after_ledger" | "before_ledger">, projectId: string, mode: "resume" | "rollback") {
+    const candidate = mode === "resume" ? op.after_ledger : op.before_ledger;
+    const defect = installationLedgerDefect(candidate, projectId);
+    return {mode, ledger: defect ? "invalid" as const : candidate === null || candidate === "null" ? "none" as const : "valid" as const, ...(defect ?? {})};
+}
+function installationRecoveryChoices(root: string, op: Operation, projectId: string, detachedMode?: DetachedInstallationPlan["mode"], steps: readonly Step[] = []) {
+    const candidates = (["resume", "rollback"] as const).map(mode => installationRecoveryAdmission(op, projectId, mode));
+    const allowed = (candidate: typeof candidates[number]) => candidate.ledger !== "invalid" && op.operation !== "legacy.recovery" && (candidate.mode !== "resume" || !!op.plan_complete) && !steps.some(step => isRetiredSkillPath(root, step.relative_path) && JSON.parse(candidate.mode === "resume" ? step.after_json : step.before_json).kind !== "missing");
+    const preferred = op.plan_complete ? "resume" : "rollback";
+    const admitted = candidates.find(candidate => candidate.mode === preferred && allowed(candidate)) ?? candidates.find(allowed);
+    const nextAction = admitted ? (admitted.mode === "resume" && detachedMode && detachedHooks.has(op.operation) ? detachedHooks.get(op.operation)!.nextAction(root, op.operation_id, detachedMode) : `${makeDocsInvocation()} project state recover ${op.operation_id} --${admitted.mode} --dry-run --target-root ${JSON.stringify(root)}`) : `The installation record cannot be read. Nothing was changed. Work that does not need this record can continue. Keep this output and report it to the Make Docs maintainers as a defect. ${candidates.filter(candidate => candidate.ledger === "invalid").map(candidate => `${candidate.mode}: ${candidate.rule}`).join("; ")}`;
+    return {candidates, admitted, nextAction};
+}
+
 export function recoverInstallationOperation(projectRoot: string, operationId: string, mode: 'resume' | 'rollback', dryRun: boolean, storeRoot?: string) {
     if (mode !== 'resume' && mode !== 'rollback')
         return fail('recovery-required', 'Choose exactly one recovery mode.');
@@ -2144,7 +2280,7 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         const row = checkout(db, root);
         if (!row)
             fail('ownership-unverified', 'No checkout binding.');
-        assertCheckoutIdentity(row, root);
+        assertCheckoutIdentity(row, root, db);
         const op = db.prepare('SELECT * FROM installation_operations WHERE operation_id=? AND checkout_id=?').get(operationId, row.checkout_id) as unknown as Operation | undefined;
         if (!op)
             fail('ownership-unverified', 'Operation does not belong to this checkout.');
@@ -2152,7 +2288,7 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         const detached = detachedSnapshot(db, op);
         if (detached) assertDetachedPaths(root, detached, false, op.operation);
         const temporary = detached ? atomicTemporaryStates(db, root, op, steps) : undefined;
-        return { op, steps, detached, temporary };
+        return { op, steps, detached, temporary, projectId: row.project_id };
     }, { storeRoot: store, readOnly: true });
     const select = (state: ReturnType<typeof read>) => {
         const ordered = mode === 'rollback' ? [...state.steps].reverse() : state.steps;
@@ -2187,6 +2323,9 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         return { ordered, remaining, conflicts };
     };
     const state = read();
+    const admission = installationRecoveryAdmission(state.op, state.projectId, mode);
+    const ledgerDefect = isRecoverableStatus(state.op.status) && admission.ledger === "invalid" ? {rule: admission.rule!, recordPath: admission.recordPath!} : null;
+    if (ledgerDefect) return {schemaVersion: 1 as const, operationId, mode, dryRun, status: 'blocked', changes: [], conflicts: [ledgerDefect.rule], ledgerDefect, recovery: null, nextAction: installationRecoveryChoices(root, state.op, state.projectId, state.detached?.mode, state.steps).nextAction};
     if (isRecoverableStatus(state.op.status) && mode === 'resume' && state.steps.some(step=>isRetiredSkillPath(root,step.relative_path) && JSON.parse(step.after_json).kind !== 'missing')) return {schemaVersion:1 as const,operationId,mode,dryRun,status:'blocked',changes:[],conflicts:['This saved plan writes retired .make-docs/agentics paths. Preserve its Store evidence and saved bytes; a current reviewed Skill layout cutover is required.']};
     if (isRecoverableStatus(state.op.status) && mode === 'rollback' && state.steps.some(step=>isRetiredSkillPath(root,step.relative_path) && JSON.parse(step.before_json).kind !== 'missing')) return {schemaVersion:1 as const,operationId,mode,dryRun,status:'blocked',changes:[],conflicts:['Rollback would recreate retired .make-docs/agentics paths. This cutover supports forward resume only. Preserve the reviewed backup and Store bytes; inspect --resume --dry-run.']};
     const { ordered, remaining, conflicts } = select(state);
@@ -2300,12 +2439,12 @@ export function recordMigrationState(projectRoot: string, kind: MigrationRecordK
 }
 export function readMigrationState<T = unknown>(projectRoot: string, kind: MigrationRecordKind, id: string, storeRoot?: string): T | null { if (!hasInstallationSchema(projectRoot, storeRoot))
     return null; return withInstallationDatabase(projectRoot, db => { const row = checkout(db, canonicalInstallationPath(projectRoot)); if (!row)
-    return null; assertCheckoutIdentity(row, canonicalInstallationPath(projectRoot)); const record = db.prepare('SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind=? AND record_id=?').get(row.checkout_id, kind, id) as {
+    return null; assertCheckoutIdentity(row, canonicalInstallationPath(projectRoot), db); const record = db.prepare('SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind=? AND record_id=?').get(row.checkout_id, kind, id) as {
     record_json: string;
 } | undefined; return record ? JSON.parse(record.record_json) : null; }, { storeRoot, readOnly: true }); }
 export function listMigrationState<T = unknown>(projectRoot: string, kind: MigrationRecordKind, storeRoot?: string): T[] { if (!hasInstallationSchema(projectRoot, storeRoot))
     return []; return withInstallationDatabase(projectRoot, db => { const row = checkout(db, canonicalInstallationPath(projectRoot)); if (!row)
-    return []; assertCheckoutIdentity(row, canonicalInstallationPath(projectRoot)); return (db.prepare('SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind=?').all(row.checkout_id, kind) as {
+    return []; assertCheckoutIdentity(row, canonicalInstallationPath(projectRoot), db); return (db.prepare('SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind=?').all(row.checkout_id, kind) as {
     record_json: string;
 }[]).map(r => JSON.parse(r.record_json)); }, { storeRoot, readOnly: true }); }
 export function deleteMigrationState(projectRoot: string, kind: MigrationRecordKind, id: string, storeRoot?: string): void { withInstallationDatabase(projectRoot, db => { const row = checkout(db, canonicalInstallationPath(projectRoot)); if (row)

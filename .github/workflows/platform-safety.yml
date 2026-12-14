@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       package: ${{ steps.detect.outputs.package }}
-      release: ${{ steps.detect.outputs.release }}
+      release: ${{ steps.guards.outputs.release }}
     steps:
       - name: Check out source
         # actions/checkout v4.4.0
@@ -27,31 +27,37 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Use Node.js 24
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+
+      - name: Test release guards
+        run: node --test scripts/release-guards.test.mjs
+
+      - name: Check release intent and published evidence
+        id: guards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GUARD_MODE: decision
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_TYPE: ${{ github.event_name }}
+          BRANCH_NAME: ${{ github.head_ref }}
+          CHECK_RELEASE_DIGEST: ${{ inputs.check_release_digest }}
+        run: node scripts/release-guards.mjs
+
       - name: Find changes that need package proof
         id: detect
         shell: bash
+        env:
+          EVENT_TYPE: ${{ github.event_name }}
+          RELEASE: ${{ steps.guards.outputs.release }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
+          if [ "$EVENT_TYPE" != "pull_request" ] || [ "$RELEASE" = true ]; then
             echo "package=true" >> "${GITHUB_OUTPUT}"
-            echo "release=${{ inputs.check_release_digest == true }}" \
-              >> "${GITHUB_OUTPUT}"
             exit 0
-          fi
-
-          # A release pull request changes the package version or a reviewed
-          # digest file. Only such a pull request must match the digest.
-          base_version="$(git show HEAD^1:packages/cli/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
-          head_version="$(node -p 'require("./packages/cli/package.json").version')"
-          if [ "${base_version}" != "${head_version}" ]; then
-            echo "release=true" >> "${GITHUB_OUTPUT}"
-          elif git diff --quiet HEAD^1 HEAD -- .github/release-candidates; then
-            echo "release=false" >> "${GITHUB_OUTPUT}"
-          else
-            result=$?
-            if [ "${result}" -ne 1 ]; then
-              exit "${result}"
-            fi
-            echo "release=true" >> "${GITHUB_OUTPUT}"
           fi
 
           if git diff --quiet HEAD^1 HEAD -- \
@@ -200,32 +206,12 @@ jobs:
           --source-revision ${{ github.sha }}
           --output .p6-candidate/candidate.json
 
-      - name: Report the candidate digest
-        if: needs.changes.outputs.release != 'true'
+      - name: Report or compare candidate digest
         env:
+          EVENT_TYPE: workflow_dispatch
+          CHECK_RELEASE_DIGEST: ${{ needs.changes.outputs.release }}
           TARBALL: ${{ steps.package.outputs.tarball_path }}
-        run: |
-          echo "This is not a release pull request. The digest is not compared."
-          echo "Candidate SHA-256: $(sha256sum "${TARBALL}" | cut -d ' ' -f 1)"
-
-      - name: Match the reviewed candidate digest
-        if: needs.changes.outputs.release == 'true'
-        env:
-          TARBALL: ${{ steps.package.outputs.tarball_path }}
-        run: |
-          version="$(node -p 'require("./packages/cli/package.json").version')"
-          expected_file=".github/release-candidates/v${version}.sha256"
-          test -f "${expected_file}"
-          expected="$(cat "${expected_file}")"
-          if ! [[ "${expected}" =~ ^[a-f0-9]{64}$ ]]; then
-            echo "The reviewed candidate digest is missing or invalid."
-            exit 1
-          fi
-          actual="$(sha256sum "${TARBALL}" | cut -d ' ' -f 1)"
-          if [ "${actual}" != "${expected}" ]; then
-            echo "The package candidate differs from the reviewed digest."
-            exit 1
-          fi
+        run: node scripts/release-guards.mjs
 
       - name: Upload the exact candidate
         # actions/upload-artifact v4.6.2
@@ -332,6 +318,26 @@ jobs:
           --platform ${{ matrix.platform }}
           --source-matrix passed
           --output .p6-evidence/${{ matrix.platform }}.json
+
+      - name: Run W36 Track A installed boundaries
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
+          npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
+        run: >-
+          node scripts/w36-track-a-installed.mjs
+          --tarball .p6-candidate/${{ needs.package-candidate.outputs.tarball_name }}
+          --output .w36-evidence/${{ matrix.platform }}.json
+
+      - name: Upload W36 Track A evidence
+        if: always()
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: w36-track-a-evidence-${{ matrix.platform }}
+          path: .w36-evidence/
+          include-hidden-files: true
+          if-no-files-found: warn
 
       - name: Upload platform evidence
         if: always()

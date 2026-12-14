@@ -21,6 +21,11 @@ import {
 } from "./fixtures/mcp-app-proof";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+// Node 26 deprecates module.register() in the tsx fixture loader. Keep all other stderr visible.
+const proofArgs = [
+  "--disable-warning=DEP0205", "--import", path.join(root, "node_modules/tsx/dist/loader.mjs"),
+  path.join(root, "packages/cli/tests/fixtures/mcp-app-proof-stdio.ts"),
+];
 const resource = { uri: PROOF_URI, name: "Host proof", description: "Synthetic test", text: readProofHtml() };
 
 async function connect(server = createProofServer()) {
@@ -257,7 +262,7 @@ describe("P2 static MCP Apps resource boundary", () => {
     const client = new Client({ name: "p2-stdio-test", version: "1.0.0" });
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: ["--import", path.join(root, "node_modules/tsx/dist/loader.mjs"), path.join(root, "packages/cli/tests/fixtures/mcp-app-proof-stdio.ts")],
+      args: proofArgs,
       cwd: os.tmpdir(),
       stderr: "pipe",
     });
@@ -272,7 +277,7 @@ describe("P2 static MCP Apps resource boundary", () => {
   }, 20000);
 
   it("gives a typed chat fallback for an unproved transport", () => {
-    const result = spawnSync(process.execPath, ["--import", "tsx", "tests/fixtures/mcp-app-proof-stdio.ts", "--transport", "streamable-http"], {
+    const result = spawnSync(process.execPath, [...proofArgs, "--transport", "streamable-http"], {
       cwd: path.join(root, "packages/cli"), encoding: "utf8",
     });
     expect(result.status).toBe(1);

@@ -1,0 +1,90 @@
+{
+  "tarballSha256": "755e80df8640a879884b5b75dc434637ed83bde4acf2636b0c017bdd107e25ec",
+  "tarball": "brucewaynedecoy-make-docs-2.1.1.tgz",
+  "results": [
+    {
+      "runner": "installed",
+      "R24": {
+        "currentLinePresent": true,
+        "noncurrent": [
+          {
+            "state": "missing",
+            "lineAbsent": true
+          },
+          {
+            "state": "invalid-key",
+            "lineAbsent": true
+          }
+        ]
+      }
+    },
+    {
+      "runner": "installed",
+      "R17": {
+        "install": "passed",
+        "nativeBytesAndTimes": "passed",
+        "keyUnchanged": "passed",
+        "machineCurrent": "passed"
+      },
+      "R18": "passed",
+      "registration": "Next: run `make-docs setup --adopt --yes` in this checkout to complete the install. Your machine setup is reused.",
+      "nativeSnapshot": "installed-post-adopt-native-snapshot.json",
+      "systemCheck": {
+        "states": [
+          {
+            "harness": "codex",
+            "method": "mcp",
+            "state": "current",
+            "keyDecision": "keep",
+            "keyReason": "valid"
+          }
+        ]
+      }
+    },
+    {
+      "runner": "npx",
+      "R24": {
+        "currentLinePresent": true,
+        "noncurrent": [
+          {
+            "state": "missing",
+            "lineAbsent": true
+          },
+          {
+            "state": "invalid-key",
+            "lineAbsent": true
+          }
+        ]
+      }
+    },
+    {
+      "runner": "npx",
+      "R17": {
+        "install": "passed",
+        "nativeBytesAndTimes": "passed",
+        "keyUnchanged": "passed",
+        "machineCurrent": "passed"
+      },
+      "R18": "passed",
+      "registration": "Next: run `npx @brucewaynedecoy/make-docs@2.1.1 setup --adopt --yes` in this checkout to complete the install. Your machine setup is reused.",
+      "nativeSnapshot": "npx-post-adopt-native-snapshot.json",
+      "systemCheck": {
+        "states": [
+          {
+            "harness": "codex",
+            "method": "mcp",
+            "state": "current",
+            "keyDecision": "keep",
+            "keyReason": "valid"
+          }
+        ]
+      }
+    },
+    {
+      "case": "MD10-D1/D2 exact clone scenario",
+      "status": "passed",
+      "holder": "57bfd3a9-ed77-4801-9f3d-85efac4be0b3",
+      "occupant": "3514ed6b-df05-42ca-b398-bc043481c646"
+    }
+  ]
+}

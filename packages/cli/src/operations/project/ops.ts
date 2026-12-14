@@ -1,3 +1,5 @@
+import { makeDocsInvocation } from "../../self/invocation";
+import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAssetRecovery } from "../installed-assets";
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerSkillAdoptionRecovery } from "../../skills-adoption";
@@ -25,7 +27,6 @@ import { parseManagedBlock, upsertManagedBlock } from "../../managed-block";
 import {
   createProjectSurfaceRouterAssets,
   createRouterOwnershipManifestEntry,
-  getThinRouterManagedBody,
 } from "../../project-projection";
 import { resolveInstallProfile } from "../../profile";
 import { getConfiguredRouterPaths } from "../../router-paths";
@@ -113,10 +114,14 @@ export const projectOperations: OperationDefinition[] = [{
   access: STORE_WRITE_PROJECT_WRITE_ACCESS,
   status: "active",
   inputSchema: checkoutRegisterApplyInput,
-  handler(rawInput, context) {
+  async handler(rawInput, context) {
     const input = checkoutRegisterApplyInput.parse(rawInput);
     if (context.dryRun) return previewInstallationCheckoutMove(path.resolve(input.targetRoot ?? context.cwd), undefined, context.storeRoot);
-    return registerSeparateInstallationCheckout(path.resolve(input.targetRoot ?? context.cwd), input.reviewDigest, context.storeRoot);
+    const root = path.resolve(input.targetRoot ?? context.cwd);
+    const result = registerSeparateInstallationCheckout(root, input.reviewDigest, context.storeRoot);
+    const { isMachineSetupCurrent } = await import("../../setup-system");
+    if (await isMachineSetupCurrent(root, context.storeRoot)) result.nextAction += " Your machine setup is reused.";
+    return result;
   },
 }, {
   id: "project.checkout-move.preview",
@@ -154,7 +159,10 @@ export const projectOperations: OperationDefinition[] = [{
   handler(rawInput, context) {
     const input = stateStatusInput.parse(rawInput);
     registerSkillAdoptionRecovery();
-    return readInstallationStatus(path.resolve(input.targetRoot ?? context.cwd));
+    const root = path.resolve(input.targetRoot ?? context.cwd);
+    const status = readInstallationStatus(root, context.storeRoot);
+    const manifest = "installationVersion" in status && typeof status.installationVersion === "string" && !("ledgerDefect" in status && status.ledgerDefect) ? loadManifest(root, context.storeRoot) : null;
+    return { ...status, ...(manifest ? { installedAssets: classifyInstalledAssets(root, manifest) } : {}) };
   },
 }, {
   id: "project.register.list",
@@ -212,6 +220,7 @@ export const projectOperations: OperationDefinition[] = [{
         `Configured router repair is required before a project surface can be ensured: ${missingConfiguredRouters.join(", ")}. Run \`make-docs setup reconfigure\` first.`,
       );
     }
+    assertInstalledAssetsCompatible(targetRoot, manifest);
     const actions: PlannedAction[] = [];
     const surfaceAction = planMigrationRoutingSurface(targetRoot, input.surface);
     const surfaceRouterAssets = createProjectSurfaceRouterAssets(
@@ -227,25 +236,6 @@ export const projectOperations: OperationDefinition[] = [{
       const relativePath = entry.relativePath;
       if (surfaceRouterPaths.has(relativePath)) continue;
       assertManagedPathHasNoSymlinks(targetRoot, relativePath);
-      const fileEntry = manifest.files[relativePath];
-      if (
-        fileEntry?.ownershipClass !== "managed-block" ||
-        fileEntry.sourceId !== entry.sourceId ||
-        entry.ownershipClass !== "managed-snapshot" ||
-        entry.provenanceState !== "verified" ||
-        entry.lifecycleDisposition !== "active" ||
-        entry.installedHash !== fileEntry.hash
-      ) {
-        throw new OperationError(`Router ownership is not trusted for ${relativePath}. Run setup reconfigure and review the conflict.`);
-      }
-      const absolutePath = relativePathToTarget(targetRoot, relativePath);
-      if (!existsSync(absolutePath) || lstatSync(absolutePath).isSymbolicLink()) {
-        throw new OperationError(`Router evidence is missing or unsafe at ${relativePath}. Run setup reconfigure and review the plan.`);
-      }
-      const parsed = parseManagedBlock(readFileSync(absolutePath, "utf8"));
-      if (parsed.state !== "valid" || parsed.body !== getThinRouterManagedBody(relativePath, profile)) {
-        throw new OperationError(`Router evidence changed or is malformed at ${relativePath}. Run setup reconfigure and review the conflict.`);
-      }
       actions.push({ type: "noop", disposition: "preserve", relativePath, reason: "Configured router is valid and unchanged." });
     }
     const surfaceRouterActions: PlannedAction[] = [];
@@ -297,7 +287,7 @@ export const projectOperations: OperationDefinition[] = [{
         ownershipEntry.installedHash !== contentHash
       )) {
         throw new OperationError(
-          `Project surface router ownership or content requires explicit review: ${asset.relativePath}.`,
+          `You chose to keep this file as yours, or its surface ownership needs review: ${asset.relativePath}. Run ${makeDocsInvocation()} setup reconfigure --target ${JSON.stringify(targetRoot)} --conflict-resolution ${JSON.stringify(asset.relativePath+"=overwrite")} to return it to management.`,
         );
       }
       const action: PlannedAction = {
