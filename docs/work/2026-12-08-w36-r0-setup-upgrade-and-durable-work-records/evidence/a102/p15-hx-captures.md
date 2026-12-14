@@ -4,7 +4,7 @@ The 34 terminal results and one MCP reply below come from the built CLI on macOS
 
 Run each group in its own disposable shell. Use the integrated build as `make-docs` on PATH. The harness invoked its Node entry point directly. The shell blocks under numbered headings give equivalent commands from the indicated fixture directory. Unnumbered blocks prepare fixtures. Replace generated IDs, versions, timestamps, snapshots and digests with values from your own run. The example values belong together only in these fixtures. Never reuse a review digest or grant in another checkout.
 
-Terminal formatting escapes and CRLF were normalized. `<practice>` stands for a temporary root. The claim credential is represented by `"$CLAIM_ID"`. Setup credentials stay in the practice environment. All other output, including setup's version label and error codes, is preserved.
+Terminal formatting escapes and CRLF were normalized. `<practice>` stands for a temporary root. `fixture-home` denotes the temporary home within each fixture. The claim credential is represented by `"$CLAIM_ID"`. Setup credentials stay in the practice environment. All other output, including setup's version label and error codes, is preserved.
 
 ## Start a practice shell
 
@@ -12,7 +12,7 @@ Use a fresh home for each installation. Run this in a shell with the candidate a
 
 ```sh
 practice=$(mktemp -d) || exit 1
-export HOME="$practice/home" MAKE_DOCS_HOME="$practice/home/.make-docs"
+export HOME="$practice/fixture-home" MAKE_DOCS_HOME="$practice/fixture-home/.make-docs"
 export NPM_CONFIG_PREFIX="$practice/prefix" NPM_CONFIG_USERCONFIG="$practice/npmrc"
 export CODEX_HOME="$HOME/.codex" CLAUDE_CONFIG_DIR="$HOME/.claude" COPILOT_HOME="$HOME/.copilot" XDG_CONFIG_HOME="$HOME/.config"
 mkdir -p "$HOME" "$NPM_CONFIG_PREFIX" "$practice/project"
@@ -52,7 +52,7 @@ Exit code `0`.
 ```text
 Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.
 1 evidence rows converted; 0 legacy correction subjects. Records that were overwritten before this upgrade cannot be recovered.
-Backup: <practice>/evidence/home/.make-docs/store.db.bridge-v9-to-v10-124adf92-7e5e-4bf4-8bc4-ae3172fe934c.backup (sha256:29e9becc4be9a4218b06b24ab2c8e7967e2914eccc12810bca5223b55e0c610d)
+Backup: <practice>/evidence/fixture-home/.make-docs/store.db.bridge-v9-to-v10-124adf92-7e5e-4bf4-8bc4-ae3172fe934c.backup (sha256:29e9becc4be9a4218b06b24ab2c8e7967e2914eccc12810bca5223b55e0c610d)
 │
 ◇  This computer ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │                                                                                                                                                              │
@@ -62,19 +62,19 @@ Backup: <practice>/evidence/home/.make-docs/store.db.bridge-v9-to-v10-124adf92-7
 │  Detection is a hint. It does not prove support or limit your choice.                                                                                        │
 │                                                                                                                                                              │
 │  Codex mcp: available; Codex mcp is a product-owned setup method. Next: Review this method, then apply the grouped setup plan; native file                   │
-│  <practice>/evidence/home/.codex/config.toml; owned native entries                      │
+│  <practice>/evidence/fixture-home/.codex/config.toml; owned native entries                      │
 │  mcp_servers.make_docs.                                                                                                                                      │
 │  Codex command-rules: available; Codex command-rules is a product-owned setup method. Next: Review this method, then apply the grouped setup plan; native    │
-│  file <practice>/evidence/home/.codex/rules/make-docs.rules; owned native entries       │
+│  file <practice>/evidence/fixture-home/.codex/rules/make-docs.rules; owned native entries       │
 │  make-docs.command-rules.                                                                                                                                    │
 │  Claude Code mcp: available; Claude Code mcp is a product-owned setup method. Next: Review this method, then apply the grouped setup plan; native file       │
-│  <practice>/evidence/home/.claude.json; owned native entries mcpServers.make-docs.      │
+│  <practice>/evidence/fixture-home/.claude.json; owned native entries mcpServers.make-docs.      │
 │  Claude Code permission-rules: blocked; Claude Code does not select or preserve the exact receipt-bound Make Docs command for permission-rule matching.      │
 │  Next: Use Claude Code MCP setup while Make Docs evaluates a shorter safe command carrier; native file                                                       │
-│  <practice>/evidence/home/.claude/settings.json; owned native entries                   │
+│  <practice>/evidence/fixture-home/.claude/settings.json; owned native entries                   │
 │  permissions.allow.make-docs.                                                                                                                                │
 │  GitHub Copilot CLI mcp: available; GitHub Copilot CLI mcp is a product-owned setup method. Next: Review this method, then apply the grouped setup plan;     │
-│  native file <practice>/evidence/home/.copilot/mcp-config.json; owned native entries    │
+│  native file <practice>/evidence/fixture-home/.copilot/mcp-config.json; owned native entries    │
 │  mcpServers.make-docs.                                                                                                                                       │
 │  Generic MCP client: available; Make Docs prints a standard configuration and does not edit client-owned files. Next: rerun setup with                       │
 │  `--generic-mcp-client <label>`.                                                                                                                             │
@@ -85,20 +85,20 @@ Backup: <practice>/evidence/home/.make-docs/store.db.bridge-v9-to-v10-124adf92-7
 │                                                                                                                                                              │
 │  Hooks of agent tools: each one is off until you give its explicit hook input. No preference installs one.                                                   │
 │  Codex checkpoint-hook: off. `make-docs setup system --codex-hook checkpoint` installs it in                                                                 │
-│  <practice>/evidence/home/.codex/hooks.json. Support status: stable in the agent tool.  │
+│  <practice>/evidence/fixture-home/.codex/hooks.json. Support status: stable in the agent tool.  │
 │   Proven with codex-cli 0.172.0 on macOS. No proof on Linux or Windows.                                                                                      │
 │  Claude Code checkpoint-hook: off. `make-docs setup system --claude-code-hook checkpoint` installs it in                                                     │
-│  <practice>/evidence/home/.claude/settings.json. Support status: stable in the agent    │
+│  <practice>/evidence/fixture-home/.claude/settings.json. Support status: stable in the agent    │
 │  tool. Proven with Claude Code 2.1.332 on macOS. No proof on Linux or Windows.                                                                               │
 │  GitHub Copilot CLI checkpoint-hook: off. `make-docs setup system --github-copilot-hook checkpoint` installs it in                                           │
-│  <practice>/evidence/home/.copilot/hooks/make-docs-checkpoint.json. Support status:     │
+│  <practice>/evidence/fixture-home/.copilot/hooks/make-docs-checkpoint.json. Support status:     │
 │  preview in the agent tool. Proven with GitHub Copilot CLI 1.0.117 on macOS. No proof on Linux or Windows. Real runs on macOS proved the project and         │
 │  machine hook file places, and a probe proved that postToolUse additionalContext reaches the model. One real session on macOS ran the built hook: the        │
 │  reminder reached the model after a shell tool call, and the importing hooks used the Store. No run proved these parts yet: an interactive session, an exit  │
 │   code other than 0, the time limit, what the tool does with output at the end of a turn, whether a background process survives, Windows, a custom home      │
 │  folder of the tool, and a file-editing tool call.                                                                                                           │
 │                                                                                                                                                              │
-│  Global intent file: <practice>/evidence/home/.make-docs/config.json                    │
+│  Global intent file: <practice>/evidence/fixture-home/.make-docs/config.json                    │
 │  - Effect: no global harness intent change.                                                                                                                  │
 │                                                                                                                                                              │
 │  Git hooks for new projects: no answer, which means No                                                                                                       │
@@ -598,7 +598,7 @@ make-docs factory tools list
 Exit code `1`.
 
 ```text
-Make Docs cannot access the Store at <practice>/factory/home/.make-docs/store-access.lock. This process needs read and write access to the Store directory and its SQLite support files. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Run the command where writes to the Store folder are allowed, or allow that folder.
+Make Docs cannot access the Store at <practice>/factory/fixture-home/.make-docs/store-access.lock. This process needs read and write access to the Store directory and its SQLite support files. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Run the command where writes to the Store folder are allowed, or allow that folder.
 ```
 
 ### 17 · Other live writer
@@ -610,7 +610,7 @@ make-docs factory tools list
 Exit code `1`.
 
 ```text
-Make Docs waited 30 seconds to wait for Store maintenance at <practice>/access-17/home/.make-docs/removal.lock. Process 29526 is still active. Started 2026-12-13T09:18:30.190Z. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Wait and run again.
+Make Docs waited 30 seconds to wait for Store maintenance at <practice>/access-17/fixture-home/.make-docs/removal.lock. Process 29526 is still active. Started 2026-12-13T09:18:30.190Z. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Wait and run again.
 ```
 
 ### 18 · Unverifiable owner
@@ -622,7 +622,7 @@ make-docs factory tools list
 Exit code `1`.
 
 ```text
-Make Docs cannot verify the Store owner at <practice>/access-18/home/.make-docs/removal.lock. The lease owner record is unreadable. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Run make-docs setup store check. Never delete the lock by hand.
+Make Docs cannot verify the Store owner at <practice>/access-18/fixture-home/.make-docs/removal.lock. The lease owner record is unreadable. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Run make-docs setup store check. Never delete the lock by hand.
 ```
 
 ### 19 · Unsafe link
@@ -634,7 +634,7 @@ make-docs factory tools list
 Exit code `1`.
 
 ```text
-Unsafe Store path: <practice>/access-19/home/.make-docs/removal.lock. Make Docs refused it. Symbolic links are not allowed for Store state. No project files changed. Correct the unsafe path and run the command again. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Restore access to the configured Make Docs Store, then retry only this operation.
+Unsafe Store path: <practice>/access-19/fixture-home/.make-docs/removal.lock. Make Docs refused it. Symbolic links are not allowed for Store state. No project files changed. Correct the unsafe path and run the command again. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Restore access to the configured Make Docs Store, then retry only this operation.
 ```
 
 **Guide correction (77c77e6f).** The unsafe path instruction is authoritative. The generic restore-access fallback now uses the specific action “Correct the unsafe path and run the command again.”
@@ -648,7 +648,7 @@ make-docs factory tools list
 Exit code `1`.
 
 ```text
-Make Docs waited less than 1 second to open a Store session at <practice>/access-19b/home/.make-docs/removal.lock. This process already owns the exclusive Store lock. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Finish the enclosing Store operation before opening another Store session. Never delete the lock by hand.
+Make Docs waited less than 1 second to open a Store session at <practice>/access-19b/fixture-home/.make-docs/removal.lock. This process already owns the exclusive Store lock. No project files changed. Only operation 'factory.tools.list' stopped. Independent Store-free work can continue. Next: Finish the enclosing Store operation before opening another Store session. Never delete the lock by hand.
 ```
 
 ## MD-5 and MD-8 · Start, resume, change and end a scope
