@@ -1,16 +1,31 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { globSync, readFileSync } from 'node:fs';
+import { globSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { parse } from 'yaml';
-import { computeShards, discoverFullSuiteFiles, loadShardConfig, selectShard } from '../ci-shard.mjs';
+import { computeShards, discoverFullSuiteFiles, isDirectExecution, loadShardConfig, selectShard } from '../ci-shard.mjs';
 
 const cwd = path.resolve(import.meta.dirname, '../..');
 const cliRoot = path.join(cwd, 'packages/cli');
 const config = loadShardConfig();
 const full = globSync('tests/**/*.test.ts', { cwd: cliRoot }).map(file => file.split(path.sep).join('/')).sort();
 const safety = config.platformSafetyFiles;
+
+test('only direct and symlinked shard entrypoints execute the CLI', t => {
+  const scripts = path.join(cwd, 'scripts');
+  const temp = mkdtempSync(path.join(tmpdir(), 'ci-shard-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const alias = path.join(temp, 'alias');
+  symlinkSync(scripts, alias, process.platform === 'win32' ? 'junction' : 'dir');
+
+  assert.equal(isDirectExecution(path.join(scripts, 'ci-shard.mjs')), true);
+  assert.equal(isDirectExecution(path.join(alias, 'ci-shard.mjs')), true);
+  assert.equal(isDirectExecution(process.argv[1]), false);
+  assert.equal(isDirectExecution(), false);
+  assert.equal(isDirectExecution(path.join(temp, 'missing.mjs')), false);
+});
 
 test('full discovery includes every CLI test in POSIX order', () => {
   assert.deepEqual(discoverFullSuiteFiles(), full);

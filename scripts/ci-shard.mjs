@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const repoRoot = path.resolve(import.meta.dirname, '..');
@@ -100,7 +101,19 @@ function main(args) {
   process.exitCode = result.status ?? 1;
 }
 
-if (import.meta.main) {
+// Node 24.0 and 24.1 lack import.meta.main.
+export function isDirectExecution(argv1) {
+  if (!argv1) return false;
+  const entry = path.resolve(argv1);
+  const script = fileURLToPath(import.meta.url);
+  try {
+    return realpathSync(entry) === realpathSync(script);
+  } catch {
+    return entry === script;
+  }
+}
+
+if (isDirectExecution(process.argv[1])) {
   try {
     main(process.argv.slice(2));
   } catch (error) {

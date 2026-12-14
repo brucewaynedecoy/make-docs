@@ -32,8 +32,8 @@ Full progressive `PERF-###` profiles for `PERF-009` (`Platform safety` wall-cloc
 ### `PERF-010` — `Publish npm package` End-to-End Wall-Clock (`engineering-guardrail`, `required-now`)
 
 - **Comparable baseline**: `v2.2.0` release run [49301592398](https://github.com/brucewaynedecoy/make-docs/actions/runs/49301592398) (**23m 45s**) and `v2.1.1` [47983644718](https://github.com/brucewaynedecoy/make-docs/actions/runs/47983644718) (**15m 05s**).
-- **Engineering guardrail target**: `< 300s` (**under 5 minutes**) projected and validated via identical sharded `scripts/ci-shard.mjs --suite full` execution in `Platform safety` (plus YAML/dry-run validation of `publish-npm.yml`, since `publish-npm.yml` triggers only on `release: [published]` and cannot be dispatched without publishing a real GitHub Release!).
-- **Honest evidence limit**: Exact live wall-clock of `publish-npm.yml` is verified by the identical sharded Linux test stage in `Platform safety` + measured non-test publish steps (`~20s` in [49301592398](https://github.com/brucewaynedecoy/make-docs/actions/runs/49301592398)); live end-to-end confirmation occurs on the next real release (`v2.2.1` or later). Keep this limit explicit in `PERF-010` closeout.
+- **Engineering guardrail target**: `< 300s` (**under 5 minutes**) from release publication through staging.
+- **Honest evidence limit**: The **285–370s projection** combines measured Linux shard times with setup for separate `verify-tag` and `publish` jobs, uncached `npm ci` and staging overhead. The range crosses 300s, so `PERF-010` remains `revise`. No live staging run was recorded for this workflow. Confirm elapsed time on the next real release after `v2.2.0`.
 - **Finite budget**: Reuses `PERF-009` Linux shard runs (at most **2** local YAML/script validation passes, **$0** spend).
 
 ## PRD Maintenance & Documentation Closeout (Commit 9)

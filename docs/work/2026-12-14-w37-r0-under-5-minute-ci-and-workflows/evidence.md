@@ -7,7 +7,7 @@ coordinate: "W37 R0"
 
 # W37 R0 CI timing evidence
 
-The [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) identifies duplicated Windows work and serial dependencies as the initial bottlenecks. The [plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) calls for separate measurements. Platform safety failed its time target. The repository owner [waived the elapsed-time miss](#waiver-record) on 2026-12-14. CodeQL, Dependabot and prose checks remain outside scope (none, not-needed).
+The [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) identifies duplicated Windows work and serial dependencies as the initial bottlenecks. The [plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) calls for separate measurements. Platform safety failed its time target. The 2026-12-14 [owner waiver](#waiver-record) covered dispatches at `58d24a01` and `6e466381`. It expired at `ffd57de0`. PR #82 awaits owner renewal before merge. CodeQL, Dependabot and prose checks remain outside scope (none, not-needed).
 
 ## Baselines
 
@@ -40,6 +40,10 @@ Branch `ci/under-5-min-workflows` starts at `origin/main` (`8f3f8efe`, v2.2.0). 
 | C9-documentation | `6e466381` | [49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) | 2 | success | 1066 | 380 | +686 |
 
 Change 9 took 17m 46s from creation (20:33:18 UTC) through the final gate (20:51:04 UTC). GitHub timed out acquiring an arm64 runner for `macos-latest installed package`. Its combined W22 and dispatch W36 Track A proof ran in 65 s on retry. All 18 jobs succeeded with zero test flakes.
+
+PR #82 run [49397222713](https://github.com/brucewaynedecoy/make-docs/actions/runs/49397222713) on `ffd57de0` completed with `success` on [attempt 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49397222713/attempts/2). All 16 PR jobs passed. On [attempt 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49397222713/attempts/1), 13 jobs passed, but GitHub cancelled the macOS installed-package job after 15 minutes in the external arm64 queue. Comparison and the merge gate then failed. The PR omitted dispatch-only Track A. Its successful retry does not requalify [PERF-009](#perf-009) or renew the [expired waiver](#waiver-record).
+
+Detect took 8 s and Build took 29 s. The four Linux shards took 180–254 s, the four Windows contract shards took 193–241 s and the macOS contract took 306 s. Installed-package jobs took 58 s on Ubuntu, 217 s on Windows and 66 s on macOS after the retry. `Compare installed-package evidence` verified the deferred `--source-matrix` certification in 13 s. `PR merge gate` took 3 s.
 
 ### Job timings by attempt
 
@@ -76,7 +80,7 @@ Each cell shows **queue / duration in seconds**. Commas separate shards in numer
 - **A5–A6.** Six originals became 14 files and six fixture helpers with 184/184 cases and 754 assertions. CLI files rose from 205 to 213 and safety files from 34 to 38. The [7c inventory](https://github.com/brucewaynedecoy/make-docs/actions/runs/49370592662) agrees with [7d logs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103). Linux passed 211 files with two platform skips and 5,200 tests with 22 skipped (5,222 collected). Windows passed 953 with 52 skipped including POSIX cases. macOS passed 1,001 with five skipped. Both covered 38 files. Separate local checks passed 27/27 smoke-harness tests, 34/34 shard tests and 24/24 release guards. After the PRD 03 heading fix, `npm run validate:defaults` passed 54/54 tests (exit 0). These local results are excluded from the workflow counts. The path check used one `--path` per file and returned 0 findings across all 10 content documents. All 10 relative links in the [original history record](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) resolved separately.
 - **A7.** [Store characterization](#perf-011) supports reuse. Change 7b refreshed weights from 7a. Windows smoke-pack fell from 189.9 to 134.4 s. Two of four Macs still cancelled with the macos-15 experiment. Change 7c restored macos-latest and limited demand to two. Its approximate 277 s PR path is a model only.
 - **A8.** Change 7d parallelized Track A children after serial installs, added seven orchestration tests and extended best-effort Defender exclusions to the Windows npm cache. Both dispatches eventually passed. Neither met the timing criterion. The first needed a capacity rerun. The second ran all 18 jobs with 2–3 s queues. Peak overlap was 14 jobs including two Macs. The PR graph can request 12, above the 9–11 goal.
-- **A9–A10.** Change 9 completed on attempt 2. The [owner waiver](#waiver-record) covers the elapsed-time miss. [Review](#human-experience-review) records queue and projection limits. No PR, merge or live staging during P5.
+- **A9–A10.** Change 9 completed on attempt 2. The [owner waiver](#waiver-record) covered the P5 elapsed-time miss until `ffd57de0`. [Review](#human-experience-review) records queue and projection limits. No PR, merge or live staging during P5.
 
 ### Execution identities
 
@@ -94,6 +98,8 @@ Final runs use Node.js 24.23.0 and lockfile Vitest 5.0.5. Setup logs show npm 11
 | `.github/workflows/platform-safety.yml` | `sha256:4e8aed60d521408dcdb720eb35447978263b9fe6e9979901fcb813278a67bf61` | `sha256:630623eebe9bb56b1c7d01d4dffb3a0c907d9bd84e114cabef921296d6692064` |
 | `.github/workflows/publish-npm.yml` | `sha256:a732fd65c56beb70ab7859255271332388890e30bf10b9375dcccec11d6349f7` | `sha256:fc55dbe1b16723dc56ef48ec1984be1f99dcbe3514a13053bcc2f08b21ffa954` |
 | `scripts/ci-shard-weights.json` | `sha256:ec368fa82d1973e415c6314d21da700ca4870b3e272f5d84b09cec606f1f7d8d` | `sha256:231ef88f623bad07fab47adcafaac0c0fda755a3a89d0a24d6edeedcedeaa6a0` |
+
+The waiver expired when `ffd57de0` deferred `--source-matrix` certification from `installed-package` to `compare-installed-package`. Runner topology, shard counts, workers and the CLI test file inventory stayed unchanged. At `ffd57de0`, `.github/workflows/platform-safety.yml` has digest `sha256:86e46973013a955b2313a02d469fa4d25a206ae34210b08367a70f86455a7d7b`. The other three inputs match 7d. The same commit hardened zero-weight sharding, SQLite transaction handling and installed-package proof scripts and added regression cases. The dispatch timings describe the earlier builds.
 
 ## Measurement records
 
@@ -133,7 +139,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | --- | --- |
 | Profile ID | `PERF-009` |
 | Profile Version | `1` |
-| Source Digest | `sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2` |
+| Source Digest | `sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935` |
 | Title | Platform safety feedback |
 | Protected Outcome | Return trustworthy three-platform results promptly |
 | Source Requirements | [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) and [PRD 10](../../prd/10-packaging-validation-and-release-reference.md) |
@@ -280,14 +286,14 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 
 #### Evidence Fingerprint
 
-- Profile ID, version, and digest: PERF-009 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Profile ID, version, and digest: PERF-009 v1 sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935
 - Product build and relevant code state: `58d24a01` paired dispatches and `6e466381` documentation check
-- Dependency and configuration state: [execution identities](#execution-identities)
+- Dependency and configuration state: Platform safety `sha256:630623eebe9bb56b1c7d01d4dffb3a0c907d9bd84e114cabef921296d6692064` for both builds. The [workflow change](#execution-identities) at `ffd57de0` produced `sha256:86e46973013a955b2313a02d469fa4d25a206ae34210b08367a70f86455a7d7b`. The prior waiver expired with that change.
 - Qualified environment: ubuntu-latest, windows-latest and macos-latest, [execution identities](#execution-identities)
 - Workload and fixture or dataset: One full Linux suite, two contract suites and three installed proofs per dispatch, Linux 4 × 3, Windows 4 × 2, macOS 1 × 3 per [paired dispatches](#timing-log)
 - Instrument version: GitHub Actions REST API 2022-11-28 timestamps and lockfile Vitest timings
 - Analysis method: Workflow elapsed seconds v1
-- Comparability result and reasons: match — same SHA for the pair, unchanged dispatch graph for Change 9, separate pool waits
+- Comparability result and reasons: match — same SHA for the pair, unchanged dispatch graph for Change 9, separate pool waits. Exclude PR #82 from dispatch comparisons because it omits Track A and runs revised code
 
 #### Budget Ledger
 
@@ -300,12 +306,12 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 - Review cycles used: 1 P5 review
 - Remaining budget: 1 unused P1–P4 dispatch, 0 P5 dispatches, 1 review. No automatic requalification.
 - Unchanged evidence reused: Shard counts and guards
-- Stop reason and escalation: Final verification complete. Owner waived the reproduced timing miss on 2026-12-14.
+- Stop reason and escalation: P5 verification ended with the 2026-12-14 waiver. It expired at `ffd57de0`. Owner renewal is pending.
 
 #### Result Record
 
 - Result ID: PERF-009-R1
-- Exact profile binding: PERF-009 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Exact profile binding: PERF-009 v1 sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935
 - Build and evidence fingerprint: `58d24a01` paired dispatches and `6e466381` documentation check, [execution identities](#execution-identities)
 - Environment and workload: Linux 4 × 3, Windows 4 × 2, macOS 1 × 3, [paired dispatches](#timing-log)
 - Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
@@ -314,9 +320,9 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 - Budget ledger: [W37-R0-PERF-009-01](#budget-ledger)
 - Outcome: `waived`
 - Findings: [PERF-009-F1](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision)
-- Owner or reviewer disposition: Repository owner granted the [bounded timing waiver](#waiver-record) on 2026-12-14. The reproduced miss remains distinct from `pass`.
-- Supported-scope limit: Dispatch only. No live package PR timing.
-- Expiry: The waiver expires on the next material change to `.github/workflows/platform-safety.yml`, runner images or test inventory, or when the owner authorizes requalification.
+- Owner or reviewer disposition: The repository owner granted the [bounded timing waiver](#waiver-record) on 2026-12-14 for the two builds above. Renewal for PR #82 is pending before merge.
+- Supported-scope limit: Dispatch elapsed time at `58d24a01` and `6e466381` only. The [PR retry](#timing-log) supplies separate correctness evidence.
+- Expiry: Expired at `ffd57de0` when the workflow deferred `--source-matrix` certification. See the [original boundary](#waiver-record).
 - Later result: none
 
 #### Finding Record
@@ -329,21 +335,21 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 - Affected support scope: Platform safety dispatch elapsed time
 - Source requirement and evidence: [PRD 10](../../prd/10-packaging-validation-and-release-reference.md#ci-and-release-jobs) and [result](#result-record)
 - Owner and disposition: Repository owner approved a bounded elapsed-time waiver on 2026-12-14 in [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision).
-- Expiry: The waiver expires on the next material change to `.github/workflows/platform-safety.yml`, runner images or test inventory, or when the owner authorizes requalification.
+- Expiry: Expired at `ffd57de0` when the workflow deferred `--source-matrix` certification. See the [original boundary](#waiver-record).
 - Remediation work: [P5](05-prd-maintenance-and-acceptance.md)
 - Rerun or result links: [PERF-009-R1](#result-record)
 
 #### Waiver Record
 
 - Requirement and profile: [PRD 10](../../prd/10-packaging-validation-and-release-reference.md#ci-and-release-jobs), [PERF-009 v1](#perf-009), [PERF-009-R1](#result-record), [PERF-009-F1](#finding-record)
-- Exact miss and affected scope: Platform safety dispatch wall clock only. Clean first attempt [49381454103](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) took 380 s (6m 20s) against <300 s, down 87.9% from [49225172299](#baselines) (52m 25s).
+- Exact miss and affected scope: Platform safety dispatch elapsed time only at `58d24a01` and `6e466381`. All required checks remained in force. Clean first attempt [49381454103](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) took 380 s (6m 20s) against <300 s, down 87.9% from [49225172299](#baselines) (52m 25s).
 - Rationale and accepted risk: The owner accepted approximately 4.5–6.3 minutes for full three-OS Platform safety with 100% of the test inventory retained (213 Linux files, 38 safety files each on Windows and macOS, installed-package proofs and dispatch W36 Track A on all three). The cap of two simultaneous macOS runners reduces exposure to GitHub arm64 pool timeouts. Capacity waits can still extend feedback beyond that range.
 - Non-sacrificable constraint status: All intact. Correctness, durability, safety, security, privacy, accessibility, portability, cost, maintainability and the fixture seam remain intact. See [coverage](#coverage-and-decisions) and [Store checks](#perf-011).
 - Owner and approver: Make Docs repository owner, explicitly approved 2026-12-14.
-- Expiry or release boundary: The waiver expires on the next material change to `.github/workflows/platform-safety.yml`, runner images or test inventory, or when the owner authorizes requalification.
+- Expiry or release boundary: The original waiver was set to expire on the next material change to `.github/workflows/platform-safety.yml`, runner images or test inventory, or when the owner authorized requalification. The waiver expired when `ffd57de0` deferred `--source-matrix` certification from `installed-package` to `compare-installed-package`.
 - Reevaluation or remediation trigger: Reassess at expiry before reuse. New qualification requires owner authorization.
 - Owed work: none
-- Renewal or terminal disposition: `waived` for this scope only, never `pass`. No automatic renewal.
+- Renewal or terminal disposition: Expired. The repository owner must renew the bounded waiver for `ffd57de0` and the current PR #82 head before merge. That decision is pending.
 
 ## Performance Applicability
 
@@ -379,7 +385,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | --- | --- |
 | Profile ID | `PERF-010` |
 | Profile Version | `2` |
-| Source Digest | `sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2` |
+| Source Digest | `sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935` |
 | Title | Publish npm package projection |
 | Protected Outcome | Stage the reviewed package promptly with provenance |
 | Source Requirements | [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) and [PRD 10](../../prd/10-packaging-validation-and-release-reference.md) |
@@ -526,7 +532,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 
 #### Evidence Fingerprint
 
-- Profile ID, version, and digest: PERF-010 v2 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Profile ID, version, and digest: PERF-010 v2 sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935
 - Product build and relevant code state: `edb11970`, `58d24a01` and `6e466381` Linux matrices
 - Dependency and configuration state: [execution identities](#execution-identities)
 - Qualified environment: ubuntu-latest, [execution identities](#execution-identities)
@@ -551,7 +557,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 #### Result Record
 
 - Result ID: PERF-010-R1
-- Exact profile binding: PERF-010 v2 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Exact profile binding: PERF-010 v2 sha256:b94dd643b268cd82ccede837752f4b43b271432c1ac36c1c46bb29ee33083935
 - Build and evidence fingerprint: `edb11970`, `58d24a01` and `6e466381` Linux matrices, [execution identities](#execution-identities)
 - Environment and workload: Linux 4 × 3, [four Linux runs and release baseline](#timing-log)
 - Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
@@ -817,7 +823,7 @@ Implementation agent review • 2026-12-14 • [Four indirect promises](../../pl
 
 | Promise | Observation and conclusion | Limit and next action |
 | --- | --- | --- |
-| PR feedback | [All 18 jobs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) passed, including the unchanged PR merge gate and three installed proofs. Complete coverage, missed time target. | A dispatch cannot establish live PR latency. The owner [waived elapsed time](#waiver-record) on 2026-12-14. [49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) confirmed all 18 jobs after a macOS capacity retry. |
-| Manual and release feedback | [Track A](#job-timings-by-attempt) passed on all hosts. Manual feedback took 380 s. [Release projection](#perf-010) spans roughly 285–370 s with all guards retained. | Manual timing waived. Release timing remains unresolved (`revise`). Capture actual verification through staging on the next published release. |
+| PR feedback | [All 18 jobs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) passed, including the unchanged PR merge gate and three installed proofs. Complete coverage, missed time target. | A dispatch cannot establish live PR latency. The [dispatch waiver](#waiver-record) expired at `ffd57de0`. All 16 [PR jobs](#timing-log) passed after retry. [49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) confirmed all 18 jobs after a macOS capacity retry. |
+| Manual and release feedback | [Track A](#job-timings-by-attempt) passed on all hosts. Manual feedback took 380 s. [Release projection](#perf-010) spans roughly 285–370 s with all guards retained. | Owner renewal of the expired dispatch waiver is pending. Release timing remains unresolved (`revise`). Capture actual verification through staging on the next published release. |
 | Failure diagnosis | [Attempt 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/1) identifies macOS contract 1/1 and installed cancellations followed by comparison and gate failures. OS and shard labels distinguish pool failure from assertion failure. | No failing test observed on the final pair. Check the shard header and first failed assertion on the next code failure. |
 | Queue stability | [Retry](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/2) waited over five minutes for both Macs despite the two-runner cap. The clean run queued only 2–3 s. Stable queueing remains unproven. | Two PRs could request 24 jobs including four Macs against 20 and five available slots. Observe actual overlap before claiming stability. |

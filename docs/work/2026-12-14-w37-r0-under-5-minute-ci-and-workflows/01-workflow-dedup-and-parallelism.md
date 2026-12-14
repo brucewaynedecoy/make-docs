@@ -30,7 +30,7 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | fail, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | waived for dispatches at `58d24a01` and `6e466381` | [2026-12-14 waiver](evidence.md#waiver-record) expired at `ffd57de0`. Owner renewal pending before merge. |
 
 ## Source PRD Docs
 

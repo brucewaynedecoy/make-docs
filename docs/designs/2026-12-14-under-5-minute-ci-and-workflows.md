@@ -200,9 +200,9 @@ The owner reviewed and approved this design on 2026-12-14, approving all three c
 
 ### Positive
 
-- `Platform safety` drops from **41–52 minutes** to **~3m 30s – 4m 00s** (a **~10–13x** speedup) with zero loss of three-platform or installed-package proof.
-- `Publish npm package` drops from **15m** (`v2.1.1`) / **~23m** (projected `v2.2.0`) to **~3m 30s – 4m 15s**.
-- Every commit is measured via real `workflow_dispatch` runs with before/after links, eliminating guesswork.
+- `Platform safety` targets **under 5 minutes** while retaining three-platform and installed-package proof. The clean dispatch took **6m 20s**, down from 52m 25s. The owner’s 2026-12-14 `PERF-009` waiver covered dispatches at `58d24a01` and `6e466381`. It expired when `ffd57de0` deferred `--source-matrix` certification. PR #82 awaits owner renewal before merge.
+- `Publish npm package` also targets **under 5 minutes**. Its **285–370s projection** crosses 300s, so `PERF-010` remains `revise` pending live confirmation at the next release.
+- The [timing evidence](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md) and [PRD 03](../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision) document the measurements, limits and owner decision.
 - If Change 7a is included, real `make-docs setup` and `make-docs setup skills` runs also become noticeably faster on Windows, macOS, and Linux.
 
 ### Trade-Offs and Risks

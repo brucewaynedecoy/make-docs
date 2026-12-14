@@ -30,7 +30,7 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | waived, [owner decision](evidence.md#waiver-record) | 2026-12-14 waiver covers dispatch elapsed time only |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | waived for dispatches at `58d24a01` and `6e466381` | [2026-12-14 waiver](evidence.md#waiver-record) expired at `ffd57de0`. Owner renewal pending before merge. |
 | update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | revise, [projection](evidence.md#result-record-1) | Estimated 285–370 s spans the guardrail. Measure through staging on the next release after v2.2.0. |
 | link-only | characterize-now | [PERF-011](evidence.md#perf-011) | [PERF-011](evidence.md#perf-011) budget | [PERF-011](evidence.md#perf-011) protocol | pass (characterization), [log](evidence.md#timing-log) | Inform reuse decision only |
 
@@ -63,10 +63,12 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Dependencies
 
-- [P4](04-store-connection-reuse-and-worker-tuning.md) implementation complete. A8 timing is waived under [PERF-009](evidence.md#perf-009).
+- [P4](04-store-connection-reuse-and-worker-tuning.md) implementation complete. The [PERF-009](evidence.md#perf-009) waiver covered A8 at P5 closeout.
 
 ### Closeout Notes
 
 T1–T6 complete. The path check passed with zero findings across all 10 content files. The [history breadcrumb](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) lies outside the content path scope. All 10 of its relative links resolved in a separate check. After moving the W37 timing decision out of Open Questions, `npm run validate:defaults` passed 54/54 tests (exit 0). The repository-wide performance check still reports older findings outside W37.
 
-Change 9 (`6e466381`) finished [dispatch 49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) with all 18 jobs successful after one external macOS arm64 runner timeout. On 2026-12-14 the repository owner granted a [bounded waiver](evidence.md#waiver-record) for the PERF-009 timing miss (380 s clean against <300 s). A8 and A9 close with timing `waived`, never `pass`. The owner approved opening a PR from `ci/under-5-min-workflows` to `main`. No PR or merge occurred during P5. The [timing log](evidence.md#timing-log) lists commits and comparisons. The [A10 review](evidence.md#human-experience-review) retains queue and release limits. The coordinating agent handles the post-closeout checkpoint.
+Change 9 (`6e466381`) finished [dispatch 49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) with all 18 jobs successful after one external macOS arm64 runner timeout. On 2026-12-14 the repository owner granted a [bounded waiver](evidence.md#waiver-record) for the PERF-009 timing miss (380 s clean against <300 s). A8 and A9 closed with timing `waived` for `58d24a01` and `6e466381`. The owner approved opening a PR from `ci/under-5-min-workflows` to `main`. No PR or merge occurred during P5. The [timing log](evidence.md#timing-log) lists commits and comparisons. The [A10 review](evidence.md#human-experience-review) retains queue and release limits. The coordinating agent handles the post-closeout checkpoint.
+
+The waiver expired at `ffd57de0`. The repository owner must renew the bounded waiver for `ffd57de0` and the current PR #82 head before merge. That decision is pending.
