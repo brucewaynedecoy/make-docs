@@ -147,13 +147,30 @@ export type PlannedFileState = {
 };
 const held = new Map<string, HeldLock>();
 let reviewedStoreBridgeDepth = 0;
-const active = new Map<string, {
+interface ActiveInstallationOperation {
     id: string;
     storeRoot: string;
     projectId: string;
     depth: number;
     retiredLayoutOperationIds: string[];
-}>();
+    db: StoreDatabase | null;
+    releaseStoreAccess: (() => void) | null;
+    databasePath: string | null;
+    databaseGuard: FileMutationGuard | null;
+    nextOrdinal: number | null;
+    priorAfterByPath: Map<string, FileState>;
+}
+const active = new Map<string, ActiveInstallationOperation>();
+
+function closeOperationDatabase(op: ActiveInstallationOperation): void {
+    const { db, releaseStoreAccess } = op;
+    // Keep the file identity pinned even when failure recording needs to reopen.
+    op.db = null;
+    op.releaseStoreAccess = null;
+    try { db?.close(); }
+    finally { releaseStoreAccess?.(); }
+}
+
 const sha = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const now = () => new Date().toISOString();
 
@@ -243,7 +260,9 @@ function assertNoOtherPendingPathClaims(root: string, paths: string[], storeRoot
             }
         }
         return undefined;
-    }, {storeRoot, readOnly: true});
+    // This internal SELECT can share the active writer. Explicit read-only callers
+    // of withInstallationDatabase still get SQLite-enforced read-only access.
+    }, {storeRoot, readOnly: !active.has(root) || active.get(root)?.storeRoot !== storeRoot});
     if (conflict) fail('recovery-required', `Pending operation ${conflict.operationId} in ${conflict.rootPath} reserves ${conflict.path}. Recover that operation before overlapping managed writes.`);
 }
 interface DetachedOperationHooks {
@@ -773,38 +792,60 @@ export function withInstallationDatabase<T>(projectRoot: string, fn: (db: StoreD
     if (!options.readOnly && !options.skipPreparation && !held.has(root))
         prepareStore(root, store);
     const databasePath = getStoreDatabasePath(store);
+    const current = active.get(root);
+    const op = current?.storeRoot === store ? current : undefined;
+    let writer = options.readOnly ? undefined : op;
+    let guard: FileMutationGuard | null = null;
     try {
-        if (!lstatSync(databasePath, { throwIfNoEntry: false }))
+        const stat = lstatSync(databasePath, { throwIfNoEntry: false });
+        if (!stat || (op?.databaseGuard && (op.databasePath !== databasePath || !platform.matchesFileIdentity(stat, op.databaseGuard))))
             return fail('store-unavailable', 'The Store is absent. No project files changed. Run setup before this command.');
+        if (writer && !writer.db) {
+            guard = platform.captureFileGuard(stat, 'file');
+            // WAL checkpoints can change size and ctime. Without stable identity, close after this call.
+            if (guard.strategy === 'metadata' && !(guard.birthtimeMs > 0))
+                writer = undefined;
+        }
     }
     catch (error) {
+        if (op) closeOperationDatabase(op);
         if (error instanceof InstallationStateError)
             throw error;
         const issue = makeStoreIssue('io-error', databasePath, options.readOnly ? 'read Store database path' : 'write Store database path', error);
         return fail('store-unavailable', formatStoreIssue(issue), issue);
     }
-    const release = acquireStoreAccess(store);
-    let db: StoreDatabase;
-    try {
-        db = openStoreSqliteConnection(databasePath, { readOnly: options.readOnly ?? false }, options.readOnly ? 'read' : 'write');
-    }
-    catch (e) {
-        release();
-        throw e;
-    }
-    try {
+    let db = writer?.db;
+    let release: (() => void) | undefined;
+    if (!db) {
+        release = acquireStoreAccess(store);
         try {
-            return fn(db);
+            db = openStoreSqliteConnection(databasePath, { readOnly: options.readOnly ?? false }, options.readOnly ? 'read' : 'write');
         }
         catch (error) {
-            if (!isSqliteContention(error))
-                throw error;
-            throw new StoreUnavailableError(makeStoreIssue('contention-timeout', databasePath, options.readOnly ? 'read Store data' : 'write Store data', error, { retryable: true, waitedMs: storeBusyTimeoutMs() }));
+            release();
+            throw error;
+        }
+        if (writer) {
+            writer.db = db;
+            writer.releaseStoreAccess = release;
+            writer.databasePath = databasePath;
+            writer.databaseGuard = guard;
         }
     }
+    try {
+        return fn(db);
+    }
+    catch (error) {
+        if (writer) closeOperationDatabase(writer);
+        if (!isSqliteContention(error))
+            throw error;
+        throw new StoreUnavailableError(makeStoreIssue('contention-timeout', databasePath, options.readOnly ? 'read Store data' : 'write Store data', error, { retryable: true, waitedMs: storeBusyTimeoutMs() }));
+    }
     finally {
-        db.close();
-        release();
+        if (!writer) {
+            try { db.close(); }
+            finally { release?.(); }
+        }
     }
 }
 export function readDeclarativeProjectId(projectRoot: string): string | null {
@@ -1731,7 +1772,11 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
             return { id, projectId: row.project_id, retiredLayoutOperationIds: supersedable.map(proposal => proposal.operation_id) };
         }), { storeRoot: lock.storeRoot });
         opId = bound.id;
-        active.set(root, { ...bound, storeRoot: lock.storeRoot, depth: 1 });
+        active.set(root, {
+            ...bound, storeRoot: lock.storeRoot, depth: 1,
+            db: null, releaseStoreAccess: null, databasePath: null, databaseGuard: null,
+            nextOrdinal: null, priorAfterByPath: new Map(),
+        });
         if (!existsSync(root)) {
             withInstallationDatabase(root, db => db.prepare('INSERT INTO installation_steps VALUES (?,0,?,?,?,0)').run(bound.id, '.', JSON.stringify({ kind: 'missing' }), JSON.stringify({ kind: 'directory' })), { storeRoot: lock.storeRoot });
             mkdirSync(root, { recursive: true });
@@ -1775,8 +1820,10 @@ export function withInstallationOperation<T>(projectRoot: string, operation: str
         throw e;
     }
     finally {
+        const op = active.get(root);
         active.delete(root);
-        releaseInstallationLock(lock);
+        try { if (op) closeOperationDatabase(op); }
+        finally { releaseInstallationLock(lock); }
     }
 }
 type InstallationFailureStage = 'prepare' | 'apply' | 'verify' | 'commit';
@@ -1908,13 +1955,10 @@ export function preparePlannedFileChange(projectRoot: string, relativePath: stri
         assertGlobalAssetLockActive(lock.globalLock);
     }
     assertNoOtherPendingPathClaims(root, [relativePath], op.storeRoot);
-    const prior = withInstallationDatabase(root, db => db.prepare('SELECT after_json FROM installation_steps WHERE operation_id=? AND relative_path=? ORDER BY ordinal DESC LIMIT 1').get(op.id, relativePath) as {
-        after_json: string;
-    } | undefined, { storeRoot: op.storeRoot, readOnly: true });
-    const before: FileState = prior ? JSON.parse(prior.after_json) : inspect(root, relativePath);
+    const before = op.priorAfterByPath.get(relativePath) ?? inspect(root, relativePath);
     if (before.kind === 'directory' && after.kind !== 'directory' && readdirSync(targetPath(root, relativePath)).length)
         fail('ownership-unverified', 'Journal individual files before removing a nonempty directory.');
-    const ordinal = withInstallationDatabase(root, db => Number((db.prepare('SELECT COALESCE(MAX(ordinal),0)+1 AS next FROM installation_steps WHERE operation_id=?').get(op.id) as {
+    const ordinal = op.nextOrdinal ?? withInstallationDatabase(root, db => Number((db.prepare('SELECT COALESCE(MAX(ordinal),0)+1 AS next FROM installation_steps WHERE operation_id=?').get(op.id) as {
         next: number;
     }).next), { storeRoot: op.storeRoot });
     // The operation intent already exists before backup payload creation.
@@ -1926,6 +1970,8 @@ export function preparePlannedFileChange(projectRoot: string, relativePath: stri
     else
         desired = { ...after };
     withInstallationDatabase(root, db => db.prepare('INSERT INTO installation_steps VALUES (?,?,?,?,?,0)').run(op.id, ordinal, relativePath, JSON.stringify(before), JSON.stringify(desired)), { storeRoot: op.storeRoot });
+    op.nextOrdinal = ordinal + 1;
+    op.priorAfterByPath.set(relativePath, desired);
     return () => {
         if (!matches(root, relativePath, before))
             fail('snapshot-drift', `File changed before replacement: ${relativePath}`);
@@ -1934,8 +1980,16 @@ export function preparePlannedFileChange(projectRoot: string, relativePath: stri
             apply();
         }
         catch (error) {
-            if (after.kind === 'symlink' && matches(root, relativePath, before))
-                withInstallationDatabase(root, db => db.prepare('DELETE FROM installation_steps WHERE operation_id=? AND ordinal=? AND applied=0').run(op.id, ordinal), { storeRoot: op.storeRoot });
+            if (after.kind === 'symlink' && matches(root, relativePath, before)) {
+                // Later steps may already be planned, even for this same path.
+                withInstallationDatabase(root, db => {
+                    db.prepare('DELETE FROM installation_steps WHERE operation_id=? AND ordinal=? AND applied=0').run(op.id, ordinal);
+                    op.nextOrdinal = null;
+                    const last = db.prepare('SELECT after_json FROM installation_steps WHERE operation_id=? AND relative_path=? ORDER BY ordinal DESC LIMIT 1').get(op.id, relativePath) as { after_json: string } | undefined;
+                    if (last) op.priorAfterByPath.set(relativePath, JSON.parse(last.after_json));
+                    else op.priorAfterByPath.delete(relativePath);
+                }, { storeRoot: op.storeRoot });
+            }
             throw error;
         }
         if (after.kind === 'file' && desired.mode !== undefined)
