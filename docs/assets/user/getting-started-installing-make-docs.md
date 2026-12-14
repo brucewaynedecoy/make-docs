@@ -44,6 +44,8 @@ This is the start page for Make Docs. Use it to install the tool and set up your
 | Choose how often an agent asks you | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
 | Run the factory | [Running the Factory](workflows-running-the-factory.md) |
 | Use Skills | [Installing and Managing Skills](skills-installing-and-managing-skills.md) |
+| Make documents from code that already exists | [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md) |
+| Read a coordinate such as `W1 R0 P2` | [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md) |
 | Look up a command | The references for [setup, projects, and MCP](cli-reference-setup-projects-and-mcp.md), [work and backlog](cli-reference-work-and-backlog.md), [lifecycle and decisions](cli-reference-lifecycle-and-decisions.md), and [factory and checks](cli-reference-factory-and-checks.md) |
 | Fix an error | [Troubleshooting Common Errors](troubleshooting-common-errors.md) |
 

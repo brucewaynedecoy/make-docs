@@ -1,0 +1,108 @@
+---
+title: Troubleshooting Common Errors
+kind: guide
+path: troubleshooting
+persona: user
+status: draft
+order: 10
+tags:
+  - troubleshooting
+  - errors
+  - cli
+applies-to:
+  - cli
+  - work
+  - skills
+related:
+  - "getting-started-installing-make-docs.md"
+  - "cli-upgrade-upgrading-make-docs.md"
+  - "cli-using-mcp-with-agents.md"
+  - "cli-managing-projects-and-resources.md"
+  - "workflows-managing-work-and-reviewing-backlogs.md"
+  - "workflows-running-the-factory.md"
+---
+
+# Troubleshooting Common Errors
+
+## Overview
+
+Find the code or the message that you see in the tables below. Each row tells you what it means, the next command to run, and the guide that has the full steps.
+
+Three things are true for almost all Make Docs errors:
+
+- A command that stops changes nothing, unless the message says a different thing.
+- Many messages end with a `Next:` line. Do that step first.
+- When you can't tell what is wrong, run `make-docs project state status` in the project folder. It names the next safe step.
+
+## Install and setup
+
+| Code or message | Meaning | Next command | Guide |
+| --- | --- | --- | --- |
+| "Codex is included but has no explicit method." | Setup ran with no terminal, and an agent tool has no method flag. The message names the tool. | Run setup again with the flag that the message names, such as `--codex-method none`. | [Installing Make Docs](getting-started-installing-make-docs.md) |
+| "Machine setup was not approved. No system or project files were changed." | You answered **No** to the first question of setup. | `make-docs setup` | [Installing Make Docs](getting-started-installing-make-docs.md) |
+| `upgrade-required` | The project files come from an older version of Make Docs. | Run the recovery command that the message prints, and review its plan. | [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) |
+| "The Store uses a newer schema." | This computer runs 2.1.2 or older, and a newer version already upgraded the Store. | `npm install -g @brucewaynedecoy/make-docs` | [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) |
+| Setup is `blocked` and names files | You changed files that Make Docs manages, and a script can't answer the review. | Run `make-docs setup` in a terminal, or add `--conflicts keep`. | [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md) |
+| "Installation ownership needs review." | The Store knows this project, but not at this folder. You moved or copied the folder. | Do the `Next:` step that the message prints. | [Managing Projects and Resources](cli-managing-projects-and-resources.md) |
+
+## Old command names
+
+| Code or message | Meaning | Next command | Guide |
+| --- | --- | --- | --- |
+| A line that says a command "is now" a different command | You used an old command name. The command still ran. The old name stops in 2.3.0. | Use the new name that the line prints. | [Setup, Projects, and MCP Reference](cli-reference-setup-projects-and-mcp.md) |
+| `command-renamed` | You used an old command name in 2.3.0 or later. The command did not run. | Run the new command that the message names. | [Setup, Projects, and MCP Reference](cli-reference-setup-projects-and-mcp.md) |
+| "… is no longer a command group." | You used the old `run` group. Its commands moved to the `work`, `backlog`, `lifecycle`, and `check` groups. | `make-docs --help` | [Work and Backlog Reference](cli-reference-work-and-backlog.md) |
+| "The `skills` command was removed." | Skills are now part of setup. | `make-docs setup skills` | [Installing and Managing Skills](skills-installing-and-managing-skills.md) |
+
+## The Store and agent access
+
+The Store is the folder on your computer where Make Docs keeps its records. A `store-` code stops only the one command. Work that needs no Store, such as writing a document, can continue.
+
+| Code or message | Meaning | Next command | Guide |
+| --- | --- | --- | --- |
+| `store-unavailable`, "This computer has no Make Docs Store." | Setup did not run on this computer. | `make-docs setup` in the project folder | [Installing Make Docs](getting-started-installing-make-docs.md) |
+| `store-unavailable`, "This checkout is not bound to the Store" | The Store exists, but setup did not run in this project folder. | `make-docs setup` in the project folder | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| `store-not-configured` | An agent called a Make Docs tool, but the project gives no permission for this connection. | `make-docs setup`, and select the agent tool | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| `store-denied` | The computer or the project doesn't allow this call. | `make-docs setup`, and review the access | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| `store-unsafe` | Make Docs can't use the Store safely. | `make-docs project state status` | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| The agent has no Make Docs tools | The agent tool did not read its settings again, or the entry is missing. | Start the agent tool again. Then run `make-docs setup system --dry-run`. | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+
+## Work and evidence
+
+| Code or message | Meaning | Next command | Guide |
+| --- | --- | --- | --- |
+| `version-conflict`, "The unit changed since you read it." | Your `--expected-version` is old. | `make-docs work next --json`, and use the new `"revision"` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| "Not claimed: … The unit has a live claim." | Another worker holds the unit. | `make-docs work next`, and select other work | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| `unit-closed` | The unit is already closed. | `make-docs work next` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| "Work files wait for sync." | A file in `docs/work/` changed, and the work store doesn't have the change yet. | `make-docs project checkpoint` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| `open-findings` | A finding of this phase is still open. | Fix the defect. Then run the `--resolve` command that the message prints. | [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md) |
+| `checkpoint-id-conflict` | The checkpoint ID already holds different values. | Run the command again with a new `--checkpoint-id`. | [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md) |
+| A `check` command exits with 1 | The check found a problem in your files. The tool didn't fail. | Read each finding, and fix the file that it names. | [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md) |
+
+## Decisions and the factory
+
+| Code or message | Meaning | Next command | Guide |
+| --- | --- | --- | --- |
+| `not-delegated` | The agent tried to log a kind of choice that you did not give to it. | Answer the question that the agent asks. | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
+| `scope-ended` or `scope-revoked` | The decision scope is closed. | Ask the agent to start a new scope. | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
+| `project-missing` | A factory command that writes had no project. | Add `--target-root .` or `--project <name>`. | [Running the Factory](workflows-running-the-factory.md) |
+| `record-not-found` | No factory workflow has that name in this project. | `make-docs factory workflow list` | [Running the Factory](workflows-running-the-factory.md) |
+| `grant-missing` | No permission covers the action that the factory needs. | Answer the question that the foreman sends you. | [Running the Factory](workflows-running-the-factory.md) |
+| `round-limit-reached` | One issue reached its limit of corrections. Other issues continue. | Tell the foreman what to do with that issue. | [Running the Factory](workflows-running-the-factory.md) |
+| A workflow is `drifted` | A tool or a setting changed after setup, so the workflow takes no new work. | `make-docs factory status`, and do its `Next:` step | [Running the Factory](workflows-running-the-factory.md) |
+
+## If your error is not here
+
+1. Read the whole message. Look for a `Next:` line or a command in the text.
+2. Run the command again with `--help` to see its options.
+3. Run `make-docs project state status` in the project folder.
+4. Look in the "If it fails" section of the guide for your task. [Installing Make Docs](getting-started-installing-make-docs.md) lists each guide.
+
+## Related resources
+
+- [Installing Make Docs](getting-started-installing-make-docs.md)
+- [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md)
+- [Using MCP with Agents](cli-using-mcp-with-agents.md)
+- [Managing Projects and Resources](cli-managing-projects-and-resources.md)
+- [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md)
+- [Running the Factory](workflows-running-the-factory.md)

@@ -1,5 +1,6 @@
 ---
 title: Decomposing an Existing Codebase
+kind: guide
 path: skills
 persona: user
 status: draft
@@ -14,29 +15,28 @@ applies-to:
   - docs
 related:
   - "skills-installing-and-managing-skills.md"
-  - "workflows-choosing-the-right-route-for-your-project.md"
-  - "../maintainer/skills-catalog-and-distribution-model.md"
-  - "../../prd/08-skills-catalog-and-distribution.md"
+  - "workflows-how-make-docs-stages-fit-together.md"
+  - "workflows-recording-evidence-and-checking-results.md"
 ---
 
 # Decomposing an Existing Codebase
 
-This guide covers the user-facing workflow for the `decompose-codebase` skill: when to install it, how to invoke it, and what outputs to expect.
+Use this guide to turn a codebase that exists into Make Docs documents with the `decompose-codebase` Skill. It tells you when to use the Skill, what to say to your agent, and what you get.
 
-## What the skill is for
+## What the Skill is for
 
-Use `decompose-codebase` when the repository already exists and the codebase is the main source of truth you need to reverse-engineer.
+Use `decompose-codebase` when the code already exists and it is the best source of truth. The agent reads the code and writes what the product does. For other starting points, see [How Make Docs Stages Fit Together](workflows-how-make-docs-stages-fit-together.md).
 
-The skill is built for two distinct steps:
+The Skill works in two steps:
 
 1. planning the decomposition
 2. executing the approved decomposition
 
 In normal use, planning happens first and execution starts only after the plan is approved.
 
-## Install the skill
+## Install the Skill
 
-Enable the optional skill through the skills lifecycle:
+Select the Skill. The list that you give replaces the selected set, so name each Skill that you want to keep:
 
 ```bash
 make-docs setup skills --yes --selected-skills decompose-codebase
@@ -48,11 +48,11 @@ Preview the installation first if needed:
 make-docs setup skills --dry-run --yes --selected-skills decompose-codebase
 ```
 
-For the broader skills model, see [Installing and Managing Skills](skills-installing-and-managing-skills.md).
+Then start your agent tool again. For the other options, see [Installing and Managing Skills](skills-installing-and-managing-skills.md).
 
-## Recommended session pattern
+## Use two sessions
 
-The most reliable pattern is a two-session flow:
+The most reliable way is to use two sessions:
 
 1. use one session to create and review the decomposition plan
 2. approve and save the plan
@@ -62,7 +62,7 @@ This matters because each session has its own tools. A session that had a docume
 
 ## Planning prompt
 
-Use a planning request when you want the agent to inspect the repo, gather context, and produce an approval-ready plan before writing the decomposition outputs.
+Use this prompt when you want the agent to read the project and show you a plan before it writes anything.
 
 ```text
 Use `decompose-codebase` to plan the decomposition of this repository.
@@ -72,7 +72,7 @@ Inspect the repo and existing docs first. List the tools that this session gives
 
 ## Execution prompt
 
-Use an execution request only after you have an approved plan or you intentionally want direct execution.
+Use this prompt after you approved a plan.
 
 ```text
 Use `decompose-codebase` to execute the approved decomposition plan at `docs/plans/YYYY-MM-DD-decomposition-plan.md`.
@@ -80,69 +80,73 @@ Use `decompose-codebase` to execute the approved decomposition plan at `docs/pla
 Treat the plan as approved and proceed with decomposition rather than re-planning unless you hit a real blocker. List the tools that this session gives you, and use a document index tool and a code index tool if you have them. Generate the PRD and work outputs according to the plan. If `docs/prd` already contains active PRD content, stop and ask before archiving it.
 ```
 
-## Expected outputs
+## What you get
 
-The skill writes three classes of artifacts:
+The Skill writes three kinds of documents:
 
-| Output class | Location |
+| Document | Location |
 | --- | --- |
-| decomposition plan | `docs/plans/` |
-| active PRD set | `docs/prd/` |
-| rebuild backlog | `docs/work/` |
+| Decomposition plan | `docs/plans/` |
+| PRD set | `docs/prd/` |
+| Backlog to build the product again | `docs/work/` |
 
-The expected PRD outcome includes:
+The PRD set has these files:
 
 - `docs/prd/00-index.md`
 - `docs/prd/01-product-overview.md`
 - `docs/prd/02-architecture-overview.md`
 - `docs/prd/03-open-questions-and-risk-register.md`
 - `docs/prd/04-glossary.md`
-- adaptive numbered subsystem and reference docs starting at `05-*`
+- one numbered file for each part of the product, from `05-`
 
-Rebuild work belongs in `docs/work/`, not in `docs/prd/`.
+The tasks go in `docs/work/`, not in `docs/prd/`.
 
-## Existing PRD behavior
+## When the project already has PRDs
 
-The skill expects exactly one active PRD set in `docs/prd/`.
+A project has one PRD set in `docs/prd/`. If that folder already has PRDs, the Skill does these steps:
 
-If active PRD content already exists, the skill should:
+- It reads what is there.
+- It tells you what it found.
+- It asks for your approval before it moves the old set to the archive.
+- If you don't approve, it stops and writes no PRD.
 
-- inspect the current root entries
-- summarize what is already there
-- ask for approval before archiving it
-- stop before writing new PRD docs if approval is not given
+The Skill never replaces a PRD set without your approval.
 
-That approval step is part of the contract. The skill should not silently replace an active PRD set.
+## Tools that the Skill uses
 
-## Tool behavior
+The Skill uses index tools when the session has them. It doesn't need a particular product:
 
-The skill prefers index tools when the session has them. It does not need a particular product:
+- a document index tool, to search and read the documents
+- a code index tool, to find symbols and what depends on them
 
-- a document index tool for documentation indexing and reads
-- a code index tool for code indexing, symbols, and dependency-aware exploration
-
-If the session has no index tool, the skill can fall back to ordinary repo exploration. It installs nothing without your consent.
+If the session has no index tool, the Skill reads the files directly. It installs nothing without your consent.
 
 ## Output check
 
-Before it finishes, the skill checks the decomposition output. It uses the first way that works:
+Before it finishes, the Skill checks its result. It uses the first way that works:
 
 1. the Make Docs `check_decomposition` MCP tool
 2. the `make-docs check decomposition` command
-3. a manual review of the check rules in the Skill's output contract
+3. a review by hand against the check rules of the Skill
 
-Each finding names a rule ID, such as `decomposition.link.broken`. A manual result says that it is a manual review. It does not claim that a Make Docs check ran.
+Each finding names a rule ID, such as `decomposition.link.broken`. A review by hand says so. It doesn't claim that a Make Docs check ran. You can run the check yourself. See [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md).
 
 ## Troubleshooting
 
-### I already have an active PRD set
+### The project already has PRDs
 
-Expect the skill to stop and ask before archiving anything under `docs/prd/`.
+The Skill stops and asks before it moves anything in `docs/prd/` to the archive.
 
 ### I want execution, but the agent started planning
 
-Use an explicit execution prompt that points at the approved plan file.
+Use the execution prompt, and give the path of the approved plan file.
 
-### I want this behavior available in future projects too
+### I want the Skill in each of my projects
 
-Install the skill in global scope with the skills command instead of project scope.
+Install it in global scope: `make-docs setup skills --yes --skill-scope global --selected-skills decompose-codebase`.
+
+## Related resources
+
+- [Installing and Managing Skills](skills-installing-and-managing-skills.md)
+- [How Make Docs Stages Fit Together](workflows-how-make-docs-stages-fit-together.md)
+- [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md)
