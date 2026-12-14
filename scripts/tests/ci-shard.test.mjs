@@ -37,18 +37,41 @@ test('every projection and hook split stays in the weighted safety matrix', () =
   }
 });
 
+test('both workflows run all four Linux shards with three workers', () => {
+  for (const [name, job] of [['platform-safety', 'full-suite'], ['publish-npm', 'test-cli']]) {
+    const workflow = parse(readFileSync(path.join(cwd, `.github/workflows/${name}.yml`), 'utf8'));
+    const suite = workflow.jobs[job];
+    assert.equal(suite['runs-on'], 'ubuntu-latest');
+    assert.deepEqual(suite.strategy.matrix.shard, [1, 2, 3, 4]);
+    const step = suite.steps.find(step => step.run?.includes('scripts/ci-shard.mjs'));
+    assert.equal(step.run, 'node scripts/ci-shard.mjs --suite full --platform linux ' +
+      '--shard ${{ matrix.shard }} --total 4 --run -- --testTimeout=120000 --maxWorkers=3');
+  }
+});
+
+test('installed proofs retain all three evidence labels on the selected runners', () => {
+  const workflow = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
+  for (const job of ['installed-package', 'w36-track-a-installed']) {
+    assert.deepEqual(workflow.jobs[job].strategy.matrix.include, [
+      { os: 'ubuntu-latest', platform: 'ubuntu-latest' },
+      { os: 'macos-15', platform: 'macos-latest' },
+      { os: 'windows-latest', platform: 'windows-latest' },
+    ]);
+  }
+});
+
 test('platform-contract runs every macOS and Windows safety shard', () => {
   const workflow = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
   const contract = workflow.jobs['platform-contract'];
   const { include } = contract.strategy.matrix;
-  assert.equal(include.length, 8);
-  for (const [platform, total] of [['macos', 2], ['windows', 6]]) {
+  assert.equal(include.length, 6);
+  for (const [platform, total] of [['macos', 2], ['windows', 4]]) {
     const rows = include.filter(row => row.platform === platform);
     assert.deepEqual(rows.map(row => row.shard).sort(), Array.from({ length: total }, (_, i) => i + 1));
     for (const row of rows) {
-      assert.equal(row.os, platform + '-latest');
+      assert.equal(row.os, platform === 'windows' ? 'windows-latest' : 'macos-15');
       assert.equal(row.total, total);
-      assert.equal(row.test_args, platform === 'windows' ? '--no-file-parallelism --maxWorkers=1' : '');
+      assert.equal(row.test_args, platform === 'windows' ? '--maxWorkers=2' : '');
     }
   }
   const step = contract.steps.find(step => step.run?.includes('scripts/ci-shard.mjs'));
