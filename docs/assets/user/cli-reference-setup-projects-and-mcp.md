@@ -145,7 +145,7 @@ MCP is the protocol that an agent tool uses to call Make Docs. Setup writes the 
 | `make-docs mcp` | Serves all ready Make Docs tools to one agent. | Only through the tools that the agent calls |
 | `make-docs mcp --profile <name>` | Serves a smaller set of tools. The profiles are `core`, `setup`, `workflow`, `quality`, `backlog`, `factory`, and `all`. | Same as above |
 
-Each MCP tool has the name of its command, with underscores. For example, `make-docs work item resolve` is the tool `work_item_resolve`. A tool that writes needs the input `allowWrite: true`.
+MCP gives agents most Make Docs operations, but not all. Some actions, such as `make-docs project release apply`, require a person in a terminal. Each MCP tool has the name of its command, with underscores. For example, `make-docs work item resolve` is the tool `work_item_resolve`. A tool that writes needs the input `allowWrite: true`.
 
 Six tools have no command: `setup_status`, `setup_plan`, `setup_manifest_read`, `setup_config_read`, `setup_compatibility_check`, and `mcp_domains_list`. They only read.
 

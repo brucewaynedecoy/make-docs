@@ -24,9 +24,11 @@ related:
 
 ## Overview
 
-Use this guide to move from Make Docs 2.1.2 or older to 2.2.0 or later. Use it also to stay on 2.1.2 on purpose.
+Use this guide to move from Make Docs 2.1.2 to 2.2.0 or later. Use it also to stay on 2.1.2 on purpose.
 
 Make Docs keeps its records in a Store on your computer. Version 2.2.0 changes the Store from schema 9 to schema 10. Version 2.1.2 and older can't open a schema 10 Store. So you must make one choice for every computer that uses the same Store.
+
+This guide covers one change: a Store at schema 9 that moves to schema 10. If your Store shows a schema older than 9, the messages, the question, and the backup name in this guide don't apply to you. Run `make-docs setup --dry-run` with the new version and follow what that preview says.
 
 ## Choose to upgrade or to stay
 
@@ -53,7 +55,8 @@ Version 2.1.2 already has these fixes:
 You need:
 
 - Node.js 24 or newer and npm.
-- A list of every computer that uses the same Store. Include each install on one computer, such as a global install and an `npx` command.
+- A list of every computer that uses the same Store. Include each install on one computer, such as a global install.
+- A list of every place that names a version in an `npx` command, such as a script, a scheduled job, or the configuration of an agent tool.
 
 The Store is the `.make-docs` folder in your home folder, unless you set `MAKE_DOCS_HOME`. Two computers share a Store only when both use the same Store folder, such as a folder on a shared drive.
 
@@ -69,7 +72,7 @@ To see the Store folder and its schema, run:
 make-docs setup store check
 ```
 
-The second line of the report names the Store file and shows `schema 9` or `schema 10`.
+The second line of the report names the Store file and shows the schema, such as `schema 9` or `schema 10`. The steps below are for `schema 9`.
 
 ## Stay on 2.1.2
 
@@ -110,6 +113,14 @@ make-docs --version
 
 The second command must print `2.2.0` or a later version.
 
+Then update every `npx` command that names an old version. A command such as `npx @brucewaynedecoy/make-docs@2.1.2` keeps the old version, also after you upgrade the global install. After the Store changes, that command can't open the Store. Change the version in each place on your list, and check one of them:
+
+```bash
+npx @brucewaynedecoy/make-docs@2.2.0 --version
+```
+
+This must print `2.2.0`. Do this before you approve the Store change in Step 3.
+
 Don't run `make-docs setup` yet. Until the Store changes, the new version stops each command that needs the Store and tells you to run setup. Nothing changes until you approve.
 
 ### Step 2: review the Store change on one computer
@@ -128,7 +139,7 @@ Store schema 9 requires migration to schema 10. A verified Store backup is creat
 
 ### Step 3: approve the Store change
 
-Make sure that Step 1 is complete on every computer. Then run:
+Make sure that Step 1 is complete on every computer, for each global install and each `npx` command. Then run:
 
 ```bash
 make-docs setup
@@ -184,7 +195,7 @@ Treat the upgrade as one-way. Make Docs gives no general way to move a Store bac
 
 | Message | Meaning | What to do |
 | --- | --- | --- |
-| "The Store uses a newer schema. schema version 10 is newer than supported version 9" | This computer runs 2.1.2 or older, and the Store is already upgraded. The error code is `store-unavailable` or `store-unsafe`. | Upgrade Make Docs on this computer. |
+| "The Store uses a newer schema. schema version 10 is newer than supported version 9" | This computer runs 2.1.2 or older, and the Store is already upgraded. The error code is `store-unavailable` or `store-unsafe`. | Upgrade Make Docs on this computer. If the command uses `npx` with an old version, change that version. |
 | "The Store uses supported legacy schema 9. … Run make-docs setup to review and apply the Store conversion" | This computer runs the new version, and the Store isn't upgraded yet. | Finish Step 1 on every computer. Then run `make-docs setup`. |
 | "This checkout has no registered installation. … Run make-docs setup and review legacy transfer." | Same as the row above, from `make-docs project state status`. | Run `make-docs setup`. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints. |

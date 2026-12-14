@@ -121,7 +121,7 @@ Setup asks one question for each group:
 
 Setup changes the computer first and then the project. If you answer **No** to the first question, setup changes nothing.
 
-Last, setup asks "Install these three Make Docs git hooks for this project?" Either answer is fine. To add the hooks later, run `make-docs setup --git-hooks`.
+Last, if Git hooks are available, setup asks "Install these three Make Docs git hooks for this project?" Either answer is fine. Otherwise, setup prints a line that starts with "Git hooks: not offered" and explains why it skipped them. To add the hooks later, run `make-docs setup --git-hooks`.
 
 ### What you see
 

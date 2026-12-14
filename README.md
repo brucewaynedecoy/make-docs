@@ -1,6 +1,6 @@
 # Make Docs
 
-Make Docs helps you and your AI agents plan work, do it, and keep the project documents current. It gives each project a place for designs, plans, product requirements (PRDs), and work backlogs. A command-line tool and a Model Context Protocol (MCP) server run the same operations, so people and agents work the same way.
+Make Docs helps you and your AI agents plan work, do it, and keep the project documents current. It gives each project a place for designs, plans, product requirements (PRDs), and work backlogs. A command-line tool gives people the operations, and a Model Context Protocol (MCP) server gives most of them to agents. Some actions, such as applying a project release, require a terminal.
 
 Your project knowledge stays in your repository. Make Docs keeps its own install and work records in a Store on your computer.
 
@@ -179,13 +179,13 @@ Learn more: [Recording Evidence and Checking Results](docs/assets/user/workflows
 
 ### `mcp`
 
-`mcp` starts the MCP server, which gives agents the same operations as the command line. A profile limits the tools to one kind of task. A tool that writes needs an explicit write setting.
+`mcp` gives agents access to Make Docs operations. Some actions, such as applying a project release, require a terminal. A profile limits the tools to one kind of task. A tool that writes needs an explicit write setting.
 
 ```bash
 make-docs mcp --profile backlog
 ```
 
-To get an MCP tool name, take the command after `make-docs` and change spaces and hyphens to underscores. For example, `make-docs check prd` is the tool `check_prd`.
+For a command that has an MCP tool, take the command after `make-docs` and change spaces and hyphens to underscores to get the tool name. For example, `make-docs check prd` is the tool `check_prd`.
 
 Learn more: [Using MCP with Agents](docs/assets/user/cli-using-mcp-with-agents.md).
 
