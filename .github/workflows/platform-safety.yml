@@ -122,6 +122,7 @@ jobs:
             $paths = @($env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, $env:TEMP, $env:TMP)
             $cache = $env:NPM_CONFIG_CACHE ?? (Join-Path $env:LOCALAPPDATA 'npm-cache')
             if (Test-Path -LiteralPath $cache -PathType Container) { $paths += $cache }
+            if (Test-Path -LiteralPath 'C:\npm\cache' -PathType Container) { $paths += 'C:\npm\cache' }
             $paths = $paths | Where-Object { $_ } | Sort-Object -Unique
             Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
           } catch {

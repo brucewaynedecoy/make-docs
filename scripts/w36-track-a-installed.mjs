@@ -2,7 +2,8 @@ import { proofPathContains } from './lib/canonical-proof-paths.mjs';
 // W36 P14: only packed executables run product operations. The checkout supplies
 // proof dependencies, never source implementations. All mutable state is temporary.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync, statSync, existsSync, realpathSync, symlinkSync, renameSync, cpSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -11,16 +12,50 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { createAcceptanceProof } from './lib/w36-acceptance.mjs';
 import { schemaTen } from './w36-p15-acceptance.mjs';
 const options = Object.fromEntries(Array.from({ length: (process.argv.length - 2) / 2 }, (_, i) => [process.argv[2 + i * 2].slice(2), process.argv[3 + i * 2]]));
+const { phase } = options;
+const trackOnly = options['track-a-only'] === 'true';
+assert(process.argv.at(-1) !== '--phase' && (phase === undefined || ['track-a-core', 'schema-ten'].includes(phase)), 'Expected --phase track-a-core or --phase schema-ten');
+assert(!(phase && trackOnly), 'Cannot combine --phase with --track-a-only true');
 assert(options.tarball && options.output, 'Use --tarball <candidate> --output <report>');
 const tarball = path.resolve(options.tarball), output = path.resolve(options.output);
 const proof = createAcceptanceProof();
 const { root, hash, reports, environment, install, cli, ok, fixture, flags, setup, native, fileSnapshot, rows, transport } = proof;
 const packageName = '@brucewaynedecoy/make-docs';
 let candidate, baseline, failure, uncPrefix;
-try {
-    candidate = options['candidate-cli'] ? path.resolve(options['candidate-cli']) : install('candidate', tarball);
-    baseline = options.baseline210 ? path.resolve(options.baseline210) : install('published210', packageName + '@2.1.0');
-    assert(!proofPathContains(process.cwd(), candidate), 'Product must run outside the source checkout');
+
+async function runPhase(name, baseline211) {
+    const file = path.join(root, 'phase-' + name + '.json');
+    const args = [fileURLToPath(import.meta.url), '--phase', name, '--tarball', tarball,
+        '--output', file, '--candidate-cli', candidate, '--baseline210', baseline];
+    if (baseline211) args.push('--baseline211', baseline211);
+    let stdout = '', stderr = '', spawnError;
+    try {
+        const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+        child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
+        child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+        // Even on error, wait for close so neither phase loses its shared installs.
+        child.on('error', error => { spawnError = error; });
+        const [code, signal] = await new Promise(resolve => child.once('close', (...result) => resolve(result)));
+        if (spawnError || code !== 0) {
+            // Prefer the child's scrubbed failure over a stack containing its private fixture paths.
+            let failureMessage;
+            try {
+                failureMessage = JSON.parse(readFileSync(file, 'utf8'))?.failure?.message;
+            } catch {
+                // Startup failures and signals can leave no readable report.
+            }
+            const detail = spawnError?.message || failureMessage || stderr.trim() || stdout.trim() || 'No child diagnostics';
+            throw new Error(`exit ${code}, signal ${signal}: ${detail}`);
+        }
+        const part = JSON.parse(readFileSync(file, 'utf8'));
+        assert(part?.status === 'passed' && Array.isArray(part.reports), part?.failure?.message || 'Invalid phase report');
+        return part;
+    } catch (error) {
+        return { error: `${name} failed: ${error.message}` };
+    }
+}
+
+async function trackACore() {
     // EB4: published setup, real installed relocation, exact native launch, same key.
     {
         const f = fixture('relocation');
@@ -202,12 +237,26 @@ try {
             rmSync(f.dir, { recursive: true, force: true });
         }
     }
-    // Integrated builds replace the Track A release-unavailable stop with the
-    // published-client conversion, release and reclaim path on the same matrix.
-    if (options['track-a-only'] !== 'true') {
-        const published = options.baseline211 ? path.resolve(options.baseline211) : install('published211', packageName + '@2.1.1');
-        await schemaTen(proof, candidate, baseline, published, tarball);
+}
+
+try {
+    candidate = options['candidate-cli'] ? path.resolve(options['candidate-cli']) : install('candidate', tarball);
+    baseline = options.baseline210 ? path.resolve(options.baseline210) : install('published210', packageName + '@2.1.0');
+    assert(!proofPathContains(process.cwd(), candidate), 'Product must run outside the source checkout');
+    if (trackOnly || phase === 'track-a-core') {
+        await trackACore();
     } else {
+        const published = options.baseline211 ? path.resolve(options.baseline211) : install('published211', packageName + '@2.1.1');
+        if (phase === 'schema-ten') {
+            await schemaTen(proof, candidate, baseline, published, tarball);
+        } else {
+            const [core, schema] = await Promise.all([runPhase('track-a-core'), runPhase('schema-ten', published)]);
+            const errors = [core.error, schema.error].filter(Boolean);
+            if (errors.length) throw new Error(errors.join('\n'));
+            reports.push(...core.reports, ...schema.reports);
+        }
+    }
+    if (trackOnly) {
         const f = fixture('claim');
         try {
             setup(f, baseline);
