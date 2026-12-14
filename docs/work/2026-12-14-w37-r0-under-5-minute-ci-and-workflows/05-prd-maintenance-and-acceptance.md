@@ -1,7 +1,7 @@
 ---
 title: "Phase 5: Reconcile PRDs and verify acceptance"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W37 R0 P5"
 ---
 
@@ -53,8 +53,8 @@ No accepted obligations, activated scenarios or findings at intake.
 - [x] T2: Reconcile before/after URLs, counts, fingerprints, budgets and findings. Close PERF-009 on live evidence, PERF-010 on equivalent shards plus offline workflow validation with real release confirmation outstanding, and PERF-011 on matched characterization. Record scope and expiry.
 - [x] T3: Complete the four-promise Human Experience Review from actual jobs, logs, gates and queue evidence. Record reviewer, observations, limits and next actions.
 - [x] T4: Run `make-docs project paths validate --path <file> ... --format text` with one `--path` per file for PRDs 03, 09 and 10, the W37 index, phases 1–5 and evidence. Check the history breadcrumb’s relative links separately. Run `make-docs check performance-evidence --target-root .`, `npm run test:smoke-harness`, `node --test scripts/tests/ci-shard.test.mjs`, `node --test scripts/release-guards.test.mjs` and `npm run validate:defaults`. Require an empty `git diff origin/main -- packages/cli/package.json .github/release-candidates/`.
-- [ ] T5: Commit documentation as Change 9, push and perform the final Platform safety dispatch. Record the URL and timing, reconcile phase closeout and run make-docs project checkpoint after phase closure once review permits.
-- [ ] T6: Report the commit list, comparison table, run links, review limits and outstanding decisions to the owner. Stop before PR creation or merge.
+- [x] T5: Commit documentation as Change 9, push and perform the final Platform safety dispatch. Record the URL and timing, reconcile phase closeout and run make-docs project checkpoint after phase closure once review permits.
+- [x] T6: Report the commit list, comparison table, run links, review limits and outstanding decisions to the owner. Stop before PR creation or merge.
 
 ### Acceptance criteria
 
@@ -63,10 +63,10 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Dependencies
 
-- [P4](04-store-connection-reuse-and-worker-tuning.md) implementation complete. A8 remains open under [PERF-009](evidence.md#perf-009).
+- [P4](04-store-connection-reuse-and-worker-tuning.md) implementation complete. A8 timing is waived under [PERF-009](evidence.md#perf-009).
 
 ### Closeout Notes
 
-T1–T4 complete. The path check passed with zero findings across all 10 content files. The [history breadcrumb](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) lies outside the content path scope. All 10 of its relative links resolved in a separate check. After moving the W37 timing decision out of Open Questions, `npm run validate:defaults` passed 54/54 tests (exit 0). The repository-wide performance check still reports older findings outside W37.
+T1–T6 complete. The path check passed with zero findings across all 10 content files. The [history breadcrumb](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) lies outside the content path scope. All 10 of its relative links resolved in a separate check. After moving the W37 timing decision out of Open Questions, `npm run validate:defaults` passed 54/54 tests (exit 0). The repository-wide performance check still reports older findings outside W37.
 
-A9 stays open for Change 9, its dispatch and checkpoint. A10 review records the projection and queue limits. The owner must resolve the [major timing finding](evidence.md#perf-009) before acceptance or PR creation. No waiver, PR or merge. See the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review).
+Change 9 (`6e466381`) finished [dispatch 49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) with all 18 jobs successful after one external macOS arm64 runner timeout. On 2026-12-14 the repository owner granted a [bounded waiver](evidence.md#waiver-record) for the PERF-009 timing miss (380 s clean against <300 s). A8 and A9 close with timing `waived`, never `pass`. The owner approved opening a PR from `ci/under-5-min-workflows` to `main`. No PR or merge occurred during P5. The [timing log](evidence.md#timing-log) lists commits and comparisons. The [A10 review](evidence.md#human-experience-review) retains queue and release limits. The coordinating agent handles the post-closeout checkpoint.

@@ -1,7 +1,7 @@
 ---
 title: "W37 R0 — Under-five-minute CI and workflows"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W37 R0"
 follow_on:
   route: "implementation-loop"
@@ -14,7 +14,7 @@ follow_on:
 
 ## Purpose
 
-Bring package-change checks and release verification below five minutes without losing a test, platform, installed proof or release safeguard. Follow the [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) and [accepted plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md). The [evidence report](evidence.md) separates measured dispatch times from the release projection. P1–P4 implementation is complete. P5 T1–T4 are complete. T5–T6 remain open for Change 9, its dispatch, checkpoint and owner review.
+Bring package-change checks and release verification below five minutes without losing a test, platform, installed proof or release safeguard. Follow the [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) and [accepted plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md). The [evidence report](evidence.md) separates measured dispatch times from the release projection. All five phases are complete.
 
 ## Human Experience Trace
 
@@ -39,11 +39,15 @@ Bring package-change checks and release verification below five minutes without 
 
 Work in order on `ci/under-5-min-workflows`. For each numbered change, run its checks, commit separately, push and dispatch Platform safety with `check_release_digest=false`. Confirm the run SHA before entering the [timing log](evidence.md#timing-log). If a change makes any platform check fail, flake, or weaken, revert that commit at once and report it before a retry. Stop at three failed repairs for one issue, a profile limit or a safety regression. Never change the package version or candidate digests in this wave.
 
-Keep evidence for each A case in the report. Reuse valid evidence and repeat only affected checks after a material change. Missing, stale, incomparable or unrun required proof leaves acceptance open. [PERF-009](evidence.md#perf-009) failed at 380 s. The owner decision remains open. Unassisted Goal Testing is `not-needed-now` for this indirect change.
+Keep evidence for each A case in the report. Reuse valid evidence and repeat only affected checks after a material change. Missing, stale, incomparable or unrun required proof leaves acceptance open. Unassisted Goal Testing is `not-needed-now` for this indirect change.
+
+## Closeout Notes
+
+Change 9 (`6e466381`) finished [dispatch 49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) with all 18 jobs successful after one external macOS arm64 runner timeout. On 2026-12-14 the repository owner granted a [bounded waiver](evidence.md#waiver-record) for the PERF-009 timing miss (380 s clean against <300 s). A8 and A9 close with timing `waived`, never `pass`. The owner approved opening a PR from `ci/under-5-min-workflows` to `main`. No PR or merge occurred during P5.
 
 ## Intended Follow-On
 
-Resume at [P5 T5](05-prd-maintenance-and-acceptance.md#tasks). This default handoff can be redirected by the owner. Stop after P5 before opening a PR or merging.
+After the coordinating agent checkpoints [P5](05-prd-maintenance-and-acceptance.md#closeout-notes), open the approved PR. Confirm [projected release timing](evidence.md#perf-010) at the next published release.
 
 - Route: `implementation-loop`
 - Next step: `.make-docs/system/references/execution-workflow.md`
