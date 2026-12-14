@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { parse } from 'yaml';
 import { computeShards, discoverFullSuiteFiles, loadShardConfig, selectShard } from '../ci-shard.mjs';
 
 const cwd = path.resolve(import.meta.dirname, '../..');
@@ -15,13 +16,30 @@ test('full discovery includes every CLI test in POSIX order', () => {
   assert.deepEqual(discoverFullSuiteFiles(), full);
 });
 
-test('the safety list matches all 34 platform-contract files and is covered by full', () => {
-  const workflow = readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8');
-  const contract = workflow.split('\n  platform-contract:')[1].split(/\n  \S/)[0];
-  const paths = contract.match(/tests\/[^\s]+\.test\.ts/g);
-  assert.equal(paths.length, 34);
-  assert.deepEqual([...safety].sort(), paths.sort());
-  for (const file of safety) assert.ok(full.includes(file), file);
+test('all 34 distinct safety files are discovered in the Linux full suite', () => {
+  const discovered = new Set(discoverFullSuiteFiles());
+  assert.equal(safety.length, 34);
+  assert.equal(new Set(safety).size, safety.length);
+  for (const file of safety) assert.ok(discovered.has(file), file);
+});
+
+test('platform-contract runs every macOS and Windows safety shard', () => {
+  const workflow = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
+  const contract = workflow.jobs['platform-contract'];
+  const { include } = contract.strategy.matrix;
+  assert.equal(include.length, 8);
+  for (const [platform, total] of [['macos', 2], ['windows', 6]]) {
+    const rows = include.filter(row => row.platform === platform);
+    assert.deepEqual(rows.map(row => row.shard).sort(), Array.from({ length: total }, (_, i) => i + 1));
+    for (const row of rows) {
+      assert.equal(row.os, platform + '-latest');
+      assert.equal(row.total, total);
+      assert.equal(row.test_args, platform === 'windows' ? '--no-file-parallelism --maxWorkers=1' : '');
+    }
+  }
+  const step = contract.steps.find(step => step.run?.includes('scripts/ci-shard.mjs'));
+  assert.equal(step.run, 'node scripts/ci-shard.mjs --suite platform-safety --platform ${{ matrix.platform }} ' +
+    '--shard ${{ matrix.shard }} --total ${{ matrix.total }} --run -- --testTimeout=120000 ${{ matrix.test_args }}');
 });
 
 for (const [suite, files] of [['full', full], ['platform-safety', safety]]) {

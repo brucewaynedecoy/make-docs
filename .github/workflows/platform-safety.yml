@@ -73,18 +73,52 @@ jobs:
           fi
 
   platform-contract:
-    name: ${{ matrix.os }} platform contract
+    name: ${{ matrix.os }} platform contract (${{ matrix.shard }}/${{ matrix.total }})
     needs: changes
     if: needs.changes.outputs.package == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: macos-latest
+            platform: macos
+            shard: 1
+            total: 2
             test_args: ""
           - os: macos-latest
+            platform: macos
+            shard: 2
+            total: 2
             test_args: ""
           - os: windows-latest
+            platform: windows
+            shard: 1
+            total: 6
+            test_args: "--no-file-parallelism --maxWorkers=1"
+          - os: windows-latest
+            platform: windows
+            shard: 2
+            total: 6
+            test_args: "--no-file-parallelism --maxWorkers=1"
+          - os: windows-latest
+            platform: windows
+            shard: 3
+            total: 6
+            test_args: "--no-file-parallelism --maxWorkers=1"
+          - os: windows-latest
+            platform: windows
+            shard: 4
+            total: 6
+            test_args: "--no-file-parallelism --maxWorkers=1"
+          - os: windows-latest
+            platform: windows
+            shard: 5
+            total: 6
+            test_args: "--no-file-parallelism --maxWorkers=1"
+          - os: windows-latest
+            platform: windows
+            shard: 6
+            total: 6
             test_args: "--no-file-parallelism --maxWorkers=1"
     runs-on: ${{ matrix.os }}
     steps:
@@ -104,51 +138,14 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Check TypeScript
-        run: npm exec -- tsc --noEmit -p packages/cli/tsconfig.json
-
       - name: Build CLI package
         run: npm run build -w packages/cli
 
       - name: Run platform safety contracts
         run: >-
-          npm test -w packages/cli --
-          --testTimeout=120000
-          ${{ matrix.test_args }}
-          tests/w22-r0-p3-platform-safety.test.ts
-          tests/installation-state.test.ts
-          tests/resource-resolver.test.ts
-          tests/w19-r6-harness-adapters.test.ts
-          tests/w19-r6-harness-system-operations.test.ts
-          tests/w19-r8-store-access-remediation.test.ts
-          tests/w19-r3-callers.test.ts
-          tests/w19-r3-lease-recovery.test.ts
-          tests/w19-r3-global-asset-lock.test.ts
-          tests/w19-r5-standard-skill-layout.test.ts
-          tests/p4-projection-lifecycle.test.ts
-          tests/w22-r0-p5-compatibility-bridge.test.ts
-          tests/w22-r1-ownership.test.ts
-          tests/store.test.ts
-          tests/w22-r0-p9-windows-session-admission.test.ts
-          tests/w35-r0-p4-git-hook-facts.test.ts
-          tests/w35-r0-p4-hook-checkpoint.test.ts
-          tests/w35-r0-p4-sync-race.test.ts
-          tests/w35-r0-p5-git-hook-block.test.ts
-          tests/w35-r0-p5-setup-git-hooks.test.ts
-          tests/w35-r0-p5-hook-wait-limit.test.ts
-          tests/w35-r0-p5-hook-end-to-end.test.ts
-          tests/w35-r0-p5-hook-ownership.test.ts
-          tests/w35-r0-p5-test-path-guard.test.ts
-          tests/w35-r0-p5-hook-background.test.ts
-          tests/w35-r0-p5-setup-offer.test.ts
-          tests/w35-r0-p6-agent-hook-method.test.ts
-          tests/w35-r0-p6-agent-hook-run.test.ts
-          tests/w35-r0-p6-setup-agent-hooks.test.ts
-          tests/w35-r0-p7-retired-branch-hook.test.ts
-          tests/w35-r0-p7-connection-method-recovery.test.ts
-          tests/w35-r0-p7-unknown-write-option.test.ts
-          tests/w35-r0-p7-third-tool-hook.test.ts
-          tests/w35-r0-p7-store-hook-run-files.test.ts
+          node scripts/ci-shard.mjs --suite platform-safety --platform ${{ matrix.platform }}
+          --shard ${{ matrix.shard }} --total ${{ matrix.total }}
+          --run -- --testTimeout=120000 ${{ matrix.test_args }}
 
   build-candidate:
     name: Build one installed-package candidate
