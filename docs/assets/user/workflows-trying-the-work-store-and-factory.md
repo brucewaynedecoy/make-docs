@@ -1391,7 +1391,7 @@ make-docs factory pattern save --from-workflow ship --name Portable --target-roo
 make-docs factory pattern export <pattern-id>@1 --out portable.json
 ```
 
-Copy only `portable.json` to a second practice project. There, run:
+Open a second practice shell with its own `HOME` and `MAKE_DOCS_HOME`, so it has its own Store, and set up a second practice project there. Copy only `portable.json` into it. There, run:
 
 ```bash
 make-docs factory pattern import portable.json
