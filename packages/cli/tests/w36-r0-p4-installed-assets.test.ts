@@ -77,7 +77,8 @@ it.each(["incomplete", "ambiguous", "contradictory", "preserved-export", "supers
   applyInstallPlan({...args, plan: kept});
   const { loadManifest } = await import("../src/manifest");
   const afterKeep = loadManifest(targetDir)!;
-  expect(afterKeep.packageVersion).toBe("2.1.1");
+  const currentVersion = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  expect(afterKeep.packageVersion).toBe(currentVersion);
   expect(afterKeep.routerOwnership!.routers["AGENTS.md"]).toMatchObject({installedHash: entry.installedHash, expectedSourceHash: entry.expectedSourceHash, provenanceState: entry.provenanceState, lifecycleDisposition: entry.lifecycleDisposition});
   expect(classifyInstalledAssets(targetDir, afterKeep).state).toBe("conflict");
   const adopted = await planInstall({...args, existingManifest: afterKeep, managedFileConflictResolutions: {"AGENTS.md": "overwrite"}});
