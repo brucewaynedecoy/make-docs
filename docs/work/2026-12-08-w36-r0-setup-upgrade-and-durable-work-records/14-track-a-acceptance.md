@@ -1,7 +1,7 @@
 ---
 title: "Phase 14: Track A Acceptance and Candidate Readiness"
 kind: "work"
-status: "active"
+status: "complete"
 coordinate: "W36 R0 P14"
 source:
   type: "prd"
