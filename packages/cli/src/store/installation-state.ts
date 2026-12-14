@@ -1642,6 +1642,17 @@ export function readInstallationManifest(projectRoot: string, storeRoot?: string
         return data ? JSON.parse(data) : null;
     }, { storeRoot: store, readOnly: true });
 }
+/**
+ * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
+ * `true`: this folder has a checkout row. `false`: it has none. `null`: the Store is not a schema 9 Store.
+ */
+export function reviewSchema9CheckoutRegistered(projectRoot: string, storeRoot?: string): boolean | null {
+    const root = canonicalInstallationPath(projectRoot);
+    const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
+    const c = classifyStoreCheckpoint9State(store);
+    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    return withInstallationDatabase(root, db => checkout(db, root) !== null, { storeRoot: store, readOnly: true });
+}
 export function getInstallationProjectId(projectRoot: string): string { const root = canonicalInstallationPath(projectRoot); const op = active.get(root); if (op)
     return op.projectId; return withInstallationDatabase(root, db => { const row = checkout(db, root); if (!row)
     return fail('ownership-unverified', 'No checkout identity.'); return row.project_id; }, { readOnly: true }); }

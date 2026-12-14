@@ -146,10 +146,10 @@ it('MD10-K10/K24: follow-up observes separate registration; moved backup bytes a
 import {DatabaseSync} from 'node:sqlite';
 import {STORE_MIGRATIONS,registerStoreWriteGuard,classifyStoreCheckpoint9State} from '../src/store/database';
 import {runCli} from '../src/cli';
-function legacyStore(version:number){
+function legacyStore(version:number,tables=['installation_checkouts','installation_operations']){
  const replacement=path.join(temp,'legacy');mkdirSync(replacement);const old=new DatabaseSync(path.join(replacement,'store.db')),current=new DatabaseSync(path.join(store,'store.db'),{readOnly:true});
  try{registerStoreWriteGuard(old as any);for(const m of STORE_MIGRATIONS.filter(m=>m.version<=version)){for(const sql of m.statements)old.exec(sql);old.exec(`PRAGMA user_version=${m.version}`);}
- for(const table of ['installation_checkouts','installation_operations']){const columns=old.prepare(`PRAGMA table_info(${table})`).all() as {name:string;notnull:number}[];const insert=old.prepare(`INSERT INTO ${table} (${columns.map(c=>c.name).join(',')}) VALUES (${columns.map(()=>'?').join(',')})`);for(const row of current.prepare(`SELECT * FROM ${table}`).all() as Record<string,any>[])insert.run(...columns.map(c=>row[c.name]??(c.notnull?'fixture':null)));}}
+ for(const table of tables){const columns=old.prepare(`PRAGMA table_info(${table})`).all() as {name:string;notnull:number}[];const insert=old.prepare(`INSERT INTO ${table} (${columns.map(c=>c.name).join(',')}) VALUES (${columns.map(()=>'?').join(',')})`);for(const row of current.prepare(`SELECT * FROM ${table}`).all() as Record<string,any>[])insert.run(...columns.map(c=>row[c.name]??(c.notnull?'fixture':null)));}}
  finally{old.close();current.close();}rmSync(store,{recursive:true});renameSync(replacement,store);
 }
 it.each([5,6,7,8,9])('MD10-K15: schema %s stays read-only and names conversion before release',version=>{
@@ -168,6 +168,51 @@ it.skipIf(!process.env.W36_PUBLISHED_STORE)('MD10-K16: actual setup commits the 
  expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(cfg);expect(previewInstallationCheckoutRelease(root,store)).toMatchObject({status:'ready',pathClaim:{holder:{projectId:row.project_id}}});
  const check=new DatabaseSync(path.join(store,'store.db'),{readOnly:true});try{expect(check.prepare('SELECT checkout_id,project_id FROM installation_checkouts').all()).toEqual([{checkout_id:row.checkout_id,project_id:row.project_id}]);}finally{check.close();}}
  finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}
+});
+// 2.2.1 fix 1: `setup --yes` checks the machine inputs before it converts a schema 9 Store.
+const QUIET=['--yes','--json','--no-skills','--project-resources','none','--no-git-hooks'];
+function seedLedger(harnesses:{codex:boolean;'claude-code':boolean}){
+ const profile=resolveInstallProfile({...defaultSelections(),harnesses});
+ const manifest={schemaVersion:2 as const,packageName:'@brucewaynedecoy/make-docs',packageVersion:'2.1.2',projectId:holder,updatedAt:'2026-12-09T00:00:00.000Z',profileId:profile.profileId,selections:profile.selections,effectiveCapabilities:profile.effectiveCapabilities,systemAssetMaterialization:createEmptySystemAssetManifestState(),skillFiles:[],files:{}};
+ withInstallationOperation(root,'test.ledger',()=>saveInstallationManifest(root,manifest),{storeRoot:store,projectId:holder});
+}
+function schema9Target(kind:string){
+ if(kind==='fresh'){legacyStore(9);const fresh=path.join(temp,'fresh');mkdirSync(fresh);return fresh;}
+ seedLedger(kind==='installed-all-disabled'?{codex:false,'claude-code':false}:kind==='installed-saved-method'?{codex:true,'claude-code':false}:{codex:true,'claude-code':true});
+ if(kind==='installed-saved-method')writeFileSync(path.join(root,'.make-docs/config.yaml'),JSON.stringify({projectId:holder,harnessIntegrations:[{harness:'codex',mode:'narrow',method:'mcp',accessCeiling:{store:'write',project:'write',hostConfig:'none'}}]}));
+ legacyStore(9,['installation_checkouts','installation_operations','installation_ledgers']);return root;
+}
+const storeFacts=()=>({bytes:readFileSync(path.join(store,'store.db')),names:readdirSync(store).sort()});
+async function quietSetup(args:string[]){const output=vi.spyOn(process.stdout,'write').mockImplementation(()=>true),errors=vi.spyOn(process.stderr,'write').mockImplementation(()=>true);try{await runCli(args);}finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}}
+it.each([
+ ['fresh',[],/Codex is included but has no explicit method/],
+ ['installed',[],/Codex is included but has no explicit method/],
+ ['installed',['--codex-method','none'],/Claude Code is included but has no explicit method/],
+ ['fresh',['--codex-method','none','--claude-code-method','none','--rotate-mcp'],/MCP key rotation needs a selected MCP method/],
+] as const)('fix 1: setup --yes on schema 9 (%s, %j) stops on the machine input error before any Store change',async(kind,flags,message)=>{
+ const target=schema9Target(kind),before=storeFacts(),config=readFileSync(path.join(root,'.make-docs/config.yaml'));
+ await expect(quietSetup(['setup','--target',target,...QUIET,...flags])).rejects.toThrow(message);
+ expect(storeFacts()).toEqual(before);expect(before.names.some(name=>name.includes('backup'))).toBe(false);
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-legacy',schemaVersion:9});
+ expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(config);expect(readdirSync(target).filter(name=>name!=='.make-docs')).toEqual([]);
+});
+it.each([
+ ['fresh',['--codex-method','none','--claude-code-method','none']],
+ ['fresh',['--no-codex','--no-claude-code','--no-github-copilot']],
+ ['installed-all-disabled',[]],
+ ['installed-saved-method',[]],
+] as const)('fix 1: setup --yes on schema 9 (%s, %j) with usable machine inputs converts once with one backup',async(kind,flags)=>{
+ const target=schema9Target(kind);
+ // Only the conversion is under test. A later setup step may still stop this fixture.
+ await quietSetup(['setup','--target',target,...QUIET,...flags]).catch(()=>{});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ const backups=readdirSync(store).filter(name=>name.endsWith('.backup'));expect(backups).toHaveLength(1);
+ const backup=new DatabaseSync(path.join(store,backups[0]!),{readOnly:true});try{expect((backup.prepare('PRAGMA user_version').get() as {user_version:number}).user_version).toBe(9);}finally{backup.close();}
+});
+it('fix 1: the foreign claim stop still comes after the schema 9 conversion (MD10-K16 order)',async()=>{
+ seedLedger({codex:true,'claude-code':true});foreign('occupant');legacyStore(9,['installation_checkouts','installation_operations','installation_ledgers']);
+ await quietSetup(['setup','--target',root,...QUIET]).catch(()=>{});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});expect(readdirSync(store).filter(name=>name.endsWith('.backup'))).toHaveLength(1);
 });
 function cli(args:string[], selectedStore=store, home=temp){return spawnSync(process.execPath,[binary,...args],{cwd:temp,env:{...process.env,HOME:home,MAKE_DOCS_HOME:selectedStore,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),XDG_CONFIG_HOME:path.join(home,'copilot'),npm_config_prefix:path.join(home,'npm')},encoding:'utf8',timeout:60000});}
 it.each([false,true])('MD10-K1/K3/K4/K24: real CLI adopts B after release; held name=%s',sameName=>{

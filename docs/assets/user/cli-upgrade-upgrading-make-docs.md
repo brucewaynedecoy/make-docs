@@ -179,7 +179,7 @@ A script or an agent can't answer the question. It adds `--yes` and one method f
 make-docs setup --yes --codex-method none --claude-code-method none --github-copilot-method none
 ```
 
-`--yes` approves the Store change. Use the same method values that the project uses now. Run the same command with `--dry-run` in place of `--yes` first to review the plan.
+`--yes` approves the Store change. If a method flag is missing, setup stops with an error before it changes the Store, and it makes no backup. Use the same method values that the project uses now. Run the same command with `--dry-run` in place of `--yes` first to review the plan.
 
 ## About the backup
 

@@ -1,5 +1,5 @@
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
-import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction } from "./store/installation-state";
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -674,6 +674,10 @@ async function runResolvedCli(
   if(parsed.command==='setup' && storeBridgePreview.storeState==='supported-legacy') {
     const schema=classifyStoreCheckpoint9State(storeRoot);
     if(schema.state==='supported-legacy' && schema.schemaVersion===9) {
+      // An input error of the machine step must stop setup before the Store changes. `--yes` is the only path that
+      // converts with no further question, and its machine inputs are known now. Other errors stay where they are,
+      // so the foreign claim stop still comes after the conversion (W36 MD10-K16).
+      if(parsed.yes && !parsed.dryRun) await assertSetupSystemInputsBeforeStoreMigration({parsed,targetDir,storeRoot,jsonOutput});
       if(!jsonOutput) output.write('Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n');
       let approved=parsed.yes;
       if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); approved=!isCancel(answer)&&Boolean(answer); }
@@ -1184,49 +1188,10 @@ async function runResolvedCli(
     prepareSystemSetupCommand,
     resumePendingSystemSetupCommand,
   } = await import("./setup-system");
-  const savedMethods = Object.fromEntries(
-    makeDocsConfig.harnessIntegrations
-      .filter(record => record.mode === "narrow" && record.method &&
-        (record.harness === "codex" || record.harness === "claude-code" || record.harness === "github-copilot"))
-      .map(record => [record.harness, record.method]),
-  ) as Partial<Record<"codex" | "claude-code" | "github-copilot", HarnessMethodSelection>>;
-  if (installIntent === "reconfigure" && parsed.yes) {
-    const machineMethods = loadGlobalConfig(storeRoot).config.settings.harnesses;
-    for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
-      const machine = machineMethods[harness]?.maximumMethod;
-      const project = makeDocsConfig.harnessIntegrations.find(record => record.harness === harness);
-      const explicit = harness === "codex" ? parsed.codexMethod : harness === "claude-code" ? parsed.claudeCodeMethod : parsed.githubCopilotMethod;
-      if (explicit !== undefined) continue;
-      if (project?.method && machine && project.method !== machine) throw new Error(`Recorded methods disagree for ${harness}. Run interactive setup reconfigure to choose the method.`);
-      if (project?.mode === "disable") savedMethods[harness] = "none";
-      else if (!savedMethods[harness] && machine) savedMethods[harness] = machine as HarnessMethodSelection;
-    }
-  }
-  const systemOptions = {
-    rotateMcp: parsed.rotateMcp,
-    replaceMcpEntry: parsed.replaceMcpEntry,
-    dryRun: parsed.dryRun,
-    yes: parsed.yes,
-    promptForMethods: interactive && Object.keys(interactiveMethodSelections).length === 0,
-    promptForMcpReplacement: interactive,
-    methods: {
-      ...savedMethods,
-      ...interactiveMethodSelections,
-      ...(parsed.codexMethod !== undefined ? { codex: parsed.codexMethod } : {}),
-      ...(parsed.claudeCodeMethod !== undefined ? { "claude-code": parsed.claudeCodeMethod } : {}),
-      ...(parsed.githubCopilotMethod !== undefined ? { "github-copilot": parsed.githubCopilotMethod } : {}),
-    },
-    harnesses: {
-      "claude-code": selections.harnesses["claude-code"],
-      codex: selections.harnesses.codex,
-      "github-copilot": selections.harnesses["github-copilot"],
-    },
-    projectHarnessIntegrations: makeDocsConfig.harnessIntegrations,
-    manualMcpOutput: !jsonOutput,
-    targetRoot: targetDir,
-    persistIntent: true,
-    ...(typeof inlineGitHooksPreference === "boolean" ? { gitHooksPreference: inlineGitHooksPreference } : {}),
-  };
+  const systemOptions = buildProjectSetupSystemOptions({
+    parsed, installIntent, makeDocsConfig, harnesses: selections.harnesses, storeRoot, targetDir,
+    interactive, jsonOutput, interactiveMethodSelections, inlineGitHooksPreference,
+  });
   const resumedSystemSetup = await resumePendingSystemSetupCommand(systemOptions);
   if (resumedSystemSetup) {
     if (jsonOutput) {
@@ -2334,6 +2299,115 @@ function setupProjectReviewFingerprint(
     stablePlan,
     projectHarnessConfig,
   ]);
+}
+
+type FirstPartyHarness = "codex" | "claude-code" | "github-copilot";
+
+/**
+ * The machine inputs of project setup. This is the one place that joins the saved methods of the project, the
+ * machine methods that `setup reconfigure --yes` falls back to, and the method flags. The real run uses it, and
+ * so does the input check that runs before a Store conversion.
+ */
+function buildProjectSetupSystemOptions(input: {
+  parsed: ParsedArgs;
+  installIntent: InstallIntent;
+  makeDocsConfig: MakeDocsConfig;
+  harnesses: InstallSelections["harnesses"];
+  storeRoot: string;
+  targetDir: string;
+  interactive: boolean;
+  jsonOutput: boolean;
+  interactiveMethodSelections: Partial<Record<FirstPartyHarness, HarnessMethodSelection>>;
+  inlineGitHooksPreference: boolean | null | undefined;
+}) {
+  const { parsed, installIntent, makeDocsConfig, storeRoot, interactive, interactiveMethodSelections } = input;
+  const savedMethods = Object.fromEntries(
+    makeDocsConfig.harnessIntegrations
+      .filter(record => record.mode === "narrow" && record.method &&
+        (record.harness === "codex" || record.harness === "claude-code" || record.harness === "github-copilot"))
+      .map(record => [record.harness, record.method]),
+  ) as Partial<Record<FirstPartyHarness, HarnessMethodSelection>>;
+  if (installIntent === "reconfigure" && parsed.yes) {
+    const machineMethods = loadGlobalConfig(storeRoot).config.settings.harnesses;
+    for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
+      const machine = machineMethods[harness]?.maximumMethod;
+      const project = makeDocsConfig.harnessIntegrations.find(record => record.harness === harness);
+      const explicit = harness === "codex" ? parsed.codexMethod : harness === "claude-code" ? parsed.claudeCodeMethod : parsed.githubCopilotMethod;
+      if (explicit !== undefined) continue;
+      if (project?.method && machine && project.method !== machine) throw new Error(`Recorded methods disagree for ${harness}. Run interactive setup reconfigure to choose the method.`);
+      if (project?.mode === "disable") savedMethods[harness] = "none";
+      else if (!savedMethods[harness] && machine) savedMethods[harness] = machine as HarnessMethodSelection;
+    }
+  }
+  return {
+    rotateMcp: parsed.rotateMcp,
+    replaceMcpEntry: parsed.replaceMcpEntry,
+    dryRun: parsed.dryRun,
+    yes: parsed.yes,
+    promptForMethods: interactive && Object.keys(interactiveMethodSelections).length === 0,
+    promptForMcpReplacement: interactive,
+    methods: {
+      ...savedMethods,
+      ...interactiveMethodSelections,
+      ...(parsed.codexMethod !== undefined ? { codex: parsed.codexMethod } : {}),
+      ...(parsed.claudeCodeMethod !== undefined ? { "claude-code": parsed.claudeCodeMethod } : {}),
+      ...(parsed.githubCopilotMethod !== undefined ? { "github-copilot": parsed.githubCopilotMethod } : {}),
+    },
+    harnesses: {
+      "claude-code": input.harnesses["claude-code"],
+      codex: input.harnesses.codex,
+      "github-copilot": input.harnesses["github-copilot"],
+    },
+    projectHarnessIntegrations: makeDocsConfig.harnessIntegrations,
+    manualMcpOutput: !input.jsonOutput,
+    targetRoot: input.targetDir,
+    persistIntent: true,
+    ...(typeof input.inlineGitHooksPreference === "boolean" ? { gitHooksPreference: input.inlineGitHooksPreference } : {}),
+  };
+}
+
+/**
+ * `setup --yes` on a schema 9 Store: check the machine inputs before the Store conversion. The check only reads.
+ * It uses the same input builder and the same `assertSystemSetupInputs` as the real run, so it holds no second
+ * copy of the method rules. It decides only when it can know the selections that the real run will use:
+ *
+ * - the folder has a ledger in the schema 9 Store, or
+ * - the folder is a fresh target: no checkout row, no project ID, and no legacy installation state.
+ *
+ * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
+ * stops that need the converted Store, such as the foreign claim stop, after the conversion.
+ */
+async function assertSetupSystemInputsBeforeStoreMigration(input: {
+  parsed: ParsedArgs;
+  targetDir: string;
+  storeRoot: string;
+  jsonOutput: boolean;
+}): Promise<void> {
+  const { parsed, targetDir, storeRoot } = input;
+  const installIntent = inferInstallIntent(parsed);
+  let makeDocsConfig: MakeDocsConfig;
+  let manifest: InstallManifest | null;
+  try {
+    manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
+    if (!manifest) {
+      if (installIntent === "reconfigure" || parsed.adopt) return;
+      if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+      if (existsSync(targetDir)) {
+        if (readDeclarativeProjectId(targetDir)) return;
+        const legacy = previewLegacyInstallationState(targetDir);
+        if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
+      }
+    }
+    makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
+  } catch {
+    return;
+  }
+  const harnesses = resolveSelections({ parsed, existingManifest: manifest, config: makeDocsConfig }).harnesses;
+  const { assertSystemSetupInputs } = await import("./setup-system");
+  assertSystemSetupInputs(buildProjectSetupSystemOptions({
+    parsed, installIntent, makeDocsConfig, harnesses, storeRoot, targetDir,
+    interactive: false, jsonOutput: input.jsonOutput, interactiveMethodSelections: {}, inlineGitHooksPreference: undefined,
+  }));
 }
 
 function inferInstallIntent(parsed: ParsedArgs): InstallIntent {
