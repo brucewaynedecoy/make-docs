@@ -156,3 +156,4 @@ Human Experience Review is separate. The agent inspects the real output of the i
 
 - Pre-push review: restored the whole-link token and explicit URI equality guidance; corrected the manual-only CI step and Windows path scrubbing. T1 requires the new packed identity after this shipped-template correction; prior candidate evidence retains its original identity.
 - 2026-12-13: Final acceptance on Track A head `67114d87`: candidate SHA-256 `47f4ec72...37c1`; W36-I9 and U42 closed by decision #32; three-platform matrix run 49085637517 passed 26 of 26 records on each platform. T1, T4, T8 and T9 are complete; T17 remains.
+- 2026-12-13: Review attempt 1 corrections: final-package reruns of the published baselines (W36-I9, U42, R31), decision #40 for the unproducible Claude permission-rules variant, and installed MD10-S1/S4 cases (run 49091584634, 28 of 28 records on each platform).

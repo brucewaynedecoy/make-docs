@@ -1011,7 +1011,13 @@ This section supersedes the **NOT READY** result above. Both required boundary f
 - **T9, authenticated transport.** The table above stands, with the U42 row now passing: authenticated MCP status and compatibility on the nested child admit the selected machine connection with read access only and report the child identity, selected Store and missing local files, in agreement with the CLI (decision #32, real authenticated stdio). The installed matrix repeats MD7-U12, MD10-S4/S5/S6 and MD12-R32 through the transport on all three platforms.
 - **Also in this head:** the Windows path-claim fix (`5845733f`, matching a claim by file identity when a UNC and a drive path name one folder) with its Windows-only proof (`871b58fc`, ran unskipped on `windows-latest`), the bundled `smol-toml` runtime (decision #38), the Node 26 MCP warning isolation, and the normalized global Skill test.
 
-Readiness: **READY for P14 close, pending the T17 cross-provider review.** A89 to A94 and A119 are met; A88 is met by the candidate above. Optional native-harness and live Codex EB6 runs did not run and are not claimed.
+**Review correction (attempt 1, 2026-12-13).** The cross-provider review found three gaps, now closed:
+
+1. *Final candidate identity (A89 to A92, A94).* The published-baseline proofs were rerun on the final candidate itself (tarball `47f4ec72...37c1` from the CI artifact), with real published 2.1.0 and 2.1.1 installs: the P14 acceptance harness passed 18 of 18 results (U43 probe routes, U28/U29/U31, U36, U7/U18 edited-to-current-body, **W36-I9** and its final step, **U42**); the published transport and boundary tests passed 49 of 49 with no skips, including **MD12-R31** and the same-path R11 replacement. [Final-package reruns](evidence/a14/p14-final-package-reruns.json).
+2. *Scenario 2 configured methods (A89).* Published 2.1.0 and 2.1.1 both refuse Claude `permission-rules` (`blocked`, no state written), so no real install can need that upgrade. By owner answer (decision #40) the variant is recorded as not possible, and the passing Codex `mcp` / Claude `mcp` / Copilot `none` variant stands as the scenario 2 result.
+3. *MD10-S1 and S4 (A119).* The installed harness (`7ba7a433`) now compares the Store check from home with one from a neutral folder outside home and the Store (S1), refuses an authenticated MCP Store check whose target holds the Store (S4, `store-not-configured`), and shows that setup refuses to make a project whose folder holds the Store (S4, `store-unavailable`), so no supported route can grant such a target. Platform safety run 49091584634 on `7ba7a433` passed **28 of 28 records on Windows, Linux and macOS** with the same candidate SHA-256.
+
+Readiness: **READY for P14 close, pending the T17 cross-provider re-review.** A89 to A94 and A119 are met; A88 is met by the candidate above. Optional native-harness and live Codex EB6 runs did not run and are not claimed.
 
 ## P15 Schema 10 Acceptance and Wave Close
 
