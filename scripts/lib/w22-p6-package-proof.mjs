@@ -5,6 +5,28 @@ import path from "node:path";
 
 export const P6_REQUIRED_PLATFORMS = ["ubuntu-latest", "macos-latest", "windows-latest"];
 
+export function proofInstallFlags(installRoot, {
+  npmCache,
+  env = process.env,
+  fallbackCache = path.join(installRoot, ".npm-cache"),
+} = {}) {
+  const cache = [
+    npmCache,
+    env.MAKE_DOCS_PROOF_NPM_CACHE,
+    env.npm_config_cache,
+    env.NPM_CONFIG_CACHE,
+  ].find((value) => value?.trim());
+
+  return [
+    "--prefix", installRoot,
+    "--cache", cache ? path.resolve(cache.trim()) : fallbackCache,
+    "--prefer-offline",
+    "--ignore-scripts",
+    "--no-audit",
+    "--no-fund",
+  ];
+}
+
 export function resolveNpmLaunch(options = {}) {
   const platform = options.platform ?? process.platform;
   if (platform !== "win32") return { file: "npm", prefixArgs: [] };

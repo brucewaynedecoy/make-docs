@@ -8,9 +8,30 @@ import {
   comparePlatformEvidence,
   createCandidateRecord,
   createPlatformEvidence,
+  proofInstallFlags,
   resolveNpmLaunch,
   verifyCandidateRecord,
 } from "../lib/w22-p6-package-proof.mjs";
+
+test("proof installs select the npm cache independently of the isolated prefix", () => {
+  const root = path.join(os.tmpdir(), "proof install");
+  const npmEnv = { npm_config_cache: "lower", NPM_CONFIG_CACHE: "upper" };
+  const env = { ...npmEnv, MAKE_DOCS_PROOF_NPM_CACHE: "proof" };
+  for (const [options, expected] of [
+    [{ npmCache: "explicit cache", env }, path.resolve("explicit cache")],
+    [{ env }, path.resolve("proof")],
+    [{ env: { ...npmEnv, MAKE_DOCS_PROOF_NPM_CACHE: " " } }, path.resolve("lower")],
+    [{ env: { ...npmEnv, npm_config_cache: "" } }, path.resolve("upper")],
+    [{ env: {} }, path.join(root, ".npm-cache")],
+    [{ npmCache: " ", env: { MAKE_DOCS_PROOF_NPM_CACHE: " ", npm_config_cache: " ", NPM_CONFIG_CACHE: " " } }, path.join(root, ".npm-cache")],
+    [{ env: {}, fallbackCache: "w36-cache" }, "w36-cache"],
+  ]) {
+    assert.deepEqual(proofInstallFlags(root, options), [
+      "--prefix", root, "--cache", expected,
+      "--prefer-offline", "--ignore-scripts", "--no-audit", "--no-fund",
+    ]);
+  }
+});
 
 function fixture() {
   const root = mkdtempSync(path.join(os.tmpdir(), "make-docs-p6-proof-"));

@@ -293,6 +293,14 @@ jobs:
       - name: Prepare the CLI test package
         run: npm run prepack -w packages/cli
 
+      - name: Resolve warmed npm cache
+        id: proof-cache
+        shell: pwsh
+        run: |
+          $cache = (npm config get cache).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$cache) { throw "Cannot resolve npm cache" }
+          "path=$cache" >> $env:GITHUB_OUTPUT
+
       - name: Download the exact candidate
         # actions/download-artifact v4.3.0
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -304,6 +312,7 @@ jobs:
         # On Windows, Git Bash's tar treats drive letters as remote hosts.
         shell: pwsh
         env:
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
           TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
         run: >-
           node scripts/w22-p6-package-proof.mjs verify
@@ -355,6 +364,14 @@ jobs:
       - name: Install locked proof dependencies
         run: npm ci
 
+      - name: Resolve warmed npm cache
+        id: proof-cache
+        shell: pwsh
+        run: |
+          $cache = (npm config get cache).Trim()
+          if ($LASTEXITCODE -ne 0 -or !$cache) { throw "Cannot resolve npm cache" }
+          "path=$cache" >> $env:GITHUB_OUTPUT
+
       - name: Download the exact candidate
         # actions/download-artifact v4.3.0
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -365,6 +382,7 @@ jobs:
       - name: Run W36 Track A installed boundaries
         shell: pwsh
         env:
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
           NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
           npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
           TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
