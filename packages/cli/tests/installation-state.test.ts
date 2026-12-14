@@ -50,6 +50,29 @@ describe('Store-owned installation safety',()=>{
     expect(readInstallationStatus(project, store)).toMatchObject({ storeAvailable: true, pendingOperation: null });
   });
 
+  it.each([false, true])('rolls back and evicts a writer left in a transaction (throw=%s)', throws => {
+    operation(() => {
+      const writer = withInstallationDatabase(project, db => db);
+      const failure = new Error('injected transaction failure');
+      const attempt = () => withInstallationDatabase(project, db => {
+        expect(db).toBe(writer);
+        db.exec("BEGIN IMMEDIATE; INSERT INTO tool_operations VALUES ('uncommitted','self.update','pending',1,'host','{}','today',NULL)");
+        if (throws) throw failure;
+      });
+      expect(attempt).toThrow(throws ? failure : /left an open transaction/);
+      expect(writer.isOpen).toBe(false);
+      withInstallationDatabase(project, db => {
+        expect(db === writer).toBe(false);
+        expect(db.isTransaction).toBe(false);
+        expect(db.prepare("SELECT 1 FROM tool_operations WHERE operation_id='uncommitted'").get()).toBeUndefined();
+      });
+      replace('after.md', 'saved');
+    });
+    withInstallationDatabase(project, db => {
+      expect(db.prepare("SELECT applied FROM installation_steps WHERE relative_path='after.md'").get()).toEqual({ applied: 1 });
+    }, { storeRoot: store, readOnly: true });
+  });
+
   it.each([true, false])('handles Windows metadata guards across a growing WAL checkpoint (birth time available=%s)', hasBirthTime => {
     operation(() => {});
     const file = path.join(store, 'store.db');

@@ -175,11 +175,13 @@ export function verifyCandidateRecord(candidate, tarballPath) {
 }
 
 export function createPlatformEvidence(options) {
+  const sourceMatrix = options.sourceMatrix ?? (options.sourceMatrixPassed === true ? "passed" : "failed");
   return {
     schemaVersion: 1,
     kind: "w22-r0-p6-installed-package-evidence",
     platform: options.platform,
     status: options.status,
+    sourceMatrix,
     candidate: options.candidate,
     runtime: {
       os: process.platform,
@@ -191,7 +193,7 @@ export function createPlatformEvidence(options) {
       productSourceCheckoutExecution: false,
       packageInstalled: options.packageInstalled === true,
       productExecutionOrigin: "isolated-installed-package",
-      requiredSourceMatrix: options.sourceMatrixPassed === true,
+      requiredSourceMatrix: sourceMatrix === "passed",
       isolatedHome: true,
       isolatedStore: true,
       installedSmoke: options.status === "passed",
@@ -203,7 +205,10 @@ export function createPlatformEvidence(options) {
   };
 }
 
-export function comparePlatformEvidence(records) {
+export function comparePlatformEvidence(records, { sourceMatrix } = {}) {
+  if (sourceMatrix !== undefined && sourceMatrix !== "passed") {
+    throw new Error("P6 comparison requires a passing source safety matrix.");
+  }
   const byPlatform = new Map();
   for (const record of records) {
     if (record?.kind !== "w22-r0-p6-installed-package-evidence") {
@@ -223,6 +228,16 @@ export function comparePlatformEvidence(records) {
   const required = P6_REQUIRED_PLATFORMS.map((platform) => byPlatform.get(platform));
   const first = required[0];
   for (const record of required) {
+    // Original v1 reports only recorded the boolean. Only an explicit deferral
+    // can be certified later, after both source jobs have succeeded.
+    if (record.sourceMatrix === "deferred") {
+      if (record.checks?.requiredSourceMatrix !== false || sourceMatrix !== "passed") {
+        throw new Error(`P6 deferred source matrix on ${record.platform} requires --source-matrix passed and an uncertified report.`);
+      }
+    } else if (record.checks?.requiredSourceMatrix !== true ||
+               (record.sourceMatrix !== undefined && record.sourceMatrix !== "passed")) {
+      throw new Error(`P6 ${record.platform} did not pass the required source safety matrix.`);
+    }
     if (record.status !== "passed" || record.checks?.installedSmoke !== true) {
       throw new Error(`P6 installed package proof failed on ${record.platform}.`);
     }
@@ -234,12 +249,11 @@ export function comparePlatformEvidence(records) {
     }
     if (
       record.checks.packageInstalled !== true ||
+      record.checks.isolatedHome !== true ||
+      record.checks.isolatedStore !== true ||
       record.checks.productExecutionOrigin !== "isolated-installed-package"
     ) {
       throw new Error(`P6 ${record.platform} did not execute an isolated installed package.`);
-    }
-    if (record.checks.requiredSourceMatrix !== true) {
-      throw new Error(`P6 ${record.platform} did not pass the required source safety matrix.`);
     }
     if (JSON.stringify(record.installedSmokeContract) !== JSON.stringify(P6_INSTALLED_SMOKE_CONTRACT)) {
       throw new Error(`P6 ${record.platform} did not produce the required installed public contract.`);
@@ -252,10 +266,13 @@ export function comparePlatformEvidence(records) {
     schemaVersion: 1,
     kind: "w22-r0-p6-platform-comparison",
     status: "passed",
+    sourceMatrix: "passed",
+    checks: { requiredSourceMatrix: true },
     candidate: first.candidate,
     installedSmokeContract: first.installedSmokeContract,
     platforms: required.map((record) => ({
       platform: record.platform,
+      sourceMatrix: record.sourceMatrix ?? "passed",
       runtime: record.runtime,
       checks: record.checks,
     })),

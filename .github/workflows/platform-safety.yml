@@ -322,7 +322,7 @@ jobs:
           --candidate .p6-candidate/candidate.json
           --tarball ".p6-candidate/$env:TARBALL_NAME"
           --platform ${{ matrix.platform }}
-          --source-matrix passed
+          --source-matrix deferred
           --output .p6-evidence/${{ matrix.platform }}.json
 
       - name: Upload platform evidence
@@ -469,6 +469,7 @@ jobs:
         run: >-
           node scripts/w22-p6-package-proof.mjs compare
           --evidence-dir .p6-evidence
+          --source-matrix passed
           --output .p6-comparison/comparison.json
 
       - name: Upload comparison

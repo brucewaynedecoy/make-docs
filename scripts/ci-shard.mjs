@@ -34,8 +34,9 @@ export function computeShards(files, platform, total, config) {
   weighted.sort((a, b) => b.ms - a.ms || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 
   const shards = Array.from({ length: total }, () => ({ files: [], estimatedMs: 0 }));
-  for (const { file, ms } of weighted) {
-    const shard = shards.reduce((best, next) => next.estimatedMs < best.estimatedMs ? next : best);
+  for (const [index, { file, ms }] of weighted.entries()) {
+    // Seed every shard before balancing. A zero-weight file leaves the load unchanged.
+    const shard = shards[index] ?? shards.reduce((best, next) => next.estimatedMs < best.estimatedMs ? next : best);
     shard.files.push(file);
     shard.estimatedMs += ms;
   }

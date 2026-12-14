@@ -72,11 +72,11 @@ if (command === "verify") {
   const installRoot = mkdtempSync(path.join(os.tmpdir(), "make-docs-p6-install-"));
   let installedPackageRoot = null;
   let packageInstalled = false;
-  const sourceMatrixPassed = options["source-matrix"] === "passed";
+  const sourceMatrix = options["source-matrix"];
   let failure = null;
   try {
     verifyCandidateRecord(candidate, tarballPath);
-    if (!sourceMatrixPassed) {
+    if (sourceMatrix !== "passed" && sourceMatrix !== "deferred") {
       throw new Error("P6 required source safety matrix did not pass.");
     }
     installedPackageRoot = path.join(
@@ -122,7 +122,7 @@ if (command === "verify") {
     status: failure ? "failed" : "passed",
     candidate,
     packageInstalled,
-    sourceMatrixPassed,
+    sourceMatrix,
     error: failure?.message,
   });
   writeJson(path.resolve(options.output), evidence);
@@ -132,7 +132,9 @@ if (command === "verify") {
 
 if (command === "compare") {
   requireOptions(options, ["evidence-dir", "output"]);
-  const comparison = comparePlatformEvidence(readJsonFiles(path.resolve(options["evidence-dir"])));
+  const comparison = comparePlatformEvidence(readJsonFiles(path.resolve(options["evidence-dir"])), {
+    sourceMatrix: options["source-matrix"],
+  });
   writeJson(path.resolve(options.output), comparison);
   console.log("P6 installed package comparison passed for Windows, macOS, and Linux.");
 }

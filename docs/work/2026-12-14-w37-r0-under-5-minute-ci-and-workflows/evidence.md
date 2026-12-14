@@ -378,7 +378,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | Field | Value |
 | --- | --- |
 | Profile ID | `PERF-010` |
-| Profile Version | `1` |
+| Profile Version | `2` |
 | Source Digest | `sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2` |
 | Title | Publish npm package projection |
 | Protected Outcome | Stage the reviewed package promptly with provenance |
@@ -439,7 +439,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | Cold Or Warm State | Fresh runner, record cache hits and misses separately |
 | Warmup Rule | No warmup or discarded first run |
 | Repetitions Or Observation Window | 2 local YAML and script validation passes, reuse PERF-009 Linux runs |
-| Statistic | Maximum Linux shard elapsed plus measured serial overhead from 49301592398 (~20 s), including any added setup cost |
+| Statistic | Maximum Linux shard elapsed plus the estimated uncached install delta on the slowest shard and serial verify-tag and publish costs (~75–100 s total) |
 | Variance Reporting | Show all observations and range by OS, no variance estimate for singletons |
 | Uncertainty Reporting | Report queue and image variation and timestamp resolution. Revise if the margin is unresolved. |
 | Outlier Treatment | Keep all observations. Label confirmed external outage cancellations separately and exclude only those. |
@@ -519,21 +519,21 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | Supersession Reason | none |
 | Plan And Work Links | [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) and [P5](05-prd-maintenance-and-acceptance.md) |
 | Result Links | [PERF-010-R1](#result-record-1) |
-| Finding Links | none |
+| Finding Links | [PERF-010-F1](#finding-record-1) |
 | Obligation Links | none |
 | History Links | [P5 history](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) |
 | Support Links | [Baselines](#baselines) |
 
 #### Evidence Fingerprint
 
-- Profile ID, version, and digest: PERF-010 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Profile ID, version, and digest: PERF-010 v2 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
 - Product build and relevant code state: `edb11970`, `58d24a01` and `6e466381` Linux matrices
 - Dependency and configuration state: [execution identities](#execution-identities)
 - Qualified environment: ubuntu-latest, [execution identities](#execution-identities)
 - Workload and fixture or dataset: One Linux full suite plus serial release steps, Linux 4 × 3 per [four Linux runs and release baseline](#timing-log)
 - Instrument version: GitHub Actions REST API 2022-11-28 timestamps and lockfile Vitest timings
-- Analysis method: Critical path estimate v1
-- Comparability result and reasons: equivalent — Linux workload only, serial cost modeled
+- Analysis method: Critical path estimate v2 accounts for separate release jobs and cold installs. It corrects the earlier 20 s assumption using the same observations.
+- Comparability result and reasons: equivalent for Linux test work only. The split release jobs lack live timings.
 
 #### Budget Ledger
 
@@ -546,28 +546,38 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 - Review cycles used: 1 P5 review
 - Remaining budget: No further local passes, 1 review
 - Unchanged evidence reused: Linux 7c and both 7d runs, plus Change 9
-- Stop reason and escalation: Projection complete. Confirm on next published release.
+- Stop reason and escalation: The estimate spans 300 s. The maintainer needs live verification through staging on the next published release after v2.2.0.
 
 #### Result Record
 
 - Result ID: PERF-010-R1
-- Exact profile binding: PERF-010 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Exact profile binding: PERF-010 v2 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
 - Build and evidence fingerprint: `edb11970`, `58d24a01` and `6e466381` Linux matrices, [execution identities](#execution-identities)
 - Environment and workload: Linux 4 × 3, [four Linux runs and release baseline](#timing-log)
 - Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
-- Observed distribution: Maximum Linux shard plus ~20 s measured serial verification and staging overhead from [49301592398](https://github.com/brucewaynedecoy/make-docs/actions/runs/49301592398). Runs 49370592662, 49376186986 and 49381454103 give 245 + 20 = 265 s, 208 + 20 = 228 s and 270 + 20 = 290 s. Change 9 [49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) gives 259 + 20 = 279 s (4m 39s), below 300 s. Range 3m 48s–4m 50s, 79.6–84.0% below 1,425 s.
-- Uncertainty and exclusions: One-second timestamps and approximate overhead leave 10 s headroom. Release queues and registry latency may consume it.
+- Observed distribution: The slowest of four Linux shards took 245, 208, 270 and 259 s in runs 49370592662, 49376186986, 49381454103 and 49386174280 respectively. The [split release workflow](../../../.github/workflows/publish-npm.yml) adds an estimated 15–20 s for serial `verify-tag`, 15–20 s for uncached `npm ci` relative to cached Platform safety on the critical shard, and 45–60 s for serial `publish` setup, checkout, npm 11.17.0 verification, uncached `npm ci`, packing and staging. Count the parallel install delta once. Adding 75–100 s gives 320–345, 283–308, 345–370 and 334–359 s respectively. Rounded to five seconds, the projection is about 285–370 s (4m 45s–6m 10s), 74–80% below the [v2.2.0 baseline](#baselines) of 1,425 s (23m 45s).
+- Uncertainty and exclusions: The estimate crosses the strict <300 s guardrail. One-second timestamps cannot resolve the unknown setup, queue and registry costs.
 - Budget ledger: [W37-R0-PERF-010-01](#budget-ledger-1)
-- Outcome: `pass`
-- Findings: none
-- Owner or reviewer disposition: Retain the sharded workflow and verify elapsed time at the next published release.
+- Outcome: `revise`
+- Findings: [PERF-010-F1](#finding-record-1)
+- Owner or reviewer disposition: Retain release guards and measure verification through staging on the next published release after v2.2.0.
 - Supported-scope limit: Projection only. No live staging, publish or OIDC invocation.
 - Expiry: Next published release after v2.2.0 or material change
 - Later result: none
 
 #### Finding Record
 
-None recorded.
+- Finding ID: PERF-010-F1
+- Observed behavior and expected protected outcome: Split job setup and uncached installs leave the margin below 300 s unresolved.
+- Target class: `engineering-guardrail`
+- Severity: `moderate`
+- Reproducibility and attempts: `not-attempted` on a live release. Four Linux runs inform the projection.
+- Affected support scope: Published release verification through staging
+- Source requirement and evidence: [PRD 10](../../prd/10-packaging-validation-and-release-reference.md#ci-and-release-jobs) and [result](#result-record-1)
+- Owner and disposition: Make Docs maintainer to review the next real release per [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision).
+- Expiry: Next published release after v2.2.0 or material change
+- Remediation work: [P5](05-prd-maintenance-and-acceptance.md)
+- Rerun or result links: [PERF-010-R1](#result-record-1)
 
 #### Waiver Record
 
@@ -808,6 +818,6 @@ Implementation agent review • 2026-12-14 • [Four indirect promises](../../pl
 | Promise | Observation and conclusion | Limit and next action |
 | --- | --- | --- |
 | PR feedback | [All 18 jobs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) passed, including the unchanged PR merge gate and three installed proofs. Complete coverage, missed time target. | A dispatch cannot establish live PR latency. The owner [waived elapsed time](#waiver-record) on 2026-12-14. [49386174280](https://github.com/brucewaynedecoy/make-docs/actions/runs/49386174280) confirmed all 18 jobs after a macOS capacity retry. |
-| Manual and release feedback | [Track A](#job-timings-by-attempt) passed on all hosts. Manual feedback took 380 s. [Release projection](#perf-010) peaks at 290 s with all guards retained. | Manual target missed. Capture actual verification through staging on the next published release. |
+| Manual and release feedback | [Track A](#job-timings-by-attempt) passed on all hosts. Manual feedback took 380 s. [Release projection](#perf-010) spans roughly 285–370 s with all guards retained. | Manual timing waived. Release timing remains unresolved (`revise`). Capture actual verification through staging on the next published release. |
 | Failure diagnosis | [Attempt 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/1) identifies macOS contract 1/1 and installed cancellations followed by comparison and gate failures. OS and shard labels distinguish pool failure from assertion failure. | No failing test observed on the final pair. Check the shard header and first failed assertion on the next code failure. |
 | Queue stability | [Retry](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/2) waited over five minutes for both Macs despite the two-runner cap. The clean run queued only 2–3 s. Stable queueing remains unproven. | Two PRs could request 24 jobs including four Macs against 20 and five available slots. Observe actual overlap before claiming stability. |

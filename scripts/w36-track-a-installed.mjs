@@ -18,41 +18,65 @@ assert(process.argv.at(-1) !== '--phase' && (phase === undefined || ['track-a-co
 assert(!(phase && trackOnly), 'Cannot combine --phase with --track-a-only true');
 assert(options.tarball && options.output, 'Use --tarball <candidate> --output <report>');
 const tarball = path.resolve(options.tarball), output = path.resolve(options.output);
-const proof = createAcceptanceProof();
+const proof = createAcceptanceProof({ npmCache: options['npm-cache'] });
 const { root, hash, reports, environment, install, cli, ok, fixture, flags, setup, native, fileSnapshot, rows, transport } = proof;
 const packageName = '@brucewaynedecoy/make-docs';
 let candidate, baseline, failure, uncPrefix;
+
+// Phase reports can refer to temporary roots other than the parent's.
+function pathPattern(paths, suffix = '') {
+    // Windows diagnostics can include JSON-escaped paths or forward slashes.
+    const variants = paths.flatMap(file => process.platform === 'win32'
+        ? [file, file.replaceAll('\\', '\\\\'), file.replaceAll('\\', '/')] : [file]);
+    return new RegExp('(?:' + [...new Set(variants)].map(RegExp.escape).join('|') + ')' + suffix,
+        process.platform === 'win32' ? 'gi' : 'g');
+}
+const fixturePattern = pathPattern([os.tmpdir(), realpathSync.native(os.tmpdir())]
+    .map(dir => path.join(dir, 'make-docs-w36-installed-')), '[a-zA-Z0-9_-]+');
+const tarballPattern = pathPattern([tarball]);
+const sourcePattern = pathPattern([process.cwd()]);
+const homePattern = pathPattern([os.homedir()]);
+function scrub(key, value) {
+    if (key === 'MAKE_DOCS_MCP_CONNECTION_KEY') return '<redacted>';
+    if (typeof value !== 'string') return value;
+    if (uncPrefix) value = value.replaceAll(uncPrefix, '<fixture-share>');
+    const secret = process.env.MAKE_DOCS_MCP_CONNECTION_KEY;
+    if (secret) value = value.replaceAll(secret, '<redacted>');
+    return value.replace(/(MAKE_DOCS_MCP_CONNECTION_KEY["']?\s*[:=]\s*["']?)[^"'\s,}]+/g, '$1<redacted>')
+        .replace(tarballPattern, '<candidate-tarball>').replace(fixturePattern, '<fixture>')
+        .replace(sourcePattern, '<source>').replace(homePattern, '<host-home>');
+}
 
 async function runPhase(name, baseline211) {
     const file = path.join(root, 'phase-' + name + '.json');
     const args = [fileURLToPath(import.meta.url), '--phase', name, '--tarball', tarball,
         '--output', file, '--candidate-cli', candidate, '--baseline210', baseline];
     if (baseline211) args.push('--baseline211', baseline211);
-    let stdout = '', stderr = '', spawnError;
+    if (options['npm-cache']) args.push('--npm-cache', options['npm-cache']);
+    // Only structured phase reports may supply diagnostics to the uploaded artifact.
+    let code, signal, spawnError;
     try {
-        const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
-        child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk; });
-        child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk; });
+        const child = spawn(process.execPath, args, { stdio: 'ignore', env: process.env });
         // Even on error, wait for close so neither phase loses its shared installs.
         child.on('error', error => { spawnError = error; });
-        const [code, signal] = await new Promise(resolve => child.once('close', (...result) => resolve(result)));
-        if (spawnError || code !== 0) {
-            // Prefer the child's scrubbed failure over a stack containing its private fixture paths.
-            let failureMessage;
-            try {
-                failureMessage = JSON.parse(readFileSync(file, 'utf8'))?.failure?.message;
-            } catch {
-                // Startup failures and signals can leave no readable report.
-            }
-            const detail = spawnError?.message || failureMessage || stderr.trim() || stdout.trim() || 'No child diagnostics';
-            throw new Error(`exit ${code}, signal ${signal}: ${detail}`);
-        }
-        const part = JSON.parse(readFileSync(file, 'utf8'));
-        assert(part?.status === 'passed' && Array.isArray(part.reports), part?.failure?.message || 'Invalid phase report');
-        return part;
+        [code, signal] = await new Promise(resolve => child.once('close', (...result) => resolve(result)));
     } catch (error) {
-        return { error: `${name} failed: ${error.message}` };
+        spawnError = error;
     }
+    const reason = spawnError ? `spawn error ${spawnError.code ?? 'UNKNOWN'}` : signal ? `signal ${signal}` : `exit ${code}`;
+    let part;
+    try {
+        part = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+        // Parse errors can quote arbitrary bytes from a partial report.
+        return { error: `phase ${name} failed (${reason}, no readable phase report)` };
+    }
+    if (!spawnError && code === 0 && part?.status === 'passed' && Array.isArray(part.reports)) return part;
+    const message = part?.failure?.message;
+    if (typeof message === 'string' && message) {
+        return { error: `${name} failed: ${reason}: ${scrub('message', message)}` };
+    }
+    return { error: `phase ${name} failed (${reason}, Invalid phase report)` };
 }
 
 async function trackACore() {
@@ -349,7 +373,6 @@ catch (error) {
 }
 finally {
     mkdirSync(path.dirname(output), { recursive: true });
-    const scrub = (key, value) => key === 'MAKE_DOCS_MCP_CONNECTION_KEY' ? '<redacted>' : typeof value === 'string' ? (uncPrefix ? value.replaceAll(uncPrefix, '<fixture-share>') : value).replaceAll(realpathSync.native(root), '<fixture>').replaceAll(root, '<fixture>').replaceAll(tarball, '<candidate-tarball>').replaceAll(process.cwd(), '<source>').replaceAll(os.homedir(), '<host-home>') : value;
     writeFileSync(output, JSON.stringify({ candidateSha256: hash(readFileSync(tarball)), platform: process.platform, status: failure ? "failed" : "passed", failure, reports }, scrub, 2) + '\n');
     rmSync(root, { recursive: true, force: true });
 }

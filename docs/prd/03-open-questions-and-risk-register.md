@@ -3552,7 +3552,7 @@ The owner accepted approximately 4.5–6.3 minutes for full three-OS Platform sa
 
 GitHub Free allows 20 simultaneous jobs including five macOS jobs. Each package PR can demand 12 slots including two macOS runners. Two overlapping PRs can queue at 24 requested slots even with only four Macs. External arm64 capacity can also cancel a job before execution. Windows host speed varies even with warm caches. Check [queue and execution times](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#timing-log) separately before attributing delays to code.
 
-[PERF-010](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-010) passes for the 228–290 s projection only. Confirm staging time on the next published release after v2.2.0. [PERF-011](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-011) supports keeping Store reuse under [PRD 38](38-global-store-and-project-state.md) with unchanged recovery guarantees. It establishes no user setup time target.
+[PERF-010](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-010) is `revise`. Serial verification, publishing and uncached install costs add an estimated 75–100 s to the slowest Linux shard. The projected 285–370 s spans the guardrail. The PERF-009 waiver covers dispatch timing alone. The maintainer will measure verification through staging on the next published release after v2.2.0. [PERF-011](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-011) supports keeping Store reuse under [PRD 38](38-global-store-and-project-state.md) with unchanged recovery guarantees. It establishes no user setup time target.
 
 ## Source Anchors
 

@@ -12,7 +12,7 @@ import { parse as yaml, stringify as yamlStringify } from 'yaml';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { proofInstallFlags, resolveNpmLaunch } from './w22-p6-package-proof.mjs';
-export function createAcceptanceProof() {
+export function createAcceptanceProof({ npmCache } = {}) {
     const root = mkdtempSync(path.join(os.tmpdir(), 'make-docs-w36-installed-'));
     const hash = b => createHash('sha256').update(b).digest('hex'), reports = [];
     const packageName = '@brucewaynedecoy/make-docs';
@@ -22,7 +22,7 @@ export function createAcceptanceProof() {
     const npm = resolveNpmLaunch({ npmCommandPaths: npmPaths });
     function install(name, spec) {
         const prefix = path.join(root, name);
-        const flags = proofInstallFlags(prefix, { fallbackCache: installEnv.npm_config_cache });
+        const flags = proofInstallFlags(prefix, { npmCache, fallbackCache: installEnv.npm_config_cache });
         const r = spawnSync(npm.file, [...npm.prefixArgs, 'install', '--global', ...flags, spec],
             { env: installEnv, encoding: 'utf8', timeout: 180000 });
         assert.equal(r.status, 0, r.stderr);

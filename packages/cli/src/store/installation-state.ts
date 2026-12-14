@@ -833,9 +833,19 @@ export function withInstallationDatabase<T>(projectRoot: string, fn: (db: StoreD
         }
     }
     try {
-        return fn(db);
+        const result = fn(db);
+        if (writer && db.isTransaction)
+            throw new Error('Installation database callback left an open transaction. Commit or roll back before returning.');
+        return result;
     }
     catch (error) {
+        if (writer && db.isOpen && db.isTransaction) {
+            try { db.exec('ROLLBACK'); }
+            catch { /* Closing the writer also discards an unfinished transaction. */ }
+            try { closeOperationDatabase(writer); }
+            catch { /* Preserve the callback error after eviction. */ }
+            throw error;
+        }
         if (writer) closeOperationDatabase(writer);
         if (!isSqliteContention(error))
             throw error;

@@ -49,6 +49,20 @@ test('both workflows run all four Linux shards with three workers', () => {
   }
 });
 
+test('only comparison certifies the source matrix after source and installed jobs succeed', () => {
+  const { jobs } = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
+  const verify = jobs['installed-package'].steps.find(step => step.run?.includes('w22-p6-package-proof.mjs verify'));
+  assert.match(verify.run, /--source-matrix deferred/);
+  const comparison = jobs['compare-installed-package'];
+  assert.deepEqual(comparison.needs, ['platform-contract', 'full-suite', 'installed-package']);
+  const [gate, ...steps] = comparison.steps;
+  for (const result of ['PLATFORM_RESULT', 'FULL_SUITE_RESULT', 'INSTALLED_RESULT']) {
+    assert.ok(gate.run.includes('test "${' + result + '}" = success'));
+  }
+  const compare = steps.find(step => step.run?.includes('w22-p6-package-proof.mjs compare'));
+  assert.match(compare.run, /--source-matrix passed/);
+});
+
 test('dispatch runs Track A in the macOS installed job and separately on Ubuntu and Windows', () => {
   const { jobs } = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
   const installed = jobs['installed-package'];
@@ -111,6 +125,20 @@ test('LPT uses platform weights, fallback, alphabetical ties and lowest shard in
     { files: ['z', 'tiny'], estimatedMs: 11000 },
     { files: ['a', 'b', 'zero'], estimatedMs: 10000 },
   ]);
+});
+
+test('zero-weight files seed empty shards in alphabetical order', () => {
+  const hints = { defaultWeightSec: 0, weights: { linux: { z: 1 } } };
+  const shards = computeShards(['b', 'z', 'a', 'c'], 'linux', 4, hints);
+  assert.deepEqual(shards.map(shard => shard.files), [['z'], ['a'], ['b'], ['c']]);
+  assert.deepEqual(computeShards(['b', 'a', 'c'], 'linux', 2, hints).map(shard => shard.files), [['a', 'c'], ['b']]);
+});
+
+test('one shard per full-suite file leaves no empty shard', () => {
+  const shards = computeShards(full, 'linux', full.length, config);
+  assert.equal(shards.length, full.length);
+  for (const shard of shards) assert.equal(shard.files.length, 1);
+  assert.deepEqual(shards.flatMap(shard => shard.files).sort(), full);
 });
 
 test('stale and duplicate safety files fail before selecting any shard', () => {
