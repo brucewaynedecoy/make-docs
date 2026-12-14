@@ -1,0 +1,79 @@
+name: Documentation prose
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vale:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install Vale 3.30.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          base=https://github.com/vale-cli/vale/releases/download/v3.30.0
+          curl -fsSLo vale.tar.gz "${base}/vale_3.30.0_Linux_64-bit.tar.gz"
+          sha=7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
+          echo "${sha}  vale.tar.gz" | sha256sum --check
+          tar -xzf vale.tar.gz vale
+          echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+      - run: vale --no-global sync
+      - name: Check scope and report prose findings
+        shell: bash
+        run: |
+          args=(--no-global --no-exit --output=line)
+          probe() {
+            printf '# Check\n\nThis is the the example. Meet at 9am.\n' |
+              vale "${args[@]}" --path="$1"
+          }
+          for path in AGENTS.md docs/assets/user/probe.md \
+            docs/designs/probe.md docs/plans/nested/probe.md \
+            docs/prd/nested/probe.md docs/work/nested/probe.md \
+            packages/docs/template/.make-docs/system/probe.md \
+            packages/docs/template/.make-docs/archive/AGENTS.md \
+            packages/skills/example/SKILL.md; do
+            output=$(probe "${path}")
+            [[ ${output} == *':3:9:Vale.Repetition:'* ]]
+            [[ ${output} == *':Google.AMPM:'* ]]
+          done
+          for path in docs/plans/AGENTS.md .make-docs/system/probe.md \
+            .make-docs/archive/probe.md .agents/skills/example/SKILL.md \
+            packages/cli/tests/fixtures/probe.md \
+            docs/plans/generated/probe.md; do
+            output=$(probe "${path}")
+            [[ -z ${output} ]]
+          done
+
+          markdown_files() {
+            if [[ ${GITHUB_EVENT_NAME} == pull_request ]]; then
+              # The PR checkout is a merge commit with the base as parent 1.
+              git diff --name-only -z --no-renames --diff-filter=AMT \
+                HEAD^1 HEAD -- '*.md'
+            else
+              git ls-files -z -- '*.md'
+            fi
+          }
+
+          report="${RUNNER_TEMP}/vale-report.txt"
+          markdown_files | while IFS= read -r -d '' path; do
+            # Only lint regular Markdown files, not symlink targets.
+            if [[ -f ${path} && ! -L ${path} ]]; then
+              printf '%s\0' "${path}"
+            fi
+          done | xargs -0 -r vale "${args[@]}" -- > "${report}"
+          printf '%s advisory findings. Download vale-report.\n' \
+            "$(wc -l < "${report}")" >> "${GITHUB_STEP_SUMMARY}"
+      # actions/upload-artifact v4.6.2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vale-report
+          path: ${{ runner.temp }}/vale-report.txt
+          if-no-files-found: error

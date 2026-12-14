@@ -61,7 +61,7 @@ test('Workflow wiring keeps guards before staging with read-only PR permissions'
   assert.match(platform,/pull_request:/);assert.doesNotMatch(platform,/pull_request_target|id-token: write|contents: write/);
   assert.match(platform,/BRANCH_NAME: \$\{\{ github.head_ref \}\}/);
   assert.match(platform,/CHECK_RELEASE_DIGEST: \$\{\{ needs.changes.outputs.release \}\}/);
-  assert.ok(publish.indexOf('GUARD_MODE: publish') < publish.indexOf('run: npm stage publish'));
+  assert.ok(publish.includes('npm stage publish'));assert.ok(publish.indexOf('GUARD_MODE: publish') < publish.indexOf('npm stage publish'));
 });
 
 test('Review R1: main release does not turn an older ordinary branch into a version change',async t=>{
