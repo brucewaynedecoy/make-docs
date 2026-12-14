@@ -1,7 +1,7 @@
 ---
 title: "W36 R0 Setup, Upgrade, and Durable Work Records"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W36 R0"
 follow_on:
   route: "implementation-loop"
