@@ -89,7 +89,7 @@ Registry-derived tools retain the canonical operation's profile fields. The six 
 
 A smaller catalog reduces model-visible context only when a host connects profiles as needed or defers tool definitions. `defaultExposure` is advice. It cannot force deferred loading in the host.
 
-For a task-focused host launch example, use [Choose MCP tools for a task](../user/cli-lifecycle-managing-installations.md#choose-mcp-tools-for-a-task). Generated host settings keep the existing command until their owning setup work changes them.
+For a task-focused host launch example, use [Choose MCP tools for a task](../user/cli-using-mcp-with-agents.md#choose-mcp-tools-for-a-task). Generated host settings keep the existing command until their owning setup work changes them.
 
 ## Native Resource Profiles
 
@@ -254,7 +254,7 @@ Before implementing an MCP tool or CLI operation:
 ## Related Resources
 
 - [Building and Installing the CLI Locally](cli-development-local-build-and-install.md)
-- [Managing Installations with the Make Docs CLI](../user/cli-lifecycle-managing-installations.md#choose-mcp-tools-for-a-task)
+- [Using MCP with Agents](../user/cli-using-mcp-with-agents.md#choose-mcp-tools-for-a-task)
 - [Run Playbook Runner Architecture](../../../.make-docs/archive/legacy-playbooks/library/developer/playbooks-development-runner-architecture.md)
 - [Packaging, Validation, and Release Reference](release-packaging-validation-and-release-reference.md)
 - [Static Harness Adapters and Conformance Retirement](../../designs/2026-09-14-static-harness-adapters-and-conformance-retirement.md)

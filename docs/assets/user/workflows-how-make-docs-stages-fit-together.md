@@ -1,187 +1,157 @@
 ---
 title: How Make Docs Stages Fit Together
+kind: guide
 path: workflows
+persona: user
 status: draft
 order: 10
 tags:
   - workflow
   - stages
+  - routes
   - prd
   - backlog
 applies-to:
   - docs
   - workflow
 related:
-  - "workflows-choosing-the-right-route-for-your-project.md"
-  - "../../../.make-docs/archive/legacy-playbooks/library/user/playbooks-running-make-docs-workflows.md"
+  - "getting-started-your-first-project.md"
+  - "skills-decomposing-an-existing-codebase.md"
   - "concepts-wave-revision-phase-coordinates.md"
+  - "workflows-managing-work-and-reviewing-backlogs.md"
   - "getting-started-installing-make-docs.md"
-  - "../maintainer/development-workflows-stage-model-and-artifact-relationships.md"
-  - "../../prd/01-product-overview.md"
-  - "../../prd/02-architecture-overview.md"
 ---
 
 # How Make Docs Stages Fit Together
 
-`make-docs` is not one rigid pipeline. It is a small stage model with a few valid entry points.
+## Overview
 
-The stable idea is:
+Make Docs has four kinds of documents. This page tells you what each one is for, and which ones you need for the work that you have now.
 
-- designs capture intent
-- plans choose the execution route
-- PRDs hold the active product requirements
-- work backlogs turn those requirements into delivery steps
+You don't always start at the first one. Where you start depends on what you already have: a new idea, code with no documents, or documents that are already good.
 
-What changes from project to project is where you enter that model.
+## The four stages
 
-## The Four Main Stages
-
-| Stage | Main job | Main output |
+| Stage | Its job | What you get |
 | --- | --- | --- |
-| Design | Explain what should exist and why | A design doc in `docs/designs/` |
-| Plan | Decide the route and expected deliverables | A plan directory in `docs/plans/` |
-| PRD | Define or evolve the active product truth | The active PRD namespace in `docs/prd/` |
-| Work | Turn the PRD output into delivery work | A work backlog in `docs/work/` |
+| Design | Say what you want and why. | One design file in `docs/designs/` |
+| Plan | Choose how to do the work, and in which steps. | One plan folder in `docs/plans/` |
+| PRD | Say what the product must do now. | The PRD set in `docs/prd/` |
+| Work | Turn the requirements into tasks. | One work backlog in `docs/work/` |
 
-## The Stage Model in One View
+The usual order is design, plan, PRD, work. A plan normally comes before the PRDs and the backlog change. If the agent skips a stage or changes the order, it tells you and records the reason.
 
 ```mermaid
 flowchart TD
-    A["Starting point"] --> B["Design"]
-    A --> C["Existing codebase"]
-    A --> D["Active PRD set"]
-
-    B --> E["Plan"]
-    C --> E
-    D --> E
-
-    E --> F["Full-set generation"]
-    E --> G["Active-set evolution"]
-
-    F --> H["Active PRD set"]
-    H --> I["Full backlog"]
-
-    G --> J["Owning PRDs updated in place"]
-    J --> K["Lineage or new backlog"]
+    A["New idea"] --> D["Design"]
+    D --> P["Plan"]
+    B["Code with no documents"] --> P
+    C["Good PRDs, one change"] --> P
+    P --> F["Write a full PRD set"]
+    P --> G["Change the PRDs that you have"]
+    F --> N1["Full work backlog"]
+    G --> N2["New or changed backlog tasks"]
 ```
 
-The important distinction is not "did I use planning?" You always plan. The real distinction is whether planning leads to:
+A plan leads to one of two results:
 
-- `full-set generation`, or
-- `active-set evolution`
+- **A full PRD set.** The agent writes all PRDs of the product. Use this for a new product, or for code that has no good documents.
+- **A change to the PRDs that you have.** The agent edits only the PRDs that own the changed requirements. The agent keeps the current requirement in the main text and records the previous version in Requirement History when the change is important to understand. Use this for most work on a product that already has PRDs.
 
-## What Full-Set Generation Means
+## Choose your route
 
-Full-set generation is the route for creating or replacing the active PRD namespace as a set.
+| You have | You need | Route | You get |
+| --- | --- | --- | --- |
+| A new idea | The first PRD set | [Route 1](#route-1-start-from-a-new-idea): design, plan, full PRD set | A full PRD set and a full backlog |
+| Code with missing or old documents | PRDs that describe what the code does now | [Route 2](#route-2-start-from-code-that-exists): read the code, plan, full PRD set | A full PRD set and a backlog to build the product again |
+| Good PRDs | One change to the product | [Route 3](#route-3-change-a-product-that-has-prds): plan the change, edit the PRDs | Edited PRDs, and new or changed backlog tasks |
+| A plan or a backlog for the same work | To continue or correct that work | [Route 4](#route-4-continue-work-that-you-started) | A changed plan or backlog. The PRDs change only if the requirements change. |
 
-This usually happens when:
+If you can't tell, ask these questions in order:
 
-- the project is new
-- the main source is a new design
-- the system already exists, but you need a fresh PRD set from the codebase
+1. Does the project have PRDs that you trust? If yes, use Route 3 or Route 4.
+2. If not, what is the better source: your idea, or the code? Your idea is Route 1. The code is Route 2.
+3. Do the requirements change? If only the plan or the tasks change, use Route 4.
 
-Typical outputs:
+## Route 1: start from a new idea
 
-- a plan
-- the fixed PRD core plus any needed adaptive PRD docs
-- a full work backlog
+Use this route when nothing says yet what the product must do.
 
-Decomposition belongs here. It is a route into full-set generation from an existing codebase, not a separate long-term stage that every project carries forever.
+1. Ask your agent for a design.
+2. Ask for a plan, and approve it. Your approval saves the plan only.
+3. Ask the agent to execute the approved plan. It writes the PRDs and the work backlog.
 
-## What Active-Set Evolution Means
+For each step with an example, see [Your First Project](getting-started-your-first-project.md).
 
-Active-set evolution is the route for changing part of an already active PRD set.
+## Route 2: start from code that exists
 
-This is the normal route when:
+Use this route when the code is the best source of truth, and the documents are missing, old, or not complete.
 
-- the repo already has a trustworthy PRD namespace
-- you are adding a capability
-- you are enhancing, revising, or removing an existing requirement
+1. Ask your agent to plan a decomposition of the codebase, and approve the plan. Your approval saves the plan only.
+2. Ask the agent to execute the approved plan.
+3. The agent reads the code and writes a full PRD set from it.
+4. The agent writes a backlog that can build the product again.
 
-Typical outputs:
+This route uses the `decompose-codebase` Skill. See [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md).
 
-- a change-oriented plan
-- in-place updates to the owning PRDs, with prior contracts kept in their Requirement History
-- an updated `docs/prd/00-index.md` when navigation changes
-- new or amended phases in a `docs/work/` backlog: the lineage wave's backlog, or a new one for a new wave or a revision Wave
+## Route 3: change a product that has PRDs
 
-This route keeps the active PRD set in place instead of replacing it.
+Use this route to add a feature, to make a feature better, or to change or remove a requirement. This is the usual route for a product that you already work on.
 
-## Common Entry Points
+1. Tell your agent the change. For a large change, ask for a design first.
+2. Ask for a plan of the change, and approve it. Your approval saves the plan only.
+3. Ask the agent to execute the approved plan.
+4. The agent edits the PRDs that own the changed requirements. It doesn't write the whole set again.
+5. The agent adds tasks to a backlog. It uses a new backlog for new work. It changes the backlog that you have when the change belongs to work that you already planned.
 
-### Start from a design
+## Route 4: continue work that you started
 
-Choose this when the main question is intent.
+Sometimes the requirements don't change. You only continue a plan, or correct a plan or a backlog.
 
-The usual flow is:
+Keep the same plan and the same backlog, and tell your agent what to change. Don't change the PRDs unless a requirement changes.
 
-1. write or refine the design
-2. create the plan
-3. generate a full PRD set or a PRD change path
-4. create the matching backlog
+Which backlog the agent changes depends on the state of the work:
 
-### Start from an existing codebase
+| State of the work | What the agent does |
+| --- | --- |
+| Not finished, and the change fits the plan | It edits the backlog that you have. |
+| Not finished, and the change moves the goal, the scope, or the approach | It asks you: change the plan now, or finish the work first. |
+| Finished | It adds a new phase to the same backlog. For a large redo, it asks you to approve a separate revision with its own plan. |
 
-Choose this when the code is the best source of truth.
+For the rules and the names, see [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md).
 
-The usual flow is:
+## Where the coordinates fit
 
-1. inspect the codebase
-2. plan decomposition
-3. generate a fresh PRD set
-4. create a rebuild-oriented backlog
+A plan folder and a work folder have a coordinate in their names, such as `w1-r0`. It says which piece of work they belong to. Designs and PRDs have no coordinate: a design has a date, and the PRD set is always the current one.
 
-### Start from an active PRD set
+See [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md).
 
-Choose this when the product already has active product docs and only part of it is changing.
-
-The usual flow is:
-
-1. identify the change
-2. plan the update
-3. update the owning PRDs in place
-4. amend the lineage backlog, or create a new one for new work or an approved revision Wave
-
-## How W/R Coordinates Fit In
-
-W/R lineage belongs to plans and work backlogs, not to designs or PRDs.
-
-That means:
-
-- design docs stay date-based
-- the active PRD namespace evolves in place
-- plans and work directories carry wave and revision lineage
-
-Use [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md) when you need the naming details.
-
-## Practical Mental Model
-
-If you only remember one version of the system, remember this:
-
-- design decides intent
-- plan decides route
-- PRDs hold the active truth
-- work backlogs follow from the PRDs
-
-The route changes, but those jobs stay stable.
-
-## Common Questions
+## Common questions
 
 ### Do I always need a design first?
 
-No. If the product already exists and the codebase is the real source of truth, decomposition may be the right starting point. If the repo already has an active PRD set, change planning may be the right start.
+No. If the code is the source of truth, start with Route 2. If the project has good PRDs and the change is small, start with a plan.
 
-### Is decomposition separate from PRD generation?
+### The project has code and PRDs. Do I decompose it?
 
-No. It is a route into full-set PRD generation from an existing codebase.
+Usually not. If the PRDs are still correct enough, change them with Route 3. Decompose only when you can't trust them.
 
-### Does every change require replacing the whole PRD set?
+### Does each change write the whole PRD set again?
 
-No. Most ongoing product work should use active-set evolution, not full replacement.
+No. Most work edits only the PRDs that own the changed requirements.
 
-## Related Resources
+### When do I get a full backlog?
 
-- Use [Choosing the Right Route for Your Project](workflows-choosing-the-right-route-for-your-project.md) when you want a route chooser rather than the stage overview.
-- Use [Running Make Docs Playbooks](../../../.make-docs/archive/legacy-playbooks/library/user/playbooks-running-make-docs-workflows.md) when you want to understand planned runnable workflow behavior on top of the stage model.
-- Use [Installing Make Docs](getting-started-installing-make-docs.md) when you still need to set up the system in a repo.
-- Use the companion developer guide [Understanding the Make Docs Stage Model](../maintainer/development-workflows-stage-model-and-artifact-relationships.md) for the contributor-facing version of the same model.
+When the route writes a full PRD set, or when you ask for one.
+
+### I only want to correct an earlier plan or backlog. Which route?
+
+Route 4. It doesn't write the PRDs again.
+
+## Related resources
+
+- [Your First Project](getting-started-your-first-project.md)
+- [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md)
+- [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md)
+- [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md)
+- [Installing Make Docs](getting-started-installing-make-docs.md)

@@ -15,316 +15,238 @@ applies-to:
   - cli
 related:
   - "getting-started-installing-make-docs.md"
+  - "cli-setting-up-projects-and-harness-access.md"
+  - "cli-upgrade-upgrading-make-docs.md"
+  - "cli-managing-projects-and-resources.md"
+  - "cli-using-mcp-with-agents.md"
   - "skills-installing-and-managing-skills.md"
-  - "../maintainer/cli-mcp-operation-parity-and-permissions.md"
-  - "../maintainer/maintainer-docs-assets-and-runtime-state-boundaries.md"
-  - "../maintainer/release-packaging-validation-and-release-reference.md"
-  - "../../prd/05-installation-profile-and-manifest-lifecycle.md"
-  - "../../prd/07-cli-command-surface-and-lifecycle.md"
-  - "../../prd/25-typescript-runtime-cli-mcp-operation-boundaries.md"
-  - "../../prd/38-global-store-and-project-state.md"
 ---
 
 # Managing Installations with the Make Docs CLI
 
-This guide covers the current lifecycle commands for an existing `make-docs` installation. Use it when you need to sync managed files, change selections, preview changes, create backups, remove managed assets, or recover safely from a bad lifecycle change.
+## Overview
 
-For the first install and initial profile selection, use [Installing Make Docs](getting-started-installing-make-docs.md).
+Use this guide after the first install. It shows how to keep a project current, change its choices, back it up, remove Make Docs from it, and update or remove the tool on your computer.
 
-## Prerequisites
+For the first install, see [Installing Make Docs](getting-started-installing-make-docs.md).
 
-- A project that already has a `make-docs` installation or a target directory where you want to manage one.
-- A runnable CLI entrypoint such as `make-docs`.
-- Write access to the target directory and, when using global skills, your home directory.
+Two words appear in this guide:
 
-## Current command model
+- **Managed files**: the files that Make Docs installs in your project, such as the instruction files for agents. Your own documents are not managed files.
+- **Store**: the folder on your computer where Make Docs keeps its records. It is outside your projects.
 
-Installation lifecycle work lives under the `setup` command, and the tool's own machine-level footprint has two top-level self-management commands:
+## Choose a command
 
-| Need | Command |
-| --- | --- |
-| Apply or sync the current Store-backed installation | `make-docs setup` |
-| Change managed selections before applying them | `make-docs setup reconfigure` |
-| Work with recovery-oriented lifecycle actions | `make-docs setup backup` and `make-docs setup remove` |
-| Update the installed tool itself | `make-docs update` |
-| Remove the tool's machine-level footprint | `make-docs uninstall` |
+| You want to | Command | Changes |
+| --- | --- | --- |
+| See the install status of this folder | `make-docs` | Nothing |
+| Bring the managed files up to date | `make-docs setup` | This project |
+| Change the saved choices | `make-docs setup reconfigure` | This project |
+| Add or remove Skills | `make-docs setup skills` | This project or this computer |
+| Copy the managed files to a backup | `make-docs setup backup` | Adds a backup folder |
+| Remove Make Docs from this project | `make-docs setup remove` | This project |
+| Get a newer version of the tool | `make-docs update` | This computer |
+| Remove the tool from this computer | `make-docs uninstall` | This computer |
+| Check or clean the Store | `make-docs setup store check` and `make-docs setup store clean` | The Store |
 
-`make-docs` does not use a separate `sync` command. Running `make-docs setup` uses the Store installation record to distinguish setup from sync. Legacy or ambiguous evidence requires a reviewed migration; absence of a local manifest is not proof of a fresh target.
+`make-docs` with no command never changes an installed project. In a folder with no install, it starts the guided setup in a terminal.
 
-Bare `make-docs` is context-aware and never syncs. In a project that already has an install, it shows the current installation status and help. In a project with no install, an interactive run starts a guided setup; non-interactive and flag-driven installs must go through `make-docs setup`.
+Add `--help` to a command to see its options. Add `--target <dir>` to `setup`, `setup reconfigure`, `setup backup`, or `setup remove` when the project is not the current folder.
 
-The current runnable product is the npm-delivered TypeScript installer-maintainer CLI. The same package also ships a read-first MCP stdio server through `make-docs mcp`; it is intended for tool clients that need installed-state inspection, Store installation/config reads, compatibility classification, dry-run planning, and work/lifecycle operation helpers. Ordinary users should keep using the CLI commands below for install, reconfigure, skills, backup, and removal work.
+## Bring a project up to date
 
-Historical `init`, `--reconfigure`, and `--skills` surfaces are not current commands or flags, and the pre-reorganization top-level `reconfigure`, `skills`, `backup`, and `uninstall` command spellings no longer exist and have no aliases. Use `make-docs setup` for install or sync, `make-docs setup reconfigure` to change selections, and `make-docs setup skills` for skills-only work. Note that top-level `update` and `uninstall` now mean tool self-management, not project maintenance.
+Run setup again after you update the tool, or when a managed file is missing.
 
-For the maintainer-facing explanation of why lifecycle state lives in the global Make Docs Store while project documents stay local, use [Docs Assets and Runtime State Boundaries](../maintainer/maintainer-docs-assets-and-runtime-state-boundaries.md).
+1. See the plan:
 
-## Choose MCP tools for a task
+   ```bash
+   make-docs setup --dry-run
+   ```
 
-Use a profile when your tool host needs one kind of work. A profile selects which tools and native resources the server lists and accepts. Native resources are entries that the host can list or open directly.
+2. Apply it:
 
-| Task | Profile |
-| --- | --- |
-| Inspect installed state, config, and common resources | `core` |
-| Plan setup, sync, repair, compatibility, and layout work | `setup` |
-| Work with lifecycle, project context, and evidence | `workflow` |
-| Validate PRDs, performance evidence, and UAT | `quality` |
-| Read backlog snapshots and use the backlog review cache | `backlog` |
-| Connect to the full tool catalog | `all` |
+   ```bash
+   make-docs setup
+   ```
 
-Select a profile with `make-docs mcp --profile <name>`. Run `make-docs mcp --help` to see the allowed names. An unknown name stops the server before startup and shows those names.
+A script must add `--yes`. For a new project, it must also give one method flag for Codex and for Claude Code. See [Set up a project](cli-setting-up-projects-and-harness-access.md#set-up-a-project).
 
-For a host that uses `mcpServers` JSON, use this launch entry for backlog work:
-
-```json
-{
-  "mcpServers": {
-    "make-docs-backlog": {
-      "command": "make-docs",
-      "args": ["mcp", "--profile", "backlog"]
-    }
-  }
-}
-```
-
-The host must be able to find the installed `make-docs` command. The existing entry with `"args": ["mcp"]` stays valid. It selects `all` over stdio. Profile selection does not change generated host settings.
-
-A smaller tool catalog reduces the context shown to the model only when the host connects profiles as needed or loads tool definitions later. The `defaultExposure` setting is advice. It cannot force the host to load definitions later.
-
-The host's native resource list follows the selected profile. A read for a resource outside that profile fails without returning its content. An allowed read returns the same content and source information as `all`. Use `all` when the host needs the full native resource list.
-
-Profile selection does not change CLI resource commands or the common resource tools in `core`. Those keep their existing inventory and read behavior. The `backlog` app page is reserved for `backlog` and `all`. It is not available until the Backlog Review app package lands.
-
-The profile does not grant Store, project, or host settings access. Stdio remains the selected transport. No HTTP launch is added here.
-
-Each MCP tool name is the CLI path after `make-docs`, with spaces and hyphens changed to underscores. For example, use `resource_read`, `project_state_status`, `backlog_snapshot`, or `check_prd`. A command or tool that W33 R0 renamed keeps its old name as a hidden alias for two minor releases. The alias runs the same operation and names the new one. Update saved prompts and tool calls to the new names. The [W33 R0 name table](../../work/2026-11-22-w33-r0-command-tree-and-tool-names/evidence.md#name-table) shows every old and new name. Names from before W26 R1, such as `make_docs_resource_read`, are not aliases.
-
-To set up Store access for a first-party MCP connection, run `make-docs setup system` and review the proposed host entry. Then run `make-docs setup` for each project that should admit that connection. The host entry holds a connection key. The Store keeps only its hash. Each Store-backed MCP call checks that key and the current machine and project limits. A copied client label or an old caller-identity value does not grant access.
-
-Run `make-docs setup system --rotate-mcp` when you need to replace a selected first-party MCP key. Review the replacement before it changes the host entry. The old key stops working after the new entry verifies. Selecting `none` for that harness disables its Store key. For another MCP client, use `--generic-mcp-client <label>` to get a configuration object, then copy it into that client's settings. Use `--generic-mcp-action rotate` to replace that client's key.
-
-For the code and permission rules, use [CLI/MCP Operation Parity and Permissions](../maintainer/cli-mcp-operation-parity-and-permissions.md).
-
-## Apply or sync an installation
-
-Run the setup command from the target project:
-
-```bash
-make-docs setup
-```
-
-For an existing install, the CLI reads the saved Store installation record, plans changes against the current package version, and updates only managed files that are still safe to update in place.
-
-### What sync preserves
-
-- Managed files that still match the previously installed version can be updated in place.
-- Managed files with local differences are preserved unless you explicitly choose to overwrite them during review.
-- The lifecycle plan reports what would change before anything is written.
-
-The project identifier lives in `.make-docs/config.yaml`; the Store holds its installation record and managed-file inventory. The CLI preserves an existing valid identifier. Older project-local manifests are migration evidence only. Let the reviewed CLI upgrade transfer valid evidence rather than adding new state to an old manifest.
-
-Every managed mutation requires Store intent before it writes project files. If required Store records are unavailable, the operation stops safely. Ordinary content work can still continue without the CLI or optional capture, with no local fallback, queued capture, direct Store write, or false success claim.
-
-### Review planned changes and diffs
-
-Before install, sync, or reconfigure writes files, the CLI shows a plan grouped by the operation it intends to perform:
+The plan puts each file in one group:
 
 | Label | Meaning |
 | --- | --- |
-| `generate` | Create a managed file that does not exist yet. |
-| `update` | Replace a managed file that is safe to update or that you explicitly chose to overwrite. |
-| `skip` | Leave a file unchanged. |
-| `remove` | Delete a managed file that is no longer selected. |
+| `generate` | Make a managed file that doesn't exist yet. |
+| `update` | Replace a managed file with the new text. |
+| `skip` | Leave the file as it is. |
+| `remove` | Delete a managed file that you no longer selected. |
 
-When the plan finds existing managed files whose content differs from the new make-docs content, the CLI pauses for a diff review before the final apply prompt.
-The review can include agent instruction files, references, templates, prompts, skill assets, and other managed files selected for the current install.
+If the plan changes nothing, setup says so.
 
-You can choose one batch action:
+### When you changed a managed file
 
-- `Overwrite all` applies the new make-docs content for every listed file.
-- `Skip all` preserves every listed file.
-- `Review each` walks each file one at a time so you can overwrite or skip per file after inspecting the diff.
+Setup replaces a managed file only when the file still has the text that Make Docs wrote. When you changed the file, setup stops and shows the difference. You choose for all files at once, or for each file:
 
-No file changes are applied until you confirm the final apply prompt.
-If you cancel during diff review or at the final apply prompt, the command exits before writing the planned changes.
-In non-interactive mode, including `--yes`, the CLI cannot ask you to resolve reviewable diffs; unresolved diffs fail the command instead of silently overwriting or skipping them.
+- **Overwrite**: take the new text from Make Docs.
+- **Skip**: keep your file.
 
-### Apply or sync a different directory
+Nothing changes until you confirm the last question. If you cancel, setup writes nothing.
 
-```bash
-make-docs setup --target ~/Projects/example
-```
+A script can't answer this review. Add `--conflicts keep` to keep your files, or `--conflicts overwrite` to take the new text. With neither, setup stops as `blocked` and changes nothing.
 
-Use `--target` when the project you want to manage is not the current working directory.
+## Change the saved choices
 
-## Reconfigure managed selections
-
-Use `setup reconfigure` when you want to change the current installation profile rather than merely sync it.
+Use `setup reconfigure` to change what the project has. Use `setup` to apply the choices that you already saved.
 
 ```bash
 make-docs setup reconfigure
 ```
 
-Typical reconfigure changes include:
+In a terminal, it opens the choices that you saved. You can change:
 
-- adding or removing docs capabilities
-- changing harness targets
-- enabling or disabling skills
-- switching skill scope
-- replacing the selected optional skills
+- the document areas (designs, plans, PRD, and work)
+- how each agent tool connects
+- which types of rule files the project holds as copies
+- the Git hooks
 
-For non-interactive reconfiguration, pair `--yes` with at least one selection flag:
-
-```bash
-make-docs setup reconfigure --yes --no-codex --skill-scope global --selected-skills decompose-codebase
-```
-
-Use `setup reconfigure` when you intend to change the Store-backed selection set. Use `make-docs setup` when you want the current selection set applied as-is.
-
-## Preview changes with `--dry-run`
-
-Use `--dry-run` to render the plan without writing files:
+A script must add `--yes` and one or more choices:
 
 ```bash
-make-docs setup --dry-run
-make-docs setup reconfigure --dry-run
+make-docs setup reconfigure --yes --no-codex --project-resources none
 ```
 
-Dry-run is the safest way to:
+Add `--dry-run` to see the plan first. If the command asks for a method flag, add the flag that the message names.
 
-- confirm which files would change during sync
-- check whether a reconfigure command is targeting the right harnesses or skills
-- inspect lifecycle work before running `setup backup` or `setup remove`
+To change Skills, use `make-docs setup skills`. See [Installing and Managing Skills](skills-installing-and-managing-skills.md).
 
-If the plan is a no-op, the CLI explains that no managed file changes would be made.
-
-## Use built-in help
-
-Use command help whenever you need the current flag set rather than historical examples:
-
-```bash
-make-docs --help
-make-docs mcp --help
-make-docs setup --help
-make-docs setup reconfigure --help
-make-docs setup backup --help
-make-docs setup remove --help
-```
-
-The command help is the source of truth for:
-
-- current flags
-- command-specific examples
-- lifecycle-only options such as `--backup`
-
-## Create a backup before destructive changes
-
-Use `setup backup` to copy removable managed files into the project-local `.make-docs/backup/` tree before you remove the installation or perform other risky cleanup.
+## Make a backup
 
 ```bash
 make-docs setup backup
 ```
 
-The backup command uses the same audit engine as removal. It inspects managed files, determines which files are safe to copy, and creates a dated destination under `.make-docs/backup/` only when there is real backup work to do. Existing root `.backup/` directories from older Make Docs runs are protected legacy backup payloads; current backup runs do not create new snapshots there.
+The command shows which managed files it found and asks before it copies. It writes the copies to `.make-docs/backup/<date>/` in the project. The source files stay. When no file needs a backup, it says so and makes no folder.
 
-### When to run `setup backup`
+`setup backup` has no `--dry-run`. To see the scope and change nothing, run it in a terminal and answer "no" at the question.
 
-- before `make-docs setup remove`
-- before a large reconfigure that removes capabilities or skills
-- before manual cleanup when you are unsure which files are still make-docs-managed
+Make a backup before you remove Make Docs from a project, and before a `reconfigure` that takes away a document area.
 
-### Preview backup scope safely
-
-`setup backup` does not currently have a dry-run mode. Run `make-docs setup backup` interactively when you want to inspect the audit summary before confirming backup creation. If the audit finds nothing that needs backup, the CLI reports that and does not create an empty backup destination.
-
-## Remove managed assets
-
-Use `setup remove` to remove files that the lifecycle audit classifies as safe to delete.
-
-```bash
-make-docs setup remove
-```
-
-Useful variants:
+## Remove Make Docs from a project
 
 ```bash
 make-docs setup remove --backup
 ```
 
-`--backup` runs backup handling as part of the removal flow before removable files are deleted.
+`--backup` makes a backup first. The command then shows three lists and asks before it deletes:
 
-### What removal does not delete blindly
+- **Files to remove**: the managed files that still have the text that Make Docs wrote.
+- **Preserved paths**: files that you changed, your project choices in `.make-docs/config.yaml`, and folders that hold your own documents.
+- **Skipped paths**: the backup folders.
 
-The audit flow distinguishes between:
+Your documents below `docs/` stay. The records of the project stay in the Store, and so do the records of all other projects.
 
-- removable managed files
-- preserved files that appear user-modified or otherwise unsafe to delete
-- skipped paths such as items inside `.make-docs/backup/` or legacy `.backup/`
-- directories that become safely prunable only after removable descendants are gone
+To get the project back, run `make-docs setup` in it again. If you want a file from before the removal, copy it from the newest folder below `.make-docs/backup/`, then run `make-docs setup`.
 
-That separation is why removal and recovery guidance belong together: removal decisions depend on audit classification, not just pathname matching.
-
-### What removal reports about the machine-level store
-
-Make Docs keeps installation and operation records in an external global Store, normally `~/.make-docs/`. Project removal uses that authority and reports the Store result. It does not delete the all-projects Store or other projects' state. Backup payloads under `.make-docs/backup/` and legacy `.backup/` remain protected according to the reviewed removal plan.
-
-Do not delete Store files by hand because the last project was removed. Machine-wide Store cleanup is a separate explicit CLI choice. If required Store evidence is unavailable, removal must stop safely rather than guess ownership from paths.
-
-The Store's project lookup records stay on the machine. Export or sharing requires separate explicit authority.
-
-## Manage the tool itself
-
-Two top-level commands manage Make Docs' machine-level footprint rather than any single project.
-
-`make-docs update` updates a persistent global install of the tool. It detects which install manager owns the running binary and delegates to it; when detection is ambiguous it prints the exact update command and the affected store path instead of acting. If you run Make Docs through `npx`, `pnpm dlx`, or `bunx` — the primary posture — the command reports that there is nothing persistent to update, because the runner fetches the requested version each time. Every `update` run also applies any pending machine-level store schema migration.
-
-`make-docs uninstall` manages the installed tool footprint and preserves the Store by default. `--remove-store` is the separate explicit Store cleanup choice. The command reports its scope and required confirmation. It does not remove project content; project removal is `make-docs setup remove`.
-
-### Upgrading a pre-v2 installation
-
-`make-docs setup`, `make-docs setup reconfigure`, and `make-docs update` detect an installation created by a pre-v2 version of Make Docs by its fingerprints (a v1 manifest schema). When one is found, the command presents a warning that itemizes what can break on upgrade — the replaced command spellings, the renamed project removal, the relocated run state and work evidence, the renamed MCP tools, and the manifest schema change — followed by a choice between backing up and installing the latest version (recommended) and cancelling. Cancelling leaves the installation untouched, and non-interactive runs never upgrade a pre-v2 installation silently.
-
-## Recovery guidance
-
-If a lifecycle action did not do what you expected, use this order of operations:
-
-1. Run `make-docs project state status --target-root <project-path> --json`. If an operation is pending, follow the reported `project state recover` instructions before attempting another mutation. Otherwise, use the original command with `--dry-run` to inspect its plan.
-2. Review the project-local `.make-docs/backup/` tree if you used `setup backup` or `setup remove --backup`.
-3. Re-run `make-docs setup reconfigure` if the problem was caused by the wrong selections.
-4. Use command help to confirm the exact flags you intended to use.
-
-### Recover from an incorrect reconfigure
-
-If the wrong capability, harness, or skill set was selected, rerun:
+## Update the tool
 
 ```bash
-make-docs setup reconfigure
+make-docs update
 ```
 
-or a non-interactive equivalent with the correct flags, then preview with `--dry-run` before applying.
+The command finds the package manager that installed `make-docs` and asks it to update. When it can't tell which one, it prints the exact command for you. If you run Make Docs with `npx`, `pnpm dlx`, or `bunx`, there is nothing to update.
 
-### Recover after removal
+A new version can change the format of the Store. After that, an older version can't open the Store. Read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) before you update a computer that shares its Store. If you stay on version 2.1.2 on purpose, don't run `make-docs update`.
 
-If you removed the installation with backup enabled, inspect the newest `.make-docs/backup/` directory in the target project and restore only the files you actually want back. If your project also has a root `.backup/` directory from an older Make Docs run, treat it as legacy recovery evidence and do not delete it blindly. After restoring files, rerun `make-docs setup` or `make-docs setup reconfigure` so the Store-backed install returns to a consistent state.
+After an update, run `make-docs setup` in each project.
 
-## Troubleshooting
+## Remove the tool
 
-### Bare `make-docs` shows status instead of syncing
+```bash
+make-docs uninstall
+```
 
-That is current behavior. With an install present, the bare command reports installation status and help and never syncs. Run `make-docs setup` when you want an apply or sync.
+The command removes the `make-docs` tool from this computer. It asks first. It never changes project files. To remove Make Docs from a project, use `make-docs setup remove` before you remove the tool.
 
-### I want to change selections, not just update files
+It keeps the Store unless you add `--remove-store`. Even then, the backups that a Store clean made stay, and the command tells you how to delete them.
 
-Use `make-docs setup reconfigure`, not `make-docs setup`.
+## Check and clean the Store
 
-### I only want to see what would happen
+Use these commands to see every project that the Store knows and to remove old records that are safe to remove. You seldom need them. Run them in a terminal, from any folder.
 
-Add `--dry-run` to install, sync, reconfigure, or skills commands. For `setup backup` or `setup remove`, run the command interactively and stop at the confirmation prompt after reviewing the audit summary.
+1. List the projects:
 
-### I am not sure whether removal will delete too much
+   ```bash
+   make-docs project list
+   ```
 
-Run `make-docs setup remove` interactively and stop at the confirmation prompt after reviewing the audit summary. If you want extra safety before removal, use `make-docs setup remove --backup`.
+   ```text
+   The Store knows 2 projects with 2 checkouts.
 
-## Future Coverage
+   garden
+     Project ID: <project ID>
+     Last seen: 2026-12-14T15:33:23.959Z
+     Checkout:
+       <project folder>
+   ```
 
-None currently tracked; the W18 R11 command reorganization triggers recorded here are resolved.
+2. Check the Store:
+
+   ```bash
+   make-docs setup store check
+   ```
+
+   ```text
+   Store check: Clean would remove nothing. 3 rows wait for the 30-day window; the first can go on 2027-01-13. Nothing needs your decision. No crash leftover blocks this computer. Nothing was changed.
+   Store: <Store folder>/store.db (schema 10, 1.7 MB).
+   ```
+
+   The first line says what a clean would remove, what needs your choice, and if something blocks this computer. Below it, the report lists each rule and what that rule would remove.
+
+3. See what a clean would do, then clean:
+
+   ```bash
+   make-docs setup store clean --dry-run
+   make-docs setup store clean
+   ```
+
+   A clean first saves a backup in the `backup/` folder of the Store. It keeps the three newest backups. Then it removes only the records that its fixed rules prove safe.
+
+A new Store has nothing to clean.
+
+Only Make Docs writes the Store. Don't edit `store.db` with a different program, and don't delete Store files by hand. To restore a backup, follow the steps in `make-docs setup store clean --help`.
+
+## If a change went wrong
+
+1. Check the state:
+
+   ```bash
+   make-docs project state status
+   ```
+
+   If an operation did not finish, the `Next:` line gives the exact command. Run it before any other change.
+
+2. If you selected the wrong choices, run `make-docs setup reconfigure` again. Use `--dry-run` first.
+
+3. If you need a file back, look in the newest folder below `.make-docs/backup/`. Copy only the files that you want, then run `make-docs setup`.
+
+A project can also have a `.backup/` folder at its top, from an old version of Make Docs. Keep it until you know that you don't need its files.
+
+## If it fails
+
+| Message or sign | Meaning | What to do |
+| --- | --- | --- |
+| `make-docs` shows the status and changes nothing | That is correct. The command with no name only reports. | Run `make-docs setup` to update the project. |
+| Setup is `blocked` and names files | You changed managed files, and a script can't answer the review. | Run setup in a terminal, or add `--conflicts keep`. |
+| "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
+| `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
+| "This checkout has no registered installation." | Make Docs was removed from this project. | Run `make-docs setup` to install it again. |
+| "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. |
+| An install from before version 2 | `setup` and `update` find it and ask how to move it. They never upgrade it without your answer. | Choose the backup and upgrade, or cancel. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
+
+## Related resources
+
+- [Installing Make Docs](getting-started-installing-make-docs.md)
+- [Setting Up Projects and Harness Access](cli-setting-up-projects-and-harness-access.md)
+- [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md)
+- [Managing Projects and Resources](cli-managing-projects-and-resources.md)
+- [Using MCP with Agents](cli-using-mcp-with-agents.md)
+- [Setup, Projects, and MCP Reference](cli-reference-setup-projects-and-mcp.md)

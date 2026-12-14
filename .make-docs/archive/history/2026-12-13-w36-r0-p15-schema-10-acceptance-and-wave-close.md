@@ -14,7 +14,7 @@ Accepted the integrated schema 10 candidate from branch `fix/upgrade-codex-facto
 
 ## Documentation
 
-Recorded the [P15 evidence](../../../docs/work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close), the release notes input, the readiness report, and the PRD 03 closes of D-082, D-085 and D-096. Added Part 6 of the [work store and factory guide](../../../docs/assets/user/workflows-trying-the-work-store-and-factory.md) with seven W36 scenarios. D-095 (MD-9 recovery) stays deferred outside W36.
+Recorded the [P15 evidence](../../../docs/work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p15-schema-10-acceptance-and-wave-close), the release notes input, the readiness report, and the PRD 03 closes of D-082, D-085 and D-096. Added Part 6 of the work store and factory guide (retired; its content is now in [Recording Evidence and Checking Results](../../../docs/assets/user/workflows-recording-evidence-and-checking-results.md), [Running the Factory](../../../docs/assets/user/workflows-running-the-factory.md), and [Choosing Check-In or Decision Log](../../../docs/assets/user/workflows-choosing-check-in-or-decision-log.md)) with seven W36 scenarios. D-095 (MD-9 recovery) stays deferred outside W36.
 
 ## Verification and remaining work
 

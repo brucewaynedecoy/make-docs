@@ -8,249 +8,189 @@ order: 10
 tags:
   - skills
   - cli
-  - archive-docs
+  - agents
 applies-to:
   - cli
   - skills
 related:
-  - "cli-lifecycle-managing-installations.md"
   - "skills-decomposing-an-existing-codebase.md"
-  - "../maintainer/skills-catalog-and-distribution-model.md"
-  - "../maintainer/release-packaging-validation-and-release-reference.md"
-  - "../../prd/08-skills-catalog-and-distribution.md"
+  - "cli-lifecycle-managing-installations.md"
+  - "workflows-running-the-factory.md"
+  - "workflows-recording-evidence-and-checking-results.md"
+  - "workflows-managing-work-and-reviewing-backlogs.md"
 ---
 
 # Installing and Managing Skills
 
-This guide explains the current shipped skills model from a user point of view: how to install skills, how the selected skill set behaves, how project and global scope differ, and how to manage skills without changing the rest of the installation.
+## Overview
 
-## Prerequisites
+A Skill is a set of instructions that teaches your agent one kind of task. Make Docs has nine Skills. This guide tells you what each one does, when to use it, and how to install, change, and remove Skills.
 
-- A `make-docs` installation in the target project.
-- The `make-docs` CLI available in your shell.
-- A target project directory, plus access to your home directory if you plan to use global skills.
+Skills are optional. Make Docs installs no Skill until you select it.
 
-## Skills in the current model
+## Before you begin
 
-Skills are managed separately from the docs scaffold. Their selections, ownership, and required operation state are recorded in the global Make Docs Store through the CLI.
+You need:
 
-The first-party catalog currently exposes these selectable skills:
+- Make Docs installed, and `make-docs setup` done in the project. See [Installing Make Docs](getting-started-installing-make-docs.md).
+- Claude Code, Codex, or GitHub Copilot CLI. Make Docs writes Skill files for these agent tools.
 
-| Skill | Purpose |
-| --- | --- |
-| `archive-docs` | Archive management |
-| `backlog-review` | Review the current work backlog and report focus, attention, and order |
-| `decompose-codebase` | Codebase decomposition and plan creation |
-| `cleanup-docs` | Documentation maintenance |
-| `preflight` | Readiness review when explicitly requested |
-| `factory` | Implementation and review coordination when explicitly requested |
-| `factory-setup` | Factory workflow setup and proof with your own agent tools when explicitly requested |
-| `human-experience` | Human experience review when explicitly requested |
-| `naive-uat` | Unassisted Goal Testing through the shared CLI workflow |
+## The nine Skills
 
-All nine first-party payloads are embedded in the CLI package. Each can be installed alone without a network or the Make Docs source checkout. A missing or corrupt bundle stops safely; it does not trigger a hidden download. Installing preflight, factory, factory-setup, or human-experience does not invoke it or activate another Skill.
-
-Skills are installed only when skills are enabled and the skill is in the selected set. The CLI selection UI groups candidates by purpose and shows the candidate skill name, source policy, supported harnesses, and provenance.
-
-Install Skill files in standard agent locations, selected by scope and harness:
-
-| Scope and selected harnesses | Real Skill directory | Other selected access |
+| Skill | What it does | Use it when |
 | --- | --- | --- |
-| Project, Claude only | `.claude/skills/<name>/` | None; do not create `.agents/skills/`. |
-| Project, Codex only | `.agents/skills/<name>/` | None; do not create `.claude/skills/`. |
-| Project, both | `.agents/skills/<name>/` | `.claude/skills/<name>` links to it, or is a supported managed native copy. |
-| Global, any selection | `~/.agents/skills/<name>/` | Selected Codex uses `~/.codex/skills/<name>` (or `CODEX_HOME/skills`); selected Claude uses its configured native Skill root, normally `~/.claude/skills/<name>`. Native access links to the canonical directory or uses a supported copy. Direct access applies only if the configured native path equals the canonical path. |
+| `decompose-codebase` | Reads a codebase and writes a plan, a full PRD set, and a backlog to build the product again. | You have code, and the documents are missing or old. See [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md). |
+| `backlog-review` | Reads all work records and reports what matters now, what needs your attention, and a good order. It changes no record. | You want one clear picture of the backlog. See [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md). |
+| `factory-setup` | Finds your agent tools, asks you a few questions, proves that the tools work, and saves a factory workflow. | You want agents to do backlog work for you, and you have no workflow yet. See [Running the Factory](workflows-running-the-factory.md). |
+| `factory` | Runs a saved workflow: one agent builds, a different agent reviews, defects go back, and you accept the result. | A workflow is ready, and approved work waits in the backlog. |
+| `preflight` | Reviews one phase before work starts, and helps you make the choices that the phase needs from you. It does none of the work. | A phase is next, and you want no open questions when the work starts. |
+| `naive-uat` | Runs a user test: a fresh tester gets only a goal, and a facilitator records what happens. | You want to know if a new user can reach a goal with no help. See [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md). |
+| `human-experience` | Reviews a result for the person who uses it: is it clear, and can the person finish the task? | A message, a page, or a document must be easy to use. |
+| `cleanup-docs` | Finds and fixes Markdown style problems in `docs/`, such as broken line wraps and missing blank lines. | Your documents look uneven, or a style check reports findings. |
+| `archive-docs` | Moves old documents to the archive, marks a document as deprecated, finds stale documents, or reports what an archive would change. | Finished or old documents fill the working folders. |
 
-A harness that uses the real directory reads it directly. Never create a self-link or duplicate ownership entry for that same path. `none` creates no Skill directories. Preserve pre-existing unrelated content; absence checks on fresh fixtures must prove no unselected project Skill root was created.
+Four Skills start only when you name them: `preflight`, `factory`, `factory-setup`, and `human-experience`. To install one of them doesn't start it.
 
-There is no active `.make-docs/agentics/` installation layer, in the project or home. Skill source stays solely in `packages/skills/<name>/`; compiled CLI output embeds declared bytes. Installation identity, ownership, intent and recovery belong only in the global Make Docs Store. A symbolic link to a Make Docs resource URL is unsupported and is not a feature or deferred task in this correction.
+### How to ask for a Skill
 
+Name the Skill in your request. For example:
 
-## Install or sync skills
+> Use the backlog-review skill. What do I work on next?
 
-Use the dedicated skills command when you want to manage skills without changing the rest of the install:
+> Use the preflight skill on W1 R0 P2.
 
-```bash
-make-docs setup skills
-```
+> Use the archive-docs skill. Show me what an archive of the finished plans changes. Don't move anything yet.
 
-This command uses the current installation state and lets you update only the skills portion of the Store-owned selection.
+> Use the cleanup-docs skill to check the documents in docs/designs.
 
-### Preview skill changes
+## Install Skills
+
+1. Run this command in the project folder:
+
+   ```bash
+   make-docs setup skills
+   ```
+
+2. Select the Skills that you want. The list shows each Skill and the agent tools that can use it.
+
+3. Read the plan, and approve it.
+
+4. Start your agent tool again. It then finds the new Skills.
+
+To see the plan and write nothing, add `--dry-run`:
 
 ```bash
 make-docs setup skills --dry-run
 ```
 
-Use dry-run before:
+### Select Skills with no questions
 
-- switching from project to global scope
-- removing skills
-- adding a selected skill
-- changing harness targets
-
-Dry-run output labels skill operations as shared payloads, native harness exposures, or legacy duplicated payloads so you can tell whether Make Docs is installing canonical skill content, exposing it to a harness, or migrating an older duplicated install.
-
-## Selected skills
-
-The current registry exposes skills that can be selected explicitly. A skills-enabled install can replace the selected set with a comma-separated list, `all`, or `none`.
-
-### No default skill files
-
-Bare default installs do not write skill files. If skills are enabled and the selected skill set is empty, no first-party skill is installed until you select one explicitly.
-
-To install `archive-docs`, select it by name or use `all` against the effective manifest.
-
-### Select one or more skills
-
-To select one skill during a skills-only update:
+Use `--selected-skills` with `--yes`. The list that you give replaces the selected set.
 
 ```bash
+# One Skill
 make-docs setup skills --yes --selected-skills decompose-codebase
-```
 
-To select every skill in the effective manifest:
+# Two Skills
+make-docs setup skills --yes --selected-skills factory-setup,factory
 
-```bash
+# All nine
 make-docs setup skills --yes --selected-skills all
-```
 
-To clear the selected skill set:
-
-```bash
+# No Skill
 make-docs setup skills --yes --selected-skills none
 ```
 
-## Adopt existing first-party copies
+## Where the Skill files go
 
-If a first-party Skill already exists outside managed ownership, review adoption before changing it. For example:
+| Scope | Agent tools | Folder |
+| --- | --- | --- |
+| Project | Claude Code only | `.claude/skills/<name>/` in the project |
+| Project | Codex or GitHub Copilot CLI | `.agents/skills/<name>/` in the project |
+| Project | Claude Code and one of the others | `.agents/skills/<name>/` in the project. Claude Code gets a link or a copy in `.claude/skills/<name>`. |
+| Global | Any | `.agents/skills/<name>/` in your home folder. Each selected agent tool gets a link or a copy in its own Skill folder. |
 
-```bash
-make-docs setup skills --target . --selected-skills preflight --adopt-existing preflight --dry-run
-```
+### Choose project or global scope
 
-Read the exact file changes, backups, scope, harnesses, ownership changes, and blockers. Then use the returned digest with the same options:
-
-```bash
-make-docs setup skills --target . --selected-skills preflight --adopt-existing preflight --review <review-digest> --yes
-```
-
-The apply writes its summary and result to stderr. It first says that it is applying the reviewed adoption, then that the adoption completed. Its JSON on stdout has a top-level `status` and `nextAction` for the result, and a `review` with the facts it applied. When the digest does not match, or when `--review` is missing, nothing is applied, and the output names the step that applies the review.
-
-The adoption list must be part of the selected first-party set. `--yes` alone is insufficient. `--review` without adoption and adoption with `--remove` are invalid. Ordinary `setup` does not accept adoption flags.
-
-Known-file differences and missing declared files can be reconciled after review. Replaced bytes are backed up. Extra files, unsafe links, conflicting copies, and another owner stop the operation. If the input changes, preview again and review the new digest. Do not delete files just to force adoption.
-
-The CLI records ownership even when bytes already match. Required Store failure stops managed writes. For interrupted work, run `make-docs project state status --target-root .` and follow its printed safe action. No local state file or manual Store edit is needed. Ordinary document work can continue without the CLI; it does not claim installation state was captured.
-
-## Alternate local skills manifest
-
-Use `--skill-manifest` when you want a run to use an explicit local skills manifest instead of the packaged first-party manifest:
-
-```bash
-make-docs setup skills --yes --skill-manifest ./skills.manifest.json --selected-skills all
-```
-
-With `--selected-skills all`, `all` expands against the effective manifest for that run. The global Store preserves the selected skill names and records the skills manifest and selection provenance that produced them.
-
-Remote manifest inputs are policy-gated. Unpinned remote manifests and unpinned remote skill payloads stop before install state is written.
-
-## Project versus global scope
-
-Skills can be installed in either project scope or global scope.
-
-| Scope | Result |
-| --- | --- |
-| `project` | The shared payload and native harness exposures are installed under the current target project. |
-| `global` | The shared payload and native harness exposures are installed under your home directory. |
-
-Set scope explicitly with:
+- **Project** scope puts the Skills in the project. Teammates get them with the repository. This is the usual scope.
+- **Global** scope puts the Skills in your home folder. Each project on this computer can use them.
 
 ```bash
 make-docs setup skills --yes --skill-scope project
 make-docs setup skills --yes --skill-scope global
 ```
 
-Choose project scope when the skill should travel with the repository. Choose global scope when you want the harness to reuse the same installed skills across projects.
+Preview with `--dry-run` before you change the scope.
 
-## Harness-aware installation
+### Leave an agent tool out
 
-Skills are installed only for enabled harnesses. The command accepts the same harness controls used elsewhere in the CLI.
-
-Examples:
+Add a flag for each agent tool that gets no Skills: `--no-codex`, `--no-claude-code`, or `--no-github-copilot`.
 
 ```bash
-make-docs setup skills --yes --no-codex
+# Claude Code only
+make-docs setup skills --yes --no-codex --no-github-copilot
+
+# No Skills for Claude Code
 make-docs setup skills --yes --no-claude-code
 ```
 
-Use these flags when one harness should keep the skill and the other should not.
+## Remove Skills
 
-## Remove installed skills
-
-Use `--remove` for a skills-only removal flow:
-
-```bash
-make-docs setup skills --remove
-```
-
-Preview removal first when you are not certain where the current skill files live:
+To remove one Skill, select the set again without it. To remove all Skills that Make Docs installed:
 
 ```bash
 make-docs setup skills --remove --dry-run
+make-docs setup skills --remove
 ```
 
-Removing skills updates only the skill-managed part of the installation. It does not uninstall the rest of the docs template.
+This removes only Skill files. The other project files stay.
 
-## When to use `archive-docs`
+## Take over a copy that already exists
 
-`archive-docs` supports archive management workflows.
+Sometimes a folder already holds a copy of a Make Docs Skill that Make Docs didn't install. Make Docs doesn't change that copy until you review it.
 
-Use it when you need an agent to:
+1. Preview the change. Name the Skill in both options:
 
-- archive docs under `docs/`
-- run a staleness check
-- mark docs as deprecated in place
-- produce a dry-run archive impact report
+   ```bash
+   make-docs setup skills --target . --selected-skills preflight --adopt-existing preflight --dry-run
+   ```
 
-Select it when you want Make Docs to install the canonical skill payload and native exposures for the enabled harnesses.
+2. Read the plan: the file changes, the backups, and each blocker. Copy the review digest.
 
-## When to use `decompose-codebase`
+3. Apply the plan with the same options and the digest:
 
-Use `decompose-codebase` when the starting point is an existing repository and you want an agent to reverse-engineer it into a structured PRD set and rebuild backlog.
+   ```bash
+   make-docs setup skills --target . --selected-skills preflight --adopt-existing preflight --review <review-digest> --yes
+   ```
 
-That workflow has its own guide:
+Make Docs backs up each file that it replaces. It stops when it finds files that it doesn't know, unsafe links, or a different owner. Don't delete files to force the change. Move or fix what the plan names, and preview again.
+
+## Use your own Skill list
+
+To install from your own list of Skills, give its file with `--skill-manifest`. With this option, `all` means all Skills in your file.
+
+```bash
+make-docs setup skills --yes --skill-manifest ./skills.manifest.json --selected-skills all
+```
+
+## If it fails
+
+| What you see | Meaning | What to do |
+| --- | --- | --- |
+| The agent doesn't know the Skill | The Skill is not selected, or the agent tool did not start again. | Run `make-docs setup skills --dry-run` and read `Selected skills`. Then start the agent tool again. |
+| A Skill that you expected is not installed | Make Docs installs only the Skills that you select. | Run `make-docs setup skills` and select it. |
+| The Skill is not in the project folder | The scope is global, so the files are in your home folder. | Nothing. To move them, run `make-docs setup skills --yes --skill-scope project`. |
+| "Changed files kept for your review:" | You changed a Skill file. Make Docs kept your file. | Read the file. Then delete it or keep it. |
+| "Conflicts were staged for manual review:" | You changed a Skill file, and Make Docs has new text for it. | Compare the two files and keep the text that you want. |
+| The review digest doesn't match | Something changed after the preview. Nothing was applied. | Run the `--dry-run` command again and use the new digest. |
+| A Store error stops the command | Make Docs can't record the change, so it writes no Skill file. | Run `make-docs project state status` and do its `Next:` step. |
+
+To change the other parts of an install, use `make-docs setup` or `make-docs setup reconfigure`. See [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md).
+
+## Related resources
 
 - [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md)
-
-## Troubleshooting
-
-### I want to manage skills without reconfiguring docs capabilities
-
-Use `make-docs setup skills`, not `make-docs setup reconfigure`.
-
-### I expected a skill to be installed automatically
-
-Skills are installed only when explicitly selected.
-
-### I switched to global scope and cannot find the skill in the project
-
-That is expected. Global scope installs the shared payload and native harness exposures in your home directory instead of the target repo.
-
-### I want to remove skills but keep the rest of the install
-
-Use `make-docs setup skills --remove`.
-
-### I see legacy duplicated payloads in a plan
-
-That means Make Docs found files from the older per-harness skill layout. Clean Store-owned files can migrate to the standard scope/harness paths; edited or ambiguous files are preserved or routed to review instead of being removed by path name alone.
-
-### My plan removes old Python files from a Skill
-
-First-party Skills no longer ship Python. Their checks are Make Docs CLI commands and MCP tools. When an older install has `scripts/*.py` files in `archive-docs`, `cleanup-docs`, or `decompose-codebase`, `make-docs setup` shows them in its plan and leaves them to `make-docs setup skills`. `make-docs setup skills` removes each file that Make Docs wrote and that nobody changed. It keeps a file that you changed and shows it as `skip` in the plan. After the run, it lists the file under "Changed files kept for your review:" with the reason "You changed this file, so Make Docs kept it. Review it, then delete it or keep it." A dry run lists the same files under "Changed files that setup would keep for your review:". When Make Docs also stages new bytes for a changed file, that file is listed only under "Conflicts were staged for manual review:". Review a kept file, then delete it yourself when you no longer need it.
-
-## Retired Private-Layout Upgrade
-
-Wrong-private-layout cutover is forward-resume-only: review must state before apply that rollback would recreate the forbidden private layer and is not offered. Ordinary adoption already using standard locations keeps normal resume/rollback. Older saved operations that would write a retired private root refuse safely; never execute them to restore that layer. This correction adds no new URL-backed installation mode.
-
-Use the reviewed CLI migration. Preserve edited or unknown old files and stop for a disposition. Completion requires verified standard destinations and no active private Skill tree; do not hand-delete the old layer.
+- [Running the Factory](workflows-running-the-factory.md)
+- [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md)
+- [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md)
+- [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md)

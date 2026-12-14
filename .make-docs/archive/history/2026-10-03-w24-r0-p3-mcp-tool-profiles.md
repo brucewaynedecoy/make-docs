@@ -41,4 +41,4 @@ The user authorized the P3 local commit on 2026-10-03. The root suite passed bef
 
 | Path | Description |
 | --- | --- |
-| [CLI lifecycle guide](../../../docs/assets/user/cli-lifecycle-managing-installations.md#choose-mcp-tools-for-a-task) | Task profiles, native resources, denied reads, and launch guidance. |
+| [CLI lifecycle guide](../../../docs/assets/user/cli-using-mcp-with-agents.md#choose-mcp-tools-for-a-task) | Task profiles, native resources, denied reads, and launch guidance. |

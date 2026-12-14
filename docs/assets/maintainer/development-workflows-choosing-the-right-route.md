@@ -17,7 +17,7 @@ applies-to:
 related:
   - "development-workflows-stage-model-and-artifact-relationships.md"
   - "skills-catalog-and-distribution-model.md"
-  - ../user/workflows-choosing-the-right-route-for-your-project.md
+  - ../user/workflows-how-make-docs-stages-fit-together.md
   - ../user/skills-decomposing-an-existing-codebase.md
   - "../../../.make-docs/system/templates/plan-prd.md"
   - "../../../.make-docs/system/templates/plan-prd-decompose.md"
@@ -214,5 +214,5 @@ Outside this guide. Route choice stays here; detailed skill entry points belong 
 ## Related Resources
 
 - Use [Understanding the Make Docs Stage Model](development-workflows-stage-model-and-artifact-relationships.md) for the conceptual model behind these route choices.
-- Use the companion user guide [Choosing the Right Route for Your Project](../user/workflows-choosing-the-right-route-for-your-project.md) for a simpler external explanation.
+- Use the companion user guide [How Make Docs Stages Fit Together](../user/workflows-how-make-docs-stages-fit-together.md#choose-your-route) for a simpler external explanation.
 - Use [planning-workflow.md](../../../.make-docs/system/references/planning-workflow.md) and [execution-workflow.md](../../../.make-docs/system/references/execution-workflow.md) when you need the exact decision and writing rules that back this guide.

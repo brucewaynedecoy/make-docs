@@ -14,154 +14,191 @@ applies-to:
   - cli
   - docs
 related:
+  - "cli-upgrade-upgrading-make-docs.md"
   - "cli-setting-up-projects-and-harness-access.md"
   - "cli-lifecycle-managing-installations.md"
   - "skills-installing-and-managing-skills.md"
-  - "concepts-wave-revision-phase-coordinates.md"
   - "workflows-how-make-docs-stages-fit-together.md"
-  - "workflows-choosing-the-right-route-for-your-project.md"
-  - "../maintainer/maintainer-docs-assets-and-runtime-state-boundaries.md"
-  - "../../prd/05-installation-profile-and-manifest-lifecycle.md"
-  - "../../prd/07-cli-command-surface-and-lifecycle.md"
+  - "concepts-wave-revision-phase-coordinates.md"
 ---
 
 # Installing Make Docs
 
-Use this guide for the first install only: prerequisites, the initial `make-docs setup` run, your first apply, and the main capability choices. Ongoing sync, reconfigure, backup, removal, and recovery flows are covered in [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md).
+## Overview
 
-Use the npm `latest` tag for the current stable release. Use the [root README Quick Start from This Checkout](../../../README.md#quick-start-from-this-checkout) when you need to build and run the source instead.
+This is the start page for Make Docs. Use it to install the tool and set up your first project. If you want to do something else, find your task in the list below.
 
-## Before You Start
+## Find your task
+
+| You want to | Read |
+| --- | --- |
+| Install Make Docs and set up a project | This page |
+| Take one small idea to a finished task | [Your First Project](getting-started-your-first-project.md) |
+| Understand designs, plans, PRDs, and backlogs | [How Make Docs Stages Fit Together](workflows-how-make-docs-stages-fit-together.md) |
+| Upgrade, or stay on version 2.1.2 | [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) |
+| Connect an agent tool | [Setting Up Projects and Harness Access](cli-setting-up-projects-and-harness-access.md) and [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| Sync, change, back up, or remove an install | [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md) |
+| Move a project folder or add a checkout | [Managing Projects and Resources](cli-managing-projects-and-resources.md) |
+| Find, claim, and close work | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| Record evidence and check results | [Recording Evidence and Checking Results](workflows-recording-evidence-and-checking-results.md) |
+| Choose how often an agent asks you | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
+| Run the factory | [Running the Factory](workflows-running-the-factory.md) |
+| Use Skills | [Installing and Managing Skills](skills-installing-and-managing-skills.md) |
+| Make documents from code that already exists | [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md) |
+| Read a coordinate such as `W1 R0 P2` | [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md) |
+| Look up a command | The references for [setup, projects, and MCP](cli-reference-setup-projects-and-mcp.md), [work and backlog](cli-reference-work-and-backlog.md), [lifecycle and decisions](cli-reference-lifecycle-and-decisions.md), and [factory and checks](cli-reference-factory-and-checks.md) |
+| Fix an error | [Troubleshooting Common Errors](troubleshooting-common-errors.md) |
+
+## Before you begin
 
 You need:
 
-| Requirement | Why it matters |
+| Requirement | Why |
 | --- | --- |
-| Node.js 24 or newer with built-in SQLite | Make Docs 2.0.4 requires this version. Managed installs require the Make Docs Store. |
-| npm and `npx` | `npx` runs the published CLI package. |
-| A target project directory | The installer writes the selected docs scaffold into that repo. |
+| Node.js 24 or newer | Make Docs runs on it. |
+| npm | npm installs the tool. It comes with Node.js. |
+| A project folder | Setup writes the project files there. |
 
-Run the installer from the root of the project you want to set up.
+If you already use Make Docs, or if another computer uses the same Store, read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) before you install. The newest version changes the Store, and older versions can't open it after that.
 
-## First Install
+## Install the tool
 
-Run the stable package from the target project directory:
-
-```bash
-npx @brucewaynedecoy/make-docs@latest setup
-```
-
-On a first install, `make-docs setup` opens the setup flow and walks you through:
-
-1. project state
-2. harnesses and their current support state
-3. optional Skills and resource placement
-4. one grouped review with separate computer and project approvals
-
-Running bare `make-docs` (or bare `npx @brucewaynedecoy/make-docs@latest`) is context-aware: in a project with no install, an interactive run starts the same guided setup; in a project that already has an install, it shows the current installation status and help, and never syncs or writes files. All non-interactive and flag-driven installs go through `setup`.
-
-If you want the default first install without prompts, run:
+Run:
 
 ```bash
-npx @brucewaynedecoy/make-docs@latest setup --yes
+npm install -g @brucewaynedecoy/make-docs
 ```
 
-If you want to preview the first install without writing files, run:
+Check that it works. This command prints the version:
+
+```bash
+make-docs --version
+```
+
+You can also run Make Docs with no install. Put `npx @brucewaynedecoy/make-docs@latest` in place of `make-docs` in each command on this page:
 
 ```bash
 npx @brucewaynedecoy/make-docs@latest setup --dry-run
 ```
 
-`make-docs setup` checks the installation record in the global Make Docs Store. A fresh target with no prior installation evidence uses the first-install flow. Legacy or ambiguous local evidence needs the CLI's reviewed migration path. A successful apply saves installation ownership and selections in the Store and keeps the project identity in `.make-docs/config.yaml`; it does not create a project-local manifest.
+## Set up your first project
 
-## What the Default First Install Includes
+### Step 1: look at the plan
 
-Fresh setup installs:
-
-- all four capabilities: `designs`, `plans`, `prd`, and `work`
-- the reviewed Codex and Claude Code project routers, such as `AGENTS.md` and `CLAUDE.md`
-- short routes to prompts, templates, and references, with optional local resource bodies according to the reviewed projection selection
-- no selected skill payloads or harness stubs unless you explicitly select skills
-
-That gives you the documentation routes and a Store installation record for later sync and reconfigure runs. `docs/assets/` is created only when needed. Fresh setup does not create empty audience directories.
-
-No Store-backed Codex or Claude Code connection method is supported yet. Exact real-harness evidence is missing. You can select `none` and still use project routers, Skills, and Store-free resource reads.
-
-## Project Surface
-
-Fresh setup uses the complete project surface:
-
-| Capability | What it adds |
-| --- | --- |
-| `designs` | Design docs and design-routing support |
-| `plans` | Plan docs and planning workflow assets |
-| `prd` | The active PRD namespace and PRD workflow assets |
-| `work` | Work backlogs tied to PRD outputs |
-
-Setup does not ask a fresh project to select document types.
-
-An existing partial project keeps its current document set during a normal repeat. Use `make-docs setup reconfigure` to review an expansion. Make Docs does not add the missing areas until you approve the project plan.
-
-## Choosing Harnesses and Install Options
-
-After project state, setup asks which harnesses and install options you want.
-
-The main choices are:
-
-- whether to target the Codex harness, the Claude Code harness, or both
-- whether to choose `none` for Store-backed harness access
-- whether to install skills
-- whether skills should live in the project or global scope
-- whether to replace the selected skill set
-- whether templates and references should be `all` or `required`
-
-Examples:
+Go to your project folder and run:
 
 ```bash
-# Install only the Codex harness
-npx @brucewaynedecoy/make-docs@latest setup --yes --no-claude-code
-
-# Skip skills on the first install
-npx @brucewaynedecoy/make-docs@latest setup --yes --no-skills
-
-# Select a specific skill during install
-npx @brucewaynedecoy/make-docs@latest setup --yes --selected-skills decompose-codebase
+make-docs setup --dry-run
 ```
 
-Detection does not prove support. Setup can show detected, configured, drifted, blocked, or unsupported state. Pi is unsupported.
+Setup asks the questions in Step 2 and shows its plan. It ends with "Dry run complete." It changes nothing.
 
-This guide stops at initial selection. Use [Setting Up Projects and Harness Access](cli-setting-up-projects-and-harness-access.md) for the full access, review, and recovery model. Use [Installing and Managing Skills](skills-installing-and-managing-skills.md) for ongoing Skill changes. Use [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md) for lifecycle operations after the first install.
+### Step 2: run setup
 
-## Your First Apply
+```bash
+make-docs setup
+```
 
-The final review has two groups when both scopes have changes:
+Setup asks these questions. To take the usual answer, press Enter.
 
-- **This computer** shows machine intent and native harness files.
-- **This project** shows project routers, Skills, config, resource copies, and document areas.
+| Question | Usual answer | What it means |
+| --- | --- | --- |
+| Which agent platforms will you use? | Claude Code and Codex | Setup writes an instruction file for each one: `CLAUDE.md` for Claude Code and `AGENTS.md` for Codex. You can also select GitHub Copilot CLI. |
+| Install the Make Docs git hooks automatically in each new project on this computer? | No | A git hook keeps the work records in sync after each commit. You can add the hooks later. |
+| Connection method, one question for each platform | None | `mcp` lets the agent tool call Make Docs through MCP. None changes no file of the agent tool. You can connect later. |
+| Install optional Skills? | No | A Skill gives an agent the steps for one kind of task. You can add Skills later. |
+| Which system resources should also be copied into this project? | None | Agents can read the rules and templates from the installed tool. A copy in the project is optional. |
 
-The two groups need separate approval. Make Docs applies and verifies the computer plan first. It then applies the project plan. A valid computer change stays in place if the project apply fails.
+### Step 3: review and approve
 
-Before managed files change, the CLI records the required operation intent in the global Make Docs Store. On a successful apply it writes the selected root and documentation instruction files, selected optional resource bodies, and project configuration and identity. Installation ownership, selections, progress, and completion remain in the Store.
+Setup then shows two groups:
 
-The Store defaults to `~/.make-docs/` outside the project. It holds operational records, not project knowledge. If the Store cannot provide required records, the managed install stops safely. It must not complete with only a warning or create local state as a fallback. Use the reported recovery instructions if an interrupted operation remains pending.
+- **This computer** shows the changes to your computer, such as the Store and the files of an agent tool.
+- **This project** shows each file that setup creates in the project.
 
-Conflicting or edited content requires review. The CLI preserves unresolved content; it does not silently overwrite it or use a local conflict directory as operational authority. When preservation needs backup payloads, those bytes may be kept under `.make-docs/backup/`, with operation records in the Store.
+Setup asks one question for each group:
 
-The project identifier is stored in `.make-docs/config.yaml` and is preserved by later setup runs. It is not derived from the directory path. Do not edit or replace it to clear an installation error.
+1. "Apply the reviewed changes to this computer?" The usual answer here is **No**, so select **Yes** to continue.
+2. "Install make-docs with this plan?" Select **Yes**.
 
-Ordinary documentation work can continue without the CLI or when optional capture is unavailable. Report that capture did not occur. Do not substitute a local receipt, retry queue, direct Store write, or false success claim. This does not make required installation records optional.
+Setup changes the computer first and then the project. If you answer **No** to the first question, setup changes nothing.
 
-For the ownership and recovery rules, read [Docs Assets and Runtime State Boundaries](../maintainer/maintainer-docs-assets-and-runtime-state-boundaries.md).
+Last, if Git hooks are available, setup asks "Install these three Make Docs git hooks for this project?" Either answer is fine. Otherwise, setup prints a line that starts with "Git hooks: not offered" and explains why it skipped them. To add the hooks later, run `make-docs setup --git-hooks`.
 
-## What to Do Next
+### What you see
 
-After the first install:
+Setup ends with a line like this:
 
-- use [How Make Docs Stages Fit Together](workflows-how-make-docs-stages-fit-together.md) to understand the overall artifact model
-- use [Choosing the Right Route for Your Project](workflows-choosing-the-right-route-for-your-project.md) to pick the right documentation route
-- use [Understanding W/R/P Coordinates](concepts-wave-revision-phase-coordinates.md) when you start working with plan and backlog lineage
-- use [Installing and Managing Skills](skills-installing-and-managing-skills.md) when you want to adjust shipped skills after the first install
-- use [Setting Up Projects and Harness Access](cli-setting-up-projects-and-harness-access.md) for computer and project approval, harness limits, and safe recovery
-- use [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md) for apply or sync, reconfigure, backup, removal, and recovery
+```text
+Installed make-docs 2.2.0 into <your project folder>.
+```
 
-For ongoing apply or sync, reconfigure, backup, removal, and recovery, continue with [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md).
+Your project now has these files:
+
+```text
+.make-docs/
+  config.yaml          # Project name, ID, and settings
+  system/              # Agent instructions
+docs/
+  designs/             # Design decisions
+  plans/               # Plans
+  prd/                 # Current product requirements
+  work/                # Work backlogs
+AGENTS.md              # Instructions for Codex
+CLAUDE.md              # Instructions for Claude Code
+```
+
+Don't change the `projectId` line in `.make-docs/config.yaml`. Make Docs uses it to find the records of this project.
+
+### Check the install
+
+```bash
+make-docs project state status
+```
+
+The first line says "Make Docs installation state is ready."
+
+If you run `make-docs` with no command in this project, it shows the install status and changes nothing.
+
+## Set up without questions
+
+A script or an agent can't answer questions. Give setup `--yes` and one method flag for Codex and for Claude Code. GitHub Copilot CLI is part of a run only when you name it. This example connects no agent tool:
+
+```bash
+make-docs setup --yes --codex-method none --claude-code-method none --github-copilot-method none
+```
+
+To review the plan first, use `--dry-run` in place of `--yes`. In this mode, setup prints its result as JSON.
+
+More examples:
+
+```bash
+# Connect Codex through MCP, and leave the other two tools out of the project
+make-docs setup --yes --codex-method mcp --no-claude-code --no-github-copilot
+
+# Also install one Skill
+make-docs setup --yes --codex-method none --claude-code-method none --selected-skills decompose-codebase
+
+# Also copy all system resources into the project
+make-docs setup --yes --codex-method none --claude-code-method none --project-resources all
+```
+
+Run `make-docs setup --help` for the full list of flags.
+
+## If something fails
+
+| What you see | What to do |
+| --- | --- |
+| "Codex is included but has no explicit method." | You ran setup with no terminal. Add a method flag for each agent tool, as in [Set up without questions](#set-up-without-questions). |
+| "Machine setup was not approved. No system or project files were changed." | You answered **No** to the first approval question. Run `make-docs setup` again and select **Yes**. |
+| A message about a Store schema or a Store migration | Read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
+| Setup stopped partway | Run `make-docs project state status`. It names the next safe step. |
+| A file that you edited is in the plan | Setup keeps your edits and asks you what to do. Read [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md). |
+
+## What to do next
+
+- Try the tool on one small idea: [Your First Project](getting-started-your-first-project.md).
+- Learn how the documents fit together: [How Make Docs Stages Fit Together](workflows-how-make-docs-stages-fit-together.md).
+- Connect your agent tool: [Setting Up Projects and Harness Access](cli-setting-up-projects-and-harness-access.md).
+- Add Skills: [Installing and Managing Skills](skills-installing-and-managing-skills.md).
+- Sync or change the install later: [Managing Installations with the Make Docs CLI](cli-lifecycle-managing-installations.md).
