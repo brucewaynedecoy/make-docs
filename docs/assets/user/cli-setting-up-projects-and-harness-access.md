@@ -49,6 +49,8 @@ Setup shows one plan with both groups. Each group has its own approval. Your app
 
 Add `--target <dir>` when the project is not the current folder. Add `--dry-run` to see the plan and change nothing.
 
+In a terminal, setup asks for the method of Codex and of Claude Code. A run that asks no questions needs that answer as flags. Such a run is `make-docs setup system` with `--dry-run` or `--yes`, or a script that sets up a new project. See [Choose how each agent tool connects](#choose-how-each-agent-tool-connects).
+
 A new project always gets the four document areas: designs, plans, PRD, and work.
 
 ## Set up a project
@@ -58,6 +60,8 @@ A new project always gets the four document areas: designs, plans, PRD, and work
    ```bash
    make-docs setup --dry-run
    ```
+
+   In a terminal, the dry run asks for your choices first. Then it shows the plan and changes nothing.
 
 2. Run setup:
 
@@ -81,7 +85,7 @@ A new project always gets the four document areas: designs, plans, PRD, and work
 
 If you skip one agent tool, its saved choice stays as it is. A skip doesn't turn the tool off.
 
-A script can't answer questions. It must add `--yes` and one method flag for each agent tool:
+A script can't answer questions. It must add `--yes` and one method flag for Codex and for Claude Code. GitHub Copilot CLI is part of a run only when you name it:
 
 ```bash
 make-docs setup --yes --codex-method none --claude-code-method none --github-copilot-method none
@@ -98,7 +102,12 @@ Setup can show an agent tool as found on this computer. That is only a hint. You
 | `command-rules` | Codex | Lets Codex run a small, fixed set of Make Docs commands without a question. |
 | `permission-rules` | Claude Code | Not available now. Setup reports it as blocked. Use `mcp` for Claude Code. |
 
-The flags are `--codex-method`, `--claude-code-method`, and `--github-copilot-method`. To leave one tool out of a run, use `--no-codex`, `--no-claude-code`, or `--no-github-copilot`.
+The flags are `--codex-method`, `--claude-code-method`, and `--github-copilot-method`. To leave one tool out of a run, use `--no-codex`, `--no-claude-code`, or `--no-github-copilot`. The two commands treat these flags differently:
+
+- With `make-docs setup system`, a tool that you leave out keeps its entry on this computer. The value `none` removes that entry.
+- With `make-docs setup` in a project, a `--no-` flag also leaves out the instruction files of that tool. To keep the instruction files and make no connection, use the value `none`.
+
+Setup includes Codex and Claude Code in each run. It includes GitHub Copilot CLI only when you give `--github-copilot-method`. In a project that is set up already, turn Copilot on with `make-docs setup reconfigure --github-copilot-method mcp`.
 
 The Store is the folder on your computer where Make Docs keeps its records. The steps to connect each tool, the tool profiles, and the fixes for access problems are in [Using MCP with Agents](cli-using-mcp-with-agents.md).
 
@@ -138,7 +147,7 @@ Three more facts:
 
 - If this computer has no Store yet, adoption stops with "The Store is absent." Run a plain `make-docs setup` in the clone. It makes the Store and keeps the project ID.
 - A plain `make-docs setup` in such a folder stops before it writes. In a terminal, it lets you choose between adoption, a normal setup, and cancel.
-- To keep changed files in a script, add `--conflicts keep`. Use `--conflicts overwrite` only after you review each planned replacement.
+- Adoption keeps changed files by default. To replace one, review it individually during interactive adoption.
 
 For a second copy on the same computer, or a folder that you moved, see [Managing Projects and Resources](cli-managing-projects-and-resources.md).
 
@@ -172,6 +181,8 @@ Work files wait for sync. Run: make-docs project checkpoint
 make-docs setup system --git-hooks-for-new-projects yes
 ```
 
+Run it in a terminal. Setup first asks for the method of Codex and of Claude Code. Keep the value that is selected. In a script, add `--no-codex --no-claude-code --yes`.
+
 Use `no` to turn it off. The preference installs no hook by itself and removes none. An older project gets the hooks only with `make-docs setup --git-hooks`, or with "Yes" in a setup of that project.
 
 ### Change and remove the hooks
@@ -182,17 +193,24 @@ Don't edit a Make Docs block. Setup keeps a block that you changed and says so. 
 
 ## Hooks of an agent tool
 
-Codex, Claude Code, and GitHub Copilot CLI can each run the checkpoint when a session starts and when a turn ends. This keeps the work store current while an agent works. The hook is off until you ask for it:
+Codex and Claude Code can each run the checkpoint when a session starts and when a turn ends. This keeps the work store current while an agent works. The hook is off until you ask for it:
 
 ```bash
 make-docs setup system --codex-hook checkpoint
 make-docs setup system --claude-code-hook checkpoint
+```
+
+GitHub Copilot CLI has a reminder hook. It doesn't run the checkpoint:
+
+```bash
 make-docs setup system --github-copilot-hook checkpoint
 ```
 
+Run each command in a terminal. Setup first asks for the method of Codex and of Claude Code. Keep the value that is selected.
+
 Use the value `none` to remove the hook that Make Docs installed. Setup refuses these hooks on Windows.
 
-The hook of GitHub Copilot CLI is a preview. It works in a different way:
+The hook of GitHub Copilot CLI is a preview. It works in this way:
 
 - Make Docs writes one file of its own, `.copilot/hooks/make-docs-checkpoint.json`, in your home folder. The value `none` deletes that file.
 - After the agent edits a file or runs a shell command, the hook checks if work files wait for sync. If they do, it gives the agent one line that names `make-docs project checkpoint`. The hook doesn't run the checkpoint itself.
@@ -214,7 +232,7 @@ Make Docs changes an entry in a settings file only when its records prove that M
 | `skipped` or `none` | No connection was selected. | Nothing. The agent can still use the instruction files, the Skills, and `make-docs resource read`. |
 | `blocked` | Make Docs can't prove that it may change that entry. | Do the exact action in the result. Keep the file until you know who owns the entry. |
 | `drifted` | An entry that Make Docs wrote differs from the reviewed value. | Review the repair. Apply it only if the old and the new values are correct. |
-| "Codex is included but has no explicit method." | A script ran setup with no method flag for an agent tool. | Add the flag that the message names. The value `none` is valid. |
+| "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 | A file that needs an ownership choice | You changed a file that Make Docs manages. | Review the difference. Keep your file with `--conflicts keep`, unless you want the new text. |
 | "Installation ownership needs review." | The Store knows this project at a different folder. | See [Managing Projects and Resources](cli-managing-projects-and-resources.md). |

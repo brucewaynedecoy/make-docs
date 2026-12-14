@@ -85,7 +85,15 @@ The Store still has the old path. Give the new folder the checkout of the old fo
    Review: <digest>
    ```
 
-   The review digest is a short code for the exact plan that you see. A source that still exists on disk is not available. When more than one source is listed, use the one with `Available: yes` that was your old folder.
+   The review digest is a short code for the exact plan that you see. A source that still exists on disk is not available.
+
+   When the Store has more than one checkout of the project, the first line says `blocked`, and the `Next:` line tells you to select one source. Find the source with `Available: yes` that was your old folder. Then run the preview again with its checkout ID:
+
+   ```bash
+   make-docs project move preview --source-checkout <checkout ID>
+   ```
+
+   Use the digest only from a preview whose first line says `Checkout move: ready`.
 
 3. Apply the move with the three values from the preview:
 
@@ -155,9 +163,27 @@ You deleted or moved a project, and later you put a different project at the sam
    make-docs project release apply --checkout <checkout ID> --review <digest>
    ```
 
-   You see `Path claim release: completed` and `Project files: unchanged`. If one more step is necessary, the last line names it.
+   You see `Path claim release: completed`, a release ID, and `Project files: unchanged`. Write down the release ID. The last line names the next step for the project that is in the folder now.
 
-5. Run `make-docs project state status` and do its `Next:` step. It sends you to one of the two tasks above.
+5. Do that step. For a project that this Store doesn't know, the step is `make-docs setup --adopt`. Setup can stop at the project name, when a different project in the Store has the same name. Then do the `Next:` step that setup prints. If you are not sure, run `make-docs project state status` and do its `Next:` step.
+
+The first project keeps all its records. If its files are in a new folder now, give that folder the old checkout:
+
+1. In the new folder of the first project, run:
+
+   ```bash
+   make-docs project move preview
+   ```
+
+   The preview names the released checkout and its release ID.
+
+2. If the first line says `Checkout move: ready`, apply the move with the values from the preview:
+
+   ```bash
+   make-docs project move apply --source-checkout <checkout ID> --source-release <release ID> --review <digest>
+   ```
+
+3. If the first line says `blocked`, the checkout can't go to this folder. Register the folder as a separate checkout. See [You made a second copy of a project](#you-made-a-second-copy-of-a-project).
 
 A release changes one path record. It keeps every record and every file of both projects. An agent can run the preview, but only a person in a terminal can apply a release.
 

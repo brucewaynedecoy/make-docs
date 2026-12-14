@@ -45,18 +45,28 @@ Setup makes the connection in two steps. The first step is for this computer. Th
 1. See what setup would change on this computer:
 
    ```bash
-   make-docs setup system --dry-run
+   make-docs setup system --codex-method mcp --claude-code-method mcp --github-copilot-method mcp --dry-run
    ```
 
    The plan names each agent tool, the settings file that it would change, and what the connection lets the agent do. Nothing changes.
 
-2. Run the setup for this computer, and select `mcp` for each agent tool that you use:
+   A dry run asks no questions, so it needs an answer for each agent tool. For a tool that you don't use, replace its flag: use `--no-codex` for Codex and `--no-claude-code` for Claude Code, and remove the flag of GitHub Copilot CLI.
+
+2. Run the setup for this computer:
 
    ```bash
    make-docs setup system
    ```
 
-   Setup shows the plan again and asks before it writes. In a script, name each method and add `--yes`:
+   Setup asks for the method of Codex and of Claude Code. Select `mcp` for each one that you use. Then setup shows the plan again and asks before it writes.
+
+   Setup doesn't ask about GitHub Copilot CLI. To connect Copilot, name it in the command:
+
+   ```bash
+   make-docs setup system --github-copilot-method mcp
+   ```
+
+   A script can't answer questions. It names each method and adds `--yes`:
 
    ```bash
    make-docs setup system --codex-method mcp --claude-code-method mcp --github-copilot-method none --yes
@@ -69,6 +79,12 @@ Setup makes the connection in two steps. The first step is for this computer. Th
    ```
 
    Select the same method for the project. This step allows the connection for this one project.
+
+   For GitHub Copilot CLI, add `--github-copilot-method mcp` to this command. In a project that is set up already, run this command:
+
+   ```bash
+   make-docs setup reconfigure --github-copilot-method mcp
+   ```
 
 4. Start the agent tool again, so it reads its new settings.
 
@@ -86,7 +102,7 @@ For GitHub Copilot CLI, the settings file is `.copilot/mcp-config.json` in your 
    make-docs setup system --generic-mcp-client my-editor
    ```
 
-   Make Docs prints one configuration object. It changes no file of the client.
+   Setup also asks for the method of Codex and of Claude Code. Keep the value that is selected. Then Make Docs prints one configuration object. It changes no file of the client.
 
 2. Copy the object into the MCP server settings of the client. The object holds the connection key, so keep it out of Git and out of chat.
 
@@ -114,23 +130,19 @@ A profile is a named set of tools. With no profile, the agent gets every ready t
 | `factory` | Factory setup, workflows, proofs, assignments, and status. |
 | `all` | Every ready tool. This is the default. |
 
-To use a profile, add it to the command in the settings of your agent tool. For a tool that uses `mcpServers` JSON:
+To use a profile, change only the `args` list of the `make-docs` entry in the settings of your agent tool. In a JSON settings file, the new line is:
 
 ```json
-{
-  "mcpServers": {
-    "make-docs-backlog": {
-      "command": "make-docs",
-      "args": ["mcp", "--profile", "backlog"]
-    }
-  }
-}
+"args": ["mcp", "--profile", "backlog"]
 ```
 
-Three facts about profiles:
+Keep the `command` and the `env` of the entry as they are. The `env` holds `MAKE_DOCS_MCP_CONNECTION_ID` and `MAKE_DOCS_MCP_CONNECTION_KEY`. An entry that lacks them can list the tools, but each tool that needs the Store answers `store-denied`.
+
+Four facts about profiles:
 
 - A profile changes only which tools and resources the agent sees. It gives no access to the Store or to a project.
 - Setup always writes the entry with all tools. You add a profile by hand.
+- After you add a profile, setup reports that entry as `blocked`, because the entry differs from the one that setup wrote. Setup keeps your change, and the connection continues to work.
 - A smaller set saves text only when your agent tool connects to one profile at a time.
 
 Run `make-docs mcp --help` to see the profiles of your version.
@@ -159,11 +171,14 @@ make-docs resource read make-docs://system/reference/lifecycle.md
 
 ## How a write is approved
 
-A tool reads and plans first. Three things must be true before a tool changes a file or a record:
+A tool changes nothing until the call asks for the change. These things must be true before a tool changes a file or a record:
 
-1. The agent gives the input `allowWrite: true` in the tool call. Without it, the tool does its read steps, changes nothing, and says that the write step did not run.
-2. The connection is allowed on this computer and in this project. You gave both permissions in setup. A project can allow less than the computer allows, but never more.
-3. Your agent tool lets the call through. Many agent tools ask you before each tool call. That question comes from the agent tool, not from Make Docs.
+1. The agent gives the input `allowWrite: true` in the tool call. Without it, a tool that only writes, such as `work_add`, refuses at once and says that it needs write permission. A tool that also reads, such as `project_checkpoint`, does its read steps, changes nothing, and says that the write step did not run.
+2. Some tools need one more approval, which the agent gives by name. For example, `resource_ensure` needs `approvals: ["resource-projection-write"]` together with `allowWrite: true`. The refusal names the approval that is missing.
+3. The connection is allowed on this computer and in this project. You gave both permissions in setup. A project can allow less than the computer allows, but never more.
+4. Your agent tool lets the call through. Many agent tools ask you before each tool call. That question comes from the agent tool, not from Make Docs.
+
+When a tool refuses, read the change that the agent asks for before you tell the agent to try again. Each added input is your approval of that change.
 
 Some tools come in pairs: a `preview` tool and an `apply` tool. The preview gives a review digest, which is a short code for the exact plan that you saw. The apply tool needs that digest, so it can't do a different plan.
 
@@ -180,13 +195,15 @@ When an agent needs one of these, it gives you the exact command to run.
 
 Replace a key when you think that a different person or program saw it.
 
+Each connected agent tool has an entry with a key. If one settings file was seen, the others can be seen in the same way. So replace the key of every connected agent tool in one run:
+
 ```bash
-make-docs setup system --rotate-mcp
+make-docs setup system --codex-method mcp --claude-code-method mcp --github-copilot-method mcp --rotate-mcp --yes
 ```
 
-Select `mcp` for each agent tool whose key you replace. In a script, name the method, such as `make-docs setup system --codex-method mcp --rotate-mcp --yes`.
+Name only the agent tools that have a connection now. For a tool with no connection, replace its flag: use `--no-codex` for Codex and `--no-claude-code` for Claude Code, and remove the flag of GitHub Copilot CLI. The value `mcp` for a tool with no connection makes a new connection.
 
-Setup shows the change before it writes. The old key stops when the new entry is in place. Start each connected agent tool again.
+To see the plan first, use `--dry-run` in place of `--yes`. The old key of a tool stops when its new entry is in place. Start each agent tool that got a new key again.
 
 For a client that you connected yourself, run `make-docs setup system --generic-mcp-client my-editor --generic-mcp-action rotate`, and copy the new object into the client.
 
@@ -198,10 +215,12 @@ For a client that you connected yourself, run `make-docs setup system --generic-
 | `store-denied` | The computer or the project doesn't allow this call. Only that one call stopped. | Run `make-docs setup` in the project and review the access for this computer and for the project. |
 | `store-unavailable` | This computer has no Store, or setup did not run in this folder. | Run `make-docs setup` in the project. |
 | `store-unsafe` | Make Docs can't use the Store safely. | Run `make-docs project state status` in a terminal and do its `Next:` step. |
-| The tool says that the write step did not run | The call had no `allowWrite: true`. | Tell the agent that it can write, and let it call the tool again. |
+| The tool says that it needs write permission, or that the write step did not run | The call had no `allowWrite: true`. | Read the change that the agent asks for. If you agree, tell the agent that it can write, and let it call the tool again. |
+| The tool says that it requires an approval, and names it | The tool needs one more approval by name. | Read the change that the agent asks for. If you agree, let the agent call the tool again with that approval. |
+| Each tool answers `store-denied` after you changed the entry by hand | The entry lost its `env` values. | Put the connection ID and the key back. See [Choose MCP tools for a task](#choose-mcp-tools-for-a-task). If you don't have them, replace the key. |
 | "… was not made by this Make Docs Store." | The settings file holds a Make Docs entry from a different Store. Setup did not change it. | Run the command that the message prints. It replaces the entry with a new key. |
 | "Unknown make-docs MCP profile" | The profile name is wrong. | Use one of the names in [Choose MCP tools for a task](#choose-mcp-tools-for-a-task). |
-| The agent has no Make Docs tools | The agent tool did not read its settings again, or the entry is missing. | Start the agent tool again. Then run `make-docs setup system --dry-run` and read the state of that tool. |
+| The agent has no Make Docs tools | The agent tool did not read its settings again, or the entry is missing. | Start the agent tool again. Then run the dry run in step 1 of [Connect Codex, Claude Code, or GitHub Copilot CLI](#connect-codex-claude-code-or-github-copilot-cli) and read the state of that tool. |
 | The agent lacks one tool | The entry uses a profile that leaves the tool out. | Use the profile that has the tool, or remove `--profile`. |
 
 An agent that meets one of the four `store-` codes can continue with work that needs no Store, such as writing a document.
