@@ -30,9 +30,9 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | none yet, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
-| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | none yet, [log](evidence.md#timing-log) | Projection only, no live staging claim |
-| link-only | characterize-now | [PERF-011](evidence.md#perf-011) | [PERF-011](evidence.md#perf-011) budget | [PERF-011](evidence.md#perf-011) protocol | none yet, [log](evidence.md#timing-log) | Inform reuse decision only |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | fail, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
+| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | pass (projection), [log](evidence.md#timing-log) | Projection only, no live staging claim |
+| link-only | characterize-now | [PERF-011](evidence.md#perf-011) | [PERF-011](evidence.md#perf-011) budget | [PERF-011](evidence.md#perf-011) protocol | pass (characterization), [log](evidence.md#timing-log) | Inform reuse decision only |
 
 ## Source PRD Docs
 
@@ -49,10 +49,10 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Tasks
 
-- [ ] T1: Update PRD 10 for three-platform topology, warmed cache, sharded publish and PERF-009/010. Update PRD 09 for shard discovery, canonical membership and weight maintenance. Update PRD 03 for all three profiles, 20-job and five-macOS limits and pool variance. Add scoped non-normative W37 R0 requirement history. Keep PRD 38 link-only.
-- [ ] T2: Reconcile before/after URLs, counts, fingerprints, budgets and findings. Close PERF-009 on live evidence, PERF-010 on equivalent shards plus offline workflow validation with real release confirmation outstanding, and PERF-011 on matched characterization. Record scope and expiry.
-- [ ] T3: Complete the four-promise Human Experience Review from actual jobs, logs, gates and queue evidence. Record reviewer, observations, limits and next actions.
-- [ ] T4: Run make-docs project paths validate --format text, make-docs check performance-evidence --target-root ., npm run test:smoke-harness, node --test scripts/tests/ci-shard.test.mjs, node --test scripts/release-guards.test.mjs and npm run validate:defaults. Require empty git diff origin/main -- packages/cli/package.json .github/release-candidates/.
+- [x] T1: Update PRD 10 for three-platform topology, warmed cache, sharded publish and PERF-009/010. Update PRD 09 for shard discovery, canonical membership and weight maintenance. Update PRD 03 for all three profiles, 20-job and five-macOS limits and pool variance. Add scoped non-normative W37 R0 requirement history. Keep PRD 38 link-only.
+- [x] T2: Reconcile before/after URLs, counts, fingerprints, budgets and findings. Close PERF-009 on live evidence, PERF-010 on equivalent shards plus offline workflow validation with real release confirmation outstanding, and PERF-011 on matched characterization. Record scope and expiry.
+- [x] T3: Complete the four-promise Human Experience Review from actual jobs, logs, gates and queue evidence. Record reviewer, observations, limits and next actions.
+- [x] T4: Run `make-docs project paths validate --path <file> ... --format text` with one `--path` per file for PRDs 03, 09 and 10, the W37 index, phases 1–5 and evidence. Check the history breadcrumb’s relative links separately. Run `make-docs check performance-evidence --target-root .`, `npm run test:smoke-harness`, `node --test scripts/tests/ci-shard.test.mjs`, `node --test scripts/release-guards.test.mjs` and `npm run validate:defaults`. Require an empty `git diff origin/main -- packages/cli/package.json .github/release-candidates/`.
 - [ ] T5: Commit documentation as Change 9, push and perform the final Platform safety dispatch. Record the URL and timing, reconcile phase closeout and run make-docs project checkpoint after phase closure once review permits.
 - [ ] T6: Report the commit list, comparison table, run links, review limits and outstanding decisions to the owner. Stop before PR creation or merge.
 
@@ -63,8 +63,10 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Dependencies
 
-- [P4](04-store-connection-reuse-and-worker-tuning.md) accepted with its evidence retained.
+- [P4](04-store-connection-reuse-and-worker-tuning.md) implementation complete. A8 remains open under [PERF-009](evidence.md#perf-009).
 
 ### Closeout Notes
 
-Phase and capability remain open. Reconcile the four decisions above, case findings, budget use, expiry and scope in the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review). No direct experience handoff or explicit human acceptance gate applies.
+T1–T4 complete. The path check passed with zero findings across all 10 content files. The [history breadcrumb](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) lies outside the content path scope. All 10 of its relative links resolved in a separate check. After moving the W37 timing decision out of Open Questions, `npm run validate:defaults` passed 54/54 tests (exit 0). The repository-wide performance check still reports older findings outside W37.
+
+A9 stays open for Change 9, its dispatch and checkpoint. A10 review records the projection and queue limits. The owner must resolve the [major timing finding](evidence.md#perf-009) before acceptance or PR creation. No waiver, PR or merge. See the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review).

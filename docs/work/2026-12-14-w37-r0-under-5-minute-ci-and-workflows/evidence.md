@@ -7,7 +7,7 @@ coordinate: "W37 R0"
 
 # W37 R0 CI timing evidence
 
-The [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) identifies duplicated Windows work and serial dependencies as the initial bottlenecks. The [plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) calls for separate measurements. No W37 change has been executed or accepted. CodeQL, Dependabot and prose checks remain outside scope (none, not-needed).
+The [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) identifies duplicated Windows work and serial dependencies as the initial bottlenecks. The [plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) calls for separate measurements. Platform safety failed its time target. Acceptance awaits the owner decision. CodeQL, Dependabot and prose checks remain outside scope (none, not-needed).
 
 ## Baselines
 
@@ -15,31 +15,86 @@ The [design](../../designs/2026-12-14-under-5-minute-ci-and-workflows.md) identi
 | --- | --- | --- |
 | Platform safety • v2.2.0 dispatch | [49225172299](https://github.com/brucewaynedecoy/make-docs/actions/runs/49225172299) | 52m 25s |
 | Publish npm package • v2.2.0 | [49301592398](https://github.com/brucewaynedecoy/make-docs/actions/runs/49301592398) | 23m 45s |
-| Platform safety • PR | [48673842043](https://github.com/brucewaynedecoy/make-docs/actions/runs/48673842043) | 46m 50s |
+| Platform safety • PR | [48673842043](https://github.com/brucewaynedecoy/make-docs/actions/runs/48673842043) | 46m 51s |
 | Platform safety • Windows contract reference | [49081549609](https://github.com/brucewaynedecoy/make-docs/actions/runs/49081549609) | 44m 45s |
 | Platform safety • Linux file reference | [49203055256](https://github.com/brucewaynedecoy/make-docs/actions/runs/49203055256) | 47m 36s |
 | Publish npm package • v2.1.1 | [47983644718](https://github.com/brucewaynedecoy/make-docs/actions/runs/47983644718) | 15m 05s |
 
 ## Timing log
 
-Use the preceding comparable green run for each before value. Keep failed runs, queue times and corrections in separate rows. Attach per-job seconds, platform totals, image IDs, cache state and sanitized raw references. Record A1–A10 observations and decisions here as evidence arrives.
+Branch `ci/under-5-min-workflows` starts at `origin/main` (`8f3f8efe`, v2.2.0). Plan commit `167a0e62` precedes the eleven dispatches below. Wall seconds include waits and reruns. Deltas use the preceding successful dispatch, starting with [49225172299](#baselines). Failed runs have no comparable wall delta. Capacity makes even green rerun deltas descriptive only.
 
-| Change | SHA | Before run and time | After URL and time | Delta | Jobs, counts and disposition |
-| --- | --- | --- | --- | --- | --- |
-| 1 • Deduplicate | — | [52m 25s](#baselines) | — | — | Pending |
-| 2 • Parallelize | — | — | — | — | Pending |
-| 3 • Linux shards | — | — | — | — | Pending |
-| 4 • Contract shards | — | — | — | — | Pending |
-| 5 • Cache | — | — | — | — | Pending |
-| 6 • Splits | — | — | — | — | Pending |
-| 7a • Store | — | — | — | — | Pending |
-| 7b • Workers, first | — | — | — | — | Pending |
-| 7b • Workers, second | — | — | — | — | Pending |
-| 9 • Documentation | — | — | — | — | Pending |
+| Change | Commit | Dispatch | Attempts | Result | Wall (s) | Previous green (s) | Delta (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C1-dedup | `af9352a4` | [49316123299](https://github.com/brucewaynedecoy/make-docs/actions/runs/49316123299) | 2 | success | 2633 | 3145 | -512 |
+| C2-parallel | `71eb90d4` | [49326524159](https://github.com/brucewaynedecoy/make-docs/actions/runs/49326524159) | 3 | success | 2424 | 2633 | -209 |
+| C3-linux-shards | `b5678593` | [49336204474](https://github.com/brucewaynedecoy/make-docs/actions/runs/49336204474) | 2 | failure | 2503 | 2424 | — |
+| C4-contract-shards | `ab54501f` | [49342558166](https://github.com/brucewaynedecoy/make-docs/actions/runs/49342558166) | 2 | failure | 2232 | 2424 | — |
+| C5-warm-cache | `71112f76` | [49347215781](https://github.com/brucewaynedecoy/make-docs/actions/runs/49347215781) | 1 | failure | 1056 | 2424 | — |
+| C6-split-tests | `fca08f2f` | [49355991562](https://github.com/brucewaynedecoy/make-docs/actions/runs/49355991562) | 1 | failure | 948 | 2424 | — |
+| C7a-store-conn | `a8686559` | [49362026623](https://github.com/brucewaynedecoy/make-docs/actions/runs/49362026623) | 1 | failure | 940 | 2424 | — |
+| C7b-tune-weights | `0a32ff26` | [49366325721](https://github.com/brucewaynedecoy/make-docs/actions/runs/49366325721) | 1 | failure | 948 | 2424 | — |
+| C7c-cap-macos-2 | `edb11970` | [49370592662](https://github.com/brucewaynedecoy/make-docs/actions/runs/49370592662) | 2 | success | 1185 | 2424 | -1239 |
+| C7d-run1 | `58d24a01` | [49376186986](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986) | 2 | success | 1534 | 1185 | +349 |
+| C7d-run2 | `58d24a01` | [49381454103](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) | 1 | success | 380 | 1534 | -1154 |
+
+Change 9 awaits a documentation commit and its reserved dispatch.
+
+### Job timings by attempt
+
+Each cell shows **queue / duration in seconds**. Commas separate shards in numeric order. Installed and Track A columns use Ubuntu, Windows, macOS order. A dash means no job in that attempt. `C` denotes an external arm64 capacity cancellation. GitHub can report zero queue and charge the entire wait to duration without executing tests. `F` marks failed comparison or gate jobs. Rerun rows omit inherited results. The totals sum successful contract or full-suite jobs by OS (Linux / Windows / macOS), excluding duplicate Ubuntu contracts, installed proofs and waits. Partial sums give no gate credit.
+
+| Run • attempt | Detect | Build | Linux full | Ubuntu contract | Windows contract | macOS contract | Installed | Track A | Compare | PR merge gate | Source totals |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [49225172299 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49225172299/attempts/1) | 2/12 | 2/931 | — | 2/224 | 2/1251 | 2/401 | 2/315, 2/1852, 2/529 | —, —, — | 2/16 | 1/2 | 0 / 1251 / 401 |
+| [49316123299 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49316123299/attempts/1) | 3/9 | 3/965 | — | 2/268 | 2/1224 | 4/365 | 2/94, 2/495, 0/901 C | —, —, — | 3/11 F | 2/3 F | 0 / 1224 / 365 |
+| [49316123299 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49316123299/attempts/2) | — | — | — | — | — | — | —, —, 304/121 | —, —, — | 2/10 | 3/4 | 0 / 0 / 0 |
+| [49326524159 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49326524159/attempts/1) | 2/10 | 3/18 | 3/1318 | 3/341 | 3/1241 | 0/902 C | 2/63, 2/202, 0/901 C | 2/57, 2/274, 0/901 C | 2/4 F | 2/2 F | 1318 / 1241 / 0 |
+| [49326524159 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49326524159/attempts/2) | — | — | — | — | — | 303/414 | —, —, 0/901 C | —, —, 303/70 | 3/3 F | 2/3 F | 0 / 0 / 414 |
+| [49326524159 • 3](https://github.com/brucewaynedecoy/make-docs/actions/runs/49326524159/attempts/3) | — | — | — | — | — | — | —, —, 3/68 | —, —, — | 3/9 | 2/3 | 0 / 0 / 0 |
+| [49336204474 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49336204474/attempts/1) | 2/10 | 3/19 | 2/238, 3/174, 3/277, 3/192, 3/252, 3/244 | 3/310 | 3/1456 | 0/902 C | 3/60, 2/340, 0/901 C | 2/55, 3/330, 4/96 | 2/3 F | 2/3 F | 1377 / 1456 / 0 |
+| [49336204474 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49336204474/attempts/2) | — | — | — | — | — | 4/472 | —, —, 0/981 C | —, —, — | 2/4 F | 2/3 F | 0 / 0 / 472 |
+| [49342558166 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49342558166/attempts/1) | 2/12 | 2/12 | 2/238, 2/268, 2/236, 2/233, 2/238, 2/259 | — | 3/234, 2/148, 2/256, 2/284, 2/271, 2/260 | 0/901 C, 0/901 C | 2/66, 2/252, 0/969 C | 1/73, 2/261, 19/78 | 2/4 F | 2/4 F | 1472 / 1453 / 0 |
+| [49342558166 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49342558166/attempts/2) | — | — | — | — | — | 0/990 C, 0/1164 C | —, —, 924/81 | —, —, — | 3/3 F | 2/2 F | 0 / 0 / 0 |
+| [49347215781 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49347215781/attempts/1) | 3/11 | 2/23 | 2/185, 3/257, 2/208, 3/173, 3/245, 3/247 | — | 3/217, 2/182, 3/227, 3/234, 3/232, 3/231 | 0/1028 C, 604/253 | 2/56, 2/222, 0/915 C | 60/71, 2/347, 20/83 | 2/3 F | 2/4 F | 1315 / 1323 / 253 |
+| [49355991562 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49355991562/attempts/1) | 3/10 | 3/17 | 3/190, 3/182, 3/211, 3/266, 2/176, 3/195 | — | 2/399, 3/209, 3/250, 2/253, 3/243, 3/237 | 309/210, 604/209 | 2/55, 3/250, 0/901 C | 3/75, 3/344, 4/120 | 2/4 F | 2/4 F | 1220 / 1591 / 419 |
+| [49362026623 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49362026623/attempts/1) | 3/19 | 3/14 | 2/208, 2/186, 3/227, 2/151, 3/192, 2/194 | — | 2/197, 2/167, 2/203, 2/256, 3/248, 2/208 | 0/901 C, 304/209 | 2/56, 2/311, 303/90 | 2/59, 2/316, 303/125 | 2/4 F | 2/4 F | 1158 / 1279 / 209 |
+| [49366325721 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49366325721/attempts/1) | 1/9 | 2/18 | 3/263, 2/207, 2/162, 2/244 | — | 2/233, 3/255, 2/188, 2/243 | 604/196, 5/191 | 3/62, 2/227, 0/901 C | 2/75, 3/299, 0/901 C | 3/3 F | 2/5 F | 876 / 919 / 387 |
+| [49370592662 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49370592662/attempts/1) | 2/12 | 4/25 | 3/190, 3/245, 3/164, 3/199 | — | 5/244, 3/213, 3/242, 4/235 | 0/901 C | 2/56, 2/219, 2/164 | 2/73, 2/297, — | 2/6 F | 2/5 F | 798 / 934 / 0 |
+| [49370592662 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49370592662/attempts/2) | — | — | — | — | — | 3/206 | —, —, — | —, —, — | 2/9 | 2/2 | 0 / 0 / 206 |
+| [49376186986 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/1) | 2/9 | 2/23 | 3/193, 2/208, 2/199, 2/175 | — | 2/226, 2/232, 3/263, 2/240 | 0/901 C | 2/55, 2/190, 0/901 C | 2/53, 2/282, — | 2/5 F | 3/3 F | 775 / 961 / 0 |
+| [49376186986 • 2](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/2) | — | — | — | — | — | 303/231 | —, —, 304/149 | —, —, — | 2/14 | 2/3 | 0 / 0 / 231 |
+| [49381454103 • 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103/attempts/1) | 3/14 | 2/16 | 2/195, 2/199, 2/193, 2/270 | — | 2/219, 2/261, 2/227, 3/236 | 3/328 | 2/60, 2/274, 3/112 | 2/59, 2/250, — | 3/22 | 2/3 | 857 / 943 / 328 |
+
+### Coverage and decisions
+
+- **A1–A2.** Windows installed fell from 1,852 to 495 s after deduplication, saving 1,357 s. Change 2 ran installed and three Track A proofs from the common candidate alongside source tests. Failed comparisons blocked the gate during capacity losses.
+- **A3–A4.** Six Linux shards ran in 174–277 s at Change 3. Six Windows shards ran in 148–284 s at Change 4. Change 5 shared npm downloads across isolated prefixes. Windows installed went from 252 to 222 s while Track A rose from 261 to 347 s. No uniform cache gain follows. Release YAML and guard tests preserve tag, version, ancestry, registry, digest, provenance and OIDC boundaries.
+- **A5–A6.** Six originals became 14 files and six fixture helpers with 184/184 cases and 754 assertions. CLI files rose from 205 to 213 and safety files from 34 to 38. The [7c inventory](https://github.com/brucewaynedecoy/make-docs/actions/runs/49370592662) agrees with [7d logs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103). Linux passed 211 files with two platform skips and 5,200 tests with 22 skipped (5,222 collected). Windows passed 953 with 52 skipped including POSIX cases. macOS passed 1,001 with five skipped. Both covered 38 files. Separate local checks passed 27/27 smoke-harness tests, 34/34 shard tests and 24/24 release guards. After the PRD 03 heading fix, `npm run validate:defaults` passed 54/54 tests (exit 0). These local results are excluded from the workflow counts.
+- **A7.** [Store characterization](#perf-011) supports reuse. Change 7b refreshed weights from 7a. Windows smoke-pack fell from 189.9 to 134.4 s. Two of four Macs still cancelled with the macos-15 experiment. Change 7c restored macos-latest and limited demand to two. Its approximate 277 s PR path is a model only.
+- **A8.** Change 7d parallelized Track A children after serial installs, added seven orchestration tests and extended best-effort Defender exclusions to the Windows npm cache. Both dispatches eventually passed. Neither met the timing criterion. The first needed a capacity rerun. The second ran all 18 jobs with 2–3 s queues. Peak overlap was 14 jobs including two Macs. The PR graph can request 12, above the 9–11 goal.
+- **A9–A10.** Change 9 remains open. [Review](#human-experience-review) records the timing decision and limits. No PR, merge or live staging.
+
+### Execution identities
+
+Final runs use Node.js 24.23.0 and lockfile Vitest 5.0.5. Setup logs show npm 11.19.1 on Ubuntu and 11.21.3 on Windows and macOS. Staging pins npm 11.17.0. Source jobs restored `node-cache-<OS>-<arch>-npm-<hash>` on the clean dispatch. Linux and macOS used `8e30983e46cf8d34a30c0bd2333e7d204241ea153833d86c66038053afdd890b` and Windows used `d4f77b4a706e5c3b2da713ede805e18138da2bc10921497b11efb17bf47da156`. Proof cache reuse starts at Change 5. Earlier per-job hits and candidate digests remain in linked runs. Do not infer hits from configuration.
+
+| Host | Image | Architecture | Final shards × workers |
+| --- | --- | --- | --- |
+| Ubuntu | ubuntu-26.04 20261129.15.1 | x64 | 4 × 3 |
+| Windows | windows-2025-vs2026 20261207.335.1 | x64 | 4 × 2 |
+| macOS | macos-26-arm64 20261207.0551.1 | arm64 | 1 × 3 |
+
+| Input | P3 and 7a | 7d |
+| --- | --- | --- |
+| `package-lock.json` | `sha256:0ef8321a980ab70c8b4c348affbadf06517a532a9bc33a301480181941dd7e49` | `sha256:0ef8321a980ab70c8b4c348affbadf06517a532a9bc33a301480181941dd7e49` |
+| `.github/workflows/platform-safety.yml` | `sha256:4e8aed60d521408dcdb720eb35447978263b9fe6e9979901fcb813278a67bf61` | `sha256:630623eebe9bb56b1c7d01d4dffb3a0c907d9bd84e114cabef921296d6692064` |
+| `.github/workflows/publish-npm.yml` | `sha256:a732fd65c56beb70ab7859255271332388890e30bf10b9375dcccec11d6349f7` | `sha256:fc55dbe1b16723dc56ef48ec1984be1f99dcbe3514a13053bcc2f08b21ffa954` |
+| `scripts/ci-shard-weights.json` | `sha256:ec368fa82d1973e415c6314d21da700ca4870b3e272f5d84b09cec606f1f7d8d` | `sha256:231ef88f623bad07fab47adcafaac0c0fda755a3a89d0a24d6edeedcedeaa6a0` |
 
 ## Measurement records
 
-For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each source digest covers the UTF-8 bytes of the linked accepted phase plan. Version the profile separately when protocol or scope changes. Compare only matching runner class, architecture, dependency lock, workload and instrument, allowing the named change under test. Log differences and reject confounded comparisons. Keep the predeclared two-run worker check together. No other unchanged reruns are authorized.
+For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each source digest covers the UTF-8 bytes of the linked accepted phase plan. Version the profile separately when protocol or scope changes. Compare only matching runner class, architecture, dependency lock, workload and instrument, allowing the named change under test. Log differences and reject confounded comparisons. Keep the predeclared two-run worker check together. Capacity retries reran failed jobs only. No further unchanged reruns are authorized.
 
 ## Performance Applicability
 
@@ -115,14 +170,14 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 
 | Field | Value |
 | --- | --- |
-| Product Build | Exact branch SHA per timing row, pending |
-| Dependency State | Record lockfile hash and resolved Node, npm and Vitest versions |
-| Configuration | Record workflow and weights hashes, worker flags and cache keys |
+| Product Build | [Commit per dispatch](#timing-log) |
+| Dependency State | [Lock and runtime versions](#execution-identities) |
+| Configuration | [Workflow, weights and cache](#execution-identities) |
 | Qualified Environment | ubuntu-latest, windows-latest and macos-latest |
 | Dataset Or Fixture | Tracked test inventory and candidate tarball digest per SHA |
 | Workload | Build, test and verify installed artifacts |
 | Scale | One full Linux suite, two contract suites and three installed proofs per dispatch |
-| Concurrency | Record each matrix width and worker count from run YAML |
+| Concurrency | [Run matrices](#execution-identities) |
 | Operation Mix | Build, test and verify installed artifacts |
 | Workload Exclusions | No synthetic retries or local extrapolation |
 
@@ -189,7 +244,7 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | --- | --- |
 | Severity Treatment | `critical for safety loss, major for missed guardrail, moderate for variance, minor for reporting` |
 | Reproducibility Treatment | `not-attempted initially, reproduced on matching repeats, intermittent for mixed results, otherwise not-reproduced` |
-| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md) and [P5](05-prd-maintenance-and-acceptance.md) before acceptance |
+| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision) and [P5](05-prd-maintenance-and-acceptance.md) before acceptance |
 | Escalation Route | Repository owner decides scope, remediation or bounded waiver |
 
 #### Expiry And Reevaluation
@@ -214,47 +269,70 @@ For [PERF-009](#perf-009), [PERF-010](#perf-010) and [PERF-011](#perf-011), each
 | Promotion Approval | none |
 | Supersession Reason | none |
 | Plan And Work Links | [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) and [P5](05-prd-maintenance-and-acceptance.md) |
-| Result Links | none |
-| Finding Links | none |
+| Result Links | [PERF-009-R1](#result-record) |
+| Finding Links | [PERF-009-F1](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision) |
 | Obligation Links | none |
-| History Links | none |
+| History Links | [P5 history](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) |
 | Support Links | [Baselines](#baselines) |
 
 #### Evidence Fingerprint
 
 - Profile ID, version, and digest: PERF-009 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
-- Product build and relevant code state: Pending measured SHA
-- Dependency and configuration state: Pending lock and configuration hashes
-- Qualified environment: ubuntu-latest, windows-latest and macos-latest image IDs pending
-- Workload and fixture or dataset: One full Linux suite, two contract suites and three installed proofs per dispatch inventory digest pending
+- Product build and relevant code state: `58d24a01` paired dispatches
+- Dependency and configuration state: [execution identities](#execution-identities)
+- Qualified environment: ubuntu-latest, windows-latest and macos-latest, [execution identities](#execution-identities)
+- Workload and fixture or dataset: One full Linux suite, two contract suites and three installed proofs per dispatch, Linux 4 × 3, Windows 4 × 2, macOS 1 × 3 per [paired dispatches](#timing-log)
 - Instrument version: GitHub Actions REST API 2022-11-28 timestamps and lockfile Vitest timings
 - Analysis method: Workflow elapsed seconds v1
-- Comparability result and reasons: not-comparable until execution identities are recorded
+- Comparability result and reasons: match — identical final SHA and dispatch graph, separate pool waits
 
 #### Budget Ledger
 
 - Authorizing scope and budget event: [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) W37-R0-PERF-009-01
 - Requalification authorization: none
 - Declared limits: 12 dispatches across P1–P4 including retries, plus 1 P5 documentation check, 3 per issue corrections, 2 reviews, 8 hours, 13 standard public-repo runs total, $0
-- Materially distinct attempts: none
-- Affected checks: Platform safety feedback pending
-- Time, compute, and external spend: 0 hours, 0 runs, $0
-- Review cycles used: 0
-- Remaining budget: 12 dispatches across P1–P4 including retries, plus 1 P5 documentation check, 3 per issue corrections, 2 reviews, 8 hours, 13 standard public-repo runs total, $0
-- Unchanged evidence reused: none
-- Stop reason and escalation: Awaiting implementation, no escalation
+- Materially distinct attempts: Changes 1–6 and 7a–7d. Two dispatches qualified 7d together.
+- Affected checks: All three platforms, installed proofs, Track A, comparison and gate
+- Time, compute, and external spend: 15:01–20:16 UTC hosted window, 11 of 12 P1–P4 dispatches, 11 of 13 total, $0. Capacity reruns share run IDs.
+- Review cycles used: 1 P5 review
+- Remaining budget: 1 P1–P4 dispatch and 1 reserved P5 documentation dispatch, 1 review. No automatic requalification.
+- Unchanged evidence reused: Shard counts and guards
+- Stop reason and escalation: Reproduced timing failure. Repository owner decision required.
 
 #### Result Record
 
-No execution or result yet. No gate credit.
+- Result ID: PERF-009-R1
+- Exact profile binding: PERF-009 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Build and evidence fingerprint: `58d24a01` paired dispatches, [execution identities](#execution-identities)
+- Environment and workload: Linux 4 × 3, Windows 4 × 2, macOS 1 × 3, [paired dispatches](#timing-log)
+- Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
+- Observed distribution: [49376186986](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986) took 1,534 s including rerun. Windows Track A alone finished at t+320 s. Mac contract and installed queued 303 and 304 s on retry and ran 231 and 149 s. [49381454103](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) took 380 s (6m 20s) first try, down 2,765 s (46m 05s, 87.9%) from 3,145 s. Linux ended at t+291 s, Windows contract at +282, Mac installed at +153, Windows Track A at +290, Windows installed at +314 and Mac contract at +350. Comparison and gate ran 22 and 3 s.
+- Uncertainty and exclusions: One-second timestamps. Exclude external cancellations from execution comparisons. The unqueued miss alone defeats the upper bound.
+- Budget ledger: [W37-R0-PERF-009-01](#budget-ledger)
+- Outcome: `fail`
+- Findings: [PERF-009-F1](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision)
+- Owner or reviewer disposition: Block acceptance pending repository owner decision.
+- Supported-scope limit: Dispatch only. No live package PR timing or Change 9 result.
+- Expiry: W37 R0 closeout or material change
+- Later result: none
 
 #### Finding Record
 
-None recorded.
+- Finding ID: PERF-009-F1
+- Observed behavior and expected protected outcome: 380 s clean against <300 s. Windows Track A alone exceeded 300 s in the other dispatch.
+- Target class: `engineering-guardrail`
+- Severity: `major`
+- Reproducibility and attempts: `reproduced` on [both 7d dispatches](#timing-log)
+- Affected support scope: Platform safety dispatch elapsed time
+- Source requirement and evidence: [PRD 10](../../prd/10-packaging-validation-and-release-reference.md#ci-and-release-jobs) and [result](#result-record)
+- Owner and disposition: Repository owner decision requested in [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision). Choose a bounded, scoped timing waiver or authorize a new budget for two macOS contract shards and splitting `smoke-pack.mjs`.
+- Expiry: Review at W37 R0 closeout or material change. The finding remains open until explicitly resolved.
+- Remediation work: [P5](05-prd-maintenance-and-acceptance.md)
+- Rerun or result links: [PERF-009-R1](#result-record)
 
 #### Waiver Record
 
-None requested or granted.
+Not yet granted; owner decision requested before acceptance/PR. All non-sacrificable constraints pass. [Coverage](#coverage-and-decisions), [Store checks](#perf-011), three installed proofs, explicit gate failures, pinned release guards, readable shard labels, sanitized links, automatic discovery, timestamp reconciliation and zero external spend support that assessment. No risk accepted or expiry authorized.
 
 ## Performance Applicability
 
@@ -330,9 +408,9 @@ None requested or granted.
 
 | Field | Value |
 | --- | --- |
-| Product Build | Exact branch SHA per timing row, pending |
-| Dependency State | Record lockfile hash and resolved Node, npm and Vitest versions |
-| Configuration | Record workflow and weights hashes, worker flags and cache keys |
+| Product Build | [Commit per dispatch](#timing-log) |
+| Dependency State | [Lock and runtime versions](#execution-identities) |
+| Configuration | [Workflow, weights and cache](#execution-identities) |
 | Qualified Environment | ubuntu-latest |
 | Dataset Or Fixture | Tracked test inventory and candidate tarball digest per SHA |
 | Workload | Build, test and model verified staging |
@@ -404,7 +482,7 @@ None requested or granted.
 | --- | --- |
 | Severity Treatment | `critical for safety loss, major for missed guardrail, moderate for variance, minor for reporting` |
 | Reproducibility Treatment | `not-attempted initially, reproduced on matching repeats, intermittent for mixed results, otherwise not-reproduced` |
-| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md) and [P5](05-prd-maintenance-and-acceptance.md) before acceptance |
+| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision) and [P5](05-prd-maintenance-and-acceptance.md) before acceptance |
 | Escalation Route | Repository owner decides scope, remediation or bounded waiver |
 
 #### Expiry And Reevaluation
@@ -429,39 +507,52 @@ None requested or granted.
 | Promotion Approval | none |
 | Supersession Reason | none |
 | Plan And Work Links | [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) and [P5](05-prd-maintenance-and-acceptance.md) |
-| Result Links | none |
+| Result Links | [PERF-010-R1](#result-record-1) |
 | Finding Links | none |
 | Obligation Links | none |
-| History Links | none |
+| History Links | [P5 history](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) |
 | Support Links | [Baselines](#baselines) |
 
 #### Evidence Fingerprint
 
 - Profile ID, version, and digest: PERF-010 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
-- Product build and relevant code state: Pending measured SHA
-- Dependency and configuration state: Pending lock and configuration hashes
-- Qualified environment: ubuntu-latest image IDs pending
-- Workload and fixture or dataset: One Linux full suite plus serial release steps inventory digest pending
+- Product build and relevant code state: `edb11970` and `58d24a01` Linux matrices
+- Dependency and configuration state: [execution identities](#execution-identities)
+- Qualified environment: ubuntu-latest, [execution identities](#execution-identities)
+- Workload and fixture or dataset: One Linux full suite plus serial release steps, Linux 4 × 3 per [three Linux runs and release baseline](#timing-log)
 - Instrument version: GitHub Actions REST API 2022-11-28 timestamps and lockfile Vitest timings
 - Analysis method: Critical path estimate v1
-- Comparability result and reasons: not-comparable until execution identities are recorded
+- Comparability result and reasons: equivalent — Linux workload only, serial cost modeled
 
 #### Budget Ledger
 
 - Authorizing scope and budget event: [P5 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) W37-R0-PERF-010-01
 - Requalification authorization: none
 - Declared limits: 2 local YAML and script validation passes, reuse PERF-009 Linux runs, 2 within local pass limit corrections, 2 reviews, 2 hours within the shared investigation, 2 local passes, zero extra hosted jobs, $0
-- Materially distinct attempts: none
-- Affected checks: Publish npm package projection pending
-- Time, compute, and external spend: 0 hours, 0 runs, $0
-- Review cycles used: 0
-- Remaining budget: 2 local YAML and script validation passes, reuse PERF-009 Linux runs, 2 within local pass limit corrections, 2 reviews, 2 hours within the shared investigation, 2 local passes, zero extra hosted jobs, $0
-- Unchanged evidence reused: none
-- Stop reason and escalation: Awaiting implementation, no escalation
+- Materially distinct attempts: P2 workflow validation and P5 offline review
+- Affected checks: Release YAML, shard parity and release guards
+- Time, compute, and external spend: Two local checks in the shared window, no additional hosted runs, $0. Separate analyst time unavailable.
+- Review cycles used: 1 P5 review
+- Remaining budget: No further local passes, 1 review
+- Unchanged evidence reused: Linux 7c and both 7d runs
+- Stop reason and escalation: Projection complete. Confirm on next published release.
 
 #### Result Record
 
-No execution or result yet. No gate credit.
+- Result ID: PERF-010-R1
+- Exact profile binding: PERF-010 v1 sha256:5054b37a5d61dec9f3df94ecf870308619c53f69825c7470e574a46a6658e5f2
+- Build and evidence fingerprint: `edb11970` and `58d24a01` Linux matrices, [execution identities](#execution-identities)
+- Environment and workload: Linux 4 × 3, [three Linux runs and release baseline](#timing-log)
+- Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
+- Observed distribution: Maximum Linux shard plus ~20 s measured serial verification and staging overhead from [49301592398](https://github.com/brucewaynedecoy/make-docs/actions/runs/49301592398). Runs 49370592662, 49376186986 and 49381454103 give 245 + 20 = 265 s, 208 + 20 = 228 s and 270 + 20 = 290 s. Range 3m 48s–4m 50s, 79.6–84.0% below 1,425 s.
+- Uncertainty and exclusions: One-second timestamps and approximate overhead leave 10 s headroom. Release queues and registry latency may consume it.
+- Budget ledger: [W37-R0-PERF-010-01](#budget-ledger-1)
+- Outcome: `pass`
+- Findings: none
+- Owner or reviewer disposition: Retain the sharded workflow and verify elapsed time at the next published release.
+- Supported-scope limit: Projection only. No live staging, publish or OIDC invocation.
+- Expiry: Next published release after v2.2.0 or material change
+- Later result: none
 
 #### Finding Record
 
@@ -488,7 +579,7 @@ None requested or granted.
 | Product Maturity | Released CLI v2.2.0, maintainer workflow |
 | Source Authority | [P4 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/04-store-connection-reuse-and-worker-tuning.md) |
 | Source Evidence | [Baselines](#baselines) |
-| Baseline Availability | P3 control pending, historical runs lack split parity |
+| Baseline Availability | [P3 control 49355991562](#timing-log), matched split inventory |
 | Applicability | `characterize-now` |
 | Target Class | `characterization-baseline` |
 | Owner | Make Docs maintainer |
@@ -533,7 +624,7 @@ None requested or granted.
 
 | Field | Value |
 | --- | --- |
-| Comparable Baseline | P3 control pending, historical runs lack split parity |
+| Comparable Baseline | [P3 control 49355991562](#timing-log), matched split inventory |
 | Target | none |
 | Unit | seconds |
 | Direction | none |
@@ -545,14 +636,14 @@ None requested or granted.
 
 | Field | Value |
 | --- | --- |
-| Product Build | Exact branch SHA per timing row, pending |
-| Dependency State | Record lockfile hash and resolved Node, npm and Vitest versions |
-| Configuration | Record workflow and weights hashes, worker flags and cache keys |
+| Product Build | [Commit per dispatch](#timing-log) |
+| Dependency State | [Lock and runtime versions](#execution-identities) |
+| Configuration | [Workflow, weights and cache](#execution-identities) |
 | Qualified Environment | ubuntu-latest, windows-latest and macos-latest |
 | Dataset Or Fixture | Tracked test inventory and candidate tarball digest per SHA |
 | Workload | Compare projection, reinstall, installed assets, smoke and Track A |
 | Scale | One full Linux suite, two contract suites and three installed proofs per dispatch |
-| Concurrency | Record each matrix width and worker count from run YAML |
+| Concurrency | [Run matrices](#execution-identities) |
 | Operation Mix | Compare projection, reinstall, installed assets, smoke and Track A |
 | Workload Exclusions | No synthetic retries or local extrapolation |
 
@@ -619,7 +710,7 @@ None requested or granted.
 | --- | --- |
 | Severity Treatment | `critical for safety loss, major for missed guardrail, moderate for variance, minor for reporting` |
 | Reproducibility Treatment | `not-attempted initially, reproduced on matching repeats, intermittent for mixed results, otherwise not-reproduced` |
-| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md) and [P4](04-store-connection-reuse-and-worker-tuning.md) before acceptance |
+| Finding Route | [PRD 03](../../prd/03-open-questions-and-risk-register.md#w37-ci-timing-risk-and-owner-decision) and [P4](04-store-connection-reuse-and-worker-tuning.md) before acceptance |
 | Escalation Route | Repository owner decides scope, remediation or bounded waiver |
 
 #### Expiry And Reevaluation
@@ -644,39 +735,52 @@ None requested or granted.
 | Promotion Approval | none |
 | Supersession Reason | none |
 | Plan And Work Links | [P4 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/04-store-connection-reuse-and-worker-tuning.md) and [P4](04-store-connection-reuse-and-worker-tuning.md) |
-| Result Links | none |
+| Result Links | [PERF-011-R1](#result-record-2) |
 | Finding Links | none |
 | Obligation Links | none |
-| History Links | none |
+| History Links | [P5 history](../../../.make-docs/archive/history/2026-12-14-w37-r0-p5-prd-maintenance-and-acceptance.md) |
 | Support Links | [Baselines](#baselines) |
 
 #### Evidence Fingerprint
 
 - Profile ID, version, and digest: PERF-011 v1 sha256:7cc214268eeab3e91de68706887da56689e62c41bb7221eccc5f16971d80f389
-- Product build and relevant code state: Pending measured SHA
-- Dependency and configuration state: Pending lock and configuration hashes
-- Qualified environment: ubuntu-latest, windows-latest and macos-latest image IDs pending
-- Workload and fixture or dataset: One full Linux suite, two contract suites and three installed proofs per dispatch inventory digest pending
+- Product build and relevant code state: `fca08f2f` and `a8686559`
+- Dependency and configuration state: [execution identities](#execution-identities)
+- Qualified environment: ubuntu-latest, windows-latest and macos-latest, [execution identities](#execution-identities)
+- Workload and fixture or dataset: One full Linux suite, two contract suites and three installed proofs per dispatch, Linux 6 shards, Windows 6, macOS 2 per [P3 and 7a](#timing-log)
 - Instrument version: GitHub Actions REST API 2022-11-28 timestamps and lockfile Vitest timings
 - Analysis method: Matched before and after job deltas v1
-- Comparability result and reasons: not-comparable until execution identities are recorded
+- Comparability result and reasons: equivalent — same split files, matching workflow, weights and lock, Store change under test
 
 #### Budget Ledger
 
 - Authorizing scope and budget event: [P4 plan](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/04-store-connection-reuse-and-worker-tuning.md) W37-R0-PERF-011-01
 - Requalification authorization: none
 - Declared limits: 2 matched observations, P3 and 7a, 3 per issue corrections, 2 reviews, 2 hours, 2 shared standard hosted runs only, $0
-- Materially distinct attempts: none
-- Affected checks: Store connection reuse pending
-- Time, compute, and external spend: 0 hours, 0 runs, $0
-- Review cycles used: 0
-- Remaining budget: 2 matched observations, P3 and 7a, 3 per issue corrections, 2 reviews, 2 hours, 2 shared standard hosted runs only, $0
-- Unchanged evidence reused: none
-- Stop reason and escalation: Awaiting implementation, no escalation
+- Materially distinct attempts: P3 control and 7a intervention
+- Affected checks: Contract, full suite, durability and recovery
+- Time, compute, and external spend: 948 s and 940 s wall time on two shared dispatches, $0
+- Review cycles used: 1 P5 review
+- Remaining budget: No additional matched runs, 1 review
+- Unchanged evidence reused: P3 inventory and weights
+- Stop reason and escalation: Retain reuse. Characterization complete.
 
 #### Result Record
 
-No execution or result yet. No gate credit.
+- Result ID: PERF-011-R1
+- Exact profile binding: PERF-011 v1 sha256:7cc214268eeab3e91de68706887da56689e62c41bb7221eccc5f16971d80f389
+- Build and evidence fingerprint: `fca08f2f` and `a8686559`, [execution identities](#execution-identities)
+- Environment and workload: Linux 6 shards, Windows 6, macOS 2, [P3 and 7a](#timing-log)
+- Raw and analyzed evidence: [Actions job timings](#job-timings-by-attempt) and [coverage](#coverage-and-decisions)
+- Observed distribution: [49355991562](https://github.com/brucewaynedecoy/make-docs/actions/runs/49355991562) to [49362026623](https://github.com/brucewaynedecoy/make-docs/actions/runs/49362026623). Summed file times fell from 2,608.0 to 1,877.3 s on Linux (−28.0%) and 1,234.6 to 1,055.4 s on Windows (−14.5%). `install.test.ts` fell from 128.6 to 53.9 s (−58.1%). Linux maximum fell from 266 to 227 s (39 s). Windows shard 1 fell from 399 to 197 s (202 s), yielding the reported 241 s combined figure. Windows shard 4 took 256 s after reuse, so the true Windows maximum fell by 143 s and the combined maxima fell by 182 s. Both exceed the 10 s keep rule. Mac shard 2 held at 209 s.
+- Uncertainty and exclusions: One observation per build. Exclude cancelled Mac jobs from comparison. File sums overlap and do not measure workflow wall time.
+- Budget ledger: [W37-R0-PERF-011-01](#budget-ledger-2)
+- Outcome: `pass`
+- Findings: none
+- Owner or reviewer disposition: Keep operation-scoped reuse. FULL synchronization, foreign keys, busy timeout, per-step journal commits, live claim and lock checks, recovery and backup verification remain intact. Two regression tests cover identity and WAL growth. Windows uses `matchesFileIdentity` and closes per call without positive birth time under the metadata guard.
+- Supported-scope limit: Characterization only. No speed target or end-user latency claim.
+- Expiry: W37 R0 closeout or material change
+- Later result: none
 
 #### Finding Record
 
@@ -688,11 +792,11 @@ None requested or granted.
 
 ## Human Experience Review
 
-Pending P5. The agent will record reviewer and date, direct observations, evidence links, conclusions, limits and next actions for each [promise](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md#human-experience-propagation).
+Implementation agent review • 2026-12-14 • [Four indirect promises](../../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md#human-experience-propagation)
 
-| Promise | Inspect | Observation and conclusion | Limits and next action |
-| --- | --- | --- | --- |
-| PR feedback | Gate name, counts, three OS results and duration | Pending | Distinguish dispatch from live PR evidence |
-| Manual and release feedback | Track A, release guards and projection | Pending | Confirm live timing on the next real release |
-| Failure diagnosis | Job names, shard headers and failed checks | Pending | Identify any failure path without an observed example |
-| Queue stability | Peak slots, waits, recovery and timeouts | Pending | Report macOS pool variance and any untested overlap |
+| Promise | Observation and conclusion | Limit and next action |
+| --- | --- | --- |
+| PR feedback | [All 18 jobs](https://github.com/brucewaynedecoy/make-docs/actions/runs/49381454103) passed, including the unchanged PR merge gate and three installed proofs. Complete coverage, missed time target. | A dispatch cannot establish live PR latency. Resolve [PERF-009](#perf-009) before PR creation. |
+| Manual and release feedback | [Track A](#job-timings-by-attempt) passed on all hosts. Manual feedback took 380 s. [Release projection](#perf-010) peaks at 290 s with all guards retained. | Manual target missed. Capture actual verification through staging on the next published release. |
+| Failure diagnosis | [Attempt 1](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/1) identifies macOS contract 1/1 and installed cancellations followed by comparison and gate failures. OS and shard labels distinguish pool failure from assertion failure. | No failing test observed on the final pair. Check the shard header and first failed assertion on the next code failure. |
+| Queue stability | [Retry](https://github.com/brucewaynedecoy/make-docs/actions/runs/49376186986/attempts/2) waited over five minutes for both Macs despite the two-runner cap. The clean run queued only 2–3 s. Stable queueing remains unproven. | Two PRs could request 24 jobs including four Macs against 20 and five available slots. Observe actual overlap before claiming stability. |

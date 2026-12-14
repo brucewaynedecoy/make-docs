@@ -1,7 +1,7 @@
 ---
 title: "Phase 2: Shard tests and reuse the npm cache"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W37 R0 P2"
 ---
 
@@ -30,8 +30,8 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | none yet, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
-| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | none yet, [log](evidence.md#timing-log) | Projection only, no live staging claim |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | fail, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
+| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | pass (projection), [log](evidence.md#timing-log) | Projection only, no live staging claim |
 
 ## Source PRD Docs
 
@@ -46,14 +46,14 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Tasks
 
-- [ ] T1: Change 3 — add dependency-free scripts/ci-shard.mjs and scripts/ci-shard-weights.json. Discover all packages/cli/tests/**/*.test.ts for full and validate the canonical safety list for platform-safety. Balance by descending platform duration, alphabetical ties and conservative unknown weights. Validate platform, shard and total, print a shard summary to stderr and support --print or direct test invocation.
-- [ ] T2: Add scripts/tests/ci-shard.test.mjs covering both suites on all platforms at N = 1, 2, 4, 6. Test determinism, new files, stale paths, disjointness and exact union. Use six Linux shards in platform-safety.yml and publish-npm.yml with fail-fast disabled. Run smoke and defaults on shard 1 plus type and helper checks in Platform safety.
-- [ ] T3: Gate publish on verify-tag-and-version and every test-cli shard. Preserve ancestry, version, prerelease, npm absence and latest checks. Pin actions and npm 11.17.0, repack and match the reviewed digest, recheck latest and keep provenance and OIDC write permission in the uncached staging job alone.
-- [ ] T4: Run node --test scripts/tests/ci-shard.test.mjs and npm run test:smoke-harness. Validate release YAML without staging. Commit Change 3, push, dispatch and reconcile Linux totals.
-- [ ] T5: Change 4 — use measured weights for six serial-worker Windows shards and two macOS shards. Prove Linux full includes the 34 files before removing the Ubuntu duplicate. Run tsc --noEmit once on Linux shard 1. Require both matrices and installed proofs in comparison and merge gates.
-- [ ] T6: Commit Change 4, push, dispatch and compare each OS total with its own unsplit inventory.
-- [ ] T7: Change 5 — let scripts/w22-p6-package-proof.mjs use the warmed npm cache with isolated fallback. Inspect scripts/lib/w36-acceptance.mjs and reuse cache for candidate and published210 where cold. Keep separate prefixes and --ignore-scripts --no-audit --no-fund. Test selection and isolation in scripts/tests/w22-p6-package-proof.test.mjs.
-- [ ] T8: Run npm run test:smoke-harness. Commit Change 5, push, dispatch and log both Windows proof durations before and after.
+- [x] T1: Change 3 — add dependency-free scripts/ci-shard.mjs and scripts/ci-shard-weights.json. Discover all packages/cli/tests/**/*.test.ts for full and validate the canonical safety list for platform-safety. Balance by descending platform duration, alphabetical ties and conservative unknown weights. Validate platform, shard and total, print a shard summary to stderr and support --print or direct test invocation.
+- [x] T2: Add scripts/tests/ci-shard.test.mjs covering both suites on all platforms at N = 1, 2, 4, 6. Test determinism, new files, stale paths, disjointness and exact union. Use six Linux shards in platform-safety.yml and publish-npm.yml with fail-fast disabled. Run smoke and defaults on shard 1 plus type and helper checks in Platform safety.
+- [x] T3: Gate publish on verify-tag-and-version and every test-cli shard. Preserve ancestry, version, prerelease, npm absence and latest checks. Pin actions and npm 11.17.0, repack and match the reviewed digest, recheck latest and keep provenance and OIDC write permission in the uncached staging job alone.
+- [x] T4: Run node --test scripts/tests/ci-shard.test.mjs and npm run test:smoke-harness. Validate release YAML without staging. Commit Change 3, push, dispatch and reconcile Linux totals.
+- [x] T5: Change 4 — use measured weights for six serial-worker Windows shards and two macOS shards. Prove Linux full includes the 34 files before removing the Ubuntu duplicate. Run tsc --noEmit once on Linux shard 1. Require both matrices and installed proofs in comparison and merge gates.
+- [x] T6: Commit Change 4, push, dispatch and compare each OS total with its own unsplit inventory.
+- [x] T7: Change 5 — let scripts/w22-p6-package-proof.mjs use the warmed npm cache with isolated fallback. Inspect scripts/lib/w36-acceptance.mjs and reuse cache for candidate and published210 where cold. Keep separate prefixes and --ignore-scripts --no-audit --no-fund. Test selection and isolation in scripts/tests/w22-p6-package-proof.test.mjs.
+- [x] T8: Run npm run test:smoke-harness. Commit Change 5, push, dispatch and log both Windows proof durations before and after.
 
 ### Acceptance criteria
 
@@ -66,4 +66,4 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Closeout Notes
 
-Phase and capability remain open. Reconcile the four decisions above, case findings, budget use, expiry and scope in the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review). No direct experience handoff or explicit human acceptance gate applies.
+A3–A4 completed. `b5678593` (49336204474), `ab54501f` (49342558166) and `71112f76` (49347215781) introduced Linux and release shards, contract shards and npm cache reuse. External macOS cancellations prevented whole-run success. Final runs confirm coverage. See the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review).

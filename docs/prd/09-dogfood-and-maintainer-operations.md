@@ -79,6 +79,12 @@ R-SKILL-DOGFOOD-3 (MUST): destructive removal checks use isolated projects and h
 
 [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) owns adoption and native exposure; [PRD 38](38-global-store-and-project-state.md) owns required state; [PRD 10](10-packaging-validation-and-release-reference.md) owns package proof.
 
+## Maintaining CI shards
+
+`scripts/ci-shard.mjs` discovers every `packages/cli/tests/**/*.test.ts` for `full`. For `platform-safety`, maintain the 38 entries in `platformSafetyFiles` in `scripts/ci-shard-weights.json`. Replace a split file with all its safety successors. A timing entry alone never adds a contract test.
+
+Refresh platform weights from per-file Vitest durations on comparable green jobs. Record the run and worker settings in the [timing log](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#timing-log). Keep unknown files in the partition with fallback weights. The longest-processing-time-first algorithm orders files by descending weight with alphabetical ties and assigns each to the lightest shard. Use `--print` to inspect each selection. Run `node --test scripts/tests/ci-shard.test.mjs` to check deterministic, non-empty, disjoint shards whose union matches the inventory. Keep the two [Linux workflow matrices](10-packaging-validation-and-release-reference.md#ci-and-release-jobs) aligned.
+
 ## Requirement History
 
 ### 2026-08-08 — Not assigned

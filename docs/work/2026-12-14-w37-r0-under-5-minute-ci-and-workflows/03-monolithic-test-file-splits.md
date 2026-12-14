@@ -1,7 +1,7 @@
 ---
 title: "Phase 3: Split the six longest test files"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W37 R0 P3"
 ---
 
@@ -30,8 +30,8 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | none yet, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
-| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | none yet, [log](evidence.md#timing-log) | Projection only, no live staging claim |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | fail, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
+| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | pass (projection), [log](evidence.md#timing-log) | Projection only, no live staging claim |
 
 ## Source PRD Docs
 
@@ -46,11 +46,11 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Tasks
 
-- [ ] T1: Change 6 — capture exact Vitest counts and case names before splitting. Under packages/cli/tests split w36-p11-factory.test.ts (58) and p4-projection-lifecycle.test.ts (23) into two or three balanced files each.
-- [ ] T2: Split w22-r0-p8-router-reinstall.test.ts (14), w35-r0-p5-hook-wait-limit.test.ts (21), w35-r0-p5-hook-background.test.ts (20) and w36-r0-p4-installed-assets.test.ts (48) into two each. Preserve real timers and assertions. Extract only pure builders into non-test helpers.
-- [ ] T3: Replace projection and both hook entries with every successor in the canonical scripts/ci-shard-weights.json list. Refresh weights. For [PERF-009](evidence.md#perf-009), consider other files only above ~110 s with at least 10 s savings.
-- [ ] T4: Run npx vitest run on each replacement group and independently. Compare names and counts, then run npm exec -- tsc --noEmit -p packages/cli/tsconfig.json and node --test scripts/tests/ci-shard.test.mjs.
-- [ ] T5: Commit Change 6, push, dispatch and log each OS total and slowest shard. Retain per-file and job times, images and worker settings as the P4 control.
+- [x] T1: Change 6 — capture exact Vitest counts and case names before splitting. Under packages/cli/tests split w36-p11-factory.test.ts (58) and p4-projection-lifecycle.test.ts (23) into two or three balanced files each.
+- [x] T2: Split w22-r0-p8-router-reinstall.test.ts (14), w35-r0-p5-hook-wait-limit.test.ts (21), w35-r0-p5-hook-background.test.ts (20) and w36-r0-p4-installed-assets.test.ts (48) into two each. Preserve real timers and assertions. Extract only pure builders into non-test helpers.
+- [x] T3: Replace projection and both hook entries with every successor in the canonical scripts/ci-shard-weights.json list. Refresh weights. For [PERF-009](evidence.md#perf-009), consider other files only above ~110 s with at least 10 s savings.
+- [x] T4: Run npx vitest run on each replacement group and independently. Compare names and counts, then run npm exec -- tsc --noEmit -p packages/cli/tsconfig.json and node --test scripts/tests/ci-shard.test.mjs.
+- [x] T5: Commit Change 6, push, dispatch and log each OS total and slowest shard. Retain per-file and job times, images and worker settings as the P4 control.
 
 ### Acceptance criteria
 
@@ -63,4 +63,4 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Closeout Notes
 
-Phase and capability remain open. Reconcile the four decisions above, case findings, budget use, expiry and scope in the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review). No direct experience handoff or explicit human acceptance gate applies.
+A5–A6 completed. `fca08f2f` (49355991562) split six files into 14 with six helpers. All 184 cases and 754 assertions remain. The 213-file inventory includes 38 safety files. macOS installed proof timed out waiting for capacity. See the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review).

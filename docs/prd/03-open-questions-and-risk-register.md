@@ -3544,6 +3544,14 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **To close**: MD-9 provides and proves a non-looping recovery command for tampered layouts and deleted managed files, without overwriting unreviewed content.
 
+## W37 CI timing risk and owner decision
+
+**Open • major • reproduced.** [PERF-009](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-009) failed the strict <300 s Platform safety guardrail. On the same commit, Windows Track A finished at 320 s during a macOS capacity incident and a clean dispatch took 380 s. All required checks passed on the clean run. Before acceptance or PR creation, the repository owner must decide whether to grant a bounded waiver for elapsed time alone or fund a new qualification of two macOS contract shards and a split `smoke-pack.mjs`. No waiver has been granted. [P5](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/05-prd-maintenance-and-acceptance.md) tracks the decision.
+
+GitHub Free allows 20 simultaneous jobs including five macOS jobs. Each package PR can demand 12 slots including two macOS runners. Two overlapping PRs can queue at 24 requested slots even with only four Macs. External arm64 capacity can also cancel a job before execution. Windows host speed varies even with warm caches. Check [queue and execution times](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#timing-log) separately before attributing delays to code.
+
+[PERF-010](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-010) passes for the 228–290 s projection only. Confirm staging time on the next published release after v2.2.0. [PERF-011](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#perf-011) supports keeping Store reuse under [PRD 38](38-global-store-and-project-state.md) with unchanged recovery guarantees. It establishes no user setup time target.
+
 ## Source Anchors
 
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)

@@ -1,7 +1,7 @@
 ---
 title: "Phase 4: Reuse Store connections and tune workers"
 kind: "work"
-status: "active"
+status: "completed"
 coordinate: "W37 R0 P4"
 ---
 
@@ -30,9 +30,9 @@ The implementation agent owns this indirect [design promise](../../designs/2026-
 
 | Base maintenance action | Performance applicability | Canonical profile | Finite budget and stop rules | Execution packet | Outcome and handoff | Gate and scope |
 | --- | --- | --- | --- | --- | --- | --- |
-| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | none yet, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
-| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | none yet, [log](evidence.md#timing-log) | Projection only, no live staging claim |
-| link-only | characterize-now | [PERF-011](evidence.md#perf-011) | [PERF-011](evidence.md#perf-011) budget | [PERF-011](evidence.md#perf-011) protocol | none yet, [log](evidence.md#timing-log) | Inform reuse decision only |
+| update-existing | required-now | [PERF-009](evidence.md#perf-009) | [PERF-009](evidence.md#perf-009) budget | [PERF-009](evidence.md#perf-009) protocol | fail, [log](evidence.md#timing-log) | Dispatch evidence required for CI acceptance |
+| update-existing | required-now | [PERF-010](evidence.md#perf-010) | [PERF-010](evidence.md#perf-010) budget | [PERF-010](evidence.md#perf-010) protocol | pass (projection), [log](evidence.md#timing-log) | Projection only, no live staging claim |
+| link-only | characterize-now | [PERF-011](evidence.md#perf-011) | [PERF-011](evidence.md#perf-011) budget | [PERF-011](evidence.md#perf-011) protocol | pass (characterization), [log](evidence.md#timing-log) | Inform reuse decision only |
 
 ## Source PRD Docs
 
@@ -49,12 +49,12 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Tasks
 
-- [ ] T1: Change 7a — review the deterministic and agentic twins guide and cross-checkout claim tests. In packages/cli/src/store/installation-state.ts open one SQLite connection per outer withInstallationOperation after lock and lease acquisition. Reuse only for matching root and storeRoot. Close in finally on success, errors and nested unwind.
-- [ ] T2: Seed the next ordinal from MAX once and update priorByPath on insert. Query competing claims live. Preserve PRAGMA synchronous = FULL, foreign_keys = ON, busy_timeout, backup fsync and SHA checks, both lock checks, drift checks and immediate per-step insert and applied commits.
-- [ ] T3: Extend installation-state.test.ts for nested access, faults, lock release, deletion, reopen and recovery. Run the Store, installation, ownership, projection, compatibility, lease, race and smoke-pack suites named in the phase plan, tsc --noEmit and npm run build -w packages/cli.
-- [ ] T4: Commit 7a, push, dispatch and compare matched P3 jobs and files on all three OSes for PERF-011. Stop and revert on any durability, recovery or contention failure or combined Windows and Linux savings below 10 s.
-- [ ] T5: Change 7b — refresh weights. Try 3–4 Linux shards with 3–4 CI workers, 3–4 Windows shards initially serial and 1–2 macOS shards. Keep local maxWorkers at 2. Mirror Linux settings in publish-npm.yml. Count peak simultaneous jobs and macOS slots against 20 and 5 for two PRs.
-- [ ] T6: Commit 7b, push and dispatch twice on the same SHA as one qualification. Log both runs. Revert tuning immediately on a flake or timeout, retain stable settings and report any remaining capacity risk.
+- [x] T1: Change 7a — review the deterministic and agentic twins guide and cross-checkout claim tests. In packages/cli/src/store/installation-state.ts open one SQLite connection per outer withInstallationOperation after lock and lease acquisition. Reuse only for matching root and storeRoot. Close in finally on success, errors and nested unwind.
+- [x] T2: Seed the next ordinal from MAX once and update priorByPath on insert. Query competing claims live. Preserve PRAGMA synchronous = FULL, foreign_keys = ON, busy_timeout, backup fsync and SHA checks, both lock checks, drift checks and immediate per-step insert and applied commits.
+- [x] T3: Extend installation-state.test.ts for nested access, faults, lock release, deletion, reopen and recovery. Run the Store, installation, ownership, projection, compatibility, lease, race and smoke-pack suites named in the phase plan, tsc --noEmit and npm run build -w packages/cli.
+- [x] T4: Commit 7a, push, dispatch and compare matched P3 jobs and files on all three OSes for PERF-011. Stop and revert on any durability, recovery or contention failure or combined Windows and Linux savings below 10 s.
+- [x] T5: Change 7b — refresh weights. Try 3–4 Linux shards with 3–4 CI workers, 3–4 Windows shards initially serial and 1–2 macOS shards. Keep local maxWorkers at 2. Mirror Linux settings in publish-npm.yml. Count peak simultaneous jobs and macOS slots against 20 and 5 for two PRs.
+- [x] T6: Commit 7b, push and dispatch twice on the same SHA as one qualification. Log both runs. Revert tuning immediately on a flake or timeout, retain stable settings and report any remaining capacity risk.
 
 ### Acceptance criteria
 
@@ -67,4 +67,4 @@ No accepted obligations, activated scenarios or findings at intake.
 
 ### Closeout Notes
 
-Phase and capability remain open. Reconcile the four decisions above, case findings, budget use, expiry and scope in the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review). No direct experience handoff or explicit human acceptance gate applies.
+A7 supports keeping `a8686559` (49362026623) with 182 s combined reduction in shard maxima (241 s using Windows shard 1). `0a32ff26` (49366325721) tuned workers and `edb11970` (49370592662) capped macOS at two runners. The stability pair moved to `58d24a01` (49376186986 and 49381454103) after Track A parallelization. Implementation is complete. A8 failed and remains with [P5](05-prd-maintenance-and-acceptance.md). See the [timing log](evidence.md#timing-log) and [agent review](evidence.md#human-experience-review).
