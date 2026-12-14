@@ -80,16 +80,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
             platform: macos
             shard: 1
-            total: 2
-            test_args: ""
-          - os: macos-15
-            platform: macos
-            shard: 2
-            total: 2
-            test_args: ""
+            total: 1
+            test_args: "--maxWorkers=3"
           - os: windows-latest
             platform: windows
             shard: 1
@@ -273,7 +268,7 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: ubuntu-latest
-          - os: macos-15
+          - os: macos-latest
             platform: macos-latest
           - os: windows-latest
             platform: windows-latest
@@ -339,6 +334,30 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+      - name: Run W36 Track A installed boundaries
+        if: github.event_name == 'workflow_dispatch' && matrix.platform == 'macos-latest'
+        shell: pwsh
+        env:
+          MAKE_DOCS_PROOF_NPM_CACHE: ${{ steps.proof-cache.outputs.path }}
+          NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
+          npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
+          PLATFORM: ${{ matrix.platform }}
+        run: >-
+          node scripts/w36-track-a-installed.mjs
+          --tarball ".p6-candidate/$env:TARBALL_NAME"
+          --output ".w36-evidence/$env:PLATFORM.json"
+
+      - name: Upload W36 Track A evidence
+        if: always() && github.event_name == 'workflow_dispatch' && matrix.platform == 'macos-latest'
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: w36-track-a-evidence-${{ matrix.platform }}
+          path: .w36-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
   w36-track-a-installed:
     name: ${{ matrix.platform }} W36 Track A installed
     needs: [changes, build-candidate]
@@ -349,8 +368,6 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: ubuntu-latest
-          - os: macos-15
-            platform: macos-latest
           - os: windows-latest
             platform: windows-latest
     runs-on: ${{ matrix.os }}

@@ -49,14 +49,25 @@ test('both workflows run all four Linux shards with three workers', () => {
   }
 });
 
-test('installed proofs retain all three evidence labels on the selected runners', () => {
-  const workflow = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
-  for (const job of ['installed-package', 'w36-track-a-installed']) {
-    assert.deepEqual(workflow.jobs[job].strategy.matrix.include, [
-      { os: 'ubuntu-latest', platform: 'ubuntu-latest' },
-      { os: 'macos-15', platform: 'macos-latest' },
-      { os: 'windows-latest', platform: 'windows-latest' },
-    ]);
+test('dispatch runs Track A in the macOS installed job and separately on Ubuntu and Windows', () => {
+  const { jobs } = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
+  const installed = jobs['installed-package'];
+  const track = jobs['w36-track-a-installed'];
+  const ubuntu = { os: 'ubuntu-latest', platform: 'ubuntu-latest' };
+  const macos = { os: 'macos-latest', platform: 'macos-latest' };
+  const windows = { os: 'windows-latest', platform: 'windows-latest' };
+  assert.deepEqual(installed.strategy.matrix.include, [ubuntu, macos, windows]);
+  assert.deepEqual(track.strategy.matrix.include, [ubuntu, windows]);
+  assert.equal(track.if, "github.event_name == 'workflow_dispatch' && needs.changes.outputs.package == 'true'");
+
+  const macDispatch = "github.event_name == 'workflow_dispatch' && matrix.platform == 'macos-latest'";
+  for (const job of [installed, track]) {
+    const proof = job.steps.find(step => step.run?.includes('scripts/w36-track-a-installed.mjs'));
+    const upload = job.steps.find(step => step.with?.name === 'w36-track-a-evidence-${{ matrix.platform }}');
+    assert.equal(proof.if, job === installed ? macDispatch : undefined);
+    assert.equal(upload.if, job === installed ? 'always() && ' + macDispatch : 'always()');
+    assert.equal(upload.with['if-no-files-found'], 'error');
+    assert.equal(proof.env.MAKE_DOCS_PROOF_NPM_CACHE, '${{ steps.proof-cache.outputs.path }}');
   }
 });
 
@@ -64,14 +75,14 @@ test('platform-contract runs every macOS and Windows safety shard', () => {
   const workflow = parse(readFileSync(path.join(cwd, '.github/workflows/platform-safety.yml'), 'utf8'));
   const contract = workflow.jobs['platform-contract'];
   const { include } = contract.strategy.matrix;
-  assert.equal(include.length, 6);
-  for (const [platform, total] of [['macos', 2], ['windows', 4]]) {
+  assert.equal(include.length, 5);
+  for (const [platform, total] of [['macos', 1], ['windows', 4]]) {
     const rows = include.filter(row => row.platform === platform);
     assert.deepEqual(rows.map(row => row.shard).sort(), Array.from({ length: total }, (_, i) => i + 1));
     for (const row of rows) {
-      assert.equal(row.os, platform === 'windows' ? 'windows-latest' : 'macos-15');
+      assert.equal(row.os, platform + '-latest');
       assert.equal(row.total, total);
-      assert.equal(row.test_args, platform === 'windows' ? '--maxWorkers=2' : '');
+      assert.equal(row.test_args, platform === 'windows' ? '--maxWorkers=2' : '--maxWorkers=3');
     }
   }
   const step = contract.steps.find(step => step.run?.includes('scripts/ci-shard.mjs'));
