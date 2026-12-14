@@ -32,7 +32,7 @@ The Skill works in two steps:
 1. planning the decomposition
 2. executing the approved decomposition
 
-In normal use, planning happens first and execution starts only after the plan is approved.
+In normal use, planning happens first. Your approval saves the plan only. Execution starts when you ask the agent to execute the approved plan.
 
 ## Install the Skill
 
@@ -72,10 +72,10 @@ Inspect the repo and existing docs first. List the tools that this session gives
 
 ## Execution prompt
 
-Use this prompt after you approved a plan.
+Use this prompt after you approved a plan. The Skill saves the plan as a folder, and `00-overview.md` is its first file. Replace the path in the prompt with the real path of your saved plan.
 
 ```text
-Use `decompose-codebase` to execute the approved decomposition plan at `docs/plans/YYYY-MM-DD-decomposition-plan.md`.
+Use `decompose-codebase` to execute the approved decomposition plan at `docs/plans/YYYY-MM-DD-w{W}-r{R}-<slug>/00-overview.md`.
 
 Treat the plan as approved and proceed with decomposition rather than re-planning unless you hit a real blocker. List the tools that this session gives you, and use a document index tool and a code index tool if you have them. Generate the PRD and work outputs according to the plan. If `docs/prd` already contains active PRD content, stop and ask before archiving it.
 ```
@@ -139,7 +139,7 @@ The Skill stops and asks before it moves anything in `docs/prd/` to the archive.
 
 ### I want execution, but the agent started planning
 
-Use the execution prompt, and give the path of the approved plan file.
+Use the execution prompt, and give the path of the `00-overview.md` file in the approved plan folder.
 
 ### I want the Skill in each of my projects
 

@@ -60,7 +60,7 @@ In the tables, **Changes** shows if a command can change files or Store records.
 
 Three rules apply to the commands that change a unit:
 
-- `--expected-version <n>` is the version of the unit that you last read. Get it from the `"revision"` value in `make-docs work next --json`. If the unit changed after that, the command stops.
+- `--expected-version <n>` is the version of the unit that you last read. Get it from the `"revision"` value in `make-docs work next --json`. That command lists phases by default, so add the `--level` of your unit, such as `--level task`. If the unit changed after that, the command stops.
 - A new claim shows its claim ID one time. Keep it private. `report`, `close`, `release`, and a renewal need it as `--claim-id <id>`.
 - A claim lasts 30 minutes unless you set `--ttl <seconds>`. Renew it with `make-docs work claim` and `--claim-id`.
 
@@ -133,7 +133,7 @@ This command reads the `docs/work/` files directly. Add `--work-store` to add th
 | Message or code | Meaning | What to do |
 | --- | --- | --- |
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. Nothing changed. | Run `make-docs setup`. Until then, the `docs/work/` files are in charge. You can read them, or run `make-docs backlog snapshot --target-root .`. |
-| "The unit changed since you read it." (`version-conflict`) | Your `--expected-version` is old. | Run `make-docs work next --json` again and use the new `"revision"`. |
+| "The unit changed since you read it." (`version-conflict`) | Your `--expected-version` is old. | Run `make-docs work next --json` again, with the `--level` of your unit, such as `--level task`. Use the new `"revision"`. |
 | `unit-closed` | The unit is already closed. | Nothing. Run `make-docs work next` to find other work. |
 | "No docs/work wave directory found for W1 R0." | No folder below `docs/work/` has that coordinate. | Check the coordinate against the wave and revision folders under `docs/work/`. Use `make-docs backlog snapshot --target-root .` to include archived work. |
 | "`backlog snapshot` requires --target-root." | The command needs the project folder. | Add `--target-root .` in the project folder. |

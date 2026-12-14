@@ -75,7 +75,7 @@ A change is a large redo when one of these is true:
 - It must do the results of two or more finished phases again.
 - It needs its own design, or a plan with more than one phase.
 
-A phase is finished when its work is done and committed.
+A phase is finished when its work is done, closed out, and committed.
 
 ## Give a coordinate to an agent
 

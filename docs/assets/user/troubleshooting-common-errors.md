@@ -71,7 +71,7 @@ The Store is the folder on your computer where Make Docs keeps its records. A `s
 
 | Code or message | Meaning | Next command | Guide |
 | --- | --- | --- | --- |
-| `version-conflict`, "The unit changed since you read it." | Your `--expected-version` is old. | `make-docs work next --json`, and use the new `"revision"` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
+| `version-conflict`, "The unit changed since you read it." | Your `--expected-version` is old. | For a task: `make-docs work next --level task --json`. For another kind of unit, use its `--level`. Then use the new `"revision"`. | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
 | "Not claimed: … The unit has a live claim." | Another worker holds the unit. | `make-docs work next`, and select other work | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
 | `unit-closed` | The unit is already closed. | `make-docs work next` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
 | "Work files wait for sync." | A file in `docs/work/` changed, and the work store doesn't have the change yet. | `make-docs project checkpoint` | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
@@ -86,7 +86,7 @@ The Store is the folder on your computer where Make Docs keeps its records. A `s
 | `not-delegated` | The agent tried to log a kind of choice that you did not give to it. | Answer the question that the agent asks. | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
 | `scope-ended` or `scope-revoked` | The decision scope is closed. | Ask the agent to start a new scope. | [Choosing Check-In or Decision Log](workflows-choosing-check-in-or-decision-log.md) |
 | `project-missing` | A factory command that writes had no project. | Add `--target-root .` or `--project <name>`. | [Running the Factory](workflows-running-the-factory.md) |
-| `record-not-found` | No factory workflow has that name in this project. | `make-docs factory workflow list` | [Running the Factory](workflows-running-the-factory.md) |
+| `record-not-found`, "… has no saved workflow named …" | No factory workflow has that name in this project. Other messages with this code print their own next step. | `make-docs factory workflow list` | [Running the Factory](workflows-running-the-factory.md) |
 | `grant-missing` | No permission covers the action that the factory needs. | Answer the question that the foreman sends you. | [Running the Factory](workflows-running-the-factory.md) |
 | `round-limit-reached` | One issue reached its limit of corrections. Other issues continue. | Tell the foreman what to do with that issue. | [Running the Factory](workflows-running-the-factory.md) |
 | A workflow is `drifted` | A tool or a setting changed after setup, so the workflow takes no new work. | `make-docs factory status`, and do its `Next:` step | [Running the Factory](workflows-running-the-factory.md) |

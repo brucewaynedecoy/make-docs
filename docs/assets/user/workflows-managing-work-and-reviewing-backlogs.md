@@ -133,7 +133,7 @@ Git hooks can run the checkpoint for you after each commit, merge, or rewrite of
    make-docs work next --level task
    ```
 
-3. To get the version of a unit, add `--json` and read its `"revision"` value.
+3. To get the version of a unit, add `--json` to the command that lists it, and read its `"revision"` value. For a task, run `make-docs work next --level task --json`.
 
 ## Claim, report on, and close a unit
 

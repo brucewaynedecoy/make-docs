@@ -39,7 +39,7 @@ You don't always start at the first one. Where you start depends on what you alr
 | PRD | Say what the product must do now. | The PRD set in `docs/prd/` |
 | Work | Turn the requirements into tasks. | One work backlog in `docs/work/` |
 
-The usual order is design, plan, PRD, work. A plan always comes before the PRDs and the backlog change.
+The usual order is design, plan, PRD, work. A plan normally comes before the PRDs and the backlog change. If the agent skips a stage or changes the order, it tells you and records the reason.
 
 ```mermaid
 flowchart TD
@@ -56,7 +56,7 @@ flowchart TD
 A plan leads to one of two results:
 
 - **A full PRD set.** The agent writes all PRDs of the product. Use this for a new product, or for code that has no good documents.
-- **A change to the PRDs that you have.** The agent edits only the PRDs that own the changed requirements. Each PRD keeps the old requirement in its history section. Use this for most work on a product that already has PRDs.
+- **A change to the PRDs that you have.** The agent edits only the PRDs that own the changed requirements. The agent keeps the current requirement in the main text and records the previous version in Requirement History when the change is important to understand. Use this for most work on a product that already has PRDs.
 
 ## Choose your route
 
@@ -78,8 +78,8 @@ If you can't tell, ask these questions in order:
 Use this route when nothing says yet what the product must do.
 
 1. Ask your agent for a design.
-2. Ask for a plan, and approve it.
-3. Ask the agent to write the PRDs and the work backlog.
+2. Ask for a plan, and approve it. Your approval saves the plan only.
+3. Ask the agent to execute the approved plan. It writes the PRDs and the work backlog.
 
 For each step with an example, see [Your First Project](getting-started-your-first-project.md).
 
@@ -87,9 +87,10 @@ For each step with an example, see [Your First Project](getting-started-your-fir
 
 Use this route when the code is the best source of truth, and the documents are missing, old, or not complete.
 
-1. Ask your agent to plan a decomposition of the codebase, and approve the plan.
-2. The agent reads the code and writes a full PRD set from it.
-3. The agent writes a backlog that can build the product again.
+1. Ask your agent to plan a decomposition of the codebase, and approve the plan. Your approval saves the plan only.
+2. Ask the agent to execute the approved plan.
+3. The agent reads the code and writes a full PRD set from it.
+4. The agent writes a backlog that can build the product again.
 
 This route uses the `decompose-codebase` Skill. See [Decomposing an Existing Codebase](skills-decomposing-an-existing-codebase.md).
 
@@ -98,9 +99,10 @@ This route uses the `decompose-codebase` Skill. See [Decomposing an Existing Cod
 Use this route to add a feature, to make a feature better, or to change or remove a requirement. This is the usual route for a product that you already work on.
 
 1. Tell your agent the change. For a large change, ask for a design first.
-2. Ask for a plan of the change, and approve it.
-3. The agent edits the PRDs that own the changed requirements. It doesn't write the whole set again.
-4. The agent adds tasks to a backlog. It uses a new backlog for new work. It changes the backlog that you have when the change belongs to work that you already planned.
+2. Ask for a plan of the change, and approve it. Your approval saves the plan only.
+3. Ask the agent to execute the approved plan.
+4. The agent edits the PRDs that own the changed requirements. It doesn't write the whole set again.
+5. The agent adds tasks to a backlog. It uses a new backlog for new work. It changes the backlog that you have when the change belongs to work that you already planned.
 
 ## Route 4: continue work that you started
 
