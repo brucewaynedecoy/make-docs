@@ -67,6 +67,8 @@ Options that you use often with `make-docs setup`:
 - `--yes` approves the plan with no question. A script or an agent needs it.
 - `--target <dir>` selects a different project folder.
 - `--codex-method`, `--claude-code-method`, and `--github-copilot-method` select how each agent tool connects. The value `none` connects no tool.
+- Setup includes Codex and Claude Code in each run. It includes GitHub Copilot CLI only when you give `--github-copilot-method`.
+- `make-docs setup system` with `--dry-run` or `--yes` asks no questions. It needs a method flag for Codex and for Claude Code, or the flags `--no-codex` and `--no-claude-code` to leave those tools as they are.
 
 ## Update and uninstall commands
 
@@ -145,7 +147,9 @@ MCP is the protocol that an agent tool uses to call Make Docs. Setup writes the 
 | `make-docs mcp` | Serves all ready Make Docs tools to one agent. | Only through the tools that the agent calls |
 | `make-docs mcp --profile <name>` | Serves a smaller set of tools. The profiles are `core`, `setup`, `workflow`, `quality`, `backlog`, `factory`, and `all`. | Same as above |
 
-MCP gives agents most Make Docs operations, but not all. Some actions, such as `make-docs project release apply`, require a person in a terminal. Each MCP tool has the name of its command, with underscores. For example, `make-docs work item resolve` is the tool `work_item_resolve`. A tool that writes needs the input `allowWrite: true`.
+MCP gives agents most Make Docs operations, but not all. Some actions, such as `make-docs project release apply`, require a person in a terminal. Each MCP tool has the name of its command, with underscores. For example, `make-docs work item resolve` is the tool `work_item_resolve`. A tool that writes needs the input `allowWrite: true`. Some tools need one more approval by name, and the refusal names it.
+
+Your agent tool starts `make-docs mcp`. The entry that setup writes also holds a connection ID and a key. A command that starts without them can list the tools, but each tool that needs the Store answers `store-denied`. See [Using MCP with Agents](cli-using-mcp-with-agents.md).
 
 Six tools have no command: `setup_status`, `setup_plan`, `setup_manifest_read`, `setup_config_read`, `setup_compatibility_check`, and `mcp_domains_list`. They only read.
 
@@ -157,7 +161,7 @@ Six tools have no command: `setup_status`, `setup_plan`, `setup_manifest_read`, 
 make-docs setup --dry-run
 ```
 
-In a terminal, setup shows the plan and changes nothing. A script must also give one method flag for each agent tool:
+In a terminal, setup asks for your choices, shows the plan, and changes nothing. A script that sets up a new project must also give one method flag for Codex and for Claude Code. GitHub Copilot CLI is part of a run only when you name it:
 
 ```bash
 make-docs setup --dry-run --codex-method none --claude-code-method none --github-copilot-method none
@@ -197,7 +201,7 @@ The first command prints a table of the templates. The second prints the file.
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. | Run `make-docs setup` in the project. |
 | `store-unavailable`, `store-unsafe`, or `store-denied` with other text | Make Docs can't use the Store safely. Only that one command stopped. | Run `make-docs project state status` and do its `Next:` step. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
-| "Codex is included but has no explicit method." | A script ran setup with no method flag for an agent tool. | Add the method flag that the message names. The value `none` is valid. |
+| "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
 | "Unknown make-docs MCP profile" | The profile name is wrong. | Use one of the profiles in the [MCP command](#mcp-command) table. |
 | "Invalid input … review: Invalid string" | The `--review` value is not a digest from a preview or a check. | Run the `preview` or `check` command again and copy its review digest. |
 | "Operation does not belong to this checkout." | The operation ID for `project state recover` is not from this folder. | Run `make-docs project state status` and use the exact command that it prints. |

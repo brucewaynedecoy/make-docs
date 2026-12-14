@@ -47,7 +47,7 @@ Version 2.2.0 adds these features. They aren't in 2.1.2:
 Version 2.1.2 already has these fixes:
 
 - Recovery of projects that an older version set up.
-- The one MCP key that the agent tools on a computer share.
+- How setup keeps or replaces the MCP key of each agent tool.
 - Clearer reports about checkouts and the Store.
 
 ## Before you begin

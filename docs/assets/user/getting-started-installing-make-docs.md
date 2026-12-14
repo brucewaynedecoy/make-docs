@@ -162,7 +162,7 @@ If you run `make-docs` with no command in this project, it shows the install sta
 
 ## Set up without questions
 
-A script or an agent can't answer questions. Give setup `--yes` and one method flag for each agent tool. This example connects no agent tool:
+A script or an agent can't answer questions. Give setup `--yes` and one method flag for Codex and for Claude Code. GitHub Copilot CLI is part of a run only when you name it. This example connects no agent tool:
 
 ```bash
 make-docs setup --yes --codex-method none --claude-code-method none --github-copilot-method none
@@ -173,7 +173,7 @@ To review the plan first, use `--dry-run` in place of `--yes`. In this mode, set
 More examples:
 
 ```bash
-# Connect Codex through MCP, and skip the other two tools
+# Connect Codex through MCP, and leave the other two tools out of the project
 make-docs setup --yes --codex-method mcp --no-claude-code --no-github-copilot
 
 # Also install one Skill

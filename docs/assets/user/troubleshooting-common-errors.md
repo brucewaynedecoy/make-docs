@@ -38,7 +38,7 @@ Three things are true for almost all Make Docs errors:
 
 | Code or message | Meaning | Next command | Guide |
 | --- | --- | --- | --- |
-| "Codex is included but has no explicit method." | Setup ran with no terminal, and an agent tool has no method flag. The message names the tool. | Run setup again with the flag that the message names, such as `--codex-method none`. | [Installing Make Docs](getting-started-installing-make-docs.md) |
+| "Codex is included but has no explicit method." | Setup asked no questions, and an agent tool has no method flag. The message names the tool. This occurs in a script, with `--yes`, and with `make-docs setup system --dry-run`. | Run setup again with the method flag of that tool, such as `--codex-method mcp`. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. | [Installing Make Docs](getting-started-installing-make-docs.md) |
 | "Machine setup was not approved. No system or project files were changed." | You answered **No** to the first question of setup. | `make-docs setup` | [Installing Make Docs](getting-started-installing-make-docs.md) |
 | `upgrade-required` | The project files come from an older version of Make Docs. | Run the recovery command that the message prints, and review its plan. | [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) |
 | "The Store uses a newer schema." | This computer runs 2.1.2 or older, and a newer version already upgraded the Store. | `npm install -g @brucewaynedecoy/make-docs` | [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) |
@@ -63,9 +63,9 @@ The Store is the folder on your computer where Make Docs keeps its records. A `s
 | `store-unavailable`, "This computer has no Make Docs Store." | Setup did not run on this computer. | `make-docs setup` in the project folder | [Installing Make Docs](getting-started-installing-make-docs.md) |
 | `store-unavailable`, "This checkout is not bound to the Store" | The Store exists, but setup did not run in this project folder. | `make-docs setup` in the project folder | [Managing Work and Reviewing Backlogs](workflows-managing-work-and-reviewing-backlogs.md) |
 | `store-not-configured` | An agent called a Make Docs tool, but the project gives no permission for this connection. | `make-docs setup`, and select the agent tool | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
-| `store-denied` | The computer or the project doesn't allow this call. | `make-docs setup`, and review the access | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| `store-denied` | The computer or the project doesn't allow this call, or the entry of the agent tool lost its connection ID and key. | `make-docs setup`, and review the access | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
 | `store-unsafe` | Make Docs can't use the Store safely. | `make-docs project state status` | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
-| The agent has no Make Docs tools | The agent tool did not read its settings again, or the entry is missing. | Start the agent tool again. Then run `make-docs setup system --dry-run`. | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
+| The agent has no Make Docs tools | The agent tool did not read its settings again, or the entry is missing. | Start the agent tool again. Then run `make-docs setup system --codex-method mcp --claude-code-method mcp --dry-run` and read the state of each tool. | [Using MCP with Agents](cli-using-mcp-with-agents.md) |
 
 ## Work and evidence
 

@@ -33,7 +33,7 @@ The Store is the `.make-docs` folder in your home folder, unless you set `MAKE_D
 **What 2.1.2 already has:**
 
 - Fixes for the recovery of projects that an older version set up.
-- Fixes for the one MCP key that the agent tools on a computer share.
+- Fixes for how setup keeps or replaces the MCP key of each agent tool.
 - Clearer reports about checkouts and the Store.
 
 [Upgrading Make Docs](docs/assets/user/cli-upgrade-upgrading-make-docs.md) has the full steps and the messages you can see.
@@ -55,7 +55,7 @@ make-docs setup --dry-run
 make-docs setup
 ```
 
-The first command shows the plan and changes nothing. The second command asks a few questions. Then it shows the changes to **This computer** and to **This project**, and asks you to approve each group.
+Both commands ask a few questions in a terminal. The first command then shows the plan and changes nothing. The second command shows the changes to **This computer** and to **This project**, and asks you to approve each group.
 
 To run Make Docs without an install, use `npx`:
 
@@ -179,11 +179,13 @@ Learn more: [Recording Evidence and Checking Results](docs/assets/user/workflows
 
 ### `mcp`
 
-`mcp` gives agents access to Make Docs operations. Some actions, such as applying a project release, require a terminal. A profile limits the tools to one kind of task. A tool that writes needs an explicit write setting.
+`mcp` gives agents access to Make Docs operations. Some actions, such as applying a project release, require a terminal. A profile limits the tools to one kind of task. A tool that writes needs an explicit write setting, and some tools need one more approval by name.
 
 ```bash
 make-docs mcp --profile backlog
 ```
+
+Your agent tool starts this command, not you. Setup writes the entry for it, with the connection ID and the key that the command needs. To use a profile, add it to the arguments of that entry and keep the rest.
 
 For a command that has an MCP tool, take the command after `make-docs` and change spaces and hyphens to underscores to get the tool name. For example, `make-docs check prd` is the tool `check_prd`.
 

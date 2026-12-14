@@ -69,7 +69,7 @@ Run setup again after you update the tool, or when a managed file is missing.
    make-docs setup
    ```
 
-A script must add `--yes` and one method flag for each agent tool. See [Set up a project](cli-setting-up-projects-and-harness-access.md#set-up-a-project).
+A script must add `--yes`. For a new project, it must also give one method flag for Codex and for Claude Code. See [Set up a project](cli-setting-up-projects-and-harness-access.md#set-up-a-project).
 
 The plan puts each file in one group:
 
@@ -236,7 +236,7 @@ A project can also have a `.backup/` folder at its top, from an old version of M
 | --- | --- | --- |
 | `make-docs` shows the status and changes nothing | That is correct. The command with no name only reports. | Run `make-docs setup` to update the project. |
 | Setup is `blocked` and names files | You changed managed files, and a script can't answer the review. | Run setup in a terminal, or add `--conflicts keep`. |
-| "Codex is included but has no explicit method." | A script ran setup with no method flag for an agent tool. | Add the flag that the message names. The value `none` is valid. |
+| "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 | "This checkout has no registered installation." | Make Docs was removed from this project. | Run `make-docs setup` to install it again. |
 | "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. |
