@@ -183,7 +183,15 @@ The first project keeps all its records. If its files are in a new folder now, g
    make-docs project move apply --source-checkout <checkout ID> --source-release <release ID> --review <digest>
    ```
 
-3. If the first line says `blocked`, the checkout can't go to this folder. Register the folder as a separate checkout. See [You made a second copy of a project](#you-made-a-second-copy-of-a-project).
+3. If the first line says `blocked`, read the `Next:` line. When the project has more than one checkout, `Next:` tells you to select a source checkout. Run the preview again with the ID of the released checkout:
+
+   ```bash
+   make-docs project move preview --source-checkout <checkout ID>
+   ```
+
+   If the first line now says `Checkout move: ready`, do step 2.
+
+4. If the preview for the released checkout still says `blocked`, the checkout can't go to this folder. Register the folder as a separate checkout. See [You made a second copy of a project](#you-made-a-second-copy-of-a-project).
 
 A release changes one path record. It keeps every record and every file of both projects. An agent can run the preview, but only a person in a terminal can apply a release.
 
