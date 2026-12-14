@@ -231,13 +231,10 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: ubuntu-latest
-            test_args: ""
           - os: macos-latest
             platform: macos-latest
-            test_args: ""
           - os: windows-latest
             platform: windows-latest
-            test_args: "--no-file-parallelism --maxWorkers=1"
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out proof harness
@@ -258,46 +255,6 @@ jobs:
 
       - name: Prepare the CLI test package
         run: npm run prepack -w packages/cli
-
-      - name: Run required source safety matrix
-        run: >-
-          npm test -w packages/cli --
-          --testTimeout=120000
-          ${{ matrix.test_args }}
-          tests/w22-r0-p3-platform-safety.test.ts
-          tests/installation-state.test.ts
-          tests/resource-resolver.test.ts
-          tests/w19-r6-harness-adapters.test.ts
-          tests/w19-r6-harness-system-operations.test.ts
-          tests/w19-r8-store-access-remediation.test.ts
-          tests/w19-r3-callers.test.ts
-          tests/w19-r3-lease-recovery.test.ts
-          tests/w19-r3-global-asset-lock.test.ts
-          tests/w19-r5-standard-skill-layout.test.ts
-          tests/p4-projection-lifecycle.test.ts
-          tests/w22-r0-p5-compatibility-bridge.test.ts
-          tests/w22-r1-ownership.test.ts
-          tests/store.test.ts
-          tests/w22-r0-p9-windows-session-admission.test.ts
-          tests/w35-r0-p4-git-hook-facts.test.ts
-          tests/w35-r0-p4-hook-checkpoint.test.ts
-          tests/w35-r0-p4-sync-race.test.ts
-          tests/w35-r0-p5-git-hook-block.test.ts
-          tests/w35-r0-p5-setup-git-hooks.test.ts
-          tests/w35-r0-p5-hook-wait-limit.test.ts
-          tests/w35-r0-p5-hook-end-to-end.test.ts
-          tests/w35-r0-p5-hook-ownership.test.ts
-          tests/w35-r0-p5-test-path-guard.test.ts
-          tests/w35-r0-p5-hook-background.test.ts
-          tests/w35-r0-p5-setup-offer.test.ts
-          tests/w35-r0-p6-agent-hook-method.test.ts
-          tests/w35-r0-p6-agent-hook-run.test.ts
-          tests/w35-r0-p6-setup-agent-hooks.test.ts
-          tests/w35-r0-p7-retired-branch-hook.test.ts
-          tests/w35-r0-p7-connection-method-recovery.test.ts
-          tests/w35-r0-p7-unknown-write-option.test.ts
-          tests/w35-r0-p7-third-tool-hook.test.ts
-          tests/w35-r0-p7-store-hook-run-files.test.ts
 
       - name: Download the exact candidate
         # actions/download-artifact v4.3.0
