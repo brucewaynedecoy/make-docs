@@ -150,7 +150,7 @@ jobs:
           tests/w35-r0-p7-third-tool-hook.test.ts
           tests/w35-r0-p7-store-hook-run-files.test.ts
 
-  package-candidate:
+  build-candidate:
     name: Build one installed-package candidate
     needs: changes
     if: needs.changes.outputs.package == 'true'
@@ -176,12 +176,6 @@ jobs:
 
       - name: Prepare the CLI test package
         run: npm run prepack -w packages/cli
-
-      - name: Run source and proof-harness tests
-        run: |
-          npm run test:smoke-harness
-          npm test -w packages/cli -- --testTimeout=120000
-          npm run validate:defaults
 
       - name: Build the package candidate
         id: package
@@ -222,9 +216,41 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
 
+  full-suite:
+    name: Linux full test suite
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Prepare the CLI test package
+        run: npm run prepack -w packages/cli
+
+      - name: Run source and proof-harness tests
+        run: |
+          npm run test:smoke-harness
+          npm test -w packages/cli -- --testTimeout=120000
+          npm run validate:defaults
+
   installed-package:
     name: ${{ matrix.platform }} installed package
-    needs: [changes, platform-contract, package-candidate]
+    needs: [changes, build-candidate]
+    if: needs.changes.outputs.package == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -267,7 +293,7 @@ jobs:
         # On Windows, Git Bash's tar treats drive letters as remote hosts.
         shell: pwsh
         env:
-          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
         run: >-
           node scripts/w22-p6-package-proof.mjs verify
           --candidate .p6-candidate/candidate.json
@@ -276,13 +302,61 @@ jobs:
           --source-matrix passed
           --output .p6-evidence/${{ matrix.platform }}.json
 
+      - name: Upload platform evidence
+        if: always()
+        # actions/upload-artifact v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: w22-p6-evidence-${{ matrix.platform }}
+          path: .p6-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  w36-track-a-installed:
+    name: ${{ matrix.platform }} W36 Track A installed
+    needs: [changes, build-candidate]
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.package == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: ubuntu-latest
+          - os: macos-latest
+            platform: macos-latest
+          - os: windows-latest
+            platform: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Check out proof harness
+        # actions/checkout v4.4.0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24
+        # actions/setup-node v4.4.0
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked proof dependencies
+        run: npm ci
+
+      - name: Download the exact candidate
+        # actions/download-artifact v4.3.0
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: w22-p6-package-candidate
+          path: .p6-candidate
+
       - name: Run W36 Track A installed boundaries
-        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         env:
           NPM_CONFIG_PREFIX: ${{ runner.temp }}/w36-npm-prefix
           npm_config_userconfig: ${{ runner.temp }}/w36-npmrc
-          TARBALL_NAME: ${{ needs.package-candidate.outputs.tarball_name }}
+          TARBALL_NAME: ${{ needs.build-candidate.outputs.tarball_name }}
           PLATFORM: ${{ matrix.platform }}
         run: >-
           node scripts/w36-track-a-installed.mjs
@@ -297,24 +371,24 @@ jobs:
           name: w36-track-a-evidence-${{ matrix.platform }}
           path: .w36-evidence/
           include-hidden-files: true
-          if-no-files-found: warn
-
-      - name: Upload platform evidence
-        if: always()
-        # actions/upload-artifact v4.6.2
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: w22-p6-evidence-${{ matrix.platform }}
-          path: .p6-evidence/
-          include-hidden-files: true
           if-no-files-found: error
 
   compare-installed-package:
     name: Compare installed-package evidence
-    needs: installed-package
+    needs: [platform-contract, full-suite, installed-package]
     if: ${{ always() && needs.installed-package.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require successful source and installed tests
+        env:
+          PLATFORM_RESULT: ${{ needs.platform-contract.result }}
+          FULL_SUITE_RESULT: ${{ needs.full-suite.result }}
+          INSTALLED_RESULT: ${{ needs.installed-package.result }}
+        run: |
+          test "${PLATFORM_RESULT}" = success
+          test "${FULL_SUITE_RESULT}" = success
+          test "${INSTALLED_RESULT}" = success
+
       - name: Check out proof harness
         # actions/checkout v4.4.0
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -352,17 +426,20 @@ jobs:
 
   pr-merge-gate:
     name: PR merge gate
-    needs: [changes, platform-contract, package-candidate, installed-package, compare-installed-package]
+    needs: [changes, build-candidate, full-suite, platform-contract, installed-package, w36-track-a-installed, compare-installed-package]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require package proof when package files change
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          FULL_SUITE_RESULT: ${{ needs.full-suite.result }}
+          TRACK_A_RESULT: ${{ needs.w36-track-a-installed.result }}
           CHANGES_RESULT: ${{ needs.changes.result }}
           PACKAGE_CHANGED: ${{ needs.changes.outputs.package }}
           PLATFORM_RESULT: ${{ needs.platform-contract.result }}
-          CANDIDATE_RESULT: ${{ needs.package-candidate.result }}
+          CANDIDATE_RESULT: ${{ needs.build-candidate.result }}
           INSTALLED_RESULT: ${{ needs.installed-package.result }}
           COMPARE_RESULT: ${{ needs.compare-installed-package.result }}
         run: |
@@ -371,7 +448,13 @@ jobs:
             test "${PLATFORM_RESULT}" = success
             test "${CANDIDATE_RESULT}" = success
             test "${INSTALLED_RESULT}" = success
+            test "${FULL_SUITE_RESULT}" = success
             test "${COMPARE_RESULT}" = success
+            if [ "${EVENT_NAME}" = workflow_dispatch ]; then
+              test "${TRACK_A_RESULT}" = success
+            else
+              test "${TRACK_A_RESULT}" = skipped || test "${TRACK_A_RESULT}" = success
+            fi
           else
             test "${PACKAGE_CHANGED}" = false
           fi
