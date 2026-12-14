@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "53e20e70c1048003e1044244142a3962a592057e",
-  "harnessCommit": "70ae965cf766572c32a063671287f06f7f4eaefc",
-  "candidateSha256": "0dcc1105c269ed82795c13c3625a3667c148b091032b5b451a3712028ba7a2a3",
+  "sourceCommit": "3713a4df4eaa5cef44b22a02afb21d621016588f",
+  "harnessCommit": "3713a4df4eaa5cef44b22a02afb21d621016588f",
+  "candidateSha256": "cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778",
   "platform": "darwin",
   "node": "v26.13.1",
   "status": "passed",

@@ -67,7 +67,7 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 ### Tasks
 
-- [x] T1: Pack the integrated candidate from the branch head that holds every closed phase. Record its tarball SHA-256 and the commit SHA. No version or digest file changes.
+- [x] T1: Pack the integrated candidate from the branch head that holds every closed phase. Record its tarball SHA-256 and the commit SHA. No version or digest file changes. [Final candidate](evidence/a15/p15-platform-matrix.json) from `3713a4df4eaa5cef44b22a02afb21d621016588f`, SHA-256 `cb41a4e7ff32308950ec3265977abbad2fdb6302cc9ac7d531e8374ca7719778`.
 - [x] T2: Enumerate every new or changed Tracks B to D MCP tool from the actual surface (evidence checkpoint, history read, export, import; every factory pattern tool; the factory save with an owner answer; every decision scope and log tool), and record the list; also the release preview and apply tools and the released-source move.
 
 ### Acceptance criteria
@@ -84,7 +84,7 @@ Human Experience Review is separate. The agent inspects the real output for each
 
 - [x] T3: Run the [schema 10 published-baseline regression](../../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/07-coverage-maintenance-and-acceptance.md#schema-10-published-baseline-regression-eb3): a schema 9 Store made by the published 2.1.1 in an isolated home; the candidate migrates it through the explicit route; default reads are equal (MD4-T7, T25 at EB3); 2.1.1 against the migrated Store refuses with its newer-schema message and is not shown as `upgrade-required` (MD4-T8, MD7-U23 real form); also W36-I14 and MD10-K17 with the published 2.1.0 and 2.1.1 clients.
 - [x] T4: Re-run P14 scenarios 1, 2, and 5 unchanged on the integrated candidate and compare with the P14 results. This is a regression check, not a new acceptance of Track A.
-- [ ] T5: Run the platform matrix (EB4): MD4-T16; MD3-P2 (two installations) and MD3-D5; MD5-A12; also MD10-K23.
+- [x] T5: Run the platform matrix (EB4): MD4-T16; MD3-P2 (two installations) and MD3-D5; MD5-A12; also MD10-K23. [Platform safety run 49203055256](evidence/a15/p15-platform-matrix.json) passed 25 of 25 records on each of Windows, Linux and macOS.
 
 ### Acceptance criteria
 
