@@ -69,7 +69,7 @@ Three rules apply to the commands that change a unit:
 | Command | What it does | Changes |
 | --- | --- | --- |
 | `make-docs work evidence record <coordinate-or-path>` | Saves one piece of evidence for a work item. | Yes |
-| `make-docs work evidence read <coordinate-or-path>` | Shows the evidence of a phase or of a whole wave. Add `--history` to see all earlier records (2.2.0 or later). | No |
+| `make-docs work evidence read <coordinate-or-path>` | Shows the evidence of a phase or of a whole wave. Add `--history` to see the latest 50 events, newest first. Use `--before <event-id>` with the returned `before` value for the next page (2.2.0 or later). | No |
 | `make-docs work evidence checkpoint <unit>` | Saves the state of a phase in one step: its tests, review, commit, findings, and notes. 2.2.0 or later. | Yes |
 | `make-docs work evidence export --out <new-file>` | Writes all evidence of the project to a new file. 2.2.0 or later. | Yes |
 | `make-docs work evidence import <file>` | Reads an evidence file into the Store. Imported records give no permission. 2.2.0 or later. | Yes |
@@ -108,7 +108,7 @@ make-docs work next
 make-docs work next --level task
 ```
 
-`work next` shows phases unless you set `--level`. It lists the ready units first. Then it lists the units that wait, with one next action for each reason.
+`work next` lists phases and quick items by default. Use `--level` to change the level and `--no-quick-items` to omit quick items. It lists the ready units first. Then it lists the units that wait, with one next action for each reason.
 
 ### Record and read evidence for a phase
 
@@ -135,7 +135,7 @@ This command reads the `docs/work/` files directly. Add `--work-store` to add th
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. Nothing changed. | Run `make-docs setup`. Until then, the `docs/work/` files are in charge. You can read them, or run `make-docs backlog snapshot --target-root .`. |
 | "The unit changed since you read it." (`version-conflict`) | Your `--expected-version` is old. | Run `make-docs work next --json` again and use the new `"revision"`. |
 | `unit-closed` | The unit is already closed. | Nothing. Run `make-docs work next` to find other work. |
-| "No docs/work wave directory found for W1 R0." | No folder below `docs/work/` has that coordinate. | Check the coordinate. `make-docs work next` lists the units that exist. |
+| "No docs/work wave directory found for W1 R0." | No folder below `docs/work/` has that coordinate. | Check the coordinate against the wave and revision folders under `docs/work/`. Use `make-docs backlog snapshot --target-root .` to include archived work. |
 | "`backlog snapshot` requires --target-root." | The command needs the project folder. | Add `--target-root .` in the project folder. |
 | `checkpoint-id-conflict` | The checkpoint ID already holds different values. | Run the command again with the first values, or use a new `--checkpoint-id`. |
 | A sync conflict in `make-docs work status` | The file and the work store changed in different ways. | Run one of the two `make-docs work sync --settle …` commands that the report prints. |

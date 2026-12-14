@@ -66,7 +66,7 @@ To see the active scopes of the project, with the mode and the kinds of choices 
 make-docs decision scope show --active
 ```
 
-To see the scopes that cover one unit:
+To see which scopes apply to one unit, and which one governs it:
 
 ```bash
 make-docs decision scope show --for "W1 R0 P2"
@@ -78,7 +78,7 @@ To read the log of one scope, use the scope ID from the output above. It starts 
 make-docs decision log list <scope>
 ```
 
-Each entry has a number, such as `DL-2`. It shows the subject, the pick, the option that was not picked, and the reason.
+Each entry has a number, such as `DL-2`. It shows the subject, the pick, the option that was not picked, and the reason. The list holds the latest 50 entries. For older entries, add `--before <number>` with the smallest entry number shown.
 
 When a new session starts, the agent runs `make-docs project checkpoint`. If a scope is active, the last line of the result names it, so the new session continues with the same permission.
 

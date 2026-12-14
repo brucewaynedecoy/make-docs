@@ -138,13 +138,13 @@ While a finding is open, Make Docs refuses to record the closeout of the phase a
 
 ## Read the history
 
-`make-docs work evidence read` shows the newest record of each kind. To see every record, add `--history`:
+`make-docs work evidence read` shows the newest record of each kind. To see the earlier records, add `--history`:
 
 ```bash
 make-docs work evidence read "W1 R0 P1" --history
 ```
 
-You see each record, newest first, with its ID, its kind, and where it came from: a checkpoint, a single record, or an import. A write that was refused isn't in the list. Nothing is overwritten.
+You see the latest 50 records, newest first, each with its ID, its kind, and where it came from: a checkpoint, a single record, or an import. When more records exist, the result has a `before` value. Add `--before <event-id>` with that value to see the next page. A write that was refused isn't in the list. Nothing is overwritten.
 
 ## Move evidence to a different computer
 
@@ -219,7 +219,7 @@ You see `"valid": true` and the Persona, which is `user` unless you name a diffe
 | "Invalid finding-resolution payload." | `--resolve` had no reason. | Add `--reason "<reason>"`. |
 | `evidence-import-invalid` | The evidence file changed after the export. Nothing was imported. | Export the file again on the first computer. |
 | "file already exists" on export | The `--out` file exists. Export writes only a new file. | Give a new file name, or remove the old file. |
-| "No docs/work wave directory found for W1 R0." | No folder below `docs/work/` has that coordinate. | Check the coordinate with `make-docs work next`. |
+| "No docs/work wave directory found for W1 R0." | No folder below `docs/work/` has that coordinate. | Check the coordinate against the wave and revision folders under `docs/work/`. Use `make-docs backlog snapshot --target-root .` to include archived work. |
 | "This computer has no Make Docs Store." | Setup did not run on this computer. Nothing changed. | Run `make-docs setup` in the project. |
 | "Invalid input for operation …" from `check uat` | The command had no record to check, or a field is missing. | Add `--payload-json <file-or-json>`, and add the field that the message names. |
 

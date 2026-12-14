@@ -108,7 +108,7 @@ Git hooks can run the checkpoint for you after each commit, merge, or rewrite of
 
 ## Find the next work
 
-1. List the phases that are ready:
+1. List the phases and the quick items that are ready:
 
    ```bash
    make-docs work next
@@ -127,7 +127,7 @@ Git hooks can run the checkpoint for you after each commit, merge, or rewrite of
    Changes nothing.
    ```
 
-2. To see smaller units, add a level: `stage`, `task`, or `quick-item`.
+2. To see smaller units, add a level: `stage`, `task`, or `quick-item`. To leave the quick items out, add `--no-quick-items`.
 
    ```bash
    make-docs work next --level task

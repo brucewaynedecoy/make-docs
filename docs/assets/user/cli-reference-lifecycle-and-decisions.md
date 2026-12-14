@@ -72,12 +72,12 @@ The stops that your project marks as mandatory go to you in both modes.
 | Command | What it does | Changes |
 | --- | --- | --- |
 | `make-docs decision scope start` | Starts a scope. | Yes |
-| `make-docs decision scope show` | Shows the scopes. Add `--active` for the active ones, or `--for <work>` for the scopes of one unit. | No |
+| `make-docs decision scope show` | Shows the scopes. Add `--active` to list active scopes, or `--for <work>` to see which scopes apply to and govern that work. | No |
 | `make-docs decision scope change <scope>` | Changes the choices, the mode, or the end of a scope. | Yes |
 | `make-docs decision scope end <scope>` | Ends a scope. | Yes |
 | `make-docs decision scope revoke <scope>` | Takes the permission back at once. | Yes |
 | `make-docs decision log add <scope>` | Adds one choice to the log. | Yes |
-| `make-docs decision log list <scope>` | Lists the choices of a scope. | No |
+| `make-docs decision log list <scope>` | Lists the latest 50 choices of a scope. Add `--before <number>` for older ones. | No |
 | `make-docs decision overrule <scope> <entry>` | Replaces a logged choice with yours and records the effect on the work. | Yes |
 
 Usually you tell your agent in plain words what it can decide, and the agent runs the commands that write. You read the result with `scope show` and `log list`.
@@ -104,11 +104,12 @@ The first command lists each run with its stage, status, last checkpoint, and ve
 ### Pause and resume a run by hand
 
 ```bash
-make-docs lifecycle pause --last --expected-version 1
-make-docs lifecycle resume --last --expected-version 2
+make-docs lifecycle list
+make-docs lifecycle pause --run-id <id> --expected-version 1
+make-docs lifecycle resume --run-id <id> --expected-version 2
 ```
 
-Each change adds 1 to the version of the run. Read the version from the result, or from `make-docs lifecycle show --last`.
+Copy the ID of your run from `make-docs lifecycle list`. `--last` names the newest run of the project, and a different agent can own that run. Each change adds 1 to the version of the run. Read the version from the result, or from `make-docs lifecycle show --run-id <id>`.
 
 ### Read the scopes and the decision log
 
@@ -118,7 +119,7 @@ make-docs decision scope show --for "W1 R0 P1"
 make-docs decision log list <scope>
 ```
 
-The first command lists each active scope with its name, its mode, the kinds of choices it covers, and its version. The log lists each entry with its number, kind, pick, and reason.
+The first command lists each active scope with its name, its mode, the kinds of choices it covers, and its version. The second command lists the scopes of the project and adds which of them apply to that work and which one governs it. The log lists the latest 50 entries, each with its number, kind, pick, and reason. For older entries, use `make-docs decision log list <scope> --before <number>` with the smallest entry number shown.
 
 ### End a scope
 
@@ -133,7 +134,7 @@ The result shows the new version and the full log of the scope.
 | Message or code | Meaning | What to do |
 | --- | --- | --- |
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. Nothing changed. | Run `make-docs setup` in the project. |
-| `lifecycle-version-conflict` | The run is not at the version that you gave. | Run `make-docs lifecycle show --last`, read `"version"`, and try again with that value. |
+| `lifecycle-version-conflict` | The run is not at the version that you gave. | Run `make-docs lifecycle list`, copy the ID of your run, and run `make-docs lifecycle show --run-id <id>`. Read `"version"` and try again with that value. |
 | `lifecycle-run-not-found` | No run of this project has that ID. | Run `make-docs lifecycle list` and copy the ID. |
 | `scope-changed` | The scope is not at the version that you gave. | Run `make-docs decision scope show`, check what the scope allows now, and try again with the new version. |
 | "The scope does not exist." (`scope-target-mismatch`) | The scope ID is wrong, or the scope does not cover that work. | Run `make-docs decision scope show` and copy the ID. |
