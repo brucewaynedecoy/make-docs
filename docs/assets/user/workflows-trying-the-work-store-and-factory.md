@@ -1360,14 +1360,21 @@ make-docs work evidence read docs/work/2026-11-25-w1-r0-first-release/01-build.m
 
 **Why:** you can move a project's evidence to another Store as one file. Import checks the whole file and adds it in one step, or adds nothing.
 
-**Do:**
+**Do:** export from this practice project:
 
 ```bash
 make-docs work evidence export --out practice.json
+```
+
+**You see:** `"status": "exported"` and the event count. Export writes only a new file.
+
+**Do:** open a second practice shell with its own `HOME` and `MAKE_DOCS_HOME`, set up a copy of the same project there, copy `practice.json` into it, and run:
+
+```bash
 make-docs work evidence import practice.json
 ```
 
-**You see:** export reports `"status": "exported"` and the event count. It writes only a new file. Import reports `"status": "imported"`, the added events, and, for each unit, whether the file continues this Store's record. Importing the same file again adds `0` events. The summary line says that imported records bring no permission.
+**You see:** `"status": "imported"`, the added events, and, for each unit, whether the file continues this Store's record. The summary line says that imported records bring no permission. Run the import again: it adds `0` events.
 
 **If it goes another way:**
 
@@ -1397,10 +1404,16 @@ Imported. Pattern fp-..., revision 1.
 Patterns hold no tools, proofs, grants, final-attempt permission, or test results.
 ```
 
-The result then names the next command. Review it from the destination project:
+The result then names the next command. Run it from the destination project:
 
 ```bash
 make-docs factory workflow save ship --target-root . --pattern <pattern-id>@1
+```
+
+**You see:** each portable field with its value before and after, and a review digest. Nothing is saved yet. Check the fields. Then repeat the command with that digest and this project's own role bindings:
+
+```bash
+make-docs factory workflow save ship --target-root . --pattern <pattern-id>@1 --review <review-digest> --binding-json binding.json
 ```
 
 Then prove the destination tools, as in [Scenario 13](#scenario-13-the-test-task-and-the-closing-summary).
@@ -1409,7 +1422,7 @@ Then prove the destination tools, as in [Scenario 13](#scenario-13-the-test-task
 
 **Why:** a workflow can name the provider, model and effort for each role. Make Docs accepts only a choice that the bound tool lists. It never picks a different model for you.
 
-**Do:** in the role binding, set the builder model to one that the tool does not list. Then save the workflow:
+**Do:** in `.make-docs/config.yaml`, under `factory.workflows.ship.roles.builder.selection`, set `model` to one that the bound tool does not list. (The binding file only maps each role to a tool.) Then save the workflow:
 
 ```bash
 make-docs factory workflow save ship --target-root . --binding-json binding.json
@@ -1439,7 +1452,17 @@ round-limit-reached: First issue reached 3 rounds. Escalate floor event 3. Nothi
 Next: Pause this issue and report it to the owner once. Other issues can continue.
 ```
 
-If the plan allows a final attempt, the foreman first checks for your permission. With none, it asks you once and names the finding, the rounds and the exact model and effort. To allow it, save a one-use grant for `final-escalation` with `make-docs factory workflow save --grants-json`. Then the reservation says:
+If the plan allows a final attempt, the foreman first checks for your permission. With none, it asks you once and names the finding, the rounds and the exact model and effort. To allow it, save a one-use grant. Put this in `grants.json`, with the exact selection that the foreman named:
+
+```json
+{"add": [{"action": "final-escalation", "scope": "once", "grantedBy": "Owner", "permittedSelection": {"provider": "fixture-provider", "model": "fixture-model", "effort": "extended"}}]}
+```
+
+```bash
+make-docs factory workflow save ship --target-root . --request-id approve-final --grants-json grants.json
+```
+
+When the foreman retries, the reservation says:
 
 ```text
 Final attempt reserved for F1. The grant was used. No tool has launched yet.
@@ -1463,7 +1486,13 @@ make-docs decision scope start --request-id parser-start --request-json '{"name"
 decision-log for Parser layout until the target closes. I settle design. I still stop for security, mandatory stops.
 ```
 
-When an agent logs a choice (`make-docs decision log add`), each entry gets a number, such as `DL-2`. To change a logged choice for future work, overrule it (`make-docs decision overrule <scope-id> DL-2`). The result says `DL-3 saved. One column (future-only).`
+When an agent logs a choice (`make-docs decision log add`), each entry gets a number, such as `DL-2`. Read the scope ID and its version with `make-docs decision scope show --active --request-json '{}' --json`. To change a logged choice for future work, overrule it:
+
+```bash
+make-docs decision overrule <scope-id> DL-2 --expected-version <version> --request-id mobile --request-json '{"work":{"coordinate":"W1 R0 P1"},"subject":"Parser layout","background":"The guide has a narrow sidebar","pick":"One column","optionNotPicked":"Two columns","reason":"Fit narrow screens","actor":{"kind":"owner","label":"Owner"},"stopSet":{"mandatory":[],"levelOne":[]},"basis":"owner","basisSource":"practice brief","overruleEffect":"future-only"}'
+```
+
+The result says `DL-3 saved. One column (future-only).`
 
 **Do:** run the checkpoint, as at the start of a session:
 
@@ -1477,7 +1506,11 @@ make-docs project checkpoint
 decision-log for Parser layout; ends: target-closed; 2 logged picks; stops: security; future choices: DL-3: One column.
 ```
 
-**Do:** end the scope with `make-docs decision scope end <scope-id> --expected-version <version>`.
+**Do:** end the scope:
+
+```bash
+make-docs decision scope end <scope-id> --expected-version <version> --request-id finish --request-json '{"reason":"Design recorded","actor":"owner"}'
+```
 
 **You see:** the end report: what needs your decision, then each logged choice with its pick, the option not picked, the reason, and how to reverse it. A choice that a later entry replaced says `Superseded by DL-3.`
 
