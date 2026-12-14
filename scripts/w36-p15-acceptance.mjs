@@ -284,6 +284,18 @@ export async function schemaTen(p, candidate, old210, old211, tarball) {
         const checkoutId = review.claim.checkoutId, reviewDigest = review.reviewDigest;
         assert.equal(checkoutId, holder.checkout_id);
         const win = process.platform === 'win32';
+        // K23 requires the same checkout selection. R-CHECKOUT-7/17 also bind
+        // each review to its canonical target. Native realpath keeps the UNC
+        // share namespace even when Windows identifies the same drive folder.
+        function checkAliasReview(alias, target, digest, driveDigest) {
+            assert.match(digest, /^[0-9a-f]{64}$/);
+            if (win && alias.startsWith('\\\\')) {
+                assert.equal(target.toLowerCase(), alias.toLowerCase());
+                assert.notEqual(digest, driveDigest);
+            } else {
+                assert.equal(digest, driveDigest);
+            }
+        }
         function aliases(folder, verify) {
             const link = folder + '-alias';
             fs.symlinkSync(folder, link, win ? 'junction' : 'dir');
@@ -308,8 +320,12 @@ export async function schemaTen(p, candidate, old210, old211, tarball) {
         }
         aliases(targetRoot, (alias, distinct) => {
             const aliasReview = ok(f, ...preview, alias);
-            if (distinct) assert.notEqual(aliasReview.status, 'ready');
-            else assert.equal(aliasReview.reviewDigest, reviewDigest);
+            if (distinct) return assert.notEqual(aliasReview.status, 'ready');
+            assert.equal(aliasReview.status, 'ready');
+            assert.deepEqual(aliasReview.claim, review.claim);
+            assert.deepEqual(aliasReview.occupant, review.occupant);
+            assert.deepEqual(aliasReview.reclaim, review.reclaim);
+            checkAliasReview(alias, aliasReview.targetRoot, aliasReview.reviewDigest, reviewDigest);
         });
         const params = { targetRoot, checkoutId, reviewDigest, allowWrite: true };
         for (const profile of ['setup', 'all', 'core', 'backlog']) {
@@ -379,8 +395,14 @@ export async function schemaTen(p, candidate, old210, old211, tarball) {
                 const preview = ok(f, 'project', 'move', 'preview', '--source-checkout', checkoutId, '--target-root', alias);
                 assert.equal(preview.candidates[0].checkoutId, sourceCheckoutId);
                 assert.equal(preview.candidates[0].source.releaseId, released.release.releaseId);
-                if (distinct) assert.notEqual(preview.candidates[0].reviewDigest, move.candidates[0].reviewDigest);
-                else assert.equal(preview.candidates[0].reviewDigest, move.candidates[0].reviewDigest);
+                const candidate = preview.candidates[0];
+                if (distinct) return assert.notEqual(candidate.reviewDigest, move.candidates[0].reviewDigest);
+                assert.equal(preview.status, 'ready');
+                assert.equal(preview.projectId, move.projectId);
+                assert.deepEqual(candidate.source, move.candidates[0].source);
+                assert.equal(candidate.sourceRoot, null);
+                assert.equal(candidate.available, true);
+                checkAliasReview(alias, candidate.targetRoot, candidate.reviewDigest, move.candidates[0].reviewDigest);
             });
             assert.equal(move.status, 'ready');
             assert.equal(move.candidates[0].sourceRoot, null);
