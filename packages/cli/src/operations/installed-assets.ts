@@ -62,7 +62,7 @@ export function installedAssetTrust(manifest: InstallManifest, relativePath: str
     return resource.ownershipClass === "managed-snapshot" && file.ownershipClass === "managed-projection" && file.hash === resource.installedDigest ? "trusted" : "untrusted";
   }
   if (file.ownershipClass === "project-owned") return "project-owned";
-  if (isSkill(file)) return file.ownershipClass === "selected-skill" && manifest.skillFiles.includes(relativePath) ? "trusted" : "untrusted";
+  if (isSkill(file)) return hasSkillOwnership(file) && manifest.skillFiles.includes(relativePath) ? "trusted" : "untrusted";
   if (file.ownershipClass !== "managed-snapshot") return "untrusted";
   const system = file.systemAsset;
   return !system || (system.logicalAssetId === relativePath && system.localPath === relativePath && system.expectedHashes.includes(file.hash)) ? "trusted" : "untrusted";
@@ -100,7 +100,7 @@ export function installedAssetMissingProof(manifest: InstallManifest, relativePa
   }
   if (file.ownershipClass === "project-owned") return [];
   if (isSkill(file)) {
-    if (file.ownershipClass !== "selected-skill") missing.push("file.ownershipClass:selected-skill");
+    if (!hasSkillOwnership(file)) missing.push("file.ownershipClass:selected-skill");
     if (!manifest.skillFiles.includes(relativePath)) missing.push("skillFiles-membership");
     return missing;
   }
@@ -115,6 +115,11 @@ export function installedAssetMissingProof(manifest: InstallManifest, relativePa
 
 function isSkill(file: ManifestFileEntry): boolean {
   return file.sourceId.startsWith("skill:") || !!file.skillExposure || !!file.agenticOwnership;
+}
+
+/** Setup records the shared body of a Skill as `managed-snapshot`, and its link or copy for one agent tool as `selected-skill`. */
+function hasSkillOwnership(file: ManifestFileEntry): boolean {
+  return file.ownershipClass === "selected-skill" || (file.ownershipClass === "managed-snapshot" && !file.skillExposure && !file.agenticOwnership);
 }
 
 /** Read-only: inspect every ancestor before reading bytes, and never dereference links. */
