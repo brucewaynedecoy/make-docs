@@ -121,8 +121,8 @@ const SETUP = step("setup", "to review this project.");
 const RECONFIGURE = step("setup reconfigure", "to review each of these files.");
 const AGAIN = "Then run update again.";
 
-export async function surveyProjects(facts: StoreReadFacts, options: { currentFolder: string; packageMeta: PackageMeta }): Promise<ProjectSurvey> {
-  const git = new GitReader();
+export async function surveyProjects(facts: StoreReadFacts, options: { currentFolder: string; packageMeta: PackageMeta; privateFolder: string }): Promise<ProjectSurvey> {
+  const git = new GitReader(options.privateFolder);
   const survey: ProjectSurvey = { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
   for (const checkout of facts.checkouts) {
     // Each project is one step, so Ctrl+C works between two projects.
@@ -306,7 +306,7 @@ export async function planProject(root: string, manifest: InstallManifest, packa
 function placeInGroup(base: PlannedProject, findings: Findings, state: GitState, git: GitReader, facts: StoreReadFacts): PlannedProject {
   const changes = findings.changes;
   if (!findings.problem && changes.length === 0) return base;
-  if (state.kind === "unreadable") return withProblem(base, { code: "git-unreadable", reason: `Make Docs cannot read the Git state of this folder: ${state.reason}`, next: { command: null, text: `Repair Git for this folder. ${AGAIN}` } });
+  if (state.kind === "unreadable") return withProblem(base, { code: "git-unreadable", reason: `Make Docs cannot read the Git state of this folder: ${state.reason}`, next: { command: null, text: `${state.next} ${AGAIN}` } });
   const project = { ...base };
   if (state.kind === "repository") {
     const local = (file: string): string => gitPath(state, base.root, file);

@@ -1,5 +1,4 @@
-import { constants, copyFileSync, lstatSync, mkdtempSync, realpathSync, rmSync, type BigIntStats } from "node:fs";
-import os from "node:os";
+import { chmodSync, constants, copyFileSync, lstatSync, rmSync, type BigIntStats } from "node:fs";
 import path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { platform, type ProcessLiveness } from "../platform";
@@ -16,6 +15,7 @@ import {
   waitForStoreRetry,
   type StoreDatabase,
 } from "./database";
+import { withPrivateReadFolder, type PrivateReadFolder } from "./private-read-folder";
 import { getStoreDatabasePath, GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE, STORE_DATABASE_FILE, withStoreReadCopyRoot } from "./paths";
 
 /**
@@ -33,8 +33,8 @@ import { getStoreDatabasePath, GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE, STORE_D
  * in the main file is also there.
  *
  * An older Store is changed to the current format, but only in the copy. All later code then
- * reads one format, and the plan knows before the question that the change works. The copy is
- * removed at the end, also after an error.
+ * reads one format, and the plan knows before the question that the change works.
+ * `private-read-folder.ts` owns the place, the rights, and the removal of the copy.
  */
 export interface StoreReadFacts {
   state: "absent" | "ready";
@@ -64,37 +64,31 @@ export interface StoreReadCheckout {
 const COPIED_SIDE_FILES = ["-wal", "-journal"];
 
 /** Make the copy, read the facts, and run `fn` with the copy as the default Store. */
-export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts) => Promise<T> | T): Promise<T> {
+export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts, folder: PrivateReadFolder) => Promise<T> | T): Promise<T> {
   const databasePath = getStoreDatabasePath(storeRoot);
-  const copyRoot = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "make-docs-store-read-")));
-  const remove = (): void => rmSync(copyRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
-  // Ctrl+C ends a process without its `finally` blocks. The copy holds private records, so it goes first.
-  const stop = (signal: NodeJS.Signals): void => {
-    try { remove(); } finally { process.exit(signal === "SIGINT" ? 130 : 143); }
-  };
-  process.on("SIGINT", stop);
-  process.on("SIGTERM", stop);
-  try {
+  return withPrivateReadFolder(storeRoot, async (folder) => {
+    const copyRoot = folder.store;
     const real = readStat(databasePath);
     // For a missing file, a link, or a folder, this check returns before it opens anything.
     if (!real?.isFile()) {
       const unsafe = classifyStoreCheckpoint9State(storeRoot);
       if (unsafe.state !== "absent") throw new StoreCheckpoint9StateError(unsafe as ConstructorParameters<typeof StoreCheckpoint9StateError>[0]);
-      return await withStoreReadCopyRoot(copyRoot, () => fn(emptyFacts(storeRoot, databasePath)));
+      return await withStoreReadCopyRoot(copyRoot, () => fn(emptyFacts(storeRoot, databasePath), folder));
     }
     copyDatabase(databasePath, path.join(copyRoot, STORE_DATABASE_FILE));
     for (const name of [GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE]) {
-      if (readStat(path.join(storeRoot, name))?.isFile()) copyFileSync(path.join(storeRoot, name), path.join(copyRoot, name), constants.COPYFILE_FICLONE);
+      if (readStat(path.join(storeRoot, name))?.isFile()) copyPrivate(path.join(storeRoot, name), path.join(copyRoot, name));
     }
     const facts = prepareCopy(storeRoot, copyRoot);
-    return await withStoreReadCopyRoot(copyRoot, () => fn(facts));
-  } finally {
-    // A signal that came during the work is handled here, and is not lost with its handler.
-    await yieldToEventLoop();
-    process.off("SIGINT", stop);
-    process.off("SIGTERM", stop);
-    remove();
-  }
+    folder.assertOutside(facts.checkouts.map((checkout) => checkout.rootPath));
+    return await withStoreReadCopyRoot(copyRoot, () => fn(facts, folder));
+  }, yieldToEventLoop);
+}
+
+/** A copy keeps the rights of its source, so the copy gets owner-only rights of its own. */
+function copyPrivate(from: string, to: string): void {
+  copyFileSync(from, to, constants.COPYFILE_FICLONE);
+  chmodSync(to, 0o600);
 }
 
 function emptyFacts(storeRoot: string, databasePath: string): StoreReadFacts {
@@ -122,7 +116,7 @@ function copyDatabase(from: string, to: string): void {
       const before = mark();
       for (const suffix of ["", ...COPIED_SIDE_FILES]) {
         rmSync(`${to}${suffix}`, { force: true });
-        if (suffix === "" || readStat(`${from}${suffix}`)?.isFile()) copyFileSync(`${from}${suffix}`, `${to}${suffix}`, constants.COPYFILE_FICLONE);
+        if (suffix === "" || readStat(`${from}${suffix}`)?.isFile()) copyPrivate(`${from}${suffix}`, `${to}${suffix}`);
       }
       if (mark() === before) return;
     } catch (error) {

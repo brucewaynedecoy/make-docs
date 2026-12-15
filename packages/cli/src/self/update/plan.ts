@@ -41,6 +41,8 @@ export interface PlannedStore {
   action: "convert" | "current" | "absent";
   /** Why the Store cannot change now. Empty when it can, or when it needs no change. */
   blockers: StoreBlocker[];
+  /** A stopped setup left its lock, and the Store must change first. Setup and recovery refuse until then. */
+  waitsForChange: boolean;
   /** Tool updates that started and have no saved result. */
   unfinishedToolUpdates: number;
 }
@@ -69,9 +71,9 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
   const scope = options.scope ?? createSearchScope();
   const packageMeta = readPackageMeta();
   const currentFolder = path.resolve(options.currentFolder ?? process.cwd());
-  return withStoreReadCopy(resolveStoreRoot({ storeRoot: options.storeRoot }), async (facts) => {
+  return withStoreReadCopy(resolveStoreRoot({ storeRoot: options.storeRoot }), async (facts, folder) => {
     const survey: ProjectSurvey = facts.changeProblem === null
-      ? await surveyProjects(facts, { currentFolder, packageMeta })
+      ? await surveyProjects(facts, { currentFolder, packageMeta, privateFolder: folder.git })
       : { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
     const folders = [...new Set([currentFolder, ...facts.checkouts.map((checkout) => checkout.rootPath)])].filter((folder) => existsSync(folder));
     const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1] });
@@ -91,6 +93,7 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[]): Plann
   const store: PlannedStore = {
     root: facts.storeRoot, from: facts.schemaVersion, to: facts.targetSchemaVersion,
     action: facts.state === "absent" ? "absent" : facts.needsChange ? "convert" : "current", blockers: [],
+    waitsForChange: facts.needsChange && facts.locks.some((lock) => lock.liveness === "dead"),
     unfinishedToolUpdates: facts.pendingToolOperations.filter((operation) => operation.operation.startsWith("tool.")).length,
   };
   if (store.action !== "convert") return store;
@@ -140,13 +143,18 @@ export interface ResolvedStep {
   text: string;
 }
 
+/** Commands that refuse an older Store. Setup can change such a Store, but not while a lock is there. */
+const NEEDS_NEW_STORE = /^(?:setup store|project (?:state recover|release|layout)) /;
+const WAIT = "This computer first needs the next step of the new version: the change of the Store. Nothing is lost, and you do not have to repair anything now.";
+
 /**
  * A next step in the form that this person uses (R-UPDATE-13). Setup from `npx` saves a
  * temporary path in the settings of the agent tools, so a person with no installed copy
  * installs one first.
  */
-export function resolveStep(plan: Pick<UpdatePlan, "invocation">, next: NextStep): ResolvedStep {
+export function resolveStep(plan: Pick<UpdatePlan, "invocation" | "store">, next: NextStep): ResolvedStep {
   if (next.command === null) return { first: null, command: null, text: next.text };
+  if (plan.store.action === "convert" && (NEEDS_NEW_STORE.test(`${next.command} `) || (plan.store.waitsForChange && next.command.startsWith("setup")))) return { first: null, command: null, text: WAIT };
   const savesLaunchPath = /^setup(?! store\b)/.test(next.command);
   if (!plan.invocation.installed && savesLaunchPath) {
     return { first: `First install Make Docs: npm install --global ${SELF_PACKAGE_NAME}@latest`, command: `make-docs ${next.command}`, text: next.text };
