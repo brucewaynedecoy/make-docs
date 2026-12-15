@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { reservation } from "./factory-launch-fixture";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { callMakeDocsMcpTool } from "../src/mcp/tools";
 import { createExecutionContext } from "../src/operations/context";
 import { StoreAccessStateError } from "../src/operations/store-access";
 import { FACTORY_OPERATION_IDS, FACTORY_OPERATION_SCOPES } from "../src/operations/factory/project-scope";
-import { FACTORY_DRIFT_WORDS } from "../src/operations/factory/live-plan";
+import { FACTORY_DRIFT_WORDS, FACTORY_SHIPPED_TYPES, shippedTypeBytes } from "../src/operations/factory/live-plan";
 import { FACTORY_CAPABILITY_IDS, FACTORY_DRIFT_CODES, FACTORY_REFUSAL_CODES, FACTORY_STATUS_HISTORY_CODES } from "../src/operations/factory/records";
 import { leafHelpEntry } from "../src/operations/leaf-help-table";
 import { NAME_CATALOG } from "../src/operations/name-catalog";
@@ -437,5 +437,63 @@ describe("P10 correction attempt 1", () => {
     expect(binding).toContain("tool-default");
     expect(binding).toContain("<role>:model-unattested");
     expect(binding).toContain("<role>:effort-unattested");
+  });
+});
+
+/**
+ * Make Docs 2.2.0 gave these values for these exact inputs. The full text of
+ * a shipped workflow type goes into the plan digest and into the digest of a
+ * saved workflow (`factory pattern`). So a change to a shipped type file, or
+ * to how a digest is made, ends the `ready` state of each workflow that was
+ * ready on 2.2.0. The fixture file is a 2.2.0 export of the workflow in
+ * WORKFLOW_YAML. Change a value here only together with a type version bump.
+ */
+describe("2.2.0 compatibility of ready workflows and saved workflows", () => {
+  const TYPE_DIGESTS_2_2_0: Record<string, string> = {
+    "build-then-review": "55f89d66034017f21596a866d66561827fd1f2031a7c8cfcbf60ea22f31e04f2",
+    "lead-and-specialists": "b7b2c202d332adf59b1ec385b91c1177255b1e723d03b88819b486b463389e5a",
+    "staged-backlog": "ed7763ba2b4e6b669dfc4ad84088d4d59f2c8782d5c94dda5fbeefc4e1e220af",
+  };
+  const READY_PLAN_DIGEST_2_2_0 = "9e116609c6ad3c7828772072b82536c65452f94863facb6cd21cb006537461a0";
+  const SAVED_WORKFLOW_FILE = path.join(import.meta.dirname, "fixtures/factory-saved-workflow-2-2-0.json");
+  const SAVED_WORKFLOW_ID = "fp-3a7e82a9-6ab7-4908-a2de-b6579bc10506";
+  const SAVED_WORKFLOW_DIGEST_2_2_0 = "ffe9fbf5dcc5df8be8d81b5494cd277dad7687ca171663c4e28713236bc74782";
+  const PINNED_PLAN_DIGEST_2_2_0 = "9c5bb66e0cd5d7d02eacce49a36d45e59a8bdb4c1c4f335b9383c244834b4811";
+  const readiness = async (root: string) => (await call("factory.workflow.show", { targetRoot: root, workflow: "ship" })).live.readiness;
+
+  it("ships each workflow type file with its 2.2.0 bytes", () => {
+    expect(Object.keys(TYPE_DIGESTS_2_2_0)).toEqual([...FACTORY_SHIPPED_TYPES]);
+    for (const [name, digest] of Object.entries(TYPE_DIGESTS_2_2_0)) {
+      const upstream = readFileSync(path.join(REPO_ROOT, "packages/docs/template/.make-docs/system/references/factory/workflows", `${name}.md`));
+      expect(createHash("sha256").update(upstream).digest("hex"), name).toBe(digest);
+      expect(createHash("sha256").update(shippedTypeBytes(temp, name)!).digest("hex"), `${name} as installed`).toBe(digest);
+    }
+  });
+
+  it("keeps a workflow that was ready on 2.2.0 ready, with the same plan digest", async () => {
+    const root = project("compat-source", WORKFLOW_YAML(), "compat-source");
+    expect(await readyWorkflow(root)).toBe(READY_PLAN_DIGEST_2_2_0);
+    expect(await readiness(root)).toBe("ready");
+  });
+
+  it("imports a 2.2.0 saved workflow with the same digest, and its workflow gets the same plan digest and is ready", async () => {
+    const text = readFileSync(SAVED_WORKFLOW_FILE, "utf8");
+    expect(JSON.parse(text).producer.version).toBe("2.2.0");
+    expect(JSON.parse(text).blobs[0].digest).toBe(TYPE_DIGESTS_2_2_0["build-then-review"]);
+    const root = project("compat-destination", WORKFLOW_YAML(), "compat-destination");
+    expect((await call("factory.tools.save", { tools: TOOLS() })).result).toBe("saved");
+    const imported = await call("factory.pattern.import", { file: SAVED_WORKFLOW_FILE });
+    expect(imported.value).toMatchObject({ result: "imported", patternId: SAVED_WORKFLOW_ID, revision: 1 });
+    expect((await call("factory.pattern.import", { file: SAVED_WORKFLOW_FILE })).value.result).toBe("already-present");
+    expect((await call("factory.pattern.show", { selector: SAVED_WORKFLOW_ID })).value.digest).toBe(SAVED_WORKFLOW_DIGEST_2_2_0);
+    const pin = `${SAVED_WORKFLOW_ID}@1`;
+    const preview = await call("factory.workflow.save", { targetRoot: root, workflow: "ship", pattern: pin });
+    expect(preview.result, JSON.stringify(preview)).toBe("review");
+    const saved = await call("factory.workflow.save", { targetRoot: root, workflow: "ship", pattern: pin, review: preview.reviewDigest, binding: BINDING });
+    expect(saved.result, JSON.stringify(saved)).toBe("saved");
+    expect(saved.revision.planDigest).toBe(PINNED_PLAN_DIGEST_2_2_0);
+    const proof = await call("factory.proof.save", { targetRoot: root, workflow: "ship", outcome: "passed", testTask: "Write one line and review it.", planDigest: saved.revision.planDigest, path: ["builder: tool-a", "reviewer: tool-b"], manualSteps: [] });
+    expect(proof.readiness, JSON.stringify(proof)).toBe("ready");
+    expect(await readiness(root)).toBe("ready");
   });
 });
