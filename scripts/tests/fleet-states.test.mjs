@@ -188,7 +188,7 @@ const PROVE = {
     const [claim] = computer.storeFacts().claims;
     assert(new Date(claim.expires_at) > new Date());
     computer.install('nvm', LAST_OLD);
-    const refused = computer.json(['setup', '--yes', '--target', computer.project('beta')], { cwd: computer.project('beta') });
+    const refused = computer.json(['setup', '--yes', '--target', computer.project('beta'), '--github-copilot-method', 'none'], { cwd: computer.project('beta') });
     assert.match(refused.value.message, /live claims/);
     assert.equal(computer.storeFacts().schema, 9);
     computer.install('nvm', '2.1.2');
