@@ -508,7 +508,8 @@ async function runResolvedCli(
     return;
   }
 
-  if (parsed.command === "update" && (parsed.dryRun || parsed.json)) {
+  // The words decide here, not only the parsed options: a line that asks for a look never reaches the update below.
+  if (parsed.command === "update" && (parsed.dryRun || parsed.json || argv.includes("--dry-run") || argv.includes("--json"))) {
     const { runUpdatePlanCommand } = await import("./self/update/command");
     process.exitCode = await runUpdatePlanCommand({
       dryRun: parsed.dryRun,
@@ -2993,6 +2994,10 @@ function parseArgs(argv: string[]): ParsedArgs {
             throw new Error("`--target` is not valid with `make-docs uninstall`; it removes the machine-level footprint, not a project.");
           }
           parsed.targetDir = args.shift();
+          // A flag in the place of the folder must never turn into a folder name: `--target --dry-run` is a look only.
+          if (!parsed.targetDir?.trim() || parsed.targetDir.startsWith("-")) {
+            throw new Error("`--target` needs a folder after it. Nothing changed. When the name of the folder starts with `-`, put `./` in front of it.");
+          }
           break;
         default:
           throw new Error(`Unknown argument: ${arg}`);
