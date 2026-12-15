@@ -217,9 +217,13 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
   // A person can add one known profile to the launch arguments by hand. Setup keeps it only when the key of the
   // entry works with this Store, or when the receipt already holds the same profile. No other change is kept.
   const nativeProfile = method.id === "mcp" ? readNativeMcpProfile(method.nativeFormat, beforeContent) : null;
-  const mcpProfile = nativeProfile !== null &&
-    (input.mcpKeyValid === true || mcpProfileOfEntry(input.receipt?.entries[0]?.value) === nativeProfile)
-    ? nativeProfile : null;
+  // When a Codex entry has no launch arguments, setup restores them, and then the recorded profile comes back too.
+  // An explicit replacement writes the default launch.
+  const recordedProfile = method.id === "mcp" ? mcpProfileOfEntry(input.receipt?.entries[0]?.value) : null;
+  const restoreRecordedProfile = recordedProfile !== null && input.replaceMcpEntry !== true && codexMcpArgsMissing(method.nativeFormat, beforeContent);
+  const mcpProfile = restoreRecordedProfile ? recordedProfile
+    : nativeProfile !== null && (input.mcpKeyValid === true || recordedProfile === nativeProfile)
+      ? nativeProfile : null;
   const desired = desiredEntry(
     adapter,
     method,
@@ -2773,6 +2777,15 @@ function mcpProfileOfEntry(value: unknown): McpServerProfile | null {
   catch { return null; }
   if (!Array.isArray(args) || args.length !== 3 || args[0] !== "mcp" || args[1] !== "--profile") return null;
   return MCP_SERVER_PROFILES.find(profile => profile === args[2]) ?? null;
+}
+
+/** True when the Make Docs entry of Codex exists and its `args` statement is missing. */
+function codexMcpArgsMissing(format: HarnessNativeFormat, content: string | null): boolean {
+  if (format !== "codex-mcp-toml" || !content) return false;
+  try {
+    const entry = inspectCodex(content);
+    return entry.exists && entry.table.args === undefined;
+  } catch { return false; }
 }
 
 function readNativeMcpProfile(format: HarnessNativeFormat, content: string | null): McpServerProfile | null {

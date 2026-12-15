@@ -53,7 +53,7 @@ Stop at the first problem. Name what is missing and the setup step that fixes it
 | `project-missing`, `project-not-identified`, or `project-not-found` | A Make Docs project in this folder | Run `make-docs setup` in the project folder. |
 | `project-checkout-unclear` | One checkout of the project | Name the checkout with `--target-root`. |
 
-When the list already shows the workflow, this is a rerun. Go to [Rerun](#rerun) after Step 2.
+When the workflow already has a saved setup on this computer, this is a rerun. Go to [Rerun](#rerun) after Step 2. The list also shows a workflow that is only in the shared settings, so a name in the list is not enough: check with `factory workflow show`. When it answers `record-not-found`, this is a first setup on this computer. Continue with Steps 3 to 6 and keep the shared settings that the project already has.
 
 ## Step 1: Find the Tools
 

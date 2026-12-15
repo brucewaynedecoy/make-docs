@@ -1149,7 +1149,7 @@ export function factoryWorkflowShow(env: FactoryEnv, project: FactoryProjectReso
     const config = checkout ? readFactoryCheckoutConfig(checkout.root) : null;
     return withStoreReadOnlyDatabase(env.storeRoot, (db) => {
       const binding = readFactoryWorkflowBinding(db, project.projectId, input.workflow);
-      if (!binding) refuse("record-not-found", `${factoryProjectWords(project)} has no workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the workflows.", { workflow: input.workflow });
+      if (!binding) refuse("record-not-found", `${factoryProjectWords(project)} has no saved setup for a workflow named ${input.workflow}.`, `Run make-docs factory workflow list to see the workflows. If the list shows ${input.workflow}, save your setup for it with make-docs factory workflow save.`, { workflow: input.workflow });
       const revisions = listFactoryPlanRevisions(db, project.projectId, input.workflow);
       const shown = input.revision === undefined ? revisions.at(-1) ?? null : revisions.find((revision) => revision.revision === input.revision) ?? null;
       if (input.revision !== undefined && !shown) {
@@ -1309,7 +1309,7 @@ export function factoryWorkflowClean(env: FactoryEnv, project: FactoryProjectRes
     const inConfig = config.ok && Object.hasOwn(config.workflows, input.workflow);
     const read = (db: StoreDatabase) => {
       const facts = readFactoryWorkflowRemovalFacts(db, project.projectId, input.workflow);
-      if (!facts) refuse("record-not-found", `${words} has no workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the workflows.", { workflow: input.workflow });
+      if (!facts) refuse("record-not-found", `${words} has no saved setup for a workflow named ${input.workflow}, so there is nothing to remove.`, "Run make-docs factory workflow list to see the workflows.", { workflow: input.workflow });
       const backups = planFactoryWorkflowBackupRemoval(db, { projectId: project.projectId, workflowName: input.workflow, checkouts: project.checkouts });
       // The digest binds the review to the exact records that the person approved, not only to their counts: each
       // record's identity and version, each plan digest, and each backup record with its file's recorded hash. It

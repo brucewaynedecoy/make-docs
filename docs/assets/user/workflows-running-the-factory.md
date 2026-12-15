@@ -307,7 +307,7 @@ The removal is refused while a job of the workflow is open. Finish the job first
 | What you see | Meaning | What to do |
 | --- | --- | --- |
 | "This factory write names no project, so nothing changed." (`project-missing`) | A factory command that writes never uses the current folder. | Add `--target-root .` or `--project <name>`. |
-| "… has no workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
+| "… has no saved setup for a workflow named main." (`record-not-found`) | This computer has no saved setup for that name. The name can be wrong, or the workflow is only in the shared settings. | Run `make-docs factory workflow list` to see the names. If the list shows the workflow, save your setup for it. |
 | "No factory workflow is in the config or saved yet." | Setup did not run for this project. | Do [Step 2](#step-2-set-up-a-workflow). |
 | `grant-missing` | No grant covers the action. Nothing changed. | Answer the question that the foreman sends you. |
 | `round-limit-reached` | One issue reached its correction limit. | See [When a correction reaches its limit](#when-a-correction-reaches-its-limit). |

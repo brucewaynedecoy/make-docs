@@ -847,6 +847,16 @@ for(const invalidKey of [false,true])it(`missing launch settings restore safely 
  expect(f.run([],CLI).status).toBe('configured');const native=inspectCodex(readFileSync(f.file,'utf8'));expect(native.table.command).toBe(CLI);expect(native.table.args).toEqual(['mcp']);
 },60000);
 
+for(const invalidKey of [false,true])it(`a missing args line comes back with the recorded profile; invalid key ${invalidKey}`,async()=>{
+ const f=fixture('codex');f.run([],CLI,true);setNativeArgs(f,['mcp','--profile','backlog']);f.run();
+ expect(mcpArgsOf(receipt(f).entries[0]!.value)).toEqual(['mcp','--profile','backlog']);
+ let text=readFileSync(f.file,'utf8').replace(/^args\s*=.*\n?/gm,'');if(invalidKey)text=text.replace(/^MAKE_DOCS_MCP_CONNECTION_KEY.*\n?/m,'');writeFileSync(f.file,text);
+ for(const result of [f.run(['--dry-run'],CLI),await f.mcp('setup_plan',false,{},CLI)])expect(f.row(result)).toMatchObject({state:invalidKey?'pending':'update',keyDecision:invalidKey?'rotate':'keep',fieldIntegrity:{args:'missing'}});
+ expect(f.run([],CLI).status).toBe('configured');
+ expect(nativeArgs(f)).toEqual(['mcp','--profile','backlog']);
+ expect(mcpArgsOf(receipt(f).entries[0]!.value)).toEqual(['mcp','--profile','backlog']);
+},60000);
+
 // A person can add one known profile to the launch arguments by hand. Setup reports that entry as current only
 // when the command is the same, the key works with this Store, and the arguments are exactly
 // `mcp --profile <known profile>`. Setup keeps the profile when it writes the entry again.

@@ -42,7 +42,7 @@ Words in this section:
 - **Test task**: a small trial that proves the plan works before real work starts.
 - **Assignment**: one job that the factory gave to one tool.
 - **Grant**: a permission that you give ahead of time for one named action.
-- **Saved workflow** (`factory pattern`): the part of a workflow that you can save and use again in other projects. It holds the shared settings (the `factory:` block in `.make-docs/config.yaml`) only.
+- **Saved workflow** (`factory pattern`): the part of a workflow that you can save and use again in other projects. It holds the shared settings of the workflow (from the `factory:` block in `.make-docs/config.yaml`), and the text of its workflow type and of the references that it uses. An export file holds these texts too.
 
 ### See the workflows
 
@@ -88,11 +88,11 @@ These commands work with saved workflows (`factory pattern`). All of them need 2
 | `make-docs factory pattern list` | Lists the saved workflows. | No |
 | `make-docs factory pattern show <selector>` | Shows one saved workflow. | No |
 | `make-docs factory pattern save` | Makes a saved workflow from a workflow of a project. | Yes |
-| `make-docs factory pattern export <selector> --out <new-file>` | Writes one revision of a saved workflow to a new file. | Yes |
+| `make-docs factory pattern export <id-or-name>@<revision> --out <new-file>` | Writes one revision of a saved workflow to a new file. | Yes |
 | `make-docs factory pattern import <file>` | Reads a saved workflow from a file. | Yes |
 | `make-docs factory pattern remove <selector>` | Reviews which saved workflow revisions can be removed. Repeat with `--review <digest>` to remove only revisions that no retained plan uses. | Yes |
 
-A saved workflow holds shared settings only. In each project that uses it, you still connect the tools of that computer, give the grants, and pass the test task.
+A saved workflow holds shared settings and the texts that they use. It never holds your setup, grants, or test results. In each project that uses it, you still connect the tools of that computer, give the grants, and pass the test task.
 
 ### How a factory command finds the project
 
@@ -163,7 +163,7 @@ The first report has `"status": "passed"` when the PRDs are good. The second nam
 | --- | --- | --- |
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. Nothing changed. | Run `make-docs setup` in the project. |
 | "This factory write names no project, so nothing changed." (`project-missing`) | A factory command that writes had no project. | Add `--target-root <path>` or `--project <name>`. |
-| "… has no workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
+| "… has no saved setup for a workflow named main." (`record-not-found`) | This computer has no saved setup for that name. The name can be wrong, or the workflow is only in the shared settings. | Run `make-docs factory workflow list` to see the names. If the list shows the workflow, save your setup for it. |
 | `pattern-missing` | No saved workflow has that name. | Run `make-docs factory pattern list`, or import it with `make-docs factory pattern import <file>`. |
 | A workflow that is not ready in `make-docs factory status` | Something changed after the test task passed, such as a tool version. | Do the `Next:` step that the report prints for that line. |
 | "Invalid input for operation `uat.scenario.validate`" | A `check uat` command had no record to check. | Add `--payload-json <file-or-json>`. |
