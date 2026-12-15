@@ -2857,11 +2857,9 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
     report = proof.report;
     if (input.receipt && !entry || input.receiptUnreadable) report = { ...report, receiptState: 'receipt-unreadable', ...(typeof input.receipt?.entries[0]?.value === 'string' || input.legacyReceiptUnreadable ? { legacyProof: 'unreadable' as const } : {}) };
     const trusted = report.receiptIdentity || input.mcpKeyValid === true;
-    // A person can add, change, or take away a profile only with a key that works with this Store. With no such
-    // key, arguments that differ from the receipt stay protected, also when they equal the plain `mcp` that setup
-    // writes by default. Then a new key is never written into a launch that the receipt does not record.
-    const argsChangedWithoutKey = report.fieldIntegrity.args === 'changed' && input.mcpKeyValid !== true;
-    const protectedLaunch = !report.fieldPermission.command || !report.fieldPermission.args || argsChangedWithoutKey;
+    // The field permission holds the profile rule: with no valid key, arguments that differ from the receipt
+    // are not permitted (see proveCodexOwnership).
+    const protectedLaunch = !report.fieldPermission.command || !report.fieldPermission.args;
     const replace = input.replaceMcpEntry === true;
     if (current.exists && ((!trusted && !replace) || (trusted && protectedLaunch && !replace))) {
       entryState = trusted ? 'owned-user-changed' : 'untrusted';

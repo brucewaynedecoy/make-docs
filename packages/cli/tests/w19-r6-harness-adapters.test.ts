@@ -723,6 +723,7 @@ describe("Codex native access lifecycle", () => {
           const blocked = adapter.plan({ ...base, receipt: refreshed.receipt, ...extra });
           expect(blocked.state, `${adapter.harnessId} ${args.join(" ")} no key`).not.toBe("current");
           expect(blocked.changes[0], `${adapter.harnessId} ${args.join(" ")} no key`).toMatchObject({ action: "none" });
+          if (adapter.harnessId === "codex") expect(blocked.codexOwnership?.fieldPermission.args, `codex ${args.join(" ")} no key`).toBe(false);
         }
       }
 

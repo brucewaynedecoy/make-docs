@@ -989,7 +989,12 @@ for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
       expect(f.connection().key).not.toBe(known.key);
       const snap = f.snapshot();
       // Setup makes a new key only for the launch that the receipt records. This launch differs, so setup stops.
-      await both(f, { state: "blocked", keyDecision: "none" });
+      // The CLI and MCP ownership reports give the same answer as the planner: these arguments are not permitted.
+      await both(f, {
+        state: "blocked",
+        keyDecision: "none",
+        ...(harness === "codex" ? { fieldIntegrity: { args: "changed" }, fieldPermission: { args: false } } : {}),
+      });
       f.run();
       expect(f.snapshot()).toEqual(snap);
       expect(JSON.stringify(receipt())).toBe(recorded);

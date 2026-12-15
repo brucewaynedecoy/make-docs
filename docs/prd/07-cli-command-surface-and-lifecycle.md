@@ -157,7 +157,7 @@ Project setup admission is plan-aware. It offers resume only for a complete veri
 
 ### System Resource Discovery
 
-- `make-docs resource list [--type <contract|prompt|reference|template>] [--prefix <path>] [--origin <effective|local|installed>] [--format table|json]` lists resources sorted by stable URI. The default effective view applies project overrides first, then verified managed snapshots, then the installed-machine provider, and reports origin as `project-override`, `managed-snapshot`, or `installed-machine`.
+- `make-docs resource list [--type <contract|prompt|reference|template>] [--prefix <path>] [--origin <effective|local|installed>] [--format table|json]` lists resources sorted by stable URI. Resource list has no project evidence, so the default effective view and `--origin installed` list the installed-machine provider copies and report origin as `installed-machine`, and `--origin local` lists no resource. The resolver precedence (project override first, then verified managed snapshot, then the installed-machine provider, with origin `project-override`, `managed-snapshot`, or `installed-machine`) applies only to an operation that has project evidence, such as resource ensure.
 - `make-docs resource read <make-docs://system/...> [--origin <effective|local|installed>] [--format raw|json]` reads exactly one resource. Raw format emits only resource bytes; JSON includes the content plus stable URI, type, origin, provider/package identity, version or immutable ref, digest, local path when applicable, and provenance state.
 - Resource list and read take no project evidence: the proof of a local projection is in the Store-owned installation record, and these commands are Store-free. So for a system resource, `effective` (the default) and `installed` both give the installed-machine provider copy, which is the copy that ships with the installed Make Docs version, also when the project holds a local copy. `--origin local` makes read fail with `resource-not-found` and makes list return no resource. The project override and managed snapshot tiers apply only to an operation that has that evidence, such as resource ensure. The help of both commands and the description of the `resource_list` and `resource_read` MCP tools say this in plain words. The help of resource read and the `resource_read` description also say how to read the project's own copy: open its file below `.make-docs/system/` directly.
 - `make-docs resource ensure <make-docs://system/...>` creates or refreshes the selected local projection for exactly one resource through the reviewed managed-file path. It never broadens the saved projection selection.
@@ -497,6 +497,16 @@ Code and documentation anchors:
 - Replacement contract: The section states the behavior of resource list and read: `effective` and `installed` give the shipped copy, `--origin local` makes read fail and makes list empty, and the help and MCP descriptions say this and name the `.make-docs/system/` file as the way to read the project's own copy. The behavior did not change.
 - Rationale: The owner confirmed on 2026-12-14 that the shipped view is by design, because a Store-free read cannot prove a local copy. The help must not promise a project copy that the command does not read.
 - Source: [w33-r0-p5-leaf-help.test.ts](../../packages/cli/tests/w33-r0-p5-leaf-help.test.ts) (the resource help case) and [resource-provider-integration.test.ts](../../packages/cli/tests/resource-provider-integration.test.ts) (the origin cases of the commands).
+
+### 2026-12-14 — Resource List Lists the Shipped Copies
+
+- Date: 2026-12-14
+- Coordinate: Not assigned
+- Affected requirement or section: System Resource Discovery, the `make-docs resource list` requirement.
+- Previous contract: The requirement still said that the default effective view of resource list applies project overrides first, then verified managed snapshots, then the installed-machine provider, and reports one of three origins. This contradicted the requirement below it that resource list and read take no project evidence.
+- Replacement contract: The requirement states that resource list has no project evidence: the effective view and `--origin installed` list the installed-machine provider copies with origin `installed-machine`, and `--origin local` lists no resource. The resolver precedence and its three origins apply only to an operation that has project evidence, such as resource ensure. The behavior did not change.
+- Rationale: A review of the 2026-12-14 correction found the contradiction. One section must not state two behaviors for one command.
+- Source: [resource-provider-integration.test.ts](../../packages/cli/tests/resource-provider-integration.test.ts) (the origin cases of the commands).
 
 ## Source Anchors
 
