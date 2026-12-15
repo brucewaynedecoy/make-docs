@@ -10,6 +10,7 @@ import {
   readDeclarativeProjectId,
   readInstallationStatus,
   InstallationStateError,
+  legacyStoreStep,
 } from "../../../store/installation-state.js";
 import {
   WorkStoreRefusalError,
@@ -342,7 +343,7 @@ export function workAuthority(root: string, storeRoot: string, denied: { reason:
       mode: "files",
       storeState: "unavailable",
       reason: `The docs/work/ files are the authority, because the Store uses schema ${classification.schemaVersion}, which has no work store.`,
-      nextAction: `Run make-docs setup to update the Store. ${FILES_NEXT}`,
+      nextAction: `${legacyStoreStep(classification.schemaVersion)} ${FILES_NEXT}`,
       detail: { storeRoot, schemaVersion: classification.schemaVersion },
     };
   }

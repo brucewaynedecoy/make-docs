@@ -1,5 +1,6 @@
 import { stdin as input, stdout as output, stderr as reviewOutput } from "node:process";
 import { confirm, isCancel, note } from "@clack/prompts";
+import { stopOnCancel } from "./setup-stop";
 import {
   applySkillsOnlyInstallPlan,
   planSkillsOnlyInstall,
@@ -78,6 +79,7 @@ export async function runSkillsCommand(options: SkillsCommandOptions): Promise<v
       if (mode === "needs-review") throw new Error("Adoption requires --review <digest> from a complete dry run. --yes does not approve adoption.");
       output.write(`${JSON.stringify({...presented,nextAction},null,2)}\n`);
       const accepted = await confirm({message:"Apply this exact Skill adoption review?"});
+      stopOnCancel(accepted);
       if (isCancel(accepted) || !accepted) { output.write("Skill adoption cancelled. No adoption changes have been applied.\n"); return; }
       digest = review.digest;
     }

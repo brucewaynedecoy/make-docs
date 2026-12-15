@@ -1,6 +1,6 @@
 import { joinNextActions, projectFolderNextAction } from "./project-folder-next-action";
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
-import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -9,6 +9,7 @@ import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { confirm, isCancel, note, select } from "@clack/prompts";
+import { noteSetupChange, runWithSetupStop, setupRunIsActive, stopOnCancel } from "./setup-stop";
 import { formatAgenticSkillFileRole } from "./agentic-skill-roles";
 import { runBackupCommand } from "./backup";
 import {
@@ -42,6 +43,7 @@ import {
 } from "./install";
 import { loadManifest, validateAndMigrateManifest } from "./manifest";
 import { applyProjectPlan } from "./project-apply";
+import { installedAssetsNextAction } from "./operations/installed-assets";
 import {
   getInstallPlanMigrationReviewBlock,
   Checkpoint9ReceiptProjectionError,
@@ -75,6 +77,7 @@ import {
 } from "./operations/migration-aliases";
 import {
   previewStoreCompatibilityBridge,
+  getStoreDatabasePath,
   resolveStoreRoot,
   classifyStoreCheckpoint9State,
   loadSqliteDriver,
@@ -449,6 +452,25 @@ async function runResolvedCli(
   priorProjectRecovery: SetupProjectRecoveryReview | null,
   priorProjectMutationApplied: boolean,
 ): Promise<void> {
+  const run = () => runCliCommand(resolvedLaunch, priorProjectRecovery, priorProjectMutationApplied);
+  const [command, subcommand] = resolvedLaunch.argv;
+  // With no command, `make-docs` can start the guided setup. Setup also calls itself again inside one run.
+  if (setupRunIsActive() || (command !== undefined && command !== "setup" && !command.startsWith("-"))) return run();
+  const setupCommand = command === "setup" && subcommand && !subcommand.startsWith("-") ? `setup ${subcommand}` : "setup";
+  const folder = resolvedLaunch.argv.includes("--target") ? " in the same project folder" : "";
+  await runWithSetupStop(run, { write: text => { output.write(text); }, next: `run \`${makeDocsInvocation()} ${setupCommand}\` again${folder}.` });
+  if (resolvedLaunch.argv.length === 0 && input.isTTY && output.isTTY) {
+    const { newerVersionLine } = await import("./self/version-check");
+    const line = await newerVersionLine({ terminal: true });
+    if (line) output.write(`${line}\n`);
+  }
+}
+
+async function runCliCommand(
+  resolvedLaunch: ReturnType<typeof resolveCliLaunchArgv>,
+  priorProjectRecovery: SetupProjectRecoveryReview | null,
+  priorProjectMutationApplied: boolean,
+): Promise<void> {
   const argv = resolvedLaunch.argv;
   // One run decides the name of a new project once. An earlier run in this process must not leak in.
   setupNewProjectName = null;
@@ -567,6 +589,7 @@ async function runResolvedCli(
       },
       ...(!parsed.json && output.isTTY ? { onReview: (review: string) => note(review, "This computer") } : {}),
     });
+    if (result.mutationState === "partial" || result.mutationState === "verified") noteSetupChange("computer", "The changes that you approved for your agent tools are there.");
     let genericPlan: GenericMcpSetupPlan | null = null;
     if (parsed.genericMcpClient) {
       genericPlan = prepareGenericMcpSetup({
@@ -583,6 +606,7 @@ async function runResolvedCli(
             inactive: "No",
             withGuide: true,
           });
+          stopOnCancel(answer);
           approved = !isCancel(answer) && Boolean(answer);
         }
         if (approved || !genericPlan.changed) genericPlan = applyGenericMcpSetup(genericPlan);
@@ -665,6 +689,18 @@ async function runResolvedCli(
       });
       return;
     }
+    // W38 R0 P4: an older Store is not opened above, so its installs look absent there. Setup must not start for them.
+    const olderInstall = readOlderStoreInstall(targetDir);
+    if (olderInstall) {
+      output.write([
+        `make-docs install detected in ${targetDir}.`,
+        "",
+        `The Store on this computer uses the older schema ${olderInstall.schemaVersion}. This Make Docs cannot show the details of the install before an update.`,
+        `Next: ${olderInstall.nextAction}`,
+        "",
+      ].join("\n"));
+      return;
+    }
     if (!input.isTTY || !output.isTTY) {
       output.write(
         [
@@ -695,14 +731,17 @@ async function runResolvedCli(
       if(parsed.yes && !parsed.dryRun) await assertSetupSystemInputsBeforeStoreMigration({parsed,targetDir,storeRoot,jsonOutput});
       if(!jsonOutput) output.write('Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n');
       let approved=parsed.yes;
-      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); approved=!isCancel(answer)&&Boolean(answer); }
+      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); stopOnCancel(answer); approved=!isCancel(answer)&&Boolean(answer); }
       if(parsed.dryRun || !approved) {
         if(jsonOutput) writeCanonicalSetupResult({status:parsed.dryRun?'planned':'blocked',dryRun:parsed.dryRun,targetRoot:targetDir,storeBridge:storeBridgePreview,storeMutationState:'none',projectChanged:false,projectMutationState:'none',projectActions:[],failedCondition:parsed.dryRun?null:'Store migration was not approved.',nextAction:'Run make-docs setup --yes after reviewing the Store migration.'});
         if(!jsonOutput && !parsed.dryRun) output.write('Store migration was declined. No Store or project files changed.\n');
         return;
       }
       const converted=executeStoreCheckpoint9Migration({projectRoot:targetDir,storeRoot});
-      if('storeOnly' in converted) setupStoreMigration=storeMigrationReport(converted.migration);
+      if('storeOnly' in converted) {
+        setupStoreMigration=storeMigrationReport(converted.migration);
+        noteSetupChange('store',`It has the new schema 10 now. Backup: ${converted.migration.backupPath}`);
+      }
       if('storeOnly' in converted && !jsonOutput) output.write(`${converted.migration.conversion?.message}\nBackup: ${converted.migration.backupPath} (${converted.migration.backupDigest})\n`);
       storeBridgePreview=previewStoreCompatibilityBridge(storeRoot);
     }
@@ -735,6 +774,7 @@ async function runResolvedCli(
         { value: "cancel", label: "Cancel", hint: "Keep project files as they are." },
       ],
     });
+    stopOnCancel(choice);
     if (isCancel(choice) || choice === "cancel") {
       output.write("Setup cancelled. No project files changed.\n");
       return;
@@ -783,9 +823,11 @@ async function runResolvedCli(
         { value: "cancel", label: "Cancel", hint: "Keep all paths and Store rows as they are." },
       ],
     });
+    stopOnCancel(selected);
     if (isCancel(selected) || selected === "cancel") { output.write("Setup cancelled. No checkout path changed.\n"); return; }
     if (selected === "separate") {
       const approved = await confirm({ message: `Register ${targetDir} as a separate checkout for project ${checkoutMove.projectId}?`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
+      stopOnCancel(approved);
       if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout was registered.\n"); return; }
       const digest = checkoutMove.separateReviewDigest;
       if (!digest) throw new Error("Separate checkout registration is blocked. Preview again.");
@@ -794,6 +836,7 @@ async function runResolvedCli(
         callerReference: resolvedLaunch.launch.callerReference, cwd: targetDir, writesAllowed: true, storeRoot,
       }));
       const result = registration.value as {checkoutId: string};
+      noteSetupChange("store", `It lists this folder as a separate checkout (${result.checkoutId}).`);
       output.write(`Separate checkout registered: ${result.checkoutId}. Project files have not changed.\n`);
       return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
     }
@@ -801,8 +844,10 @@ async function runResolvedCli(
     const candidate = checkoutMove.candidates.find(item => item.checkoutId === sourceCheckoutId);
     if (!candidate?.available || !candidate.reviewDigest) throw new Error("The selected checkout move is blocked. Preview again.");
     const approved = await confirm({ message: `Move checkout ${sourceCheckoutId} from ${candidate.sourceRoot} to ${targetDir}? Review: ${candidate.reviewDigest}`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
+    stopOnCancel(approved);
     if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout path changed.\n"); return; }
     const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.source ?? candidate.sourceRoot!, candidate.reviewDigest, storeRoot);
+    noteSetupChange("store", `It has the new path of this checkout (${result.checkoutId}).`);
     output.write(`Checkout move completed: ${result.checkoutId}. Project files have not changed.\n`);
     return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
   }
@@ -853,6 +898,7 @@ async function runResolvedCli(
         })),
         initialValue: projectRecoveryReview.recommendation ?? undefined,
       });
+      stopOnCancel(selected);
       if (isCancel(selected)) {
         output.write("Setup cancelled. The unfinished project work was not changed.\n");
         return;
@@ -906,6 +952,7 @@ async function runResolvedCli(
         selectedMode!,
         storeRoot,
       );
+      noteSetupChange("project", `Setup ${selectedMode === "resume" ? "finished" : "undid"} the unfinished work of an earlier run.`);
       if (!jsonOutput) output.write(renderSetupProjectRecovery(recovered));
       return runCli(argv, recovered, true);
     } catch (error) {
@@ -1694,6 +1741,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(proceed);
     systemApproved = !isCancel(proceed) && Boolean(proceed);
   }
 
@@ -1709,6 +1757,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(proceed);
     projectApproved = !isCancel(proceed) && Boolean(proceed);
   }
 
@@ -1721,6 +1770,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(answer);
     gitHooksDecision = answerSetupGitHooks(gitHooksDecision, !isCancel(answer) && Boolean(answer));
     setupGitHooks = { decision: gitHooksDecision, applied: null };
     if (gitHooksDecision.line) output.write(`${gitHooksDecision.line}\n`);
@@ -1733,6 +1783,7 @@ async function runResolvedCli(
   }
 
   let appliedStoreBridge = storeBridgePreview;
+  const storeWasThere = existsSync(getStoreDatabasePath(storeRoot));
   try {
     const checkpoint9 = executeStoreCheckpoint9Migration({
       projectRoot: targetDir,
@@ -1741,6 +1792,8 @@ async function runResolvedCli(
     if (!checkpoint9.setupMayContinue) {
       throw new Checkpoint9ReceiptProjectionError(checkpoint9);
     }
+    if (!storeWasThere) noteSetupChange("store", "Setup created it.");
+    else if (storeBridgePreview.changes.store.length > 0) noteSetupChange("store", `It has the new format now.${"migration" in checkpoint9 && checkpoint9.migration?.backupPath ? ` Backup: ${checkpoint9.migration.backupPath}` : ""}`);
     const observedStoreBridge = previewStoreCompatibilityBridge(storeRoot);
     appliedStoreBridge = {
       ...storeBridgePreview,
@@ -1823,6 +1876,7 @@ async function runResolvedCli(
         inactive: "No",
         withGuide: true,
       });
+      stopOnCancel(proceed);
       systemApproved = !isCancel(proceed) && Boolean(proceed);
     }
     if (!systemApproved) {
@@ -1903,6 +1957,7 @@ async function runResolvedCli(
           inactive: "No",
           withGuide: true,
         });
+        stopOnCancel(proceed);
         projectApproved = !isCancel(proceed) && Boolean(proceed);
       }
     }
@@ -1910,6 +1965,7 @@ async function runResolvedCli(
 
   const systemSetup = await applyPreparedSystemSetup(preparedSystemSetup);
   const appliedGenericMcpPlan = genericMcpPlan ? applyGenericMcpSetup(genericMcpPlan) : null;
+  if (preparedSystemSetup.changed || genericMcpPlan?.changed) noteSetupChange("computer", "The changes that you approved for this computer are there.");
   if (!jsonOutput && appliedGenericMcpPlan?.configuration) {
     output.write(renderGenericMcpSetupResult(appliedGenericMcpPlan));
   }
@@ -1930,6 +1986,7 @@ async function runResolvedCli(
   if (legacyState.sources.length) {
     const imported = importLegacyInstallationState(targetDir, storeRoot);
     projectPrerequisiteChanged = true;
+    noteSetupChange("project", "The install record of this project moved from its old file into the Store.");
     if (imported.recoveryRequired) {
       return runCli(argv, priorProjectRecovery, true);
     }
@@ -1985,6 +2042,7 @@ async function runResolvedCli(
           inactive: "No",
           withGuide: true,
         });
+        stopOnCancel(proceed);
         projectApproved = !isCancel(proceed) && Boolean(proceed);
       }
       if (!projectApproved) {
@@ -2592,6 +2650,8 @@ function printInstallStatus(options: {
     lines.push("A manifest is present but could not be parsed.");
   }
   lines.push(...buildCompatibilitySummaryLines(classification));
+  const nextAction = manifest && classification.installedAssets ? installedAssetsNextAction(targetDir, manifest, classification.installedAssets) : null;
+  if (nextAction) lines.push("", `Next: ${nextAction}`);
   lines.push(
     "",
     "Bare `make-docs` never syncs an existing install.",
@@ -2912,6 +2972,18 @@ function getSelectionOverrideFlags(parsed: ParsedArgs): string[] {
   return flags;
 }
 
+/**
+ * The value of a flag. A flag in the place of a value must never turn into the value: in
+ * `--target --dry-run`, the person asks for a look only. The parser stops before anything runs.
+ */
+function takeFlagValue(args: string[], flag: string, what: string, hint = ""): string {
+  const value = args.shift();
+  if (!value?.trim() || value.startsWith("-")) {
+    throw new Error(`\`${flag}\` needs ${what} after it. Nothing changed.${hint ? ` ${hint}` : ""}`);
+  }
+  return value;
+}
+
 function parseArgs(argv: string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     dryRun: false,
@@ -2980,11 +3052,7 @@ function parseArgs(argv: string[]): ParsedArgs {
           if (parsed.command !== "update") {
             throw new Error("`--target` is not valid with `make-docs uninstall`; it removes the machine-level footprint, not a project.");
           }
-          parsed.targetDir = args.shift();
-          // A flag in the place of the folder must never turn into a folder name: `--target --dry-run` is a look only.
-          if (!parsed.targetDir?.trim() || parsed.targetDir.startsWith("-")) {
-            throw new Error("`--target` needs a folder after it. Nothing changed. When the name of the folder starts with `-`, put `./` in front of it.");
-          }
+          parsed.targetDir = takeFlagValue(args, "--target", "a folder", "When the name of the folder starts with `-`, put `./` in front of it.");
           break;
         default:
           throw new Error(`Unknown argument: ${arg}`);
@@ -3020,7 +3088,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     const arg = args.shift();
     switch (arg) {
       case "--target":
-        parsed.targetDir = args.shift();
+        parsed.targetDir = takeFlagValue(args, "--target", "a folder", "When the name of the folder starts with `-`, put `./` in front of it.");
         break;
       case "--dry-run":
         parsed.dryRun = true;
@@ -3153,8 +3221,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--generic-mcp-client": {
-        const value = args.shift();
-        if (!value) throw new Error("`--generic-mcp-client` requires a stable local client label.");
+        const value = takeFlagValue(args, "--generic-mcp-client", "a stable local client label");
         parsed.genericMcpClient = value;
         break;
       }
@@ -3179,10 +3246,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         parsed.noSkills = true;
         break;
       case "--skill-manifest": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--skill-manifest` requires a file path.");
-        }
+        const value = takeFlagValue(args, "--skill-manifest", "a file path", "When the name of the file starts with `-`, put `./` in front of it.");
         parsed.skillsManifest = value;
         break;
       }
@@ -3195,10 +3259,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--selected-skills": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--selected-skills` requires a comma-separated value, `all`, or `none`.");
-        }
+        const value = takeFlagValue(args, "--selected-skills", "a comma-separated value, `all`, or `none`");
         parsed.selectedSkillsValue = value;
         break;
       }
@@ -3224,10 +3285,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--project-resources": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--project-resources` requires a comma-separated value, `all`, or `none`.");
-        }
+        const value = takeFlagValue(args, "--project-resources", "a comma-separated value, `all`, or `none`");
         parsed.projectResources = parseProjectResourcesValue(value);
         break;
       }

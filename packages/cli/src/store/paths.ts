@@ -21,6 +21,9 @@ export const GLOBAL_MANIFEST_FILE = "manifest.json";
 /** SQLite database file (operational data). */
 export const STORE_DATABASE_FILE = "store.db";
 
+/** The cache of the daily version check (PRD 38 R-MIN-6). A person can delete it at any time. */
+export const UPDATE_CHECK_FILE = "update-check.json";
+
 export interface ResolveStoreRootOptions {
   /** Explicit store root; wins over the environment and the home directory. */
   storeRoot?: string;

@@ -1,7 +1,7 @@
 import { projectFolderNextAction } from '../project-folder-next-action';
 import { runCompositeWrite, StoreRequestConflictError } from './composite-write';
 import { OperationError } from '../operations/types';
-import { makeDocsInvocation } from "../self/invocation";
+import { makeDocsInvocation, makeDocsUpdateCommand } from "../self/invocation";
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, openSync, closeSync, fsyncSync, unlinkSync, readdirSync, rmdirSync, symlinkSync, readlinkSync, chmodSync, fstatSync } from 'node:fs';
 import path from 'node:path';
@@ -17,7 +17,7 @@ import type { InstallManifest, ManifestFileEntry } from '../types';
 import { getCanonicalSkillDirectory, getHarnessSkillDirectory } from '../skill-paths';
 import { platform, PlatformOperationError, type FileMutationGuard } from '../platform';
 import { findOtherProjectWithName, listRegisteredProjects, recordProjectInRegister, type ProjectListResult, type ProjectNameConflict, type ProjectNameHolder } from './project-register';
-import { findInstallationLocks } from './root-path-match';
+import { findInstallationLocks, storedRootMatches } from './root-path-match';
 export class InstallationStateError extends Error {
     readonly cause?: string;
     /** `nextAction`, when set, is the one step that the scoped Store error names (for example `make-docs setup` for a legacy schema). */
@@ -31,8 +31,17 @@ export class InstallationStateError extends Error {
         }
     }
 }
-/** The next action for a Store at a supported legacy schema: only a reviewed `make-docs setup` converts it. */
-export const STORE_LEGACY_SCHEMA_NEXT_ACTION = 'Run make-docs setup to review and apply the Store conversion, then run this command again.';
+/**
+ * The step that converts an older Store (W38 R0 P4): `make-docs update` converts it and updates the
+ * projects of this computer, after one question. Setup converts it too, but for one project only.
+ * `update` is proven from schema 6 (PRD 38 R-LIFE-9), so a Store from before that keeps setup.
+ */
+export function legacyStoreStep(schemaVersion: number): string {
+    return schemaVersion >= 6 ? `In a terminal, run \`${makeDocsUpdateCommand()}\`. It updates the Store and the projects on this computer.` : 'Run make-docs setup to review and apply the Store conversion.';
+}
+export function legacyStoreNextAction(schemaVersion: number): string {
+    return `${legacyStoreStep(schemaVersion)} Then run this command again.`;
+}
 export interface InstallationLock {
     projectRoot: string;
     storeRoot: string;
@@ -530,7 +539,7 @@ export function withStoreWriteDatabase<T>(storeRoot: string, fn: (db: StoreDatab
         return fail('store-unavailable', 'The Store is absent. Nothing was changed. Run make-docs setup in a project first.');
     const c = classifyStoreCheckpoint9State(store);
     if (c.state === 'supported-legacy')
-        fail('store-unavailable', `The Store uses supported legacy schema ${c.schemaVersion}. Nothing was changed. ${STORE_LEGACY_SCHEMA_NEXT_ACTION}`, undefined, STORE_LEGACY_SCHEMA_NEXT_ACTION);
+        fail('store-unavailable', `The Store uses supported legacy schema ${c.schemaVersion}. Nothing was changed. ${legacyStoreNextAction(c.schemaVersion)}`, undefined, legacyStoreNextAction(c.schemaVersion));
     if (c.state !== 'supported-current')
         fail('store-unavailable', 'issue' in c && c.issue ? formatStoreIssue(c.issue) : `Store is ${c.state}.`, 'issue' in c ? c.issue : undefined);
     const release = acquireStoreAccess(store);
@@ -681,7 +690,7 @@ function prepareStore(projectRoot: string, storeRoot: string): void {
         if (current.state === 'supported-current')
             return;
         if (current.state === 'supported-legacy' && reviewedStoreBridgeDepth === 0)
-            fail('store-unavailable', `The Store uses supported legacy schema ${current.schemaVersion}. No project files changed. ${STORE_LEGACY_SCHEMA_NEXT_ACTION}`, undefined, STORE_LEGACY_SCHEMA_NEXT_ACTION);
+            fail('store-unavailable', `The Store uses supported legacy schema ${current.schemaVersion}. No project files changed. ${legacyStoreNextAction(current.schemaVersion)}`, undefined, legacyStoreNextAction(current.schemaVersion));
         if (current.state !== 'supported-legacy' && current.state !== 'absent') {
             const issue = ('issue' in current ? current.issue : undefined) ?? {
                 code: current.state === 'corrupt' ? 'corrupt' as const : current.state === 'newer-unknown' ? 'schema-newer' as const : 'schema-unknown' as const,
@@ -1145,7 +1154,7 @@ function checkoutBindingStore(store: string): { usable: true; schemaVersion: num
     const c = classifyStoreCheckpoint9State(store);
     if (c.state === 'supported-current') return { usable: true, schemaVersion: c.schemaVersion };
     if (c.state === 'supported-legacy' && c.schemaVersion >= CHECKOUT_BINDING_MIN_STORE_SCHEMA) return { usable: true, schemaVersion: c.schemaVersion };
-    if (c.state === 'supported-legacy') return { usable: false, reason: `The Store uses schema ${c.schemaVersion}. Run make-docs setup to review the Store conversion first.` };
+    if (c.state === 'supported-legacy') return { usable: false, reason: `The Store uses schema ${c.schemaVersion}. ${legacyStoreStep(c.schemaVersion)}` };
     if (c.state === 'absent') return { usable: false, reason: 'The Store is absent.', absent: true };
     return { usable: false, reason: `The Store is ${c.state}: ${c.reason}` };
 }
@@ -1512,7 +1521,7 @@ function applyReleasedInstallationCheckoutMove(projectRoot:string,checkoutId:str
     const root=canonicalInstallationPath(projectRoot),store=validateInstallationStoreRoot(root,storeRoot??resolveStoreRoot());
     return withInstallationDatabase(root,db=>transaction(db,()=>{
         assertCheckoutClaimState(db);
-        if(readStoreUserVersion(db)!==10) claimRefusal('store-conversion-needed','Run make-docs setup to review the Store conversion. Nothing was changed.');
+        if(readStoreUserVersion(db)!==10) claimRefusal('store-conversion-needed',`${legacyStoreStep(readStoreUserVersion(db))} Nothing was changed.`);
         const receiptId=`checkout-move:${reviewDigest}`;
         const prior=db.prepare("SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind='receipt' AND record_id=?").get(checkoutId,receiptId) as {record_json:string}|undefined;
         if(prior) {
@@ -2233,6 +2242,26 @@ function selectDetachedCopyFallback(root: string, op: Operation, plan: DetachedI
     }), {storeRoot: lock.storeRoot});
     return true;
 }
+/** An older Store has the applied record of this folder. Schema 3 to 5 has no path key column, so the paths are compared here. */
+function legacyStoreHasLedger(db: StoreDatabase, root: string): boolean {
+    const tables = db.prepare("SELECT COUNT(*) AS count FROM sqlite_schema WHERE type='table' AND name IN ('installation_checkouts','installation_ledgers')").get() as {count: number};
+    if (Number(tables.count) !== 2) return false;
+    const rows = db.prepare('SELECT c.root_path FROM installation_checkouts c JOIN installation_ledgers l USING (checkout_id) WHERE c.root_path IS NOT NULL').all() as {root_path: string}[];
+    return rows.filter(row => storedRootMatches(row.root_path, root)).length === 1;
+}
+/** The install of this folder in an older Store, or null when the Store is not older or does not list the folder. Reads only. */
+export function readOlderStoreInstall(projectRoot: string, storeRoot?: string): { schemaVersion: number; nextAction: string } | null {
+    try {
+        const root = canonicalInstallationPath(projectRoot);
+        const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
+        const c = classifyStoreCheckpoint9State(store);
+        if (c.state !== 'supported-legacy') return null;
+        return withInstallationDatabase(root, db => legacyStoreHasLedger(db, root)
+            ? { schemaVersion: c.schemaVersion, nextAction: (c.schemaVersion >= 6 ? pathClaim(db, root)?.nextAction : undefined) ?? legacyStoreStep(c.schemaVersion) }
+            : null, { storeRoot: store, readOnly: true });
+    }
+    catch { return null; }
+}
 export function readInstallationStatus(projectRoot: string, storeRoot?: string) {
     const root = canonicalInstallationPath(projectRoot);
     const base = { schemaVersion: 1 as const, projectRoot: root, store: {databasePath: getStoreDatabasePath(storeRoot ?? resolveStoreRoot())}, projectName: path.basename(root), toolOperations: [] as {operationId: string; operation: string; startedAt: string; status: string; nextAction: string}[] };
@@ -2243,7 +2272,12 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
             return { ...base, status: 'unregistered', projectId: id, storeAvailable: false, nextAction: 'Run make-docs setup and review the installation plan.' };
         const c = classifyStoreCheckpoint9State(store);
         if (c.state === 'supported-legacy')
-            return withInstallationDatabase(root, db => ({ ...base, store: {databasePath: getStoreDatabasePath(store)}, ...(c.schemaVersion >= 6 ? {pathClaim: pathClaim(db, root)} : {}), status: 'unregistered', projectId: id, storeAvailable: true, nextAction: 'Run make-docs setup and review legacy transfer.' }), {storeRoot: store, readOnly: true});
+            return withInstallationDatabase(root, db => {
+                const claim = c.schemaVersion >= 6 ? pathClaim(db, root) : null;
+                // `update` changes the Store and then this project. A folder that the Store does not list still needs setup.
+                const listed = !claim && legacyStoreHasLedger(db, root);
+                return { ...base, store: {databasePath: getStoreDatabasePath(store)}, ...(c.schemaVersion >= 6 ? {pathClaim: claim} : {}), status: 'unregistered', projectId: id, storeAvailable: true, nextAction: listed ? `The Store uses the older schema ${c.schemaVersion}. ${legacyStoreStep(c.schemaVersion)}` : 'Run make-docs setup and review legacy transfer.' };
+            }, {storeRoot: store, readOnly: true});
         if (c.state !== 'supported-current')
             fail('store-unavailable', 'issue' in c && c.issue ? formatStoreIssue(c.issue) : `Store is ${c.state}.`, 'issue' in c ? c.issue : undefined);
         return withInstallationDatabase(root, db => {
@@ -2325,7 +2359,7 @@ export function readProjectRegisterList(projectRoot: string, storeRoot?: string)
     if (c.state === 'absent')
         fail('store-unavailable', 'The Store is absent, so it knows no projects. Nothing was changed. Run make-docs setup in a project first.', undefined, 'Run make-docs setup in a project first.');
     if (c.state === 'supported-legacy')
-        fail('store-unavailable', `The Store uses supported legacy schema ${c.schemaVersion}. No project files changed. ${STORE_LEGACY_SCHEMA_NEXT_ACTION}`, undefined, STORE_LEGACY_SCHEMA_NEXT_ACTION);
+        fail('store-unavailable', `The Store uses supported legacy schema ${c.schemaVersion}. No project files changed. ${legacyStoreNextAction(c.schemaVersion)}`, undefined, legacyStoreNextAction(c.schemaVersion));
     if (c.state !== 'supported-current')
         fail('store-unavailable', 'issue' in c && c.issue ? formatStoreIssue(c.issue) : `Store is ${c.state}.`, 'issue' in c ? c.issue : undefined);
     return withInstallationDatabase(root, db => listRegisteredProjects(db), { storeRoot: store, readOnly: true });

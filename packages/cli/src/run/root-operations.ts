@@ -1,3 +1,4 @@
+import { readOlderStoreInstall } from "../store/installation-state";
 import path from "node:path";
 import { Buffer } from "node:buffer";
 import {
@@ -749,7 +750,8 @@ async function runProjectStateCommand(
   const value = invocation.value as Record<string, unknown>;
   const labels: Record<string, string> = {
     "ready": verb === "recover" ? "Recovery is ready for review." : "Make Docs installation state is ready.",
-    "unregistered": "This checkout has no registered installation.",
+    // An older Store is not opened in full, so the state of its installs reads as unregistered.
+    "unregistered": readOlderStoreInstall(targetRoot ?? process.cwd()) ? "Make Docs is installed here. Its record is in an older Store." : "This checkout has no registered installation.",
     "ownership-unverified": "Installation ownership needs review.",
     "recovery-required": "An unfinished operation needs recovery.",
     "writer-active": "Another Make Docs writer is active.",

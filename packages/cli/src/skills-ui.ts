@@ -5,6 +5,7 @@ import {
   note,
   select,
 } from "@clack/prompts";
+import { stopOnCancel } from "./setup-stop";
 import { formatAgenticSkillFileRole } from "./agentic-skill-roles";
 import { getRecommendedSkillChoices } from "./skill-catalog";
 import type { WizardSkillChoice } from "./skill-catalog";
@@ -219,6 +220,7 @@ export function createClackSkillsUiRenderer(): SkillsUiRenderer {
         options: state.options,
       });
 
+      stopOnCancel(action);
       return isCancel(action) ? null : action;
     },
     async chooseHarnesses(state) {
@@ -230,6 +232,7 @@ export function createClackSkillsUiRenderer(): SkillsUiRenderer {
         options: state.options,
       });
 
+      stopOnCancel(harnesses);
       return isCancel(harnesses) ? null : harnesses;
     },
     async chooseScope(state) {
@@ -240,6 +243,7 @@ export function createClackSkillsUiRenderer(): SkillsUiRenderer {
         options: state.options,
       });
 
+      stopOnCancel(scope);
       return isCancel(scope) ? null : scope;
     },
     async chooseSelectedSkills(state) {
@@ -259,6 +263,7 @@ export function createClackSkillsUiRenderer(): SkillsUiRenderer {
         })),
       });
 
+      stopOnCancel(selectedSkills);
       return isCancel(selectedSkills) ? null : selectedSkills;
     },
     async review(state) {
@@ -270,6 +275,7 @@ export function createClackSkillsUiRenderer(): SkillsUiRenderer {
         options: state.actions.map((value) => reviewActionOption(value)),
       });
 
+      stopOnCancel(action);
       return isCancel(action) ? "cancel" : action;
     },
   };

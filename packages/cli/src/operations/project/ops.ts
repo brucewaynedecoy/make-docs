@@ -1,6 +1,6 @@
 import { commandPathWord, projectFolderNextAction } from "../../project-folder-next-action";
 import { makeDocsInvocation } from "../../self/invocation";
-import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAssetRecovery } from "../installed-assets";
+import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAssetRecovery, installedAssetsNextAction } from "../installed-assets";
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { registerSkillAdoptionRecovery } from "../../skills-adoption";
@@ -178,7 +178,11 @@ export const projectOperations: OperationDefinition[] = [{
     const root = path.resolve(input.targetRoot ?? context.cwd);
     const status = readInstallationStatus(root, context.storeRoot);
     const manifest = "installationVersion" in status && typeof status.installationVersion === "string" && !("ledgerDefect" in status && status.ledgerDefect) ? loadManifest(root, context.storeRoot) : null;
-    return { ...status, ...(manifest ? { installedAssets: classifyInstalledAssets(root, manifest) } : {}) };
+    if (!manifest) return status;
+    const installedAssets = classifyInstalledAssets(root, manifest);
+    // "No recovery is required" is true for the Store record only. Files from another version still need a step.
+    const nextAction = status.status === "ready" ? installedAssetsNextAction(root, manifest, installedAssets) : null;
+    return { ...status, ...(nextAction ? { nextAction } : {}), installedAssets };
   },
 }, {
   id: "project.register.list",

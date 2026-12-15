@@ -1,4 +1,5 @@
 import { isCancel, note, select } from "@clack/prompts";
+import { stopOnCancel } from "../setup-stop";
 import type { CompatibilityClassification } from "../compatibility";
 
 /**
@@ -134,6 +135,7 @@ export async function promptPreV2Choice(input: {
     ],
   });
 
+  stopOnCancel(choice);
   if (isCancel(choice)) {
     return "cancel";
   }

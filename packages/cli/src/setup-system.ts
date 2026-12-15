@@ -1,6 +1,7 @@
 import { projectFolderNextAction } from "./project-folder-next-action";
 import { inspectCodex } from './harness-access/codex-mcp';
 import { confirm, isCancel, select } from "@clack/prompts";
+import { noteSetupChange, stopOnCancel } from "./setup-stop";
 import path from "node:path";
 import { accessSync, constants, existsSync, lstatSync, readFileSync } from "node:fs";
 import { createMcpConnection, hashMcpConnectionKey, matchMcpConnection } from "./mcp-connection";
@@ -13,7 +14,7 @@ import { getStoreDatabasePath, resolveStoreRoot } from "./store/paths";
 import { loadGlobalConfig, readGitHooksPreference, writeGitHooksPreference, writeGlobalConfig, type GlobalConfig, type GlobalHarnessIntent } from "./store/global-config";
 import { inspectCurrentCodexReceipt, readCurrentHarnessIntegrationReceipt, recordHarnessIntegrationReceipt, recordHarnessIntegrationReceiptObservation } from "./store/harness-integration-receipts";
 import { completeHarnessSystemOperation, failHarnessSystemOperation, prepareHarnessSystemOperation, readPendingHarnessSystemOperation, type PendingHarnessSystemOperation } from "./store/harness-system-operations";
-import { readInstallationStatus, pendingLayoutApplyNextAction, STORE_LEGACY_SCHEMA_NEXT_ACTION } from "./store/installation-state";
+import { readInstallationStatus, pendingLayoutApplyNextAction } from "./store/installation-state";
 import type { SetupHarnessState } from "./setup-state";
 import type { Harness, HarnessSelections } from "./types";
 import { platform } from "./platform";
@@ -153,6 +154,7 @@ async function runPreparedSystemSetup(options: RunSystemSetupOptions, prepared: 
   }
   if (prepared.changed && !options.yes) {
     const approved = await confirm({ message: "Apply the reviewed changes to this computer?", initialValue: false, active: "Yes", inactive: "No", withGuide: true });
+    stopOnCancel(approved);
     if (isCancel(approved) || !approved) return withHookResults(withGitHooksPreference(makeResult("blocked", prepared.selections, [], [], "Run `make-docs setup system` and approve the reviewed machine changes."), prepared.gitHooksPreference, false), plannedHookResults(prepared.hookPlans ?? []));
   }
   return applyPreparedSystemSetup(prepared);
@@ -209,6 +211,7 @@ export async function prepareSystemSetupCommand(options: RunSystemSetupOptions):
     for (const plan of plans) {
       if (plan.entryState !== 'owned-user-changed' && plan.entryState !== 'untrusted') continue;
       const answer = await confirm({ message: `${plan.detail} Replace this ${plan.harness} entry${plan.keyDecision === 'keep' ? ', keeping its key' : ' and create a new key'}?`, initialValue: false });
+      stopOnCancel(answer);
       if (answer === true) { replace.push(plan.harness); if (plan.keyDecision !== 'keep') rotateMcpEntries.push(plan.harness); }
     }
     if (replace.length !== (options.replaceMcpEntry?.length ?? 0)) {
@@ -469,7 +472,7 @@ function recoveryActionForPlanFailure(
   targetRoot: string,
   storeRoot: string,
 ): string {
-  if (reason.includes(STORE_LEGACY_SCHEMA_NEXT_ACTION)) {
+  if (reason.includes("The Store uses supported legacy schema")) {
     return "Run `make-docs setup` to review and apply the Store compatibility bridge. Full setup will retry the approved machine work after that prerequisite verifies.";
   }
   if (reason.includes("Store operation is already pending")) {
@@ -531,6 +534,7 @@ async function selectMethods(
       { value: "none", label: "None", hint: "No native file changes. Resource reads still need no Store access." },
       ...adapter.methods.map(method => { const support = resolveHarnessMethodSupport(adapter, method.id); const available = support.selectable && executableAttempt.executable !== undefined; const prerequisite = executableAttempt.error ? formatExecutableVerificationFailure(executableAttempt.error) : null; return { value: method.id, label: `${method.id} (${available ? "available" : "unavailable"})`, hint: `${path.resolve(root, method.nativeFile("machine"))}. ${prerequisite ?? `${support.reason} Next: ${support.nextAction}`}` }; }),
     ], initialValue: savedMethod });
+    stopOnCancel(answer);
     if (isCancel(answer) || typeof answer !== "string") continue;
     const method = answer as HarnessMethodSelection;
     if (method === "none") { chosen[adapter.harnessId] = "none"; continue; }
@@ -712,6 +716,7 @@ async function resumePendingSystemSetup(
     }
     const key = hookNoticeKey(storeRoot, targetRoot);
     settledHookNotices.set(key, [...(settledHookNotices.get(key) ?? []), settled.line]);
+    if (!options.dryRun) noteSetupChange("computer", settled.line);
     if (options.dryRun) dryRunPendingHooks.set(key, { harness: pending.harnessId, line: settled.line });
     // A dry run changed nothing, so the pending change is still there. No second pending change can exist.
     return options.dryRun ? null : resumePendingSystemSetup(options, machineRoot, targetRoot, storeRoot);
@@ -722,6 +727,7 @@ async function resumePendingSystemSetup(
   if (settled.result) return settled.result;
   const key = hookNoticeKey(storeRoot, targetRoot);
   settledHookNotices.set(key, [...(settledHookNotices.get(key) ?? []), settled.line]);
+  if (!options.dryRun) noteSetupChange("computer", settled.line);
   return resumePendingSystemSetup(options, machineRoot, targetRoot, storeRoot);
 }
 
@@ -1147,6 +1153,7 @@ export async function promptForGitHooksPreference(current: boolean | undefined):
     ],
     initialValue: current === true ? "yes" : "no",
   });
+  stopOnCancel(answer);
   if (isCancel(answer) || typeof answer !== "string") return undefined;
   return answer === "yes";
 }

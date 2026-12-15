@@ -939,6 +939,8 @@ export const STORE_NON_TABLE_RMIN_ROWS: readonly (StoreRMinRowClaim & { location
   { row: "Git hook run marks", classCell: "Short-lived mutation guard", location: "Store files `git-hook-runs/<digest>/started.json`, `pending.json`, and `working.json`, not a table." },
   { row: "Git hook run reports", classCell: "Historical evidence", location: "Store files `git-hook-runs/<digest>/last.json` and `foreground.json`, not a table." },
   { row: "Agent tool hook run marks", classCell: "Store-cached and rebuildable", location: "Store files `agent-hook-runs/<digest>.json`, not a table." },
+  // W38 R0 P4 (PRD 38 R-MIN-6): the cache of the daily version check of bare `make-docs`.
+  { row: "Version check cache", classCell: "Store-cached and rebuildable", location: "Store file `update-check.json`, not a table." },
 ]);
 
 /* ------------------------------------------------------------------------ */

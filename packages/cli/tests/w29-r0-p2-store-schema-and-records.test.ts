@@ -25,7 +25,7 @@ import {
   withStoreDatabase,
 } from "../src/store/database";
 import { previewStoreCompatibilityBridge } from "../src/store/compatibility-bridge";
-import { STORE_LEGACY_SCHEMA_NEXT_ACTION, getInstallationCheckoutId, previewInstallationCheckoutMove } from "../src/store/installation-state";
+import { legacyStoreNextAction, getInstallationCheckoutId, previewInstallationCheckoutMove } from "../src/store/installation-state";
 import { STORE_TABLE_CATALOG, parseStoreRMinRows, readPhysicalStoreSchema } from "../src/store/table-catalog";
 import {
   WORK_STORE_COLUMN_REGISTER,
@@ -229,7 +229,7 @@ describe("W29 R0 P2 schema v8 migration (A5)", () => {
     } catch (caught) {
       error = caught;
     }
-    expect(error).toMatchObject({ code: "store-unavailable", nextAction: STORE_LEGACY_SCHEMA_NEXT_ACTION });
+    expect(error).toMatchObject({ code: "store-unavailable", nextAction: legacyStoreNextAction(7) });
     expect(() => readWorkStore(root, () => undefined, { storeRoot: store })).toThrow(/legacy schema 7/);
     expect(classifyStoreCheckpoint9State(store)).toMatchObject({ state: "supported-legacy", schemaVersion: 7 });
   });
@@ -376,7 +376,7 @@ describe("W29 R0 P2 Store service (T5, A6)", () => {
     expect(existsSync(store)).toBe(false);
 
     seedV7();
-    expect(scoped(() => writeWorkStore(root, () => undefined, { storeRoot: store }))).toMatchObject({ code: "store-unavailable", nextAction: STORE_LEGACY_SCHEMA_NEXT_ACTION });
+    expect(scoped(() => writeWorkStore(root, () => undefined, { storeRoot: store }))).toMatchObject({ code: "store-unavailable", nextAction: legacyStoreNextAction(7) });
 
     rmSync(store, { recursive: true, force: true });
     withStoreDatabase(store, () => undefined);

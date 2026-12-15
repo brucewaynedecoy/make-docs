@@ -275,7 +275,7 @@ describe("W35 R0 P1 checkpoint without a usable Store", () => {
     expect(storeState(root)).toBe(before);
   });
 
-  it("in a checkout that is not bound, a direct run names the setup command, and a trigger run is quiet", () => {
+  it("in a checkout that is not bound, a direct run names the update command, and a trigger run is quiet", () => {
     // The Store exists, because another checkout is bound to it.
     imported();
     const root = project("second");
@@ -291,7 +291,7 @@ describe("W35 R0 P1 checkpoint without a usable Store", () => {
     expect(projectFiles(root)).toEqual(files);
   });
 
-  it("with an old Store schema it says that the files are the authority and names the setup command", () => {
+  it("with an old Store schema it says that the files are the authority and names the update command", () => {
     seedOldStore();
     const root = project();
     write(root, P1, P1_TEXT);
@@ -299,7 +299,7 @@ describe("W35 R0 P1 checkpoint without a usable Store", () => {
     const result = run(root);
     expect([result.authority, result.storeState, result.syncRan]).toEqual(["files", "unavailable", false]);
     expect(result.lines[0]).toBe(`${FILES_LINE}, because the Store uses schema 7, which has no work store. The checkpoint synced nothing.`);
-    expect(result.lines[1]).toBe(`Run make-docs setup to update the Store. ${FILES_NEXT}`);
+    expect(result.lines[1]).toBe(`In a terminal, run \`make-docs update\`. It updates the Store and the projects on this computer. ${FILES_NEXT}`);
     expect(run(root, { event: "turn-end" }).quiet).toBe(true);
     expect(projectFiles(root)).toEqual(files);
   });

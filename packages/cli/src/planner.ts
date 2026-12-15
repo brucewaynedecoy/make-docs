@@ -1,3 +1,4 @@
+import { publishedTextVersion } from "./self/update/published-texts";
 import { classifyInstalledAssets, installedAssetTrust, installedAssetMissingProof, installedAssetRecovery } from "./operations/installed-assets";
 import { planRetiredPathHelper, RETIRED_PATH_HELPER } from "./retired-path-helper";
 import { isDeepStrictEqual } from "node:util";
@@ -342,7 +343,7 @@ export async function createInstallPlan(options: {
         const resolution = managedFileConflictResolutions?.[asset.relativePath];
         if (resolution === "skip") desiredFiles[asset.relativePath] = manifestEntry;
         if (resolution === "overwrite") forceManifestWrite = true;
-        actions.push({type: resolution ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : resolution === "skip" ? "Keep the edited file and its earlier recorded baseline; guarded commands remain blocked." : "You edited the managed block, even though it equals the running template. Review keep or overwrite."});
+        actions.push({type: resolution ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : resolution === "skip" ? "Keep the edited file and its earlier recorded baseline; guarded commands remain blocked." : "This file has the new text, but this computer's record is older. To overwrite it (reassert the block) updates only the record. The file does not change."});
         continue;
       }
     }
@@ -627,11 +628,11 @@ export async function createInstallPlan(options: {
       sourceId: asset.sourceId,
       content: getPlannedUpdateContent(asset, currentContent),
       contentHash: desiredHash,
-      reason: getManagedFileConflictSkipReason(
+      reason: `${olderTextNote(asset.relativePath, currentHash)}${getManagedFileConflictSkipReason(
         conflictClassification,
         conflictResolution,
         Boolean(manifestEntry),
-      ),
+      )}`,
     });
   }
 
@@ -1852,6 +1853,12 @@ function getManagedFileConflictOverwriteReason(
     case "templates":
       return "Overwrite existing conflicting template file.";
   }
+}
+
+/** Text that an earlier published version shipped is no edit of the person (PRD 18 R-UPGRADE-CLASS-15). */
+function olderTextNote(relativePath: string, currentHash: string | null): string {
+  const version = currentHash === null ? null : publishedTextVersion(relativePath, currentHash);
+  return version ? `This file has older Make Docs text (first in ${version}). The cause is unknown. ` : "";
 }
 
 function getManagedFileConflictSkipReason(

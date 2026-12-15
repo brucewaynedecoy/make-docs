@@ -26,7 +26,7 @@ import {
 import { StoreCheckpoint9StateError, classifyStoreCheckpoint9State, type StoreDatabase } from "./database";
 import {
   InstallationStateError,
-  STORE_LEGACY_SCHEMA_NEXT_ACTION,
+  legacyStoreNextAction,
   canonicalInstallationPath,
   readDeclarativeProjectId,
   validateInstallationStoreRoot,
@@ -164,9 +164,9 @@ function assertWorkStoreUsable(storeRoot: string): void {
   if (classification.state === "supported-legacy") {
     throw new InstallationStateError(
       "store-unavailable",
-      `The Store uses supported legacy schema ${classification.schemaVersion}, which has no work store tables. No project files changed. ${STORE_LEGACY_SCHEMA_NEXT_ACTION}`,
+      `The Store uses supported legacy schema ${classification.schemaVersion}, which has no work store tables. No project files changed. ${legacyStoreNextAction(classification.schemaVersion)}`,
       undefined,
-      STORE_LEGACY_SCHEMA_NEXT_ACTION,
+      legacyStoreNextAction(classification.schemaVersion),
     );
   }
   throw new StoreCheckpoint9StateError(classification);

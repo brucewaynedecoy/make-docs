@@ -91,6 +91,18 @@ export async function withPrivateReadFolder<T>(storeRoot: string, fn: (folder: P
   }
 }
 
+/** The same place and marker for a short read with no wait in it: a refusal that looks at the Git state of one project. */
+export function withPrivateIndexFolder<T>(storeRoot: string, fn: (git: string) => T): T {
+  const root = mkdtempSync(path.join(privateBase(storeRoot), NAME));
+  try {
+    chmodSync(root, 0o700);
+    writeFileSync(path.join(root, MARKER), JSON.stringify({ kind: MARKER_KIND, pid: process.pid, hostname: platform.hostname }), { flag: "wx", mode: 0o600 });
+    return fn(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 function privateBase(storeRoot: string): string {
   const named = path.resolve(os.tmpdir());
   let base: string;
