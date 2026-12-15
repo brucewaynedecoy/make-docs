@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "../project-folder-next-action";
 import { makeDocsInvocation } from "../self/invocation";
 import path from "node:path";
 import {
@@ -50,6 +51,9 @@ export interface HarnessOperationPolicyResult extends ProjectHarnessAccessProjec
   methods: readonly HarnessConnectionMethod[];
 }
 
+// The shared form of a next action that names a command to run in the project folder (issue #88).
+export { projectFolderNextAction };
+
 export class HarnessOperationAccessDeniedError extends StoreAccessStateError {
   constructor(
     operation: string,
@@ -63,8 +67,8 @@ export class HarnessOperationAccessDeniedError extends StoreAccessStateError {
       operation,
       message,
       nextAction ?? ((operation === "setup.store.check" || operation === "setup.store.clean") ? `Run \`${makeDocsInvocation()} ${operation.replaceAll(".", " ")}\` in a terminal.` : code === "store-not-configured"
-        ? `Run \`make-docs setup --generic-mcp-client <label> --target ${JSON.stringify(targetRoot)}\` for an unsupported MCP client, or run normal setup and select Codex, Claude Code, or GitHub Copilot CLI.`
-        : `Run \`make-docs setup --target ${JSON.stringify(targetRoot)}\` to review machine and project access.`),
+        ? projectFolderNextAction("make-docs setup --generic-mcp-client <label>", "for an unsupported MCP client, or run normal setup there and select Codex, Claude Code, or GitHub Copilot CLI.", targetRoot)
+        : projectFolderNextAction("make-docs setup", "to review machine and project access.", targetRoot)),
       { projectRoot: targetRoot },
     );
   }
@@ -226,7 +230,7 @@ export function resolveHarnessOperationPolicy(input: {
         input.targetRoot,
         "store-not-configured",
         genericLabel
-          ? `Run \`make-docs setup --generic-mcp-client ${genericLabel} --target ${JSON.stringify(input.targetRoot)}\` to review project access.`
+          ? projectFolderNextAction(`make-docs setup --generic-mcp-client ${genericLabel}`, "to review project access.", input.targetRoot)
           : undefined,
       );
     }
@@ -354,7 +358,7 @@ export function assertHarnessOperationAllowed(input: {
         nextAction: changedOutside
           ? storeChangedOutsideNextAction(path.dirname(String(issue!.path)))
           : unsafe
-          ? `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and review the Store state.`
+          ? projectFolderNextAction("make-docs project state status", "and review the Store state.", input.targetRoot)
           : typeof record.nextAction === "string" && record.nextAction
           ? record.nextAction
           : absentStoreCheckoutNextAction(error, input.operation, input.targetRoot)
@@ -367,7 +371,7 @@ export function assertHarnessOperationAllowed(input: {
         code: "store-unsafe",
         operation: input.operation,
         reason: message(error),
-        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and use its exact recovery action.`,
+        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", input.targetRoot),
         details: { projectRoot: input.targetRoot, priorCode: record.code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
       });
     }
@@ -579,7 +583,7 @@ function verifyGenericMcpIntegration(input: {
       "This generic MCP client has no reviewed project access intent.",
       input.targetRoot,
       "store-not-configured",
-      `Run \`make-docs setup --generic-mcp-client ${label} --target ${JSON.stringify(input.targetRoot)}\` to add project access, then retry only this operation.`,
+      projectFolderNextAction(`make-docs setup --generic-mcp-client ${label}`, "to add project access, then retry only this operation.", input.targetRoot),
     );
   }
   if (input.project.mode !== "narrow" || input.project.method !== "mcp") {

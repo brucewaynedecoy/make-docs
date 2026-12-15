@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from '../project-folder-next-action';
 import { runCompositeWrite, StoreRequestConflictError } from './composite-write';
 import { OperationError } from '../operations/types';
 import { makeDocsInvocation } from "../self/invocation";
@@ -1053,7 +1054,7 @@ export function pathClaim(db: StoreDatabase, root: string) {
     const blocker = schema < 10 ? 'store-conversion-needed' : checkoutReleaseBlocker(db, row, root);
     const nextAction = schema < 10 ? `Run ${makeDocsInvocation()} setup in this folder to review the Store conversion. Nothing was changed.`
         : typeof blocker === 'object' && blocker ? checkoutReleaseBlockerAction(blocker.code, row.project_id, blocker.count)
-        : `Project ${id} is in this folder, but this Store binds it to project ${row.project_id} (checkout ${row.checkout_id}). Run ${makeDocsInvocation()} project release preview --target-root ${JSON.stringify(root)}. Ask the person: do you want to release this claim for this folder? A general setup or repair request does not authorize release. Nothing was changed.`;
+        : `Project ${id} is in this folder, but this Store binds it to project ${row.project_id} (checkout ${row.checkout_id}). ${projectFolderNextAction(`${makeDocsInvocation()} project release preview`, 'to review the release. Ask the person: do you want to release this claim for this folder? A general setup or repair request does not authorize release. Nothing was changed.', root)}`;
     return {holder: {projectId: row.project_id, projectName: holderName, checkoutId: row.checkout_id, claimedRoot: row.root_path}, occupant: {projectId: id, projectName: occupantName}, release: {supported: schema >= 10, blocker: typeof blocker === 'string' ? blocker : blocker?.code ?? null}, nameNotice: holderName && holderName === occupantName ? {name: holderName, heldBy: row.project_id, file: '.make-docs/config.yaml', field: 'projectName'} : null, nextAction};
 }
 export type PathClaim = NonNullable<ReturnType<typeof pathClaim>>;
@@ -1189,8 +1190,7 @@ function readStoreUserVersion(db: StoreDatabase): number {
  * Store as it is and never migrates it (W32 R0 P2 follow-up).
  */
 export function previewInstallationCheckoutMove(projectRoot: string, sourceCheckoutId?: string, storeRoot?: string): CheckoutMovePreview {
-    const root = canonicalInstallationPath(projectRoot);
-    const id = readDeclarativeProjectId(root);
+    const { root, id } = readCheckoutPreviewProjectId(projectRoot);
     const base = { schemaVersion: 1 as const, projectId: id, targetRoot: root, store: {databasePath: getStoreDatabasePath(storeRoot ?? resolveStoreRoot())} };
     if (!id) return { ...base, status: 'none', candidates: [], nextAction: 'A valid projectId in .make-docs/config.yaml is required before checkout move.' };
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
@@ -1198,6 +1198,15 @@ export function previewInstallationCheckoutMove(projectRoot: string, sourceCheck
     if (!usable.usable)
         return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}` };
     return withInstallationDatabase(root, db => ({...previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), store: {databasePath: getStoreDatabasePath(store)}}), {storeRoot: store, readOnly: true});
+}
+
+/**
+ * The first read of the checkout move preview: the project ID of the folder, with no Store read. Setup uses the
+ * same read before a Store conversion, so a config file that cannot give a project ID stops there with this error.
+ */
+export function readCheckoutPreviewProjectId(projectRoot: string): { root: string; id: string | null } {
+    const root = canonicalInstallationPath(projectRoot);
+    return { root, id: readDeclarativeProjectId(root) };
 }
 
 function hasCompletedRemoval(db: StoreDatabase, checkoutId: string): boolean {
@@ -1213,7 +1222,7 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
         if (bound && bound.project_id === id) {
             assertCheckoutIdentity(bound, root, db);
             const pending = db.prepare("SELECT operation_id FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed') LIMIT 1").get(bound.checkout_id) as { operation_id: string } | undefined;
-            if (pending) return { ...base, status: 'recovery-required' as const, candidates: [], nextAction: `Run make-docs project state status --target-root ${JSON.stringify(root)} before recovery.` };
+            if (pending) return { ...base, status: 'recovery-required' as const, candidates: [], nextAction: projectFolderNextAction('make-docs project state status', 'before recovery.', root) };
             const ledger = db.prepare('SELECT 1 FROM installation_ledgers WHERE checkout_id=?').get(bound.checkout_id);
             const removed = !ledger && hasCompletedRemoval(db, bound.checkout_id);
             return ledger
@@ -1274,9 +1283,9 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
             nextAction: !candidates.length && !claimed ? 'Run make-docs setup --adopt to register this checkout.'
                 : !candidates.length ? 'Another project claims this path. Resolve that claim before setup.'
                 : candidates.length > 1 && !sourceCheckoutId ? 'Select one source checkout ID before move. Register separately or cancel if the source is not the same checkout.'
-                : selected?.available && selected.source?.kind === 'released' ? `Review the checkout, target and digest. Only with explicit approval, run ${makeDocsInvocation()} project move apply --source-checkout ${JSON.stringify(selected.checkoutId)} --source-release ${JSON.stringify(selected.source.releaseId)} --review ${selected.reviewDigest} --target-root ${JSON.stringify(root)}`
+                : selected?.available && selected.source?.kind === 'released' ? `Review the checkout, target and digest. Only with explicit approval: ${projectFolderNextAction(`${makeDocsInvocation()} project move apply --source-checkout ${JSON.stringify(selected.checkoutId)} --source-release ${JSON.stringify(selected.source.releaseId)} --review ${selected.reviewDigest}`, 'to apply the move.', root)}`
                 : selected?.available ? 'Review the exact source, target, and digest. Apply checkout move only with explicit approval.'
-                : selected?.source?.kind === 'released' ? `Checkout ${selected.checkoutId} cannot be bound again here. Its records stay. To use this folder for project ${id}, register a separate checkout. Run ${makeDocsInvocation()} project checkout preview --target-root ${JSON.stringify(root)}.` : 'Resolve the listed blockers. Register a separate checkout or cancel.',
+                : selected?.source?.kind === 'released' ? `Checkout ${selected.checkoutId} cannot be bound again here. Its records stay. To use this folder for project ${id}, register a separate checkout. ${projectFolderNextAction(`${makeDocsInvocation()} project checkout preview`, 'to review the registration.', root)}` : 'Resolve the listed blockers. Register a separate checkout or cancel.',
         };
 }
 
@@ -1324,8 +1333,9 @@ function checkoutReleaseBlockerAction(code:string, holder:string, count?:number)
     return `Project ${holder} has ${count ?? 0} open factory assignments at this checkout. Release cannot run from this folder. Nothing was changed. Keep this output.`;
 }
 export function checkoutReleasedRefusal(root:string):InstallationStateError { const next=releasedCheckoutRoutes(root); return new InstallationStateError('checkout-released',`These checkout records are released and will not be rebound automatically. ${next}`,undefined,next); }
-function releasedCheckoutRoutes(root:string):string { return `Run ${makeDocsInvocation()} project move preview --target-root ${JSON.stringify(root)} to review conditional reclaim, or ${makeDocsInvocation()} project checkout preview --target-root ${JSON.stringify(root)} to register a separate checkout.`; }
-export function checkoutReleaseApplyCommand(root:string, checkoutId:string, reviewDigest:string):string {return `${makeDocsInvocation()} project release apply --checkout ${JSON.stringify(checkoutId)} --review ${reviewDigest} --target-root ${JSON.stringify(root)}`;}
+function releasedCheckoutRoutes(root:string):string { return projectFolderNextAction(`${makeDocsInvocation()} project move preview`, `to review conditional reclaim, or run \`${makeDocsInvocation()} project checkout preview\` there to register a separate checkout.`, root); }
+/** The release that a person runs in a terminal. The folder path is text after the command, never inside it. */
+export function checkoutReleaseApplyNextAction(root:string, checkoutId:string, reviewDigest:string):string {return projectFolderNextAction(`${makeDocsInvocation()} project release apply --checkout ${JSON.stringify(checkoutId)} --review ${reviewDigest}`, 'to release the claim.', root);}
 interface CheckoutReleaseClaim {projectId:string;checkoutId:string;claimedRoot:string;claimGeneration:number;ledgerDigest:string|null;evidenceDigest:string|null}
 export interface CheckoutReleasePreview {
     schemaVersion:1; status:'ready'|'blocked'|'none';store:{databasePath:string;schemaVersion:number}; targetRoot:string;targetKey:string;
@@ -1357,7 +1367,7 @@ function releasePreviewInDatabase(db:StoreDatabase,root:string,store:string,rout
     const workClaims=Number((db.prepare("SELECT count(*) AS n FROM work_claims WHERE project_id=? AND expires_at>?").get(row.project_id,now()) as {n:number}).n);
     const blocker=checkoutReleaseBlocker(db,row,root);
     const reviewDigest=blocker?null:sha(canonicalJson({schemaVersion:1,action:'release-path-claim',databasePath:getStoreDatabasePath(store),storeSchemaVersion:schema,projectId:row.project_id,checkoutId:row.checkout_id,claimGeneration:row.claim_generation,rootPath:row.root_path,rootKey:row.root_path_key,evidenceDigest,ledgerDigest:ledger?sha(ledger):null,operations,targetRoot:root,targetKey:base.targetKey,occupantProjectId:id,configDigest,barriers:[]}));
-    return {...base,status:blocker?'blocked':'ready',pathClaim:claim,claim:{projectId:row.project_id,checkoutId:row.checkout_id,claimedRoot:row.root_path,claimGeneration:row.claim_generation??0,ledgerDigest:ledger?sha(ledger):null,evidenceDigest},occupant:{projectId:id,configDigest},eligible:!blocker,blocker:blocker?.code??null,holderOpenWorkClaims:workClaims,ownershipFactMatches:matchesInfo,nameNotice:claim?.nameNotice??null,reclaim:{...base.reclaim,prerequisitesSaved:!!ledger&&!!parseCheckoutVerification(row)},reviewDigest,nextAction:blocker?checkoutReleaseBlockerAction(blocker.code,row.project_id,blocker.count):`This Store binds the folder to project ${row.project_id} (checkout ${row.checkout_id}); the folder declares ${id}. Release changes one path lookup and keeps every project record and file. ${base.reclaim.reason} If you changed projectId in this folder's config by hand, do not release. Change it back instead. ${claim?.nameNotice?`Project ${row.project_id} keeps the name ${claim.nameNotice.name}. `:''}If the person's current instruction asks to release this claim, run in a terminal: ${checkoutReleaseApplyCommand(root,row.checkout_id,reviewDigest!)}. Otherwise ask them.`};
+    return {...base,status:blocker?'blocked':'ready',pathClaim:claim,claim:{projectId:row.project_id,checkoutId:row.checkout_id,claimedRoot:row.root_path,claimGeneration:row.claim_generation??0,ledgerDigest:ledger?sha(ledger):null,evidenceDigest},occupant:{projectId:id,configDigest},eligible:!blocker,blocker:blocker?.code??null,holderOpenWorkClaims:workClaims,ownershipFactMatches:matchesInfo,nameNotice:claim?.nameNotice??null,reclaim:{...base.reclaim,prerequisitesSaved:!!ledger&&!!parseCheckoutVerification(row)},reviewDigest,nextAction:blocker?checkoutReleaseBlockerAction(blocker.code,row.project_id,blocker.count):`This Store binds the folder to project ${row.project_id} (checkout ${row.checkout_id}); the folder declares ${id}. Release changes one path lookup and keeps every project record and file. ${base.reclaim.reason} If you changed projectId in this folder's config by hand, do not release. Change it back instead. ${claim?.nameNotice?`Project ${row.project_id} keeps the name ${claim.nameNotice.name}. `:''}If the person's current instruction does not ask to release this claim, ask them. If it does, do this in a terminal: ${checkoutReleaseApplyNextAction(root,row.checkout_id,reviewDigest!)}`};
 }
 export function previewInstallationCheckoutRelease(projectRoot:string,storeRoot?:string,route='direct-cli'):CheckoutReleasePreview {
     const root=canonicalInstallationPath(projectRoot),store=validateInstallationStoreRoot(root,storeRoot??resolveStoreRoot());
@@ -1369,7 +1379,7 @@ export function refuseCheckoutRelease(root: string, checkoutId: string, reviewDi
     const holder = withInstallationDatabase(root, db =>
         (db.prepare('SELECT project_id FROM installation_checkouts WHERE checkout_id=?').get(checkoutId) as {project_id:string}|undefined)?.project_id ?? 'unknown',
         {storeRoot, readOnly:true});
-    throw Object.assign(new CheckoutClaimError('store-denied',`This caller is not admitted to release project ${holder}, checkout ${checkoutId}. Run this in a terminal: ${checkoutReleaseApplyCommand(root,checkoutId,reviewDigest)}`),{reason:'claim-holder-not-admitted'});
+    throw Object.assign(new CheckoutClaimError('store-denied',`This caller is not admitted to release project ${holder}, checkout ${checkoutId}. Run this in a terminal: ${checkoutReleaseApplyNextAction(root,checkoutId,reviewDigest)}`),{reason:'claim-holder-not-admitted'});
 }
 export function applyInstallationCheckoutRelease(projectRoot:string,checkoutId:string,reviewDigest:string,storeRoot:string|undefined,options:{route:string;dryRun?:boolean;testHooks?:CheckoutReleaseTestHooks}) {
     if(!checkoutId||!/^[a-f0-9]{64}$/.test(reviewDigest)) claimRefusal('release-review-stale','Release review is stale or blocked. Preview again. Nothing was changed.');
@@ -1416,7 +1426,7 @@ export function applyInstallationCheckoutRelease(projectRoot:string,checkoutId:s
     },{storeRoot:store,skipPreparation:true,readOnly:options.dryRun});
     if('dryRun' in released) return released;
     if('unsafeFinding' in released && released.unsafeFinding) return {...released,followUp:{status:'failed' as const,error:released.unsafeFinding.message},projectFilesChanged:false,nextAction:`Run ${makeDocsInvocation()} setup store check.`};
-    const nextPreview=`Run ${makeDocsInvocation()} project move preview --target-root ${JSON.stringify(root)}.`;
+    const nextPreview=projectFolderNextAction(`${makeDocsInvocation()} project move preview`, 'to review the move.', root);
     try {
         options.testHooks?.beforeFollowUp?.();
         const preview=previewInstallationCheckoutMove(root,undefined,store);
@@ -1515,7 +1525,7 @@ function applyReleasedInstallationCheckoutMove(projectRoot:string,checkoutId:str
         if(!id) claimRefusal('ownership-unverified','A valid config projectId is required for checkout move.');
         const preview=previewInstallationCheckoutMoveInDatabase(db,root,id,checkoutId);
         const selected=preview.candidates.find(item=>item.checkoutId===checkoutId);
-        if(preview.status!=='ready'||selected?.source?.releaseId!==releaseId||selected.reviewDigest!==reviewDigest) claimRefusal('ownership-unverified',`Checkout reclaim review is stale or blocked. ${releasedCheckoutRoutes(root)} Nothing was changed.`);
+        if(preview.status!=='ready'||selected?.source?.releaseId!==releaseId||selected.reviewDigest!==reviewDigest) claimRefusal('ownership-unverified',`Checkout reclaim review is stale or blocked. Nothing was changed. ${releasedCheckoutRoutes(root)}`);
         const row=db.prepare('SELECT * FROM installation_checkouts WHERE checkout_id=?').get(checkoutId) as unknown as Checkout;
         const ledger=(db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(checkoutId) as {manifest_json:string}).manifest_json;
         const verification=JSON.stringify(checkoutVerificationEvidence(db,root,id,checkoutId,ledger)),appliedAt=now();
@@ -1684,6 +1694,22 @@ export function reviewSchema9CheckoutRegistered(projectRoot: string, storeRoot?:
     if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
     return withInstallationDatabase(root, db => checkout(db, root) !== null, { storeRoot: store, readOnly: true });
 }
+/** The pending or failed operation of one checkout. The status read and the schema 9 review share this rule. */
+function unfinishedInstallationOperation(db: StoreDatabase, checkoutId: string): Operation | undefined {
+    return db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(checkoutId) as unknown as Operation | undefined;
+}
+/**
+ * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
+ * `true`: the checkout row of this folder has a pending or failed operation. `false`: the folder has no checkout
+ * row, or its row has no such operation. `null`: the Store is not a schema 9 Store.
+ */
+export function reviewSchema9UnfinishedOperation(projectRoot: string, storeRoot?: string): boolean | null {
+    const root = canonicalInstallationPath(projectRoot);
+    const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
+    const c = classifyStoreCheckpoint9State(store);
+    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    return withInstallationDatabase(root, db => { const row = checkout(db, root); return row ? unfinishedInstallationOperation(db, row.checkout_id) !== undefined : false; }, { storeRoot: store, readOnly: true });
+}
 export function getInstallationProjectId(projectRoot: string): string { const root = canonicalInstallationPath(projectRoot); const op = active.get(root); if (op)
     return op.projectId; return withInstallationDatabase(root, db => { const row = checkout(db, root); if (!row)
     return fail('ownership-unverified', 'No checkout identity.'); return row.project_id; }, { readOnly: true }); }
@@ -1773,7 +1799,7 @@ export function pendingLayoutApplyNextAction(projectRoot: string, storeRoot?: st
     const status = readInstallationStatus(projectRoot, storeRoot);
     const pending = "pendingOperation" in status ? status.pendingOperation as {operation_id: string; operation: string; mode?: string} | null : null;
     return pending?.operation === 'project.layout.prepare' && pending.mode === 'cli'
-        ? `${makeDocsInvocation()} project layout apply ${pending.operation_id} --target-root ${JSON.stringify(canonicalInstallationPath(projectRoot))}`
+        ? projectFolderNextAction(`${makeDocsInvocation()} project layout apply ${pending.operation_id}`, 'to apply the prepared layout.', canonicalInstallationPath(projectRoot))
         : null;
 }
 
@@ -1895,7 +1921,8 @@ function recordInstallationOperationFailure(root: string, storeRoot: string, ope
     try {
         const code = installationFailureCode(error);
         const summary = `The ${operation.slice(0, 200)} operation stopped during ${stage} (${code}).`;
-        const nextAction = `Run make-docs project state status --target-root ${JSON.stringify(root)} before recovery.`.slice(0, 1024);
+        // The command comes first and the folder path last, so the cut at 1024 characters keeps the command whole.
+        const nextAction = projectFolderNextAction('make-docs project state status', 'before recovery.', root).slice(0, 1024);
         return withInstallationDatabase(root, db => {
             const changed = db.prepare(`UPDATE installation_operations
                 SET status='failed', failure_code=?, failure_summary=?, failed_stage=?, next_action=?
@@ -2261,7 +2288,7 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
                 return { ...base, status: prior ? 'ownership-unverified' : id ? 'portable-unregistered' : 'unregistered', projectId: id, storeAvailable: true, storeSchema, storeIntegrity, nextAction: prior ? 'Review checkout move or separate checkout registration before setup.' : id ? 'Run make-docs setup --adopt to register this checkout.' : 'Run make-docs setup and review this checkout.' };
             }
             const lock = findInstallationLocks(db, root)[0];
-            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            const pending = unfinishedInstallationOperation(db, row.checkout_id);
             const prepared = pending ? detachedSnapshot(db, pending) : null;
             const manifest = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
@@ -2607,7 +2634,7 @@ function installationRecoveryChoices(root: string, op: Operation, projectId: str
     const allowed = (candidate: typeof candidates[number]) => candidate.ledger !== "invalid" && op.operation !== "legacy.recovery" && (candidate.mode !== "resume" || !!op.plan_complete) && !steps.some(step => isRetiredSkillPath(root, step.relative_path) && JSON.parse(candidate.mode === "resume" ? step.after_json : step.before_json).kind !== "missing");
     const preferred = op.plan_complete ? "resume" : "rollback";
     const admitted = candidates.find(candidate => candidate.mode === preferred && allowed(candidate)) ?? candidates.find(allowed);
-    const nextAction = admitted ? (admitted.mode === "resume" && detachedMode && detachedHooks.has(op.operation) ? detachedHooks.get(op.operation)!.nextAction(root, op.operation_id, detachedMode) : `${makeDocsInvocation()} project state recover ${op.operation_id} --${admitted.mode} --dry-run --target-root ${JSON.stringify(root)}`) : `The installation record cannot be read. Nothing was changed. Work that does not need this record can continue. Keep this output and report it to the Make Docs maintainers as a defect. ${candidates.filter(candidate => candidate.ledger === "invalid").map(candidate => `${candidate.mode}: ${candidate.rule}`).join("; ")}`;
+    const nextAction = admitted ? (admitted.mode === "resume" && detachedMode && detachedHooks.has(op.operation) ? detachedHooks.get(op.operation)!.nextAction(root, op.operation_id, detachedMode) : projectFolderNextAction(`${makeDocsInvocation()} project state recover ${op.operation_id} --${admitted.mode} --dry-run`, 'to review the recovery.', root)) : `The installation record cannot be read. Nothing was changed. Work that does not need this record can continue. Keep this output and report it to the Make Docs maintainers as a defect. ${candidates.filter(candidate => candidate.ledger === "invalid").map(candidate => `${candidate.mode}: ${candidate.rule}`).join("; ")}`;
     return {candidates, admitted, nextAction};
 }
 

@@ -94,14 +94,35 @@ it.each(["resume", "rollback"] as const)("MD7-U32/U34: %s admission refuses befo
   }
 });
 
-it("MD7-U14/U15: recovery command quoting preserves spaces, quotes, and shell metacharacters", async () => {
+it("MD7-U14/U15: each shell reads the recovery command as the same words", async () => {
   const { renderRecoveryCommand } = await import("../src/operations/installed-assets");
   const { spawnSync } = await import("node:child_process");
-  const argv = ["make-docs", "setup", "--target", "folder ' with $value and `text`"];
-  const rendered = renderRecoveryCommand(argv, "linux");
+  const words = ["npx", "@brucewaynedecoy/make-docs@2.2.0", "setup", "reconfigure", "--codex-method", "command-rules", "--no-github-copilot", "--project-resources", "contract,prompt", "--yes"];
+  const rendered = renderRecoveryCommand(words);
+  // Double quotes are the one form that POSIX shells, PowerShell, and Command Prompt share.
+  expect(rendered).toBe('npx "@brucewaynedecoy/make-docs@2.2.0" setup reconfigure --codex-method command-rules --no-github-copilot --project-resources "contract,prompt" --yes');
   const roundTrip = spawnSync("sh", ["-c", `set -- ${rendered}; printf '%s\\n' "$@"`], {encoding: "utf8"});
-  expect(roundTrip.stdout.trim().split("\n")).toEqual(argv);
-  expect(renderRecoveryCommand(argv, "win32")).toContain("'folder '' with $value and `text`'");
+  if (process.platform !== "win32") expect(roundTrip.stdout.trim().split("\n")).toEqual(words);
+});
+
+it("#88 second review: the refusal of changed managed files gives the folder as text, and recovery.argv keeps it", async () => {
+  const { assertInstalledAssetsCompatible } = await import("../src/operations/installed-assets");
+  const { rename } = await import("node:fs/promises");
+  const { targetDir, manifest } = await fixture();
+  // A folder name that no one quoting makes safe in every shell.
+  const hostile = path.join(path.dirname(targetDir), process.platform === "win32" ? "it's $x and more" : "it's $x `y` \"z\"");
+  await rename(targetDir, hostile);
+  rmSync(path.join(hostile, "AGENTS.md"));
+  let error: any;
+  try { assertInstalledAssetsCompatible(hostile, manifest); } catch (caught) { error = caught; }
+  expect(error).toMatchObject({code: "managed-asset-conflict"});
+  expect(error.recovery.argv.slice(error.recovery.argv.indexOf("setup"))).toEqual(["setup", "reconfigure", "--target", hostile, "--codex-method", "none", "--claude-code-method", "none", "--no-github-copilot", "--project-resources", "none"]);
+  expect(error.recovery.command).toMatch(/setup reconfigure --codex-method none --claude-code-method none --no-github-copilot --project-resources none$/);
+  expect(error.message).toContain(`Nothing was changed. Go to the project folder and run \`${error.recovery.command}\` there and review the plan. This keeps your current tool choices. Alternatively, add --conflict-resolution <path>=keep`);
+  expect(error.message).toMatch(/Then run your command again\. Project folder: /);
+  expect(error.message.endsWith(` Project folder: ${hostile}`)).toBe(true);
+  expect(error.message.split(hostile)).toHaveLength(2);
+  expect(error.message).not.toMatch(/--target/);
 });
 
 it("MD7-U5/U21/U26/U27/U39(r): freshness and source versions do not manufacture trust or carried provenance", async () => {

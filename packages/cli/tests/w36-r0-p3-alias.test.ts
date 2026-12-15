@@ -57,7 +57,8 @@ it("S.3: an alias cannot hide a Store inside the project and denials retain its 
     // The configuration is read physically; the missing-grant message still
     // names the spelling supplied by the caller.
     expect(() => assertHarnessOperationAllowed(input)).toThrow(
-      `--target ${JSON.stringify(alias)}`,
+      // Issue #88: the folder path is text after the command, never inside it.
+      `Project folder: ${alias}`,
     );
     writeFileSync(config, JSON.stringify({
       projectId: randomUUID(),

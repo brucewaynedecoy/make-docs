@@ -1,3 +1,4 @@
+import { commandPathValues, projectFolderNextAction } from "../../../project-folder-next-action";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -257,9 +258,10 @@ function assertRealFolder(absolute: string, relative: string): void {
   }
 }
 
-/** Quote one shell word with single quotes, so a copied command keeps the exact path. */
-export function shellQuote(value: string): string {
-  return /^[A-Za-z0-9_./:@%+=-]+$/.test(value) ? value : `'${value.replace(/'/g, "'\\''")}'`;
+/** The check that confirms a fix. An excluded path stays in the command only as a plain word. */
+function confirmNextAction(root: string, exclusions: readonly string[]): string {
+  const excludes = commandPathValues("--exclude", "<path>", exclusions);
+  return projectFolderNextAction(`make-docs project doctor check${excludes.args}`, `to confirm that it finds nothing.${excludes.note}`, root);
 }
 
 function countMarkdown(root: string, relativeDir: string): number {
@@ -432,7 +434,8 @@ function scanProject(projectRoot: string, rawExclusions: readonly string[]): Int
     skippedText,
     findings: findings.map(({ check, kind, file, line, column, current, replacement }) => ({ check, kind, file, line, column, current, replacement })),
   }));
-  const excludeArgs = exclusions.map((exclusion) => ` --exclude ${shellQuote(exclusion)}`).join("");
+  // An excluded path stays in the command only as a plain word. The folder path is text after the command.
+  const excludes = commandPathValues("--exclude", "<path>", exclusions);
   const clean = findings.length === 0;
   const result: DoctorCheckResult = {
     schemaVersion: 1,
@@ -467,7 +470,7 @@ function scanProject(projectRoot: string, rawExclusions: readonly string[]): Int
       ? "No fix is needed."
       : plans.length === 0
         ? "Review each finding. Every finding is report only, so the fix would change nothing. Decide each phase by hand."
-        : `Review each finding. Then run: make-docs project doctor fix --review ${reviewDigest}${excludeArgs} --target-root ${shellQuote(root)}`,
+        : `Review each finding. ${projectFolderNextAction(`make-docs project doctor fix --review ${reviewDigest}${excludes.args}`, `to apply the fix.${excludes.note}`, root)}`,
   };
   return { result, plans, taskIdChanges, statusLines, statusSets };
 }
@@ -646,6 +649,6 @@ export function fixProjectDoctor(input: {
           command: null,
           notTrackedByGit,
         },
-    nextAction: `Run make-docs project doctor check${result.exclusions.map((exclusion) => ` --exclude ${shellQuote(exclusion)}`).join("")} --target-root ${shellQuote(root)} to confirm that it finds nothing.`,
+    nextAction: confirmNextAction(root, result.exclusions),
   };
 }

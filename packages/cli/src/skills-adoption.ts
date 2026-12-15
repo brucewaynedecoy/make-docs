@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "./project-folder-next-action";
 import { lstatSync, readFileSync, readdirSync, readlinkSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -403,7 +404,7 @@ export function verifySkillAdoptionBeforeCleanup(root: string, metadata: unknown
 
 /** The safe first step for an adoption operation that did not complete. */
 export function skillAdoptionRecoveryAction(root: string, operationId: string): string {
-  return `Inspect make-docs project state recover ${operationId} --resume --dry-run --target-root ${JSON.stringify(root)}.`;
+  return projectFolderNextAction(`make-docs project state recover ${operationId} --resume --dry-run`, "to inspect the recovery.", root);
 }
 
 let recoveryRegistered = false;

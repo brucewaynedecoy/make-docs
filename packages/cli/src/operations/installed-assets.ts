@@ -1,5 +1,6 @@
 import { SYSTEM_RESOURCE_TYPE_DIRECTORIES } from "./resource/types";
 import { platform } from "../platform";
+import { isPlainCommandWord, projectFolderNextAction } from "../project-folder-next-action";
 import { resolveResourceSelection } from "../resource-selection";
 import { makeDocsInvocation } from "../self/invocation";
 import { loadMakeDocsConfigOrThrow } from "../config";
@@ -161,36 +162,44 @@ export function classifyInstalledAssets(targetRoot: string, manifest: InstallMan
   return { state, runningVersion, items };
 }
 
-export function renderRecoveryCommand(argv: readonly string[], hostPlatform: NodeJS.Platform = process.platform): string {
-  if (hostPlatform === "win32") return "& " + argv.map(value => "'" + value.replaceAll("'", "''") + "'").join(" ");
-  return argv.map(value => /^[A-Za-z0-9_./:@=-]+$/.test(value) ? value : "'" + value.replaceAll("'", "'\"'\"'") + "'").join(" ");
+/**
+ * The recovery command for a person. It runs in the project folder and never holds the folder path
+ * (`projectFolderNextAction`). The words are fixed flags, method names, resource types, and the package name of the
+ * runner. A list with commas and a word that starts with `@` get double quotes, which every shell reads the same way:
+ * PowerShell splits a bare list and expands a bare `@` word, and Command Prompt does not know single quotes.
+ */
+export function renderRecoveryCommand(words: readonly string[]): string {
+  return words.map(word => word.startsWith("--") || isPlainCommandWord(word) ? word : `"${word}"`).join(" ");
 }
 
 export function installedAssetRecovery(targetRoot: string, manifest: InstallManifest, review = false) {
   const { config } = loadMakeDocsConfigOrThrow(targetRoot);
   const machine = loadGlobalConfig(resolveStoreRoot()).config.settings.harnesses;
-  const argv = [...makeDocsInvocation().split(" "), "setup", "reconfigure", "--target", targetRoot];
+  const invocation = makeDocsInvocation().split(" ");
+  const flags: string[] = [];
   let interactive = review;
   const keeps: Record<string, string> = {};
   const methodDisagreements: Array<{harness: string; project: string; machine: string}> = [];
   for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
-    if (!manifest.selections.harnesses[harness]) { argv.push(`--no-${harness}`); keeps[harness] = "none"; continue; }
+    if (!manifest.selections.harnesses[harness]) { flags.push(`--no-${harness}`); keeps[harness] = "none"; continue; }
     const project = config.harnessIntegrations.find(record => record.harness === harness);
     const saved = machine[harness]?.maximumMethod;
     const method = project?.mode === "disable" ? "none" : project?.method ?? saved ?? "none";
     if (!method || (project?.method && saved && project.method !== saved)) { interactive = true; if (project?.method && saved) methodDisagreements.push({harness, project: project.method, machine: saved}); }
-    else { argv.push(`--${harness}-method`, method); keeps[harness] = method; }
+    else { flags.push(`--${harness}-method`, method); keeps[harness] = method; }
   }
   const resourceChoice = resolveResourceSelection({configured: config.resourceProjection, manifest, targetRoot});
   const selected = resourceChoice.source === "proposed-from-files" || resourceChoice.source === "unresolved" ? undefined : resourceChoice.types;
   if (resourceChoice.source === "unset" || resourceChoice.source === "unresolved" || resourceChoice.source === "proposed-from-files") interactive = true;
-  if (selected !== undefined && resourceChoice.source !== "proposed-from-files" && resourceChoice.source !== "unresolved") argv.push("--project-resources", selected.join(",") || "none");
-  if (!interactive) argv.push("--yes");
+  if (selected !== undefined && resourceChoice.source !== "proposed-from-files" && resourceChoice.source !== "unresolved") flags.push("--project-resources", selected.join(",") || "none");
+  if (!interactive) flags.push("--yes");
 
   const classification = classifyInstalledAssets(targetRoot, manifest);
   const byPath = new Map(classification.items.map(item => [item.path, item]));
   const appliedResources = resolveResourceSelection({manifest}).types;
-  return { argv, command: renderRecoveryCommand(argv), interactive, methodDisagreements, resourceProposal: resourceChoice.source === "proposed-from-files" || resourceChoice.source === "unresolved" ? {types: resourceChoice.types, paths: resourceChoice.paths, nextAction:"Choose --project-resources <types|none> explicitly; physical presence does not prove ownership."} : undefined, keeps: {...keeps, resources: selected ?? "unset", resourcesSource: resourceChoice.source === "unset" ? "unresolved" : resourceChoice.source}, resourcesPending: resourceChoice.source === "config" && appliedResources !== undefined && JSON.stringify(selected) !== JSON.stringify(appliedResources) ? {applied: appliedResources, desired: selected ?? [], removals: Object.values(manifest.resourceProjection?.resources ?? {}).filter(resource => !selected?.some(type => resource.uri.startsWith(`make-docs://system/${type}/`)) && resource.ownershipClass === "managed-snapshot" && byPath.get(resource.managedDestination)?.trust === "trusted" && ["intact", "missing"].includes(byPath.get(resource.managedDestination)?.integrity ?? "")).map(resource => resource.managedDestination)} : undefined, writes: classification.items.filter(item => item.freshness === "stale" || item.integrity === "missing").map(item => item.path) };
+  // `argv` is for a program: it names the folder. `command` is for a person, who runs it in the folder.
+  const argv = [...invocation, "setup", "reconfigure", "--target", targetRoot, ...flags];
+  return { argv, command: renderRecoveryCommand([...invocation, "setup", "reconfigure", ...flags]), interactive, methodDisagreements, resourceProposal: resourceChoice.source === "proposed-from-files" || resourceChoice.source === "unresolved" ? {types: resourceChoice.types, paths: resourceChoice.paths, nextAction:"Choose --project-resources <types|none> explicitly; physical presence does not prove ownership."} : undefined, keeps: {...keeps, resources: selected ?? "unset", resourcesSource: resourceChoice.source === "unset" ? "unresolved" : resourceChoice.source}, resourcesPending: resourceChoice.source === "config" && appliedResources !== undefined && JSON.stringify(selected) !== JSON.stringify(appliedResources) ? {applied: appliedResources, desired: selected ?? [], removals: Object.values(manifest.resourceProjection?.resources ?? {}).filter(resource => !selected?.some(type => resource.uri.startsWith(`make-docs://system/${type}/`)) && resource.ownershipClass === "managed-snapshot" && byPath.get(resource.managedDestination)?.trust === "trusted" && ["intact", "missing"].includes(byPath.get(resource.managedDestination)?.integrity ?? "")).map(resource => resource.managedDestination)} : undefined, writes: classification.items.filter(item => item.freshness === "stale" || item.integrity === "missing").map(item => item.path) };
 }
 
 export function assertInstalledAssetsCompatible(targetRoot: string, manifest = loadManifest(targetRoot)): void {
@@ -202,6 +211,6 @@ export function assertInstalledAssetsCompatible(targetRoot: string, manifest = l
   const reason = (item: InstalledAssetClassification) => item.integrity === "unsafe" ? "a symbolic link or an unexpected file form makes this path unsafe" : item.trust === "untracked" ? "Make Docs has no record for this file" : item.trust === "untrusted" ? `the Make Docs record is not verified (${item.missingProof.join(", ")})` : item.integrity === "edited" ? "you edited the Make Docs block" : item.integrity === "malformed" ? "the block markers are broken" : item.integrity === "missing" ? "the file is missing" : "instructions differ from this version";
   const recovery = result.state === "unsafe" ? null : installedAssetRecovery(targetRoot, manifest, result.state === "conflict");
   const compatibility = {...result, assets, recordedSourceVersions: [...new Set(assets.map(item => item.recordedSourceVersion))]};
-  const message = `${code}: Make Docs is running ${result.runningVersion}. ${assets.map(item => `${item.path}: ${reason(item)}${item.recordedSourceVersion !== "unknown" ? ` (recorded source ${item.recordedSourceVersion})` : ""}`).join("; ")}. Nothing was changed. ${recovery ? `Run ${recovery.command} and review the plan. This keeps your current tool choices. ${recovery.methodDisagreements.map(item => `${item.harness} records disagree: project ${item.project}, machine ${item.machine}; choose interactively.`).join(" ")} ${result.state === "conflict" ? "Alternatively, add --conflict-resolution <path>=keep for each edited file to keep it and update the rest; guarded commands will still refuse kept files. " : ""}Then run your command again.` : "Restore a plain file at each unsafe path before retrying."}`;
+  const message = `${code}: Make Docs is running ${result.runningVersion}. ${assets.map(item => `${item.path}: ${reason(item)}${item.recordedSourceVersion !== "unknown" ? ` (recorded source ${item.recordedSourceVersion})` : ""}`).join("; ")}. Nothing was changed. ${recovery ? projectFolderNextAction(recovery.command, `and review the plan. This keeps your current tool choices. ${recovery.methodDisagreements.map(item => `${item.harness} records disagree: project ${item.project}, machine ${item.machine}; choose interactively. `).join("")}${result.state === "conflict" ? "Alternatively, add --conflict-resolution <path>=keep for each edited file to keep it and update the rest; guarded commands will still refuse kept files. " : ""}Then run your command again.`, targetRoot) : "Restore a plain file at each unsafe path before retrying."}`;
   throw Object.assign(new OperationError(message), { code, compatibility, recovery });
 }

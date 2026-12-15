@@ -36,6 +36,7 @@ import {
   accessAtMost,
   isUnconfiguredIdentityDiagnostic,
   assertHarnessOperationAllowed,
+  projectFolderNextAction,
   resolveProjectHarnessAccessProjection,
 } from "./harness-policy";
 import { StoreAccessStateError, makeStoreAccessStateError } from "./store-access";
@@ -795,9 +796,9 @@ export async function invokeOperation(
         });
       } catch (error) {
         if (refuseAgentRelease && error instanceof StoreAccessStateError) {
-          const {checkoutReleaseApplyCommand}=await import('../store/installation-state');
+          const {checkoutReleaseApplyNextAction}=await import('../store/installation-state');
           const fields=parsed.data as {checkoutId:string;reviewDigest:string};
-          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyCommand(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
+          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyNextAction(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
         }
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;
@@ -891,7 +892,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
       nextAction: changedOutside
         ? storeChangedOutsideNextAction(path.dirname(String(issue!.path)))
         : unsafe
-        ? `Run \`make-docs project state status --target-root ${JSON.stringify(targetRoot)}\` and review the Store state.`
+        ? projectFolderNextAction("make-docs project state status", "and review the Store state.", targetRoot)
         : typeof record.nextAction === "string" && record.nextAction
         ? record.nextAction
         : absentStoreCheckoutNextAction(error, operation, targetRoot)
@@ -904,7 +905,7 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
       code: "store-unsafe",
       operation,
       reason: error instanceof Error ? error.message : String(error),
-      nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : `Run \`make-docs project state status --target-root ${JSON.stringify(targetRoot)}\` and use its exact recovery action.`,
+      nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", targetRoot),
       details: { projectRoot: targetRoot, priorCode: code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
     });
   }

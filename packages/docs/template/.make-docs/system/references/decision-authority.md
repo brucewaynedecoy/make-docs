@@ -79,7 +79,7 @@ A refused write saves nothing and leaves no receipt, so the agent can retry with
 | `scope-not-governing` | Retry naming the governing scope when the choice passes there. Otherwise recover as `not-delegated`. |
 | `not-delegated`, `scope-ended`, `scope-revoked`, `scope-target-mismatch`, `scope-project-mismatch` | The agent does not rely on that delegation for the choice. It then checks other authority on its own merits: a current explicit owner instruction, an earlier owner answer, a preflight routine choice, a wave owner-gate row where the agent decides alone, or an existing grant. When one covers the exact choice, the agent proceeds, logs the choice with basis `existing-authority` in a scope where that basis is allowed, and reports in one line. When no authority covers it, or two current owner instructions conflict, or the choice is an owner-type choice that is still open, the agent asks the owner once (check-in). An ended or revoked scope removes only its own delegation; it never removes authority from another source. |
 | A capture refusal for a choice that is already authorized (the Store is unavailable, denied, or unsafe, or the only applicable scope does not accept that entry basis) | Continue the authorized work. Keep the entry in the conversation and the end report, and say once that durable capture was unavailable for it. Capture failure never makes a new owner question. |
-| `request-id-conflict` | The request ID was used for another request. Use a new request ID only when this is truly a new request. Never ask the owner about it. |
+| `request-id-conflict` | The request ID was used for another request: the same command with other content, or another decision command in the same scope. Use a new request ID only when this is truly a new request. Never ask the owner about it. |
 | `already-overruled` | Show the winning overrule. Only the owner can overrule that entry in turn. |
 
 ### Overlapping Scopes
@@ -136,7 +136,17 @@ An existing explicit authorization that covers the exact action satisfies a stop
 
 ### Overrules
 
-`make-docs decision overrule <scope> DL-<n> --pick <text> --reason <text> --effect <effect> [--affects <unit> ...] [--documents <path> ...]` appends an `overrule` entry that supersedes DL-n.
+`make-docs decision overrule` appends an `overrule` entry that supersedes DL-n. The command needs the actor and an explicit stop set, and only `--request-json` can give these two fields. This command runs as written when the placeholders are replaced:
+
+```sh
+make-docs decision overrule <scope> DL-<n> --pick "<text>" --reason "<text>" --effect <effect> --expected-version <version> --request-id <id> --request-json '{"actor":{"kind":"owner","label":"<owner>"},"stopSet":{"mandatory":[],"levelOne":[]}}'
+```
+
+- `<version>` is the current version of the scope, from `make-docs decision scope show`. `<id>` is a new request ID.
+- `stopSet` lists the stops that apply to the choice. Give the two empty arrays when no stop applies.
+- `--source <reference>` names where the owner's words came from. Give it once. It is required when the actor kind is `agent`.
+- `--affects <unit>` and `--documents <path>` name the work that must change. Each can be given more than once.
+- A flag wins over the same field in `--request-json`.
 
 The effect is required and states what the overrule means for work:
 
@@ -158,7 +168,7 @@ Each command is one composite write under the joint Store atomic write rules and
 1. Before the transaction: shape and size checks only.
 2. Open one `BEGIN IMMEDIATE` transaction.
 3. Receipt lookup in `store_request_receipts` for the operation and request ID. Same request digest: return the stored result, marked `already-recorded`, and change nothing. Different digest: refuse `request-id-conflict`. This lookup comes before every check of mutable state, so a committed request stays replayable after the scope ends, changes, or is revoked.
-4. No receipt: run the applicability check for the entry's basis and every other state check against current state.
+4. No receipt: run the applicability check for the entry's basis and every other state check against current state. Then, before the entry is written, refuse `request-id-conflict` when another decision command already used this request ID in the same scope, because one request ID names one entry of a scope.
 5. Write the entry, the number, any MD-4 finding events, any grant use, the receipt, and the scope change, then commit.
 
 The commit of that transaction is the linearization point. A revoke, change, or end that commits first is seen by every later write; a write that commits first stays valid history. So the two retries after a revoke differ: a request that committed before the revoke returns its stored entry as `already-recorded`; a request that never committed is refused `scope-revoked` and saves nothing. A replayed result is a historical receipt. It names what was saved then and adds one line when the scope has since ended, changed, or been revoked. It never authorizes a new choice or a new action.
@@ -180,7 +190,7 @@ The request digest is SHA-256 over canonical JSON of the request content: the sc
 
 ### Commands and Surfaces
 
-The command registry confirms these names. Each is also an MCP tool. Every write takes `--request-id` and, except `scope start`, the expected scope version.
+The command registry confirms these names. Each is also an MCP tool. Every write takes `--request-id` and, except `scope start`, the expected scope version (`--expected-version`). `scope start`, `scope change`, `log add`, and `overrule` also need `--request-json <json>`, because their flags cannot give every needed field. `scope end` and `scope revoke` run with `--expected-version`, `--reason`, and `--request-id` alone. `make-docs decision <command> --help` shows the usage line of each command.
 
 | Command | What it does |
 | --- | --- |

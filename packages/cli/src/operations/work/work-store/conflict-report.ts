@@ -1,3 +1,4 @@
+import { commandPathWord } from "../../../project-folder-next-action.js";
 import { WORK_SETTLE_OPTIONS, WORK_SYNC_TABLE } from "./catalog.js";
 import type { WorkConflictKind, WorkSettleChoice } from "./schemas.js";
 
@@ -83,17 +84,17 @@ export interface WorkConflictReport {
   choices: WorkConflictChoice[];
 }
 
-/** Quote a path for a shell command when it needs it. */
-export function shellPath(value: string): string {
-  return /^[A-Za-z0-9._/@+-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-/** The two settle choices of a conflict kind, with the exact command for this path. */
+/**
+ * The two settle choices of a conflict kind. The command holds the path only when the path is a plain word in
+ * every shell. Any other path stays the `<path>` placeholder, and the effect text gives the path. No quoting of a
+ * path is safe in every shell (`project-folder-next-action.ts`).
+ */
 export function settleChoices(kind: WorkConflictKind, path: string): WorkConflictChoice[] {
+  const word = commandPathWord(path);
   return WORK_SETTLE_OPTIONS[kind].map((option) => ({
     choice: option.choice,
-    effect: option.effect,
-    command: option.command.replace("<path>", shellPath(path)),
+    effect: word ? option.effect : `${option.effect} Put the path of this file in place of \`<path>\`: ${path}`,
+    command: word ? option.command.replace("<path>", word) : option.command,
   }));
 }
 

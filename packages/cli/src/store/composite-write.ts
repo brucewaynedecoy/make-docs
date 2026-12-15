@@ -3,7 +3,8 @@ import { OperationError } from '../operations/types';
 import { canonicalEvidenceJson } from './evidence-identity';
 export class StoreRequestConflictError extends OperationError {
   readonly code = 'request-id-conflict';
-  constructor(part: string) { super(`The request ID was already recorded with a different ${part}. Nothing was saved.`); }
+  /** `message` replaces the default text when the conflict is not a different digest or subject of one operation. */
+  constructor(part: string, message = `The request ID was already recorded with a different ${part}. Nothing was saved.`) { super(message); }
 }
 export function resolveEvidenceSubject(db: StoreDatabase, projectId: string, key: string): string {
   const seen = new Set<string>();

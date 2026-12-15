@@ -130,6 +130,8 @@ export async function classifyCompatibilityState(options: {
   homeDir?: string;
   /** Authenticated MCP diagnostics without a project grant may inspect identity only. */
   identityOnly?: boolean;
+  /** Setup before a Store conversion: read the ledger from this schema 9 Store. No other caller reads a legacy Store. */
+  reviewSchema9StoreRoot?: string;
 }): Promise<CompatibilityClassification> {
   const targetDir = path.resolve(options.targetDir);
   const homeDir = path.resolve(options.homeDir ?? os.homedir());
@@ -140,7 +142,7 @@ export async function classifyCompatibilityState(options: {
     const evidence = createFallbackEvidence({present: false, parseable: false, schemaVersion: null, manifestReason: status.nextAction, fallback: {recognizableManagedPaths: [], ambiguousFallbackPaths: [], nonMakeDocsPathCollisions: [], reasons: [status.nextAction]}});
     return {...createClassification({state: projectId ? "partial-install" : "unknown-shape", disposition: projectId ? "migrate-with-review" : "manual-review-required", targetDir, manifestPath, auditReport: null, evidence}), installation: {projectId, projectRoot: status.projectRoot, storeHome: resolveStoreRoot(), missingLocalInstallationFiles: true, nextAction: status.nextAction}};
   }
-  const rawManifest = readRawManifest(targetDir);
+  const rawManifest = readRawManifest(targetDir, options.reviewSchema9StoreRoot);
 
   if (!rawManifest.present) {
     return classifyManifestMissing({ targetDir, homeDir, manifestPath });
@@ -810,10 +812,12 @@ function evaluateFallbackRecognition(targetDir: string): {
   };
 }
 
-function readRawManifest(targetDir: string): RawManifestRead {
+function readRawManifest(targetDir: string, reviewSchema9StoreRoot?: string): RawManifestRead {
   // Store availability errors must stop classification. Malformed ledger
   // contents remain a reviewable classification, with no local fallback.
-  const installed = loadManifest(targetDir);
+  const installed = reviewSchema9StoreRoot === undefined
+    ? loadManifest(targetDir)
+    : loadManifest(targetDir, reviewSchema9StoreRoot, "review-schema-9");
   if (installed) return { present: true, parseable: true, schemaVersion: installed.schemaVersion, manifest: installed };
   assertManagedPathHasNoSymlinks(targetDir, MANIFEST_RELATIVE_PATH);
   const manifestPath = getManifestPath(targetDir);

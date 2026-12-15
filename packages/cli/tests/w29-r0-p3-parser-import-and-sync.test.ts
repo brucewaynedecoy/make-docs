@@ -850,9 +850,17 @@ describe("W29 R0 P3 conflicts (T6, A14)", () => {
     const planned = NAME_CATALOG.find((entry) => entry.id === "work.queue.sync")!;
     expect(planned).toMatchObject({ status: "current", newCli: "work sync" });
     for (const kind of ["both-changed", "file-deleted", "store-missing", "unclear"] as const) {
-      const choices = settleChoices(kind, "docs/work/a b/01.md");
+      // A path that is a plain word in every shell is part of the command.
+      const choices = settleChoices(kind, "docs/work/a-b/01.md");
       expect(choices).toHaveLength(2);
-      for (const choice of choices) expect(choice.command).toBe(`make-docs ${planned.newCli} --settle 'docs/work/a b/01.md' --${choice.choice}`);
+      for (const choice of choices) expect(choice.command).toBe(`make-docs ${planned.newCli} --settle docs/work/a-b/01.md --${choice.choice}`);
+      // Any other path stays a placeholder, and the effect text gives the path: no quoting is safe in every shell.
+      const spaced = settleChoices(kind, "docs/work/a b/01.md");
+      expect(spaced).toHaveLength(2);
+      for (const [index, choice] of spaced.entries()) {
+        expect(choice.command).toBe(`make-docs ${planned.newCli} --settle <path> --${choice.choice}`);
+        expect(choice.effect).toBe(`${choices[index]!.effect} Put the path of this file in place of \`<path>\`: docs/work/a b/01.md`);
+      }
     }
     const { root } = imported();
     editP2(root);

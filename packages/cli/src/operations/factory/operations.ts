@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "../../project-folder-next-action";
 import { assertExportDestination } from '../work/work-queue/queue';
 import { assertManagedPathHasNoSymlinks } from '../../utils';
 import { factoryDigest } from './plan';
@@ -273,7 +274,7 @@ function factoryTarget(operation: FactoryOperationId, access: OperationAccess) {
         operation: error.operation,
         reason: `${error.reason} This call acts on ${words}, so that project's own grant decides, also when the agent works in another folder.`,
         nextAction: error.code === "store-denied" || error.code === "store-not-configured"
-          ? `Allow ${accessWords(access)} for this agent in ${words}: run \`make-docs setup --target ${JSON.stringify(resolution.harnessRoot)}\` and grant ${accessWords(access)} to this harness, then retry.`
+          ? `Allow ${accessWords(access)} for this agent in ${words}. ${projectFolderNextAction("make-docs setup", `and grant ${accessWords(access)} to this harness, then retry.`, resolution.harnessRoot)}`
           : error.nextAction,
         details: { ...error.details, projectId: resolution.projectId, projectName: resolution.projectName },
       }),

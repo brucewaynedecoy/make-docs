@@ -278,3 +278,111 @@ it('review 2: an unbound folder with invalid projectId has no path claim',()=>{
  writeFileSync(path.join(unbound,'.make-docs/config.yaml'),'projectId: []\n');
  withInstallationDatabase(f.root,db=>expect(pathClaim(db,canonicalInstallationPath(unbound))).toBeNull(),{storeRoot:f.store,readOnly:true});
 });
+
+// Issue #88 item 1: a folder path is never inside a printed command.
+it('#88: an access refusal names the command to run in the project folder, with the path as text after it',async()=>{
+ const {projectFolderNextAction}=await import('../src/operations/harness-policy');
+ const folder='/fixture/my project/$(x) `y` "z" C:\\Users\\me';
+ const commands=(text:string)=>[...text.matchAll(/`([^`]*)`/g)].map(match=>match[1]);
+ const denied=new HarnessOperationAccessDeniedError('work.next','no grant',folder),unconfigured=new HarnessOperationAccessDeniedError('work.next','no grant',folder,'store-not-configured');
+ expect(denied.nextAction).toBe(`Go to the project folder and run \`make-docs setup\` there to review machine and project access. Project folder: ${folder}`);
+ expect(unconfigured.nextAction).toBe(`Go to the project folder and run \`make-docs setup --generic-mcp-client <label>\` there for an unsupported MCP client, or run normal setup there and select Codex, Claude Code, or GitHub Copilot CLI. Project folder: ${folder}`);
+ expect(denied.code).toBe('store-denied');expect(unconfigured.code).toBe('store-not-configured');
+ const plain='/fixture/project';
+ for(const text of [new HarnessOperationAccessDeniedError('work.next','no grant',plain).nextAction,new HarnessOperationAccessDeniedError('work.next','no grant',plain,'store-not-configured').nextAction,projectFolderNextAction('make-docs project state status','and review the Store state.',plain)]){
+  for(const command of commands(text)){expect(command).not.toContain(plain);expect(command).not.toMatch(/--target|"/);}
+  expect(text.endsWith(` Project folder: ${plain}`)).toBe(true);
+ }
+ expect(projectFolderNextAction('make-docs project state status','and use its exact recovery action.',plain)).toBe('Go to the project folder and run `make-docs project state status` there and use its exact recovery action. Project folder: /fixture/project');
+});
+it('#88: no message in packages/cli/src puts a folder path inside a command',async()=>{
+ const {readFileSync,readdirSync}=await import('node:fs'),{join}=await import('node:path');
+ const files:string[]=[],walk=(folder:string):void=>{for(const entry of readdirSync(folder,{withFileTypes:true})){const file=join(folder,entry.name);if(entry.isDirectory()){if(file!==join('src','mcp','assets'))walk(file);}else if(/\.(ts|tsx|mjs)$/.test(entry.name))files.push(file);}};
+ walk('src');expect(files.length).toBeGreaterThan(200);
+ // Each rule finds one way to put a folder path into a command: in a template, by joining strings, in an argument
+ // array next to its flag, through a quote function, or by rendering an argument array as text.
+ const folderName='(?:[\\w$]+\\.)?(?:targetRoot|targetDir|projectRoot|projectFolder|root|rootPath|folder|cwd)\\b';
+ const rules:[string,RegExp][]=[
+  ['template',/--target(?:-root)?[ =]['"\\]*\$\{/g],
+  ['join',/--target(?:-root)?[ =]?['"\\]*['"`]\s*(?:\+|\.concat\()/g],
+  ['argument array',/['"`]--target(?:-root)?['"`]\s*,\s*(?:[A-Za-z_$][\w$]*|\$\{)/g],
+  ['JSON quotes',new RegExp(`JSON\\.stringify\\(${folderName}\\)\\}`,'g')],
+  ['quote function',new RegExp(`(?:quote\\w*|\\w*Quote|shellEscape|escapeShell\\w*)\\(${folderName}`,'g')],
+  ['rendered argument array',/\bargv(?:\.map\([^;\n]*\))?\.join\(|render\w*Command\(\s*argv\b/g],
+  // A function that makes shell quotes by hand. A new one needs a review here.
+  ['shell quotes',/\.replace(?:All)?\(\s*(?:\/'\/g|"'")/g],
+ ];
+ const find=(file:string,source:string)=>rules.flatMap(([rule,pattern])=>[...source.matchAll(pattern)].map(match=>`${file.replaceAll('\\','/')}: ${rule}: ${match[0]}`));
+ // The rules find the forms that earlier versions had, and the near variants of those forms.
+ for(const [rule,old] of [
+  ['template','`make-docs setup --target ${targetRoot}`'],['template','`make-docs setup --target-root="${root}"`'],
+  ['join','"make-docs setup --target " + targetRoot'],['join',"'make-docs setup --target '.concat(targetRoot)"],
+  ['argument array','const argv = [...makeDocsInvocation().split(" "), "setup", "reconfigure", "--target", targetRoot];'],['argument array',"['make-docs','setup','--target-root',\n  input.targetRoot].join(' ')"],
+  ['JSON quotes','`make-docs setup ${JSON.stringify(input.targetRoot)}`'],['quote function','`cd ${shellQuote(root)}`'],['quote function','`cd ${singleQuote(input.projectRoot)}`'],
+  ['rendered argument array','return { argv, command: renderRecoveryCommand(argv), interactive };'],['rendered argument array','argv.map(value => quote(value)).join(" ")'],
+  ['shell quotes','"\'" + value.replaceAll("\'", "\'\\"\'\\"\'") + "\'"'],
+ ] as const)expect(find('sample',old).map(entry=>entry.split(': ')[1]),old).toContain(rule);
+ const found=files.flatMap(file=>find(file,readFileSync(file,'utf8'))).sort();
+ expect(found).toEqual([
+  // The one command under the exception: a test runs it, and the shipped doctor reference names it.
+  'src/operations/project/doctor/index.ts: quote function: singleQuote(root',
+  "src/operations/project/doctor/index.ts: shell quotes: .replace(/'/g",
+  // Machine argument lists. No text holds them: `recovery.argv`, and the arguments of the Copilot hook run.
+  'src/operations/installed-assets.ts: argument array: "--target", targetRoot',
+  'src/store/agent-hook-runs.ts: argument array: "--target-root", root',
+  // The words that the person typed, in the text of an unknown command.
+  'src/run/cli.ts: rendered argument array: argv.join(',
+  // The text of an installed hook script or hook entry, not a command for the person.
+  "src/git-hooks.ts: shell quotes: .replace(/'/g","src/harness-access/native.ts: shell quotes: .replace(/'/g",
+  // SQL text.
+  'src/store/database.ts: shell quotes: .replaceAll("\'"','src/store/maintenance.ts: shell quotes: .replaceAll("\'"',
+  // Evidence commands: a work unit, a note, and JSON values. None is a folder path.
+  'src/store/evidence-events.ts: shell quotes: .replaceAll("\'"','src/store/evidence-transfer.ts: shell quotes: .replaceAll("\'"',
+ ].sort());
+});
+it('#88: each next action that names a command for a folder gives the path as text after the command',async()=>{
+ const {projectFolderNextAction,isPlainCommandWord,commandPathWord,commandPathValues,joinNextActions}=await import('../src/project-folder-next-action');
+ const {skillChangesNextAction}=await import('../src/migration'),{skillAdoptionRecoveryAction}=await import('../src/skills-adoption'),{settleChoices}=await import('../src/operations/work/work-store/conflict-report');
+ const {checkoutReleaseApplyNextAction,canonicalInstallationPath}=await import('../src/store/installation-state');
+ const folder='/fixture/my project/$(x) `y` "z" C:\\Users\\me',digest='a'.repeat(64);
+ const commands=(text:string)=>[...text.matchAll(/`([^`]*)`/g)].map(match=>match[1]);
+ // A plain folder shows that no command holds the path. The unsafe folder shows the exact text.
+ const plain='/fixture/project',texts=(root:string)=>[skillChangesNextAction(2,root),skillAdoptionRecoveryAction(root,'op-1'),checkoutReleaseApplyNextAction(root,'checkout-1',digest)];
+ for(const text of texts(plain)){
+  expect(commands(text).length).toBeGreaterThan(0);
+  for(const command of commands(text)){expect(command).not.toContain(plain);expect(command).not.toMatch(/--target/);}
+  expect(text.endsWith(` Project folder: ${plain}`)).toBe(true);
+ }
+ expect(skillChangesNextAction(2,folder)).toBe(`Full setup leaves 2 Skill file changes to \`make-docs setup skills\`. Go to the project folder and run \`make-docs setup skills\` there to apply them. Project folder: ${folder}`);
+ expect(skillChangesNextAction(1)).toBe('Full setup leaves 1 Skill file change to `make-docs setup skills`. Run it to apply that change.');
+ expect(skillAdoptionRecoveryAction(folder,'op-1')).toBe(`Go to the project folder and run \`make-docs project state recover op-1 --resume --dry-run\` there to inspect the recovery. Project folder: ${folder}`);
+ expect(checkoutReleaseApplyNextAction(folder,'checkout-1',digest)).toMatch(new RegExp(`^Go to the project folder and run \`.*make-docs project release apply --checkout "checkout-1" --review ${digest}\` there to release the claim\\. Project folder: `));
+ expect(checkoutReleaseApplyNextAction(folder,'checkout-1',digest).endsWith(` Project folder: ${folder}`)).toBe(true);
+ expect(canonicalInstallationPath).toBeTypeOf('function');
+ // A relative path value stays in a command only when it is a plain word in every shell.
+ for(const word of ['docs/work/2026-01-01-x/01-phase.md','docs/a=docs/b','a_b.c:d@e+f'])expect(isPlainCommandWord(word)).toBe(true);
+ for(const word of ['docs/my work','a$b','a`b','a"b',"a'b",'C:\\Users\\me','a%PATH%','--flag','=ls','=','@scope/x','a;b','a&b','a|b','a(b)','','a*b'])expect(isPlainCommandWord(word)).toBe(false);
+ expect(commandPathValues('--exclude','<path>',[])).toEqual({args:'',note:''});
+ expect(commandPathValues('--exclude','<path>',['docs/a','docs/b'])).toEqual({args:' --exclude docs/a --exclude docs/b',note:''});
+ // A value that starts with `-` gets `./`, so the parser does not read it as a flag. zsh expands a word that starts with `=`.
+ expect(commandPathWord('--cache')).toBe('./--cache');expect(commandPathWord('./--cache')).toBe('./--cache');expect(commandPathWord('docs/a')).toBe('docs/a');expect(commandPathWord('=ls')).toBeNull();expect(commandPathWord('-my folder')).toBeNull();
+ expect(commandPathValues('--exclude','<path>',['--cache'])).toEqual({args:' --exclude ./--cache',note:''});
+ // Each unsafe value has its own line, so a comma in a value does not look like two values. A plain value stays in the command.
+ const mixed=commandPathValues('--exclude','<path>',['docs/a','docs/my work','a, b','=ls','-my folder']);
+ expect(mixed).toEqual({args:' --exclude docs/a --exclude <path>',note:' Give `--exclude <path>` once for each of these values. Each line is one value:\n  docs/my work\n  a, b\n  =ls\n  ./-my folder\n'});
+ const listed=projectFolderNextAction(`make-docs project doctor check${mixed.args}`,`to check.${mixed.note}`,plain);
+ expect(listed.endsWith('\n  ./-my folder\nProject folder: /fixture/project')).toBe(true);expect(joinNextActions([listed,'Next text.'])).toBe(`${listed}\nNext text.`);
+ const safe=settleChoices('both-changed','docs/work/x/01-phase.md'),unsafe=settleChoices('both-changed',"docs/work/it's spaced/01-phase.md");
+ for(const choice of safe){expect(choice.command).toContain(' docs/work/x/01-phase.md');expect(choice.effect).not.toContain('<path>');}
+ for(const choice of unsafe){expect(choice.command).toContain('<path>');expect(choice.command).not.toContain('spaced');expect(choice.effect.endsWith(" Put the path of this file in place of `<path>`: docs/work/it's spaced/01-phase.md")).toBe(true);}
+ // A path ends its line: the next action after it starts on a new line. Other parts join with one space, as before.
+ const {setupFollowUpAction}=await import('../src/migration');
+ expect(joinNextActions(['Add the entry.','Run setup again.'])).toBe('Add the entry. Run setup again.');
+ expect(joinNextActions([projectFolderNextAction('make-docs setup system','again.',folder),'docs/a.md is kept unchanged.'])).toBe(`Go to the project folder and run \`make-docs setup system\` there again. Project folder: ${folder}\ndocs/a.md is kept unchanged.`);
+ expect(joinNextActions([])).toBe('');
+ expect(setupFollowUpAction(projectFolderNextAction('make-docs setup system','again.',plain),1,plain)).toBe('Go to the project folder and run `make-docs setup system` there again. Project folder: /fixture/project\nFull setup leaves 1 Skill file change to `make-docs setup skills`. Go to the project folder and run `make-docs setup skills` there to apply that change. Project folder: /fixture/project');
+ // A saved next action is cut at 1024 characters. The command comes first, so the cut never reaches it.
+ const long=projectFolderNextAction('make-docs project state status','before recovery.',`/${'long-folder/'.repeat(120)}`).slice(0,1024);
+ expect(long.startsWith('Go to the project folder and run `make-docs project state status` there before recovery. Project folder: /long-folder/')).toBe(true);expect(long).toHaveLength(1024);
+ expect(projectFolderNextAction('make-docs setup','again.',folder)).toBe(`Go to the project folder and run \`make-docs setup\` there again. Project folder: ${folder}`);
+});
