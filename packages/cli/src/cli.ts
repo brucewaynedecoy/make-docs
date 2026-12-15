@@ -520,10 +520,12 @@ async function runResolvedCli(
   }
 
   if (parsed.command === "update") {
-    const { runToolUpdateCommand } = await import("./self");
-    await runToolUpdateCommand({
+    const { runUpdateCommand } = await import("./self/update/command");
+    process.exitCode = await runUpdateCommand({
       yes: parsed.yes,
-      ...(parsed.targetDir ? { targetDir: path.resolve(parsed.targetDir) } : {}),
+      launch: resolvedLaunch.launch,
+      write: (text) => { output.write(text); },
+      ...(parsed.targetDir ? { currentFolder: path.resolve(parsed.targetDir) } : {}),
     });
     return;
   }

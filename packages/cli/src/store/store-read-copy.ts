@@ -15,6 +15,7 @@ import {
   waitForStoreRetry,
   type StoreDatabase,
 } from "./database";
+import { isSetupLockProvenDead } from "./dead-setup-lock";
 import { withPrivateReadFolder, type PrivateReadFolder } from "./private-read-folder";
 import { getStoreDatabasePath, GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE, STORE_DATABASE_FILE, withStoreReadCopyRoot } from "./paths";
 
@@ -50,8 +51,9 @@ export interface StoreReadFacts {
   checkouts: StoreReadCheckout[];
   liveClaims: { projectId: string; claimant: string; expiresAt: string }[];
   runningAssignments: { projectId: string; checkoutId: string; workflow: string }[];
-  locks: { rootPath: string; pid: number; liveness: ProcessLiveness }[];
-  pendingToolOperations: { operationId: string; operation: string; startedAt: string }[];
+  /** `provenDead`: the full proof of R-LIFE-11, and not only a process that is gone. */
+  locks: { rootPath: string; pid: number; liveness: ProcessLiveness; provenDead: boolean }[];
+  pendingToolOperations: { operationId: string; operation: string; startedAt: string; liveness: ProcessLiveness; metadataJson: string }[];
 }
 
 export interface StoreReadCheckout {
@@ -191,8 +193,8 @@ function readFacts(db: StoreDatabase, facts: StoreReadFacts): void {
   ).map((row) => ({ projectId: row.project_id, checkoutId: row.checkout_id, workflow: row.workflow_name }));
   facts.locks = rows<{ root_path: string; pid: number; hostname: string }>(
     "installation_locks", "SELECT root_path, pid, hostname FROM installation_locks ORDER BY root_path",
-  ).map((row) => ({ rootPath: row.root_path, pid: Number(row.pid), liveness: platform.processLiveness(Number(row.pid), row.hostname) }));
-  facts.pendingToolOperations = rows<{ operation_id: string; operation: string; started_at: string }>(
-    "tool_operations", "SELECT operation_id, operation, started_at FROM tool_operations WHERE status='pending' ORDER BY started_at",
-  ).map((row) => ({ operationId: row.operation_id, operation: row.operation, startedAt: row.started_at }));
+  ).map((row) => ({ rootPath: row.root_path, pid: Number(row.pid), liveness: platform.processLiveness(Number(row.pid), row.hostname), provenDead: isSetupLockProvenDead(db, row) }));
+  facts.pendingToolOperations = rows<{ operation_id: string; operation: string; started_at: string; pid: number; hostname: string; metadata_json: string }>(
+    "tool_operations", "SELECT operation_id, operation, started_at, pid, hostname, metadata_json FROM tool_operations WHERE status='pending' ORDER BY started_at",
+  ).map((row) => ({ operationId: row.operation_id, operation: row.operation, startedAt: row.started_at, liveness: platform.processLiveness(Number(row.pid), row.hostname), metadataJson: row.metadata_json }));
 }

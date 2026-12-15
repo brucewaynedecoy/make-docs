@@ -1446,6 +1446,20 @@ export function assertStoreCheckpoint9SetupSafe(
   return classification;
 }
 
+/** The Store-only change to the current schema: one exclusive lock, a verified backup, and one transaction. It binds no project. */
+export function migrateStoreOnly(
+  storeRoot: string,
+  from: number,
+  options: { passProvenDeadSetupLocks?: boolean } = {},
+): import("./store/database").StoreCheckpoint9MigrationResult {
+  return withStoreSchemaMigrationCoordination(storeRoot,()=>{
+    const committedAt=new Date().toISOString();
+    const subject=`sha256:${digest(stableJson({operation:'store.schema.migrate',storeRoot,from,to:10,committedAt}))}`;
+    const journal:StoreCheckpoint9JournalEntry={receiptId:subject,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:subject,committedAt,receiptJson:JSON.stringify({operation:'store.schema.migrate',scope:'Store',from,to:10,committedAt})};
+    return migrateStoreDatabaseAtCheckpoint9(storeRoot,journal,options);
+  });
+}
+
 /** Runs or recovers checkpoint 9 before fresh-project and no-op setup mutation. */
 export function executeStoreCheckpoint9Migration(input: {
   projectRoot: string;
@@ -1453,13 +1467,7 @@ export function executeStoreCheckpoint9Migration(input: {
 }): StoreCheckpoint9ExecutionResult {
   const storeClassification = assertStoreCheckpoint9SetupSafe(input.storeRoot);
   if(storeClassification.state==='supported-legacy' && storeClassification.schemaVersion===9) {
-    return withStoreSchemaMigrationCoordination(input.storeRoot,()=>{
-      const committedAt=new Date().toISOString();
-      const subject=`sha256:${digest(stableJson({operation:'store.schema.migrate',storeRoot:input.storeRoot,from:9,to:10,committedAt}))}`;
-      const journal:StoreCheckpoint9JournalEntry={receiptId:subject,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:subject,committedAt,receiptJson:JSON.stringify({operation:'store.schema.migrate',scope:'Store',from:9,to:10,committedAt})};
-      const migration=migrateStoreDatabaseAtCheckpoint9(input.storeRoot,journal);
-      return {status:'store-completed',checkpoint:9,storeCommitted:true,setupMayContinue:true,storeOnly:true,migration};
-    });
+    return {status:'store-completed',checkpoint:9,storeCommitted:true,setupMayContinue:true,storeOnly:true,migration:migrateStoreOnly(input.storeRoot,9)};
   }
   const projectRoot = realpathSync(path.resolve(input.projectRoot));
   return withReviewedStoreCompatibilityBridge(() => {

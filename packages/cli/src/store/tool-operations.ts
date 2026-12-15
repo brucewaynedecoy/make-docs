@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { existsSync, lstatSync, unlinkSync, readFileSync, type Stats } from "node:fs";
 import { GLOBAL_ASSET_LOCK_FILE } from "./global-asset-lock";
-import { STORE_LEASE_RECOVERY_FILE } from "./lease-recovery";
+import { recoverDeadStoreLeases, STORE_LEASE_RECOVERY_FILE } from "./lease-recovery";
+import { setupLocksWithoutProof } from "./dead-setup-lock";
 import { getStoreDatabasePath, classifyStoreCheckpoint9State } from "../store";
-import { acquireStoreAccess, makeStoreIssue, openStoreSqliteConnection, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain } from "./database";
+import { acquireStoreAccess, CURRENT_STORE_SCHEMA_VERSION, makeStoreIssue, readUserVersion, type StoreDatabase, openStoreSqliteConnection, storeOwnerWaitMs, StoreUnavailableError, tryCreateExclusiveStoreLease, waitForStoreAccessToDrain } from "./database";
 import { validateInstallationStoreRoot, withInstallationDatabase } from "./installation-state";
 import { platform } from "../platform";
 
@@ -71,6 +72,111 @@ export async function runRecordedToolOperation<T extends { exitCode: number | nu
       .run(result.exitCode===0 ? "completed" : "failed",JSON.stringify({...metadata, exitCode:result.exitCode}),new Date().toISOString(),operationId);
   },{storeRoot});
   return {operationId,result};
+}
+
+/** What `make-docs update` will do with one copy of the tool (PRD 38 R-LIFE-10). */
+export interface ToolUpdateIntent extends ToolOperationMetadata {
+  /** The program of the manager, such as the `npm-cli.js` of the copy. */
+  program: string;
+  /** The package folder of the copy. */
+  folder: string;
+  /** The npm prefix, or null for another manager. */
+  prefix: string | null;
+  versionBefore: string | null;
+  targetVersion: string;
+}
+
+/** The saved state of the Store cannot be read or written, so no later step may start. */
+export class ToolRecordError extends Error {
+  constructor(message: string, readonly cause: unknown) {
+    super(`${message} ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = "ToolRecordError";
+  }
+}
+
+/** The first schema version that saves an intent of `update` (R-LIFE-15). */
+const TOOL_INTENT_SINCE_SCHEMA = 9;
+
+/**
+ * One short Store connection for a tool record. It accepts schema version 9 and the current
+ * one, changes no schema, and makes no Store. Null: there is no Store, or it is too old.
+ */
+function withToolRecords<T>(storeRoot: string, readOnly: boolean, fn: (db: StoreDatabase) => T): T | null {
+  const databasePath = getStoreDatabasePath(storeRoot);
+  if (!existsSync(databasePath)) return null;
+  const open = (): (() => void) => acquireStoreAccess(storeRoot, false, storeOwnerWaitMs());
+  let release: () => void;
+  try { release = open(); }
+  catch (error) {
+    if (!(error instanceof StoreUnavailableError && error.issue.code === "owner-unverified")) throw error;
+    recoverDeadStoreLeases(storeRoot);
+    release = open();
+  }
+  try {
+    const state = classifyStoreCheckpoint9State(storeRoot);
+    if (state.state === "absent") return null;
+    if (state.state !== "supported-current" && state.state !== "supported-legacy") throw new Error(`The Store is ${state.state}: ${state.reason}`);
+    if (state.schemaVersion < TOOL_INTENT_SINCE_SCHEMA) return null;
+    const db = openStoreSqliteConnection(databasePath, { readOnly }, readOnly ? "read tool records" : "save a tool record");
+    try {
+      const version = readUserVersion(db);
+      if (version < TOOL_INTENT_SINCE_SCHEMA || version > CURRENT_STORE_SCHEMA_VERSION) throw new Error(`The Store changed to schema ${version}.`);
+      return fn(db);
+    } finally { db.close(); }
+  } finally { release(); }
+}
+
+function inTransaction<T>(db: StoreDatabase, fn: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try { const result = fn(); db.exec("COMMIT"); return result; }
+  catch (error) { try { db.exec("ROLLBACK"); } catch { /* The transaction may already be closed. */ } throw error; }
+}
+
+/**
+ * Save the intent of one copy and read it back. The caller starts the package manager only
+ * after this returns. Null: this Store saves no intent, and the real version decides.
+ *
+ * An unfinished setup with a lock that is proven dead does not stop it (R-LIFE-11). A setup that
+ * can still run does, and so does every other tool record without a result.
+ */
+export function saveToolUpdateIntent(storeRoot: string, intent: ToolUpdateIntent): string | null {
+  const id = randomUUID();
+  const metadata = JSON.stringify(intent);
+  try {
+    const saved = withToolRecords(storeRoot, false, (db) => inTransaction(db, () => {
+      const pending = db.prepare("SELECT operation_id, pid, hostname FROM tool_operations WHERE status='pending' LIMIT 1").get() as { operation_id: string; pid: number; hostname: string } | undefined;
+      if (pending) throw new Error(`Another tool change has no saved result (${pending.operation_id}, process ${pending.pid} on ${pending.hostname}).`);
+      const writer = setupLocksWithoutProof(db)[0];
+      if (writer) throw new Error(`A setup can still run in ${writer.root_path} (process ${writer.pid}).`);
+      db.prepare("INSERT INTO tool_operations (operation_id,operation,status,pid,hostname,metadata_json,started_at,finished_at) VALUES (?,'tool.update','pending',?,?,?,?,NULL)")
+        .run(id, process.pid, platform.hostname, metadata, new Date().toISOString());
+      return true;
+    }));
+    if (saved === null) return null;
+    const found = withToolRecords(storeRoot, true, (db) => db.prepare("SELECT metadata_json FROM tool_operations WHERE operation_id=? AND status='pending' AND pid=? AND hostname=?").get(id, process.pid, platform.hostname) as { metadata_json: string } | undefined);
+    if (found?.metadata_json !== metadata) throw new Error("The saved record was not there when Make Docs read it again.");
+    if (existsSync(path.join(storeRoot, "removal.lock"))) throw new Error("A removal of the Store is active.");
+    return id;
+  } catch (error) {
+    throw new ToolRecordError("Make Docs could not save what it will do, so it did not start the package manager.", error);
+  }
+}
+
+/** Save the result of a tool update. It changes only a row that still has no result. */
+export function finishToolUpdate(storeRoot: string, operationId: string, result: { status: "completed" | "failed"; details: Record<string, unknown> }): void {
+  try {
+    const changed = withToolRecords(storeRoot, false, (db) => inTransaction(db, () => {
+      const row = db.prepare("SELECT metadata_json FROM tool_operations WHERE operation_id=? AND status='pending' AND operation IN ('tool.update','tool.uninstall')").get(operationId) as { metadata_json: string } | undefined;
+      if (!row) return 0;
+      let metadata: Record<string, unknown> = {};
+      try { metadata = JSON.parse(row.metadata_json) as Record<string, unknown>; } catch { /* An unreadable old value gets the new details only. */ }
+      return Number(db.prepare("UPDATE tool_operations SET status=?, metadata_json=?, finished_at=? WHERE operation_id=? AND status='pending'")
+        .run(result.status, JSON.stringify({ ...metadata, ...result.details }), new Date().toISOString(), operationId).changes);
+    }));
+    if (changed !== 1) throw new Error(`The record ${operationId} is not open.`);
+  } catch (error) {
+    throw new ToolRecordError("Make Docs could not save the result of a tool update.", error);
+  }
 }
 
 function acquireRemovalLease(storeRoot: string, lockPath: string, token: string): Stats {

@@ -1,0 +1,284 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { applyUpdate, outcomeExitCode } from "../src/self/update/apply";
+import { applyCopies } from "../src/self/update/apply-copies";
+import { applyStore } from "../src/self/update/apply-store";
+import type { ApprovedPlan } from "../src/self/update/apply-types";
+import { runUpdateCommand } from "../src/self/update/command";
+import { handOverToNewerVersion, HANDOVER_ENV } from "../src/self/update/handover";
+import { buildUpdatePlan } from "../src/self/update/plan";
+import { packageManagerWorks, type ProgramResult, type RunProgram } from "../src/self/update/programs";
+import { createSearchScope, type SearchScope } from "../src/self/update/search-scope";
+import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
+import { readPackageMeta } from "../src/utils";
+import { cleanupTempDir, createTempDir } from "./helpers";
+
+const VERSION = readPackageMeta().version;
+const PACKAGE = path.join("lib", "node_modules", "@brucewaynedecoy", "make-docs");
+const HOST = os.hostname();
+let root: string;
+let store: string;
+let scope: SearchScope;
+/** What the fake npm does with one prefix. The default installs the version that it gets. */
+let npm: Record<string, (folder: string, version: string) => Partial<ProgramResult>>;
+let calls: string[][];
+
+const prefixOf = (name: string): string => path.join(root, "home", ".nvm", "versions", "node", name);
+const setVersion = (folder: string, version: string): void => writeFileSync(path.join(folder, "package.json"), JSON.stringify({ name: "@brucewaynedecoy/make-docs", version, bin: { "make-docs": "dist/index.js" } }));
+
+function addCopy(name: string, version: string): string {
+  const prefix = prefixOf(name);
+  const folder = path.join(prefix, PACKAGE);
+  for (const part of [path.join(folder, "dist"), path.join(prefix, "bin"), path.join(prefix, "lib", "node_modules", "npm", "bin")]) mkdirSync(part, { recursive: true });
+  setVersion(folder, version);
+  for (const file of [path.join(folder, "dist", "index.js"), path.join(prefix, "bin", "node"), path.join(prefix, "lib", "node_modules", "npm", "bin", "npm-cli.js")]) writeFileSync(file, "");
+  return folder;
+}
+
+/** npm and the copies of the test. A real program never starts. */
+const run: RunProgram = async (_file, args) => {
+  const ok = (stdout = ""): ProgramResult => ({ exitCode: 0, stdout, stderr: "" });
+  if (args.includes("install")) {
+    const prefix = args[args.indexOf("--prefix") + 1]!;
+    const version = args.at(-1)!.split("@").at(-1)!;
+    const folder = path.join(prefix, PACKAGE);
+    calls.push([...args]);
+    const special = npm[path.basename(prefix)];
+    if (special) return { ...ok(), ...special(folder, version) };
+    setVersion(folder, version);
+    return ok();
+  }
+  const folder = path.dirname(path.dirname(args[0]!));
+  if (existsSync(path.join(folder, "broken"))) return { exitCode: 1, stdout: "", stderr: "broken" };
+  return ok(`${(JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8")) as { version: string }).version}\n`);
+};
+
+function withDb<T>(fn: (db: DatabaseSync) => T): T {
+  const db = new DatabaseSync(path.join(store, "store.db"));
+  registerStoreWriteGuard(db as never);
+  try { return fn(db); } finally { db.close(); }
+}
+
+function makeStore(schema: 9 | 10): void {
+  mkdirSync(store);
+  withDb((db) => {
+    for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= schema)) for (const sql of migration.statements) db.exec(sql);
+    db.exec(`PRAGMA user_version=${schema}`);
+  });
+}
+
+const toolRows = (): { status: string; pid: number; operation_id: string; metadata: Record<string, unknown> }[] =>
+  withDb((db) => (db.prepare("SELECT * FROM tool_operations ORDER BY started_at, operation_id").all() as { status: string; pid: number; operation_id: string; metadata_json: string }[]).map((row) => ({ ...row, metadata: JSON.parse(row.metadata_json) as Record<string, unknown> })));
+const schema = (): number => withDb((db) => Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version));
+const deadProcess = (): number => spawnSync(process.execPath, ["-e", ""]).pid;
+
+const records = { run, managerWorks: () => false };
+const plan = () => buildUpdatePlan({ scope, storeRoot: store, currentFolder: root, runningScript: "", toolRecords: records });
+const approve = async (): Promise<ApprovedPlan> => ({ plan: await plan(), storeRoot: store, approvedAt: "2026-12-15T00:00:00Z" });
+
+function addLock(options: { pid: number; host?: string; stepPath?: string }): void {
+  const project = path.join(root, "project");
+  mkdirSync(project, { recursive: true });
+  withDb((db) => {
+    db.prepare("INSERT INTO installation_checkouts (checkout_id, project_id, root_path, root_path_key, created_at) VALUES ('c','p',?,?,'2026-12-15')").run(project, project);
+    db.prepare("INSERT INTO installation_operations (operation_id,checkout_id,operation,status,created_at) VALUES ('o','c','setup','pending','2026-12-15')").run();
+    db.prepare("INSERT INTO installation_steps VALUES ('o',1,?,'{\"kind\":\"missing\"}','{\"kind\":\"missing\"}',1)").run(options.stepPath ?? "AGENTS.md");
+    db.prepare("INSERT INTO installation_locks VALUES (?,?,?,?,?)").run(project, "t", options.pid, options.host ?? HOST, "2026-12-15");
+  });
+}
+
+beforeEach(() => {
+  root = createTempDir("make-docs-w38-p2-");
+  store = path.join(root, "store");
+  mkdirSync(path.join(root, "home"));
+  npm = {};
+  calls = [];
+  scope = createSearchScope({ env: { MAKE_DOCS_UPDATE_SEARCH_LIMIT: root, PATH: path.join(prefixOf("v24.1.0"), "bin") }, home: path.join(root, "home"), platform: "linux" });
+});
+afterEach(() => { vi.unstubAllEnvs(); cleanupTempDir(root); });
+
+describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", () => {
+  test.each([9, 10] as const)("schema %i: the intent is saved before npm, and the result after it", async (version) => {
+    makeStore(version);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    let during: ReturnType<typeof toolRows> = [];
+    npm["v24.1.0"] = (place, target) => { during = toolRows(); setVersion(place, target); return {}; };
+    const results = await applyCopies(await approve(), { scope, run } as never);
+
+    expect(during).toMatchObject([{ status: "pending", pid: process.pid, metadata: { manager: "npm", folder: expect.stringContaining(PACKAGE), versionBefore: "2.1.2", targetVersion: VERSION } }]);
+    expect(during[0]!.metadata.program).toContain(path.join("v24.1.0", "lib", "node_modules", "npm", "bin", "npm-cli.js"));
+    expect(toolRows()).toMatchObject([{ status: "completed", metadata: { exitCode: 0, versionAfter: VERSION } }]);
+    expect(schema()).toBe(version);
+    expect(results).toMatchObject([{ result: "updated", versionNow: VERSION }]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toEqual(expect.arrayContaining(["--prefix", path.resolve(folder, "../../../.."), `@brucewaynedecoy/make-docs@${VERSION}`]));
+  });
+
+  test("no Store: no record and no Store are made, and the copy is updated", async () => {
+    addCopy("v24.1.0", "2.1.2");
+    expect(await applyCopies(await approve(), { scope, run } as never)).toMatchObject([{ result: "updated" }]);
+    expect(existsSync(store)).toBe(false);
+  });
+
+  test("a failed copy is named with its command, and the next copy still runs", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    addCopy("v24.2.0", "2.1.2");
+    npm["v24.1.0"] = () => ({ exitCode: 7, stderr: "npm error code EACCES\nnpm error Your folder refused it." });
+    const results = await applyCopies(await approve(), { scope, run } as never);
+    expect(results).toMatchObject([{ result: "failed", versionNow: "2.1.2", reason: expect.stringContaining("exit code 7"), nextAction: expect.stringContaining("npm install --global --prefix .") }, { result: "updated" }]);
+    expect(toolRows().map((row) => row.status).sort()).toEqual(["completed", "failed"]);
+  });
+
+  test("a killed npm and a copy that does not answer: the record stays open, and npm never runs again", async () => {
+    makeStore(10);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    addCopy("v24.2.0", "2.1.2");
+    npm["v24.1.0"] = (place) => { writeFileSync(path.join(place, "broken"), ""); return { exitCode: null }; };
+    expect(await applyCopies(await approve(), { scope, run } as never)).toMatchObject([{ result: "unknown" }, { result: "not-run" }]);
+    expect(toolRows()).toMatchObject([{ status: "pending" }]);
+
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    const next = await plan();
+    expect(next.store.blockers).toMatchObject([{ kind: "tool-update", text: expect.stringContaining("not known"), nextAction: expect.stringContaining("npm install --global") }]);
+    expect(calls).toHaveLength(1);
+    // The person ran the command. Now the copy answers with the target version.
+    setVersion(folder, VERSION);
+    spawnSync("rm", [path.join(folder, "broken")]);
+    expect((await plan()).toolRecords).toMatchObject([{ result: "finished", versionNow: VERSION }]);
+  });
+
+  test.each([["after npm finished", VERSION, "finished", "completed", 0], ["before npm changed a file", "2.1.2", "unchanged", "failed", 1]])("a stop %s", async (_name, now, result, status, runs) => {
+    makeStore(9);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    npm["v24.1.0"] = () => { throw new Error("the process ended here"); };
+    await expect(applyCopies(await approve(), { scope, run } as never)).rejects.toThrow("ended here");
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    setVersion(folder, now);
+    npm = {};
+    calls = [];
+
+    const approved = await approve();
+    expect(approved.plan.store.blockers).toEqual([]);
+    expect(approved.plan.toolRecords).toMatchObject([{ result, versionNow: now }]);
+    expect(toolRows()[0]!.status).toBe("pending");
+    await applyCopies(approved, { scope, run } as never);
+    expect(toolRows().some((row) => row.status === status && row.metadata.versionBefore === "2.1.2")).toBe(true);
+    expect(toolRows().every((row) => row.status !== "pending")).toBe(true);
+    expect(calls).toHaveLength(runs);
+  });
+
+  test("only a run that installs or removes Make Docs counts as a working package manager", () => {
+    expect(packageManagerWorks(["npm install @brucewaynedecoy/make-docs@2.2.2"])).toBe(true);
+    expect(packageManagerWorks(["/n/node /n/npm-cli.js install --global --prefix /a b/c @brucewaynedecoy/make-docs@2.2.2"])).toBe(true);
+    expect(packageManagerWorks(["npm exec @brucewaynedecoy/make-docs@latest update", "npm install left-pad", "node /x/make-docs mcp"])).toBe(false);
+    expect(packageManagerWorks(null)).toBeNull();
+  });
+});
+
+describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
+  test("schema 9: a setup lock that is proven dead does not stop the change, and it stays", async () => {
+    makeStore(9);
+    addLock({ pid: deadProcess() });
+    const approved = await approve();
+    expect(approved.plan.store.blockers).toEqual([]);
+    const result = await applyStore(approved, []);
+    expect(result).toMatchObject({ result: "converted", schemaVersion: 10, backupPath: expect.stringContaining("store.db.") });
+    expect(existsSync(result.backupPath!)).toBe(true);
+    expect(withDb((db) => [db.prepare("SELECT count(*) AS n FROM installation_locks").get(), db.prepare("SELECT status FROM installation_operations").get()])).toMatchObject([{ n: 1 }, { status: "pending" }]);
+  });
+
+  test.each([
+    ["a live process", { pid: process.pid }],
+    ["another computer", { pid: 1, host: "another-computer.invalid" }],
+    ["files outside the project", { pid: 0, stepPath: "/somewhere/skills/SKILL.md" }],
+  ])("schema 9: a lock of %s stops the run before the question, and the change refuses it too", async (_name, lock) => {
+    makeStore(9);
+    const approved = await approve();
+    addLock({ ...lock, pid: lock.pid || deadProcess() });
+    expect((await plan()).store.blockers).toMatchObject([{ kind: "setup-running" }]);
+    expect(await applyStore(approved, [])).toMatchObject({ result: "blocked", schemaVersion: 9 });
+    expect(schema()).toBe(9);
+  });
+
+  test("a copy that stays too old keeps the Store and the projects as they are", async () => {
+    makeStore(9);
+    addCopy("v24.1.0", "2.1.2");
+    npm["v24.1.0"] = () => ({ exitCode: 1 });
+    const outcome = await applyUpdate(await approve(), () => {}, { copies: (approved, options) => applyCopies(approved, { ...options, scope, run } as never), store: applyStore, projects: async () => { throw new Error("no project may run"); } });
+    expect(outcome.store).toMatchObject({ result: "blocked", reason: expect.stringContaining("is still version 2.1.2") });
+    expect(schema()).toBe(9);
+    expect(outcomeExitCode(outcome)).toBe(1);
+  });
+});
+
+describe("W38 R0 P2: the handover", () => {
+  const answer = (latest: string | null): RunProgram => async (_file, args) => {
+    if (args.includes("view")) return latest === null ? { exitCode: 1, stdout: "", stderr: "" } : { exitCode: 0, stdout: JSON.stringify(latest), stderr: "" };
+    return { exitCode: 0, stdout: `${latest}\n`, stderr: "" };
+  };
+  const hand = async (latest: string | null, env: NodeJS.ProcessEnv = {}) => {
+    const started: { args: readonly string[]; env: NodeJS.ProcessEnv }[] = [];
+    let text = "";
+    const code = await handOverToNewerVersion({
+      version: "2.2.2", scope: createSearchScope({ env: { PATH: process.env.PATH, ...env }, home: root }), args: ["--target", "/p"], write: (part) => { text += part; },
+      run: answer(latest), start: async (_file, args, next) => { started.push({ args, env: next }); return 5; },
+    });
+    return { code, started, text };
+  };
+
+  test("a newer stable version starts one time, with the exact version and the same options", async () => {
+    const { code, started } = await hand("2.2.3");
+    expect(code).toBe(5);
+    expect(started).toHaveLength(1);
+    expect(started[0]!.args).toEqual(expect.arrayContaining(["exec", "--yes", "--package=@brucewaynedecoy/make-docs@2.2.3"]));
+    expect(started[0]!.args.slice(-4)).toEqual(["make-docs", "update", "--target", "/p"]);
+    expect((await hand("2.2.4", { [HANDOVER_ENV]: started[0]!.env[HANDOVER_ENV] })).code).toBeNull();
+  });
+
+  test.each([["the same version", "2.2.2"], ["a lower version", "2.2.1"], ["a preview", "2.3.0-beta.1"]])("%s never takes over", async (_name, latest) => {
+    expect(await hand(latest)).toMatchObject({ code: null, started: [] });
+  });
+
+  test("no answer from npm: it says so and continues", async () => {
+    expect(await hand(null)).toMatchObject({ code: null, started: [], text: expect.stringContaining("npm did not answer") });
+  });
+});
+
+describe.skipIf(process.platform === "win32")("W38 R0 P2: the command", () => {
+  const command = async (options: Partial<Parameters<typeof runUpdateCommand>[0]> & object) => {
+    let text = "";
+    const questions: string[] = [];
+    const code = await runUpdateCommand({
+      scope, storeRoot: store, currentFolder: root, runningScript: "", toolRecords: records, terminal: true, write: (part) => { text += part; },
+      ask: async (question) => { questions.push(question); return false; }, handover: { run: async () => ({ exitCode: 1, stdout: "", stderr: "" }) }, ...options,
+    });
+    return { code, text, questions };
+  };
+
+  test("--yes does not approve: the question still comes, and No changes nothing", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    expect(await command({ yes: true })).toMatchObject({ code: 1, questions: ["Update 1 copy of Make Docs now?"], text: expect.stringContaining("Nothing changed.") });
+    expect(calls).toEqual([]);
+    expect(toolRows()).toEqual([]);
+  });
+
+  test("no terminal and a known agent get the plan only, with exit code 2", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    expect(await command({ terminal: false, yes: true })).toMatchObject({ code: 2, questions: [], text: expect.stringContaining("A person must approve") });
+    const agent = createSearchScope({ env: { ...scope.env, CLAUDECODE: "1" }, home: scope.home, platform: "linux" });
+    expect(await command({ scope: agent })).toMatchObject({ code: 2, questions: [], text: expect.stringContaining("An agent started this command") });
+  });
+
+  test("nothing is left: it says so and asks nothing", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", VERSION);
+    expect(await command({})).toMatchObject({ code: 0, questions: [], text: expect.stringContaining("Everything is up to date.") });
+  });
+});

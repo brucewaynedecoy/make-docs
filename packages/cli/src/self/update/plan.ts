@@ -9,6 +9,7 @@ import type { UnreadableAgentFile } from "./agent-entries";
 import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
+import { nameCopiesWithoutManager, reviewToolRecords, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
 import { compareVersions } from "./version";
 
 /**
@@ -28,6 +29,8 @@ export interface UpdatePlan {
   agentEntryProblems: AgentEntryProblem[];
   unreadableAgentFiles: UnreadableAgentFile[];
   store: PlannedStore;
+  /** Tool updates that stopped. Their results are saved after the Yes (R-LIFE-14). */
+  toolRecords: PlannedToolRecord[];
   projects: PlannedProject[];
   missingFolders: string[];
   disconnectedDrives: ProjectSurvey["disconnectedDrives"];
@@ -39,16 +42,19 @@ export interface PlannedStore {
   from: number | null;
   to: number;
   action: "convert" | "current" | "absent";
-  /** Why the Store cannot change now. Empty when it can, or when it needs no change. */
+  /** Why the update cannot run now. Empty when it can. Most reasons are about a change of the Store. */
   blockers: StoreBlocker[];
-  /** A stopped setup left its lock, and the Store must change first. Setup and recovery refuse until then. */
+  /**
+   * A stopped setup left its lock, and the Store must change first. Setup and recovery refuse
+   * until then. The one Yes passes a lock that is proven dead (R-LIFE-11).
+   */
   waitsForChange: boolean;
   /** Tool updates that started and have no saved result. */
   unfinishedToolUpdates: number;
 }
 
 export interface StoreBlocker {
-  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails";
+  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails" | "tool-update";
   text: string;
   nextAction: string;
 }
@@ -64,6 +70,8 @@ export interface BuildUpdatePlanOptions {
   /** Where the search for copies looks. A caller can give another scope. */
   scope?: SearchScope;
   runningScript?: string;
+  /** How the review of a stopped tool update asks a copy and the computer. A test can replace it. */
+  toolRecords?: ToolRecordOptions;
 }
 
 export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Promise<UpdatePlan> {
@@ -77,30 +85,73 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       : { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
     const folders = [...new Set([currentFolder, ...facts.checkouts.map((checkout) => checkout.rootPath)])].filter((folder) => existsSync(folder));
     const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1] });
-    const copies = planToolCopies(search.copies, packageMeta.version);
+    const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version));
+    const records = await reviewToolRecords(scope, facts, copies, options.toolRecords);
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     return {
       schemaVersion: 1, version: packageMeta.version,
       invocation: { command: installed ? "make-docs" : `npx -y ${SELF_PACKAGE_NAME}@latest`, installed },
       homes: [...new Set([scope.home, scope.realpath(scope.home) ?? scope.home])], copies, agentEntryProblems: search.entryProblems, unreadableAgentFiles: search.unreadableAgentFiles,
-      store: planStore(facts, copies),
+      store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
     };
   });
 }
 
-function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[]): PlannedStore {
+/** True when this version of the tool can open the Store after the change. Null is a copy that does not answer. */
+export function canOpenNewStore(version: string | null): boolean {
+  return version !== null && (compareVersions(version, STORE_TEN_VERSION) ?? -1) >= 0;
+}
+
+/** R-UPDATE-7: the first copy on PATH, a copy that an agent entry uses, and a copy that the plan updates. */
+export function isProtectedCopy(copies: readonly PlannedCopy[], copy: PlannedCopy): boolean {
+  return copy.action === "update" || copy.usedBy.length > 0 || copy === copies.find((entry) => entry.onPath !== null);
+}
+
+/** Read the Store again right before the first change. It gives what stops the run now. */
+export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Promise<StoreBlocker[]> {
+  return withStoreReadCopy(storeRoot, (facts) => {
+    const now = planStore(facts, plan.copies, { records: [], problems: [] }).blockers;
+    const known = new Set(plan.toolRecords.map((record) => record.operationId));
+    if (facts.pendingToolOperations.some((operation) => operation.operation.startsWith("tool.") && !known.has(operation.operationId))) {
+      now.push({ kind: "tool-update", text: "Another update or removal of Make Docs started.", nextAction: "Let it finish. Then run this command again." });
+    }
+    return now;
+  });
+}
+
+function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview): PlannedStore {
   const store: PlannedStore = {
     root: facts.storeRoot, from: facts.schemaVersion, to: facts.targetSchemaVersion,
     action: facts.state === "absent" ? "absent" : facts.needsChange ? "convert" : "current", blockers: [],
     waitsForChange: facts.needsChange && facts.locks.some((lock) => lock.liveness === "dead"),
     unfinishedToolUpdates: facts.pendingToolOperations.filter((operation) => operation.operation.startsWith("tool.")).length,
   };
-  if (store.action !== "convert") return store;
+  for (const problem of records.problems) store.blockers.push({ kind: "tool-update", ...problem });
   const nameOf = (match: (checkout: StoreReadFacts["checkouts"][number]) => boolean, fallback: string): string => {
     const checkout = facts.checkouts.find(match);
     return checkout ? checkout.name ?? path.basename(checkout.rootPath) : fallback;
   };
+  // A setup that still runs can be a copy that this update replaces, so it also stops a run with only copies.
+  const change = store.action === "convert";
+  if (change || copies.some((copy) => copy.action === "update")) {
+    for (const lock of facts.locks.filter((entry) => !entry.provenDead)) {
+      const project = nameOf((checkout) => checkout.rootPath === lock.rootPath, lock.rootPath);
+      if (lock.liveness === "dead") {
+        store.blockers.push({
+          kind: "setup-running", text: `A setup stopped in ${project}, and its record also names files outside that project.`,
+          // Only the version that made the lock, or one of the same age, can repair it before the Store changes.
+          nextAction: `Go to the folder of that project, run \`${change ? `npx -y ${SELF_PACKAGE_NAME}@2.1.2` : "make-docs"} project state status\`, and do the step that it shows. Then run this command again.`,
+        });
+        continue;
+      }
+      store.blockers.push({
+        kind: "setup-running", text: `Setup ${lock.liveness === "alive" ? "runs" : "can still run"} in ${project} (process ${lock.pid}).`,
+        nextAction: "Let that setup finish. Then run this command again.",
+      });
+    }
+  }
+  if (!change) return store;
   const wait = "Let the agent finish, or close that session. Then run this command again.";
   for (const claim of facts.liveClaims) {
     store.blockers.push({ kind: "agent-work", text: `An agent holds work in ${nameOf((checkout) => checkout.projectId === claim.projectId, claim.projectId)} until ${localTime(claim.expiresAt)}.`, nextAction: wait });
@@ -108,18 +159,9 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[]): Plann
   for (const assignment of facts.runningAssignments) {
     store.blockers.push({ kind: "agent-work", text: `A factory agent works in ${nameOf((checkout) => checkout.checkoutId === assignment.checkoutId, assignment.projectId)} now.`, nextAction: wait });
   }
-  for (const lock of facts.locks) {
-    // A dead process alone is no proof that its setup ended. The write path must still take the exclusive lock.
-    if (lock.liveness === "dead") continue;
-    store.blockers.push({
-      kind: "setup-running", text: `Setup ${lock.liveness === "alive" ? "runs" : "can still run"} in ${nameOf((checkout) => checkout.rootPath === lock.rootPath, lock.rootPath)} (process ${lock.pid}).`,
-      nextAction: "Let that setup finish. Then run this command again.",
-    });
-  }
   const firstOnPath = copies.find((copy) => copy.onPath !== null);
   for (const copy of copies) {
-    const opensNewStore = copy.version !== null && (compareVersions(copy.version, STORE_TEN_VERSION) ?? -1) >= 0;
-    if (copy.action !== "named-only" || opensNewStore || !(copy === firstOnPath || copy.usedBy.length > 0)) continue;
+    if (copy.action !== "named-only" || canOpenNewStore(copy.version) || !(copy === firstOnPath || copy.usedBy.length > 0)) continue;
     store.blockers.push({
       kind: "old-copy", text: `${copy.path} cannot open the new Store, and ${copy.usedBy.length > 0 ? `${copy.usedBy.join(" and ")} ${copy.usedBy.length === 1 ? "uses" : "use"} it` : "it is the first copy on PATH"}. ${copy.reason}`,
       nextAction: copy.nextAction ?? "Update that copy first.",
@@ -133,7 +175,7 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[]): Plann
 
 /** Work that one Yes can approve. A project that needs the person or that is busy is not such work. */
 export function hasWork(plan: UpdatePlan): boolean {
-  return plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
+  return plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.toolRecords.length > 0 || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
 }
 
 export interface ResolvedStep {
@@ -145,7 +187,7 @@ export interface ResolvedStep {
 
 /** Commands that refuse an older Store. Setup can change such a Store, but not while a lock is there. */
 const NEEDS_NEW_STORE = /^(?:setup store|project (?:state recover|release|layout)) /;
-const WAIT = "This computer first needs the next step of the new version: the change of the Store. Nothing is lost, and you do not have to repair anything now.";
+const AFTER_CHANGE = "This update changes the Store first. Do this step after it.";
 
 /**
  * A next step in the form that this person uses (R-UPDATE-13). Setup from `npx` saves a
@@ -154,12 +196,12 @@ const WAIT = "This computer first needs the next step of the new version: the ch
  */
 export function resolveStep(plan: Pick<UpdatePlan, "invocation" | "store">, next: NextStep): ResolvedStep {
   if (next.command === null) return { first: null, command: null, text: next.text };
-  if (plan.store.action === "convert" && (NEEDS_NEW_STORE.test(`${next.command} `) || (plan.store.waitsForChange && next.command.startsWith("setup")))) return { first: null, command: null, text: WAIT };
+  const after = plan.store.action === "convert" && (NEEDS_NEW_STORE.test(`${next.command} `) || (plan.store.waitsForChange && next.command.startsWith("setup"))) ? AFTER_CHANGE : null;
   const savesLaunchPath = /^setup(?! store\b)/.test(next.command);
   if (!plan.invocation.installed && savesLaunchPath) {
-    return { first: `First install Make Docs: npm install --global ${SELF_PACKAGE_NAME}@latest`, command: `make-docs ${next.command}`, text: next.text };
+    return { first: `${after ? `${after} ` : ""}First install Make Docs: npm install --global ${SELF_PACKAGE_NAME}@latest`, command: `make-docs ${next.command}`, text: next.text };
   }
-  return { first: null, command: `${plan.invocation.command} ${next.command}`, text: next.text };
+  return { first: after, command: `${plan.invocation.command} ${next.command}`, text: next.text };
 }
 
 export type UpdateStatus = "planned" | "approval-required" | "complete" | "blocked";

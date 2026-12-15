@@ -57,6 +57,7 @@ export function renderQuestion(plan: UpdatePlan): string {
   if (plan.store.action === "convert") parts.push({ verb: "change", what: "the Store" });
   if (updated > 0) parts.push({ verb: "update", what: count(updated, "project") });
   if (recorded > 0) parts.push({ verb: "update", what: `the records of ${count(recorded, "project")}` });
+  if (plan.toolRecords.length > 0) parts.push({ verb: "save", what: `the result of ${count(plan.toolRecords.length, "earlier tool update")}` });
   const words = parts.map((part, index) => parts[index - 1]?.verb === part.verb ? part.what : `${part.verb} ${part.what}`);
   const text = words.length > 1 ? `${words.slice(0, -1).join(", ")}${words.length > 2 ? "," : ""} and ${words.at(-1)}` : words[0] ?? "";
   return `${text.charAt(0).toUpperCase()}${text.slice(1)} now?`;
@@ -95,9 +96,9 @@ function nothingLines(plan: UpdatePlan): string[] {
 function blockedLines(plan: UpdatePlan): string[] {
   const steps = [...new Set(plan.store.blockers.map((blocker) => blocker.nextAction))];
   return [
-    "Make Docs cannot change the Store now. Nothing changed.",
-    ...plan.store.blockers.map((blocker) => `  ${home(plan, blocker.text)}`),
-    ...steps.map((text) => home(plan, text)),
+    plan.store.blockers.every((blocker) => blocker.kind === "tool-update") || plan.store.action !== "convert" ? "Make Docs cannot update this computer now. Nothing changed." : "Make Docs cannot change the Store now. Nothing changed.",
+    ...plan.store.blockers.map((blocker) => `  ${homePath(plan, blocker.text)}`),
+    ...steps.map((text) => homePath(plan, text)),
   ];
 }
 
@@ -111,30 +112,30 @@ function copyLines(plan: UpdatePlan): string[] {
       copy.action === "current" ? "up to date" : copy.action === "named-only" ? "needs you" : null,
       copy.usedBy.length > 0 ? `${list(copy.usedBy)} ${copy.usedBy.length === 1 ? "uses" : "use"} this copy` : null,
     ].filter((note) => note !== null);
-    lines.push(`  ${label(copy).padEnd(width)}   ${home(plan, copy.path)}${notes.length > 0 ? `   ${notes.join("; ")}` : ""}`);
+    lines.push(`  ${label(copy).padEnd(width)}   ${homePath(plan, copy.path)}${notes.length > 0 ? `   ${notes.join("; ")}` : ""}`);
     if (copy.reason) lines.push(`    ${copy.reason}`);
-    if (copy.nextAction) lines.push(`    ${home(plan, copy.nextAction)}`);
+    if (copy.nextAction) lines.push(`    ${homePath(plan, copy.nextAction)}`);
   }
   for (const entry of plan.agentEntryProblems) {
     if (entry.problem === "unknown") {
-      lines.push(`  ${entry.agent} starts Make Docs in a way that Make Docs does not know. This update cannot check that copy.`, "    Look at the Make Docs entry in the settings file.", `    Settings file: ${home(plan, entry.file)}`);
+      lines.push(`  ${entry.agent} starts Make Docs in a way that Make Docs does not know. This update cannot check that copy.`, "    Look at the Make Docs entry in the settings file.", `    Settings file: ${homePath(plan, entry.file)}`);
       continue;
     }
     lines.push(
       entry.problem === "runner-cache"
         ? `  ${entry.agent} starts Make Docs from a temporary npx folder. This update cannot change that copy.`
         : `  ${entry.agent} starts a Make Docs file that is not there.`,
-      `    Settings file: ${home(plan, entry.file)}`,
+      `    Settings file: ${homePath(plan, entry.file)}`,
       ...stepLines(plan, "setup system", "to repair it.").map((line) => `    ${line}`),
     );
   }
-  for (const entry of plan.unreadableAgentFiles) lines.push(`  Make Docs cannot read this ${entry.agent} settings file: ${home(plan, entry.file)}`);
+  for (const entry of plan.unreadableAgentFiles) lines.push(`  Make Docs cannot read this ${entry.agent} settings file: ${homePath(plan, entry.file)}`);
   return [...lines, ""];
 }
 
 function storeLines(plan: UpdatePlan): string[] {
   const { store } = plan;
-  const lines = [`Your records (the Store in ${home(plan, store.root)})`];
+  const lines = [`Your records (the Store in ${homePath(plan, store.root)})`];
   if (store.action === "absent") lines.push("  There is no Store on this computer. No change.");
   else if (store.action === "current") lines.push("  Already in the new format. No change.");
   else {
@@ -214,7 +215,7 @@ function projectRow(plan: UpdatePlan, project: PlannedProject, files: string | n
   const branch = project.git ? project.git.branch ? `branch ${project.git.branch}` : "no branch is open" : "no Git";
   const own = project.files.filter((file) => file.ownUncommittedText).map((file) => file.path);
   return [
-    `  ${project.name.padEnd(width)}   ${home(plan, project.root)}   ${branch}${files ? `   ${files}` : ""}`,
+    `  ${project.name.padEnd(width)}   ${homePath(plan, project.root)}   ${branch}${files ? `   ${files}` : ""}`,
     ...(project.otherWork ? ["      You have other uncommitted work here. It stays as it is."] : []),
     ...(own.length > 0 ? [`      ${list(own)} also ${own.length === 1 ? "has" : "have"} a change that is not committed. It stays.`] : []),
     ...(project.git?.behind ? [`      ${count(project.git.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
@@ -225,7 +226,7 @@ function projectRow(plan: UpdatePlan, project: PlannedProject, files: string | n
 function personRow(plan: UpdatePlan, project: PlannedProject, steps: boolean): string[] {
   const next = project.nextStep ? resolveStep(plan, project.nextStep) : null;
   return [
-    `  ${project.name}   ${home(plan, project.root)}`,
+    `  ${project.name}   ${homePath(plan, project.root)}`,
     ...(project.reason ? [`    ${project.reason}`] : []),
     ...(steps && next?.first ? [`    ${next.first}`] : []),
     ...(steps && next ? [next.command ? `    In that folder, run \`${next.command}\` ${next.text}` : `    ${next.text}`] : []),
@@ -266,7 +267,7 @@ function names(projects: readonly PlannedProject[]): string {
 }
 
 /** A path in the home folder starts with `~` on the screen. Commands never hold such a path. */
-function home(plan: UpdatePlan, text: string): string {
+export function homePath(plan: UpdatePlan, text: string): string {
   // The longest spelling goes first: on macOS, /private/var/x also holds /var/x.
   return [...plan.homes].sort((left, right) => right.length - left.length).filter((folder) => path.dirname(folder) !== folder).reduce((result, folder) => result.replaceAll(`${folder}${path.sep}`, `~${path.sep}`), text);
 }

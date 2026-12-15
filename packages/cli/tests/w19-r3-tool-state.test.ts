@@ -4,7 +4,6 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runToolUpdateCommand } from "../src/self/update-tool";
 import { runToolUninstallCommand } from "../src/self/uninstall-tool";
 import * as installationState from "../src/store/installation-state";
 import { withInstallationDatabase } from "../src/store/installation-state";
@@ -19,18 +18,6 @@ afterEach(()=>{vi.restoreAllMocks();for(const root of roots.splice(0))rmSync(roo
 describe("required global tool operation state",()=>{
  it("reads missing machine state without creating a Store",()=>{
   const f=fixture();expect(listPendingToolOperations(f.root,f.store)).toEqual([]);expect(existsSync(f.store)).toBe(false);
- });
- it("saves intent before invoking the manager and records its result without a project identity",async()=>{
-  const f=fixture();const exec=vi.fn(async()=>{expect(rows(f.root,f.store)).toMatchObject([{status:"pending"}]);return{exitCode:0};});
-  await runToolUpdateCommand({yes:true,targetDir:f.root,storeRoot:f.store,argv1:binary,execPath:"/usr/local/bin/node",realpath:x=>x,exec,output});
-  expect(exec).toHaveBeenCalledOnce();expect(rows(f.root,f.store)).toMatchObject([{status:"completed"}]);
-  expect(readdirSync(f.root)).toEqual([]);
-  const count=withInstallationDatabase(f.root,db=>db.prepare("SELECT count(*) AS n FROM installation_checkouts").get(),{storeRoot:f.store,readOnly:true});expect(count).toEqual({n:0});
- });
- it("does not invoke the manager when the Store is corrupt",async()=>{
-  const f=fixture();mkdirSync(f.store);writeFileSync(path.join(f.store,"store.db"),"corrupt");const exec=vi.fn(async()=>({exitCode:0}));
-  await expect(runToolUpdateCommand({yes:true,targetDir:f.root,storeRoot:f.store,argv1:binary,execPath:"/usr/local/bin/node",realpath:x=>x,exec,output})).rejects.toThrow();
-  expect(exec).not.toHaveBeenCalled();expect(readdirSync(f.root)).toEqual([]);
  });
  it("keeps failed manager outcomes in the Store",async()=>{
   const f=fixture();prepareToolOperationStore(f.root,f.store);
