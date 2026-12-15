@@ -3,6 +3,7 @@ import { platform } from "../platform";
 import { isPlainCommandWord, projectFolderNextAction } from "../project-folder-next-action";
 import { resolveResourceSelection } from "../resource-selection";
 import { makeDocsInvocation } from "../self/invocation";
+import { publishedTextVersion } from "../self/update/published-texts";
 import { loadMakeDocsConfigOrThrow } from "../config";
 import { loadGlobalConfig } from "../store/global-config";
 import { resolveStoreRoot } from "../store/paths";
@@ -30,6 +31,14 @@ export interface InstalledAssetClassification {
   freshness: "not-checked" | "fresh" | "stale";
   recordedSourceVersion: string;
   missingProof: string[];
+  /**
+   * Set when the text differs from its record, or has no record (PRD 18 R-UPGRADE-CLASS-15).
+   * `running`: it is the text of this version. `published`: an earlier published version
+   * shipped it. `none`: neither. It never says who changed the file, and it changes no state.
+   */
+  knownText?: "running" | "published" | "none";
+  /** The first published version that shipped the text. Only with `published`. */
+  knownTextVersion?: string;
 }
 
 /** Ownership proof is independent of the current package and of matching bytes. */
@@ -147,10 +156,22 @@ export function classifyInstalledAssets(targetRoot: string, manifest: InstallMan
     const digest = getManifestFileHash(relativePath, content);
     item.trust = installedAssetTrust(manifest, relativePath, digest);
     item.missingProof = installedAssetMissingProof(manifest, relativePath, digest);
+    const runningText = (): string | null | undefined => kind === "router-block" ? hashText(getThinRouterManagedBody(relativePath, profile)) : kind === "system-resource" ? resources.get(file?.sourceId.slice(9) ?? resourcePaths.get(relativePath) ?? "") : file && isSkill(file) ? undefined : desired.get(relativePath) ? getManifestFileHash(relativePath, desired.get(relativePath)!.content) : undefined;
+    const setKnownText = (): void => {
+      if (digest === null || (file && isSkill(file))) return;
+      let running: string | null | undefined;
+      // A path that this version no longer ships has no running text.
+      try { running = runningText(); } catch { running = null; }
+      const version = digest === running ? null : publishedTextVersion(relativePath, digest);
+      item.knownText = digest === running ? "running" : version ? "published" : "none";
+      if (version) item.knownTextVersion = version;
+    };
+    if (item.trust === "untracked") setKnownText();
     if (item.trust === "project-owned" || item.trust !== "trusted") continue;
     item.integrity = digest === null ? "malformed" : digest !== file.hash ? "edited" : "intact";
+    if (item.integrity === "edited") setKnownText();
     if (item.integrity !== "intact") continue;
-    const expected = kind === "router-block" ? hashText(getThinRouterManagedBody(relativePath, profile)) : kind === "system-resource" ? resources.get(file.sourceId.slice(9)) : isSkill(file) ? undefined : desired.get(relativePath) ? getManifestFileHash(relativePath, desired.get(relativePath)!.content) : undefined;
+    const expected = runningText();
     if (expected) item.freshness = expected === digest ? "fresh" : "stale";
     if (kind === "router-block" && item.freshness === "fresh" && manifest.packageVersion === readPackageMeta().version) item.recordedSourceVersion = manifest.packageVersion;
   }

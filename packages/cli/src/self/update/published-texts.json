@@ -1,0 +1,526 @@
+{
+ "schemaVersion": 1,
+ "versions": [
+  "1.0.0-rc.1",
+  "2.0.2",
+  "2.0.3",
+  "2.0.4",
+  "2.0.5",
+  "2.0.6",
+  "2.0.7",
+  "2.0.8",
+  "2.0.9",
+  "2.1.0",
+  "2.1.1",
+  "2.1.2",
+  "2.2.0",
+  "2.2.1"
+ ],
+ "texts": {
+  ".make-docs/AGENTS.md": {
+   "0a941a0782623b4c09577c85e7e2b02e8ceb79b6029c6271d36d2f8ad206fa6c": "2.0.2"
+  },
+  ".make-docs/CLAUDE.md": {
+   "0a941a0782623b4c09577c85e7e2b02e8ceb79b6029c6271d36d2f8ad206fa6c": "2.0.2"
+  },
+  ".make-docs/archive/AGENTS.md": {
+   "8e7111f550623dd94c90fb3df42e5d45ce2dabc764b633135865e5af68b8663c": "2.0.2"
+  },
+  ".make-docs/archive/CLAUDE.md": {
+   "8e7111f550623dd94c90fb3df42e5d45ce2dabc764b633135865e5af68b8663c": "2.0.2"
+  },
+  ".make-docs/scripts/check_path_hygiene.py": {
+   "be2eac13966e77a10d5743b97fc38c6cb60822f0629158007dbe8ab1629f3db4": "1.0.0-rc.1"
+  },
+  ".make-docs/system-resources.catalog.json": {
+   "53f761b0af5173ab03c50345c0f7bd52c656149f0da4c7562f8d53c382d6ac96": "2.0.2",
+   "463f44c4ea92b5b081ec0082b9a9c56c2d56a1dd166d48a9f565bfcf8d288874": "2.0.5",
+   "ea0bd0f768a9c272c54cf68eb7a8163696d4b5489334efc70c1178cd456a3e55": "2.1.0",
+   "c4bc81a94320599b718ccb9382eb294588d9c940341c440aff3b2d431885336f": "2.2.0"
+  },
+  ".make-docs/system-resources.schema.json": {
+   "ebb5d4e866897b599c056abd21a5e990f8105e94de3be9f52f4c416e5f363122": "2.0.2",
+   "b98895d9de48d603b01bd41aed8ce8f2290d4cb7aa2ad0e7c8d7400d2d04a82b": "2.0.5",
+   "fa7ea50dec875c9e3b80fbf20aa59e94ce9a92d39fb2a8c331a80427fa019fb0": "2.1.0"
+  },
+  ".make-docs/system/AGENTS.md": {
+   "88293c73a5bc632779051c0cb91dfabdd0cf0b85eee300015e6911fc00cd82db": "2.0.2"
+  },
+  ".make-docs/system/CLAUDE.md": {
+   "88293c73a5bc632779051c0cb91dfabdd0cf0b85eee300015e6911fc00cd82db": "2.0.2"
+  },
+  ".make-docs/system/contracts/AGENTS.md": {
+   "6fd757defa7b4b2cb0b8dd09d1e27b1767a29d909f272320d3044c366220fcd2": "2.0.2"
+  },
+  ".make-docs/system/contracts/CLAUDE.md": {
+   "6fd757defa7b4b2cb0b8dd09d1e27b1767a29d909f272320d3044c366220fcd2": "2.0.2"
+  },
+  ".make-docs/system/contracts/commit-message-convention.md": {
+   "5b7a61cffee7a892324cc8eec4e6165e9e78f2853aefd5a52977bdb4eb4b7222": "2.0.2"
+  },
+  ".make-docs/system/contracts/coverage-pass-contract.md": {
+   "af2e5c00138796de7dea6ddb5250452e5e01b9ce2a27e2f10542068073802d8d": "2.0.2"
+  },
+  ".make-docs/system/contracts/deferred-obligation-contract.md": {
+   "ff39716897eeffaf1b03d8a952db31d5fabc2c16c19403f93d24ef4717eaf2c5": "2.0.2"
+  },
+  ".make-docs/system/contracts/design-contract.md": {
+   "df6a516f28df35a42d8dbbd71f9e2ec149e74d096c16fc2a58de9882ef6196ec": "2.0.2",
+   "0b6fd974b87453ea1a02cedd6575ef3a317838d874933e4405df39fb2550b47c": "2.0.9"
+  },
+  ".make-docs/system/contracts/factory-contract.md": {
+   "590bca8a8a59da52690a1133f26989f585ed7ff9937beb2a3fabf60db667420d": "2.1.0",
+   "6361aadd24cee848566ad05713d07fef87b3b1125b36216ae58ef5e9be68e613": "2.2.0",
+   "1264949b7c79beb42cbdf31a80a99ad874dadad2fb5c8af6039dc8097ae1aece": "2.2.1"
+  },
+  ".make-docs/system/contracts/guide-contract.md": {
+   "20d611a783c263e76517cfb27f34baed6d99a6a64f4555ff1d131ce43cba1a83": "2.0.2"
+  },
+  ".make-docs/system/contracts/history-record-contract.md": {
+   "5cf372c76075e04dbd719fc89ae0b84a524d3e5503ddb555c749223a72b7e701": "2.0.2"
+  },
+  ".make-docs/system/contracts/human-experience-contract.md": {
+   "4763dd8e3b9315c0352327d44df014384c7c0dd07a8626b8c49b88ca9c669a9a": "2.0.2"
+  },
+  ".make-docs/system/contracts/naive-uat-contract.md": {
+   "94dc29bbe1a322669d0aceace00effb8b8ec6783009695506ad19ed7795b58b3": "2.0.2"
+  },
+  ".make-docs/system/contracts/output-contract.md": {
+   "7b2cce55828f96763eeed3b57b54a7747823aeb791fafb73af949c84d332b086": "2.0.2",
+   "0d522103042f664f35eb426c1e4c9058d59d9cd2e405c8e68939bd3674106fa6": "2.0.4",
+   "d64319de02c939df4aa5c1722348627e235191dd652c205b6d2c6fe0cd2ae49b": "2.0.9",
+   "95d976a6a433fec1e8b266bb13f6d73d5a2417b03e1acd88898b85662415f88e": "2.1.0"
+  },
+  ".make-docs/system/contracts/performance-evidence-governance.md": {
+   "bbf11716947bc033aaa7957f51553cf9277bf0e70004a069d4d7ff0e4fb3318c": "2.0.2",
+   "2feb8a7c013320b9d2a7155b7b4ace97192c206eadd7a1ffbdda840791875116": "2.1.0"
+  },
+  ".make-docs/system/contracts/system-resource-contract.md": {
+   "1f66bd3a8d5191874c76a71eb8425f074cf7ab6cdb0c9fccc79fee75b1cdc243": "2.0.2",
+   "5c0f866470d55c2d89ac399333f484fe4a763c1951854d0d3aef337a66c0ad30": "2.0.5",
+   "6af30dae1cdf379e09256680c71c1975a70518ad5007e701cff3aecae18041ad": "2.2.1"
+  },
+  ".make-docs/system/prompts/AGENTS.md": {
+   "d3e7c1c42b1601a516ee8db77bb43e19bac4e6b06d55877c5df7ee979bd36f5e": "2.0.2"
+  },
+  ".make-docs/system/prompts/CLAUDE.md": {
+   "d3e7c1c42b1601a516ee8db77bb43e19bac4e6b06d55877c5df7ee979bd36f5e": "2.0.2"
+  },
+  ".make-docs/system/prompts/coverage-pass-maintainer-guide.prompt.md": {
+   "299a29e9ed7ed18605812906544bfaab4c6cc2f3af13f7d465377ea99b78aa8b": "2.0.2"
+  },
+  ".make-docs/system/prompts/coverage-pass-prd-reconciliation.prompt.md": {
+   "f5bb88a736f34da05c6d8baaede34a1e358fa1b9391047a18ba8339674fcbefd": "2.0.2"
+  },
+  ".make-docs/system/prompts/coverage-pass-testing-uat.prompt.md": {
+   "bcb1592809252c6c454777f630369f46c74ac38134065c61143261dd3461c6dd": "2.0.2"
+  },
+  ".make-docs/system/prompts/coverage-pass-user-guide.prompt.md": {
+   "e94caacb90110266abd86d9a0c08d704be2e4881fc79fb588d7992c279d3f99c": "2.0.2"
+  },
+  ".make-docs/system/prompts/designs-to-plan-change.prompt.md": {
+   "58326fddf82c926b239484629582d1347da331ee875750760f138bd3fde0f655": "2.0.2",
+   "c600dd0736c70443247cd9e42a24a2ae0526c01528a178e5ed279837af64906b": "2.0.9"
+  },
+  ".make-docs/system/prompts/designs-to-plan.prompt.md": {
+   "f1122c598026e0d329c9a2f2b237423d81cc4dbc99541931038aa2ecbd1eb606": "2.0.2"
+  },
+  ".make-docs/system/prompts/docs-path-hygiene-cleanup.prompt.md": {
+   "2809fdfca747574a6e7d289b466366b28a309d7085a7d5c090a16efb1594f513": "2.0.2",
+   "e1c95d42c77344d2f89ebe61068d3b3132fd4aefa23c96cf469459c846390c4c": "2.1.0"
+  },
+  ".make-docs/system/prompts/naive-uat-facilitator.prompt.md": {
+   "eea8a018a38c021cb576a2fb29dc8ea581bb5aa02e89f64a316f9ac37b1a3596": "2.0.2"
+  },
+  ".make-docs/system/prompts/naive-uat-tester.prompt.md": {
+   "adeff323ede9c727a6991f53d5b0f3f8f3b6a3bc888749a86a828e1e36e511a6": "2.0.2"
+  },
+  ".make-docs/system/prompts/performance-coverage.prompt.md": {
+   "b4700c6f04615b75eb4deee804a88ead377da276013913c3f2543ebede259196": "2.0.2"
+  },
+  ".make-docs/system/prompts/plan-to-prd-change.prompt.md": {
+   "23d94fb07ed97538bff8892333c67876691988cb39091cf2fec6832db037a3e1": "2.0.2"
+  },
+  ".make-docs/system/prompts/plan-to-prd-green-field.prompt.md": {
+   "c3a30b4493590acf413325694487c381963c2f5f1dc7788a6ee9bdbfd1f78e96": "2.0.2"
+  },
+  ".make-docs/system/prompts/prd-change-to-work.prompt.md": {
+   "fb48b48807a1bfce8a9f9d94ade13caabe7625b8fa6b7fb6f13b86c1cae6bd4a": "2.0.2",
+   "099ccc79d5e58662cebfff89b21f4203f2c09a5a4c61f67de5c9b4f8825695b4": "2.0.9"
+  },
+  ".make-docs/system/prompts/prd-to-work-full-prd.prompt.md": {
+   "1255ed145eefb6f98369e55304202cbb1efd1ec15f033eac88530cefe7d8e994": "2.0.2"
+  },
+  ".make-docs/system/prompts/prd-to-work-prd-feature.prompt.md": {
+   "23c2bf4af9c561b0cb365afaae1a8d5faf406e8468709c465a159002c2a296e7": "2.0.2"
+  },
+  ".make-docs/system/prompts/request-to-design.prompt.md": {
+   "6432efb83e6da3ce7d6702824209f42b1e56fcc72c6a694ae816f417b448b771": "2.0.2"
+  },
+  ".make-docs/system/prompts/session-to-history-record.prompt.md": {
+   "6619eb41106cc67c4efca431759ddc54011328d77f067d421d951b7b139fd620": "2.0.2"
+  },
+  ".make-docs/system/prompts/update-readme-green-field.prompt.md": {
+   "2f695d40b34cf7d6c484401afc26584f834050d368fe38ba52c45ee3b2544fbf": "2.0.2"
+  },
+  ".make-docs/system/prompts/work-to-commit-message.prompt.md": {
+   "377c646876fadde079ab16f484e33dcdc1dd3cc6be24fb62280609ce52e33fdd": "2.0.2"
+  },
+  ".make-docs/system/prompts/work-to-guides.prompt.md": {
+   "0a379428d09df9f163c71c25521486a502493c8ec625d1eb6446b7d2bfa70a38": "2.0.2"
+  },
+  ".make-docs/system/references/AGENTS.md": {
+   "22c36ca225c071b8b8a8244ddf152ce5739b41ee2352b4c34b955a4d93cdcfab": "2.0.2",
+   "d6e4be2fe0ba65951fa35daee8828b7e691d662d800742155a4df894ad9307b0": "2.1.0"
+  },
+  ".make-docs/system/references/CLAUDE.md": {
+   "22c36ca225c071b8b8a8244ddf152ce5739b41ee2352b4c34b955a4d93cdcfab": "2.0.2",
+   "d6e4be2fe0ba65951fa35daee8828b7e691d662d800742155a4df894ad9307b0": "2.1.0"
+  },
+  ".make-docs/system/references/decision-authority.md": {
+   "c535741a1a333e42f6b82c77f277d2fbda748b6dabdebc6ce5c45961e271b9f7": "2.2.0",
+   "8cb76d04b7a3ea7a14d4477b5fbb68ee6b7da4110755585329f837633fe1a15e": "2.2.1"
+  },
+  ".make-docs/system/references/design-workflow.md": {
+   "ec9feff1a234631f76c55b7de23ecce945f81e1e476cde5a79c3b485b8cd5ec6": "2.0.2"
+  },
+  ".make-docs/system/references/execution-workflow.md": {
+   "66def1727f6cc8982897702ebef5ff88715a44cec5ddba4415bb121392f71130": "2.0.2",
+   "6fb843287a99524338cd80ade49e300151f89d59ff631a74d16f4376e1d7b479": "2.0.9",
+   "d1faa4dd643bef0745c099e050392c11dc566ccaa43f77d44940b30127805fe5": "2.1.0"
+  },
+  ".make-docs/system/references/factory/workflows/build-then-review.md": {
+   "55f89d66034017f21596a866d66561827fd1f2031a7c8cfcbf60ea22f31e04f2": "2.1.0"
+  },
+  ".make-docs/system/references/factory/workflows/lead-and-specialists.md": {
+   "b7b2c202d332adf59b1ec385b91c1177255b1e723d03b88819b486b463389e5a": "2.1.0"
+  },
+  ".make-docs/system/references/factory/workflows/staged-backlog.md": {
+   "ed7763ba2b4e6b669dfc4ad84088d4d59f2c8782d5c94dda5fbeefc4e1e220af": "2.1.0"
+  },
+  ".make-docs/system/references/harness-capability-matrix.md": {
+   "20bf1ab3931a34f6cc7714376f2236fc44c4d74b4a6265fc2536b482290b44f2": "2.0.2",
+   "27d63e08f52fe191e6f196e40fee1e2cc52b6fa2835a1385053fdbadc628867e": "2.1.2",
+   "492e04625a225c0f73594b67301fa88699876ab231b93dcc024adaa61079dd58": "2.2.1"
+  },
+  ".make-docs/system/references/human-experience.md": {
+   "26e332053aa11bc81c6a7e14e4fd8d8de4168a45db1a2ab5d5ac16b2aece7ebc": "2.0.2",
+   "9361ddf43eeab42cf90c3173caa384940e2da2e1a506fdc0118e095fa229f2f7": "2.1.0",
+   "f278ce156566525d7636f01649dcf35cfa6aa4204358613fcab5b7a495d009b9": "2.2.0"
+  },
+  ".make-docs/system/references/lifecycle.md": {
+   "5be56c323082d8ed1da2e05b22b8b84cd26a381c780962320479bbd1056f7673": "2.0.2",
+   "f3407c8b36b474be475c7d24c316253cfd5d93f101fbe0fce7e38c577d5fd116": "2.0.9",
+   "1e45f833091855385318fff3c0aea751ea77014b48577d471b9e727745bea4ef": "2.1.2",
+   "9d09cd8c1616ff89cdf7a67f214186b6d7e6dcfd3ad2cd1b903d31682c6624ec": "2.2.0",
+   "25f454cee7e9182ca237915307190391c4fce3f8a0231750322998b72fff4467": "2.2.1"
+  },
+  ".make-docs/system/references/naive-uat-validation.md": {
+   "452407fdfc7c9541f51bd4ad0fc5071b2319cc96743b237f98b746b61c994cca": "2.0.2",
+   "89d9b05296936f1262ea89ad95342adb9f25b0b731c1e0efefbff289e8382e2f": "2.1.0"
+  },
+  ".make-docs/system/references/naive-uat-workflow.md": {
+   "458aece3ff063a95918db5e51f50b500c7ecf517a1f0e074d339104a95c47ac8": "2.0.2"
+  },
+  ".make-docs/system/references/operating-modes.md": {
+   "8494f8f2a90efc934c1bb4292b02edf8e49ced51aa231300eb596f5882d0ddef": "2.2.0"
+  },
+  ".make-docs/system/references/path-and-link-hygiene.md": {
+   "a9f2e9dac21324302b357dfb9be112ee05da1ed48b96b6970670f36ca38f40f5": "2.0.2",
+   "0fe45060384cbc6fdf1c2283ce56d5c929708f174bd7035db9746c4d64f3cb81": "2.1.0"
+  },
+  ".make-docs/system/references/performance-evidence.md": {
+   "78098335723282d0207a9d4175ad31744b0948c7a832e079ff34b5db05e192ab": "2.0.2"
+  },
+  ".make-docs/system/references/planning-workflow.md": {
+   "3d9b1ce45aed278e2e1f35818b8d0525538088541889b0e5855dcd3efb5e58b5": "2.0.2",
+   "152db7d15d1c71aef28a00a4f486078d739bcc8c538fde5abbef29c33f4c7a52": "2.0.9"
+  },
+  ".make-docs/system/references/prd-change-management.md": {
+   "52a04c4d59dc276cff5f1be74946f57dfaf61b28a45d9f7c4fd0419b2681752d": "2.0.2",
+   "c28a6603ef9c072d50795b1b3743483448692a05e70a0aff5d5c400337dcbebb": "2.0.4",
+   "d82e08e4481097f1bd10c49bd7a83ffb081bdfb85feb0b3996d170e32281f2c3": "2.0.9",
+   "03c8bff117d61d94dab8ebd4e5be67bc835dbbb458d1b308cb0383c436043e73": "2.1.0"
+  },
+  ".make-docs/system/references/project-doctor.md": {
+   "ea9fdd21fa97eb4867d88b62e560e169fef299fb490f2211a837db3bc3105c4e": "2.1.0"
+  },
+  ".make-docs/system/references/wave-model.md": {
+   "c203ff8435cd3a13fe5aab84bd1287c6d90301ac798d9420224369df84c7d1c3": "2.0.2",
+   "6e5225b1c6a0f399e8bb3fa9e256b1cbe7708a10c7eee189c7da77a5dd04041a": "2.0.9",
+   "0483f2f3745ecad2ddb8c3e4906b11cecb9512802b87d4daa73e17ae8c2c8b54": "2.1.0"
+  },
+  ".make-docs/system/references/work-store.md": {
+   "7be3f5eb89d2a83f1736238708f14ccb02234abd12a29b008d46f2085007493f": "2.1.0",
+   "fe93b0f668a9c3a4e65049e85d58636e5577a7e1db2e4b43284e8ef4bb9dea71": "2.1.1",
+   "f6047cc21da6baec7b185c1e092869c914d8dbde80069a9fbc36344241779465": "2.2.0"
+  },
+  ".make-docs/system/templates/AGENTS.md": {
+   "39b53253c01f9488697e98ffd564de9d4614199cdce986380ec06983ad54bdd8": "2.0.2"
+  },
+  ".make-docs/system/templates/CLAUDE.md": {
+   "39b53253c01f9488697e98ffd564de9d4614199cdce986380ec06983ad54bdd8": "2.0.2"
+  },
+  ".make-docs/system/templates/design.md": {
+   "20e8669231b70117ac169102a4f90771908cc1e0ba85253c366c51b914dcdf0e": "2.0.2",
+   "aebec2c0cc7bdb483203bfc3fd177597873328bf36e9601cf9e62f3ecc0eb657": "2.1.2"
+  },
+  ".make-docs/system/templates/guide-maintainer.md": {
+   "bab2d2081350c585579246fcc514a0e20285e7d4f7a58d30a9642321d01ab6ea": "2.0.2"
+  },
+  ".make-docs/system/templates/guide-user.md": {
+   "75ab31f72b685ab079dc2d4033e11fcb42fdc34cc4e5deb633e18cb87e167afb": "2.0.2"
+  },
+  ".make-docs/system/templates/history-record.md": {
+   "1be01e04aab2678c0cb918ba0c80dcbb712a912f9039c9a67fd85a92d0a7f879": "2.0.2"
+  },
+  ".make-docs/system/templates/naive-uat-scenario.md": {
+   "669532481ed8fd561fed009644e9b20d2ac0b78c550f06f020db14e409adc577": "2.0.2"
+  },
+  ".make-docs/system/templates/performance-evidence-profile.md": {
+   "e67bdf7cb4cee44d170b032bb79fb04ca290f64c7cf053dff5f9516964538cec": "2.0.2"
+  },
+  ".make-docs/system/templates/plan-overview.md": {
+   "40d0f6158ddf4331adf85f15070e15a23f8c7c5115abde601f0cca0d8bbde500": "2.0.2",
+   "fdfab72bdbecc421892500a23b8948f7583761509e0b77b710fb980564b4c52b": "2.0.9"
+  },
+  ".make-docs/system/templates/plan-prd-change.md": {
+   "bb99d82f2ea6f6328bd8b250b0b220f6b5b11f0e877bdc0c62874846d858f894": "2.0.2",
+   "5c7536bc9a87e685f84fa18c7caf812b02eedc9dda5833e6e504ab1ab223ca3a": "2.0.9"
+  },
+  ".make-docs/system/templates/plan-prd-decompose.md": {
+   "cee7240f98df5c502a45e7bd2a8d18304c44dd54babab514171c8eb28227158c": "2.0.2",
+   "a1953be7a86328692320789c8ed81d4fe011bae2b83beeebc4c2549ae396111a": "2.0.9"
+  },
+  ".make-docs/system/templates/plan-prd.md": {
+   "083c7143941942c3232c3f29af10bac3f184853fff435ac8014119e355ff7f08": "2.0.2",
+   "1b894572c18fbb2b6e43cff746c201d5623429f4e16d77b6b92c11df56447786": "2.0.9"
+  },
+  ".make-docs/system/templates/prd-architecture.md": {
+   "4dc5638ebef814c7846b75c7a2fcaac57eabb00eed766908d71f6f461d735f9b": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-glossary.md": {
+   "570db73785bda106f7c204898bd3df5079f2a40445e0890bc7459b66ce6273c0": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-index.md": {
+   "db8b9fc117dd0272dd2dbab541e0d5bcf22558da982ebcc27e4e10c59998feeb": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-overview.md": {
+   "10486aa5dde0a344251a3fafd4101a4c206530410f6c49f62cf5e81b0c31cf48": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-reference.md": {
+   "41af687472e76d26b7a13c8d8642b8ac02176867bb7a1a961013d7ee5fabfe56": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-risk-register.md": {
+   "9987df368071d8bf27daf6599a567fc4a63aa6d2dc88796faf7d80c93cf83628": "2.0.2"
+  },
+  ".make-docs/system/templates/prd-subsystem.md": {
+   "93114cae1095eee2dc9f61a91c2a9ab0cfd5792397e0091de6a41b44106ac930": "2.0.2"
+  },
+  ".make-docs/system/templates/work-index.md": {
+   "19337b646c559702820ce7c940588e34429b04978bc5d5ede83a38460e0bee00": "2.0.2",
+   "51555bb687904cb1eb19f99c2b7744d8b547b48301765c9e09ab20475e1c1964": "2.0.9"
+  },
+  ".make-docs/system/templates/work-phase.md": {
+   "8630ab04d4e6c3ad9b80db83ccf0c00f8930917980164d9adedb9989039d5459": "2.0.2",
+   "6d06b177c60e9cb08f3f9d5850e4916211c229a5fdb149cfde0d5dd43fe46a3a": "2.0.9",
+   "cb70756903df43c95dc24f0f48dddf4a8712e7d91430e72746603e7183f63b0b": "2.1.0"
+  },
+  "AGENTS.md": {
+   "bd94d885d4f58bee9e6b906c679d3192f57fb681f08590a17e9ba2c18263e124": "2.0.2",
+   "6810a48594618ac0ec49c1bbab28776d365ddb35c60ef6f549e79e2e16f87744": "2.1.1",
+   "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd": "2.1.2",
+   "271c21eb27c55cacd1b5a0b4db8b6398496bd28959685037c574d7c666946c86": "2.2.0"
+  },
+  "CLAUDE.md": {
+   "bd94d885d4f58bee9e6b906c679d3192f57fb681f08590a17e9ba2c18263e124": "2.0.2",
+   "6810a48594618ac0ec49c1bbab28776d365ddb35c60ef6f549e79e2e16f87744": "2.1.1",
+   "1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd": "2.1.2",
+   "271c21eb27c55cacd1b5a0b4db8b6398496bd28959685037c574d7c666946c86": "2.2.0"
+  },
+  "docs/AGENTS.md": {
+   "3c9e3330c4052e1f384a3b1fc924ae7be41663d44a88797b55c4e767dd26cb3a": "2.0.2",
+   "2805b40cc9f5e5121a908a22401f0b42bec96ad3d11a3dc835c90c31cd593df1": "2.0.2",
+   "da70b76b433367dd3b50239cb37389bd9789921e9fee18ce57f3a888989f7332": "2.1.0",
+   "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c": "2.1.0"
+  },
+  "docs/CLAUDE.md": {
+   "46d8899733aa9514899e744a39bc5025fa4c44aad0e216aadc1592c79aebef59": "2.0.2",
+   "2805b40cc9f5e5121a908a22401f0b42bec96ad3d11a3dc835c90c31cd593df1": "2.0.2",
+   "ae442c883624030bae302f9c610315dc06acd73c3132e4a1f001718a37734c28": "2.1.0",
+   "f66a80001ed99b5662f6d0506810b9338f78a93eb5708b892490f1dd3712493c": "2.1.0"
+  },
+  "docs/assets/AGENTS.md": {
+   "ec3ef45e2459f9a05d421dc5694f514d5150f664a02600c8cd7557c5630e13c3": "2.0.2"
+  },
+  "docs/assets/CLAUDE.md": {
+   "ec3ef45e2459f9a05d421dc5694f514d5150f664a02600c8cd7557c5630e13c3": "2.0.2"
+  },
+  "docs/assets/prompts/designs-to-plan-change.prompt.md": {
+   "9b03dc5a99ad94507e4a0426ebb38ed705c4a041078befb9acb7abfcd785f7d2": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/designs-to-plan.prompt.md": {
+   "8d6b34567ffe96ed55fec96124643ba550c350c09fb2f5817926e5592dd08bf4": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/docs-path-hygiene-cleanup.prompt.md": {
+   "55001c9bb0a664e6a7e1aed0787c6730b3a4f2738ded9437f04f838b0d63b98b": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/plan-to-prd-change.prompt.md": {
+   "ded0f1f0ac172412c21d2e69d15619e1b50903a3ca4fb5a17fa0723f5e8f41dd": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/plan-to-prd-green-field.prompt.md": {
+   "10dfb0396eac2b11fa6d31183852aa880106b0f0a04c92a1010d5b4a4795283f": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/prd-change-to-work.prompt.md": {
+   "e3855bf500605f2bed9240895333f9de04189d3ddbcaa755eafeb94d2c00bad8": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/prd-to-work-full-prd.prompt.md": {
+   "cb5aa03bf4978043a843f0ad9a1c7301b2472585370f3c14c7fbee0c33721cdf": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/prd-to-work-prd-feature.prompt.md": {
+   "454efb0cb51c6f162559c3c975be215362b4758ff809591b3e6bdaedbec29c15": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/request-to-design.prompt.md": {
+   "b25802d8c68629bc68fa2fb1bbe809469ffb920d1ad589c58062a33e8c079258": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/session-to-history-record.prompt.md": {
+   "a490f8a96f209f480ed62e8222bb09f7d7b93c906cb54383796f9efd6db26576": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/update-readme-green-field.prompt.md": {
+   "2f695d40b34cf7d6c484401afc26584f834050d368fe38ba52c45ee3b2544fbf": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/work-to-commit-message.prompt.md": {
+   "56dbb6f724d75217b854a33bec3ca7731ffebde9220710b2fb33e53680da3f35": "1.0.0-rc.1"
+  },
+  "docs/assets/prompts/work-to-guides.prompt.md": {
+   "3a3e962865099b9ce0c96a510dbfec12921e98e434f63cb087c3a91a8e9c7b1a": "1.0.0-rc.1"
+  },
+  "docs/assets/references/commit-message-convention.md": {
+   "d46751ab8ba7b6addb93c65ddb1e385564510bed5df7a48b1a4c8a9f80da8bc8": "1.0.0-rc.1"
+  },
+  "docs/assets/references/design-contract.md": {
+   "b8827b262d64e14d10737ac43e970a8da9d0673fa04c407dfefe1033b826cab4": "1.0.0-rc.1"
+  },
+  "docs/assets/references/design-workflow.md": {
+   "bb26b28a2d7e6515d433f05811d798ca9fcdb2737189e0254702813e467120fb": "1.0.0-rc.1"
+  },
+  "docs/assets/references/execution-workflow.md": {
+   "c151d7dfe62226c5d18c6a7062c6064c0f6dfeebb5d27c22eaeebe44d09c7853": "1.0.0-rc.1"
+  },
+  "docs/assets/references/guide-contract.md": {
+   "fdf2361dda659c2acb17147b6338ed076c335fb8399649de92c3fbffe2611f76": "1.0.0-rc.1"
+  },
+  "docs/assets/references/harness-capability-matrix.md": {
+   "20bf1ab3931a34f6cc7714376f2236fc44c4d74b4a6265fc2536b482290b44f2": "1.0.0-rc.1"
+  },
+  "docs/assets/references/history-record-contract.md": {
+   "6a3a4aa74e7c151cf60fae7904e4a7f357d31afc058926b9300930bc264bb276": "1.0.0-rc.1"
+  },
+  "docs/assets/references/output-contract.md": {
+   "832a4f542fb722eaed87e5b65920e35dc1928b8d4f9835a987489f25dd3db1f6": "1.0.0-rc.1"
+  },
+  "docs/assets/references/path-and-link-hygiene.md": {
+   "d1e63f6a061c0b501efc15969a840ce0ab57b9301b158f3ce7baf00ae9b3770b": "1.0.0-rc.1"
+  },
+  "docs/assets/references/planning-workflow.md": {
+   "5558ad39510da5919aa97a6588f475f1f1c9d14968a5ce26bd98e3018cd65faf": "1.0.0-rc.1"
+  },
+  "docs/assets/references/prd-change-management.md": {
+   "e9bac9e52e0e1be561768e5d887aaa89dff4b9429c322049006c178d34610228": "1.0.0-rc.1"
+  },
+  "docs/assets/references/wave-model.md": {
+   "935f9fb21f9155c52f25a2be69d1ed88dca0c047a5b7d26cd7ea0a33702ddced": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/design.md": {
+   "cccd0a516cc8d2e0c2f7c30ea26a771965759dd5af482253d4684d2a9b856c76": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/guide-developer.md": {
+   "0a463c35f4ce931ccee4b9100424e7fcf04cc8891744437f16c9fa1d9b28872b": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/guide-user.md": {
+   "c734ab506b56dd5bf39ee4402d46d8662cbb6b0708f6da30dcb77b23988ae6e3": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/history-record.md": {
+   "65787ef3c7f98cc37a9ab67e8a976bf1b579a495c321aa503ebf44b2f80c3a63": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/plan-overview.md": {
+   "ad731eb21113eec90cde198a8a0a11f219470bcaf0d12cb9a949cf6809ee4c62": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/plan-prd-change.md": {
+   "98dafbb3e6046bdde75082eb9601abce71c3d01cfc59d12b3f879938c3cbcabb": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/plan-prd-decompose.md": {
+   "1d2f1008e5292132e92a482be6f9c8391c742c3c6bab6a20395e723a698c7051": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/plan-prd.md": {
+   "71208e00bc607c68893d454978a5b9798a7def4d520d2cc4652323a82cde2cc6": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-architecture.md": {
+   "5164164db7c057c44768bf7255bb2c29d752bca9194902497149bf112da35f84": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-change-addition.md": {
+   "51cc8014437991d47453ffebc968cd18304f2d17af5b652f97cd51e264d9aa57": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-change-revision.md": {
+   "f1faad7030cf6b993eb1da37c68e399829ea906e5e06f84dce99a3464b3673ed": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-glossary.md": {
+   "24f00b9547a61b5fff157563b83e1aa8d457277f5e4d0a9b3297a4bc439428df": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-index.md": {
+   "e2f06f89dbc6a6cbcb312ed697ce0a01c2fd5cd678a9963c3c3635f5e3511d7e": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-overview.md": {
+   "61eb0cc330b1f71d4a9b9373cd73dc4eddb84099398cf82fa7c1ef29cebb0f3a": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-reference.md": {
+   "cc7f5fbd68a186ba307349756638baeb56b65c7346bd0069c9c615fb96379f9d": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-risk-register.md": {
+   "5e3b7a845f5cc25bbcc118231e146b9a7dc09225e6dc958596c5d2f39b736579": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/prd-subsystem.md": {
+   "0e554252985624713ed3255ed590931fd92dd713cd364479b1bab1478ea9aff7": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/work-index.md": {
+   "caeac40a8a1eba2924073f460b769cfa16ca4a1015b2ef062f179b0c5238291c": "1.0.0-rc.1"
+  },
+  "docs/assets/templates/work-phase.md": {
+   "16b75220ce342586d6bc1ebe47ad16e42346a80c1fa779a2f1d677d081cf7cf6": "1.0.0-rc.1"
+  },
+  "docs/designs/AGENTS.md": {
+   "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01": "2.0.2"
+  },
+  "docs/designs/CLAUDE.md": {
+   "236dbe42e9aa9daf1c8ce772cffc0201950e5f1f2554cb92f4aa9e3a1cd86d01": "2.0.2"
+  },
+  "docs/plans/AGENTS.md": {
+   "6c7fca1d473c1e12da3bfe39eb73db98288824c9e77cef836e100ed3a0879da1": "2.0.2",
+   "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54": "2.0.9"
+  },
+  "docs/plans/CLAUDE.md": {
+   "6c7fca1d473c1e12da3bfe39eb73db98288824c9e77cef836e100ed3a0879da1": "2.0.2",
+   "98a7433d6c6d62cfdec438960d591080fe5e5c0a36c7d9e84ebe62820ea53d54": "2.0.9"
+  },
+  "docs/prd/AGENTS.md": {
+   "c7fd8c0f7ac5bb2e41c87607d3c501af8d265fbfad3100dbf2c7b189b7bd69ed": "2.0.2",
+   "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a": "2.1.0"
+  },
+  "docs/prd/CLAUDE.md": {
+   "c7fd8c0f7ac5bb2e41c87607d3c501af8d265fbfad3100dbf2c7b189b7bd69ed": "2.0.2",
+   "613a0ce78fd272cfa184e757fd2a76e7166aaa054c263985c9f20e6f60f2f88a": "2.1.0"
+  },
+  "docs/work/AGENTS.md": {
+   "4882199590957ebf6aed91e81947a5d9776d0ae7b104a50850e7e19629f7526e": "2.0.2",
+   "2652b464f93d2c463c36825fe61662a9a0dfe05cbed274f535ca85dd548b0d99": "2.0.9",
+   "577a03dc866a9584d4e21fa04f74e1b74a272e1e5cc53ed289b8bc4c7e28fe5f": "2.1.0",
+   "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c": "2.1.1"
+  },
+  "docs/work/CLAUDE.md": {
+   "4882199590957ebf6aed91e81947a5d9776d0ae7b104a50850e7e19629f7526e": "2.0.2",
+   "2652b464f93d2c463c36825fe61662a9a0dfe05cbed274f535ca85dd548b0d99": "2.0.9",
+   "577a03dc866a9584d4e21fa04f74e1b74a272e1e5cc53ed289b8bc4c7e28fe5f": "2.1.0",
+   "cbc5507b7c99fa3c23eab0969e6aee3712570ab2f15305d032f224e46fcad36c": "2.1.1"
+  }
+ }
+}
