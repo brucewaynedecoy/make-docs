@@ -33,7 +33,7 @@ This page lists the commands of six groups: `setup`, `update`, `uninstall`, `pro
 | Group | You need it when |
 | --- | --- |
 | `setup` | You install Make Docs in a project, change its choices, back it up, or remove it. You also use it to check the Store, which is the folder where Make Docs keeps its records. |
-| `update` | You want a newer version of the `make-docs` tool on this computer. |
+| `update` | You want the newest Make Docs on this computer, in the tool, the Store, and your projects. |
 | `uninstall` | You want to remove the `make-docs` tool from this computer. |
 | `project` | You want to see the state of a project, or you moved, copied, or repaired a project folder. |
 | `resource` | You or an agent want to read a Make Docs rule file or template. |
@@ -45,7 +45,7 @@ Two commands take no group:
 
 | Command | What it does | Changes |
 | --- | --- | --- |
-| `make-docs` | Shows the install status of this folder. In a folder with no install, it starts the guided setup. | No, until you approve the setup |
+| `make-docs` | Shows the install status of this folder and the next step. In a folder with no install, it starts the guided setup. In a terminal, it also looks for a newer version, at most once in 24 hours. | No, until you approve the setup. The time of the version check goes into the Store folder. |
 | `make-docs --version` | Prints the version of the tool. | No |
 
 ## Setup commands
@@ -65,7 +65,7 @@ Options that you use often with `make-docs setup`:
 
 - `--dry-run` shows the plan and changes nothing.
 - `--yes` approves the plan with no question. A script or an agent needs it.
-- `--target <dir>` selects a different project folder.
+- `--target <dir>` selects a different project folder. Setup and `update` refuse a missing folder, an empty one, and a flag in its place, such as `--target --dry-run`. If the name of the folder starts with `-`, put `./` in front of it. `--skill-manifest`, `--selected-skills`, `--project-resources`, and `--generic-mcp-client` also refuse a flag as their value.
 - `--codex-method`, `--claude-code-method`, and `--github-copilot-method` select how each agent tool connects. The value `none` connects no tool.
 - Setup includes Codex and Claude Code in each run. It includes GitHub Copilot CLI only when you give `--github-copilot-method`.
 - `make-docs setup system` with `--dry-run` or `--yes` asks no questions. It needs a method flag for Codex and for Claude Code, or the flags `--no-codex` and `--no-claude-code` to leave those tools as they are.
@@ -74,20 +74,20 @@ Options that you use often with `make-docs setup`:
 
 | Command | What it does | Changes |
 | --- | --- | --- |
-| `make-docs update` | Updates the `make-docs` tool on this computer. It finds the package manager that installed the tool. When it can't, it prints the exact command for you. | Yes |
-| `make-docs update --dry-run` | From version 2.2.2. Shows a plan for the whole computer: each copy of the tool, the Store, and each project that the Store knows. It gives the next step for each project that needs you. | No |
-| `make-docs update --json` | From version 2.2.2. Prints the same plan as one JSON object, for a script. It asks nothing. | No |
+| `make-docs update` | Updates this whole computer: each copy of the tool, the Store, and each safe project. It shows one plan and asks one question. Only a person in a terminal can approve it. | Yes, after your Yes |
+| `make-docs update --dry-run` | Shows the plan only: each copy of the tool, the Store, and each project that the Store knows. It gives the next step for each project that needs you. | No |
+| `make-docs update --json` | Prints the same plan as one JSON object, for a script. It asks nothing. | No |
 | `make-docs uninstall` | Removes the `make-docs` tool from this computer. It asks first. It never changes project files. | Yes |
 
-The options `--dry-run` and `--json` of `make-docs update` come with version 2.2.2. Version 2.2.1 and older versions don't have them. Both options only look. They also check the current folder, or the folder that you give with `--target <dir>`. They don't search your disk for other projects.
+This is the behavior from version 2.2.2 on. From an older version, run `npx -y @brucewaynedecoy/make-docs@latest update`. Each form also checks the current folder, or the folder that you give with `--target <dir>`. It doesn't search your disk for other projects. `--yes` doesn't approve the update. Without a terminal, or when an agent starts it, the command shows only the plan.
 
 A script can read the exit code:
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | The plan is complete with `--dry-run`, or nothing is left that an update can do. Some projects can still need you. |
-| 1 | The Store must change and can't change now, also with `--dry-run`. Or the command couldn't make the plan. |
-| 2 | With `--json` only: work is left, and a person must approve it. |
+| 0 | The update is done, the plan is complete with `--dry-run`, or nothing is left that an update can do. Some projects can still need you. |
+| 1 | A step failed, or a person answered No. Or the Store must change and can't change now, also with `--dry-run`. Or the command couldn't make the plan. |
+| 2 | Work is left, and a person must approve it in a terminal. |
 
 `make-docs uninstall` keeps the Store unless you add `--remove-store`. To remove Make Docs from one project, use `make-docs setup remove`.
 

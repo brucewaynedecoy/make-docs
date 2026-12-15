@@ -4339,7 +4339,7 @@ const COMMAND_SUMMARIES: Readonly<Record<Command, string>> = {
   resource: "List, read, or copy Make Docs system resources.",
   ...OPERATION_GROUP_SUMMARIES,
   mcp: "Serve Make Docs tools to agents over MCP.",
-  update: "Update the installed make-docs tool.",
+  update: "Update Make Docs on this computer: the tool, the Store, and your projects.",
   uninstall: "Remove make-docs from this computer.",
 };
 
@@ -4417,6 +4417,7 @@ Examples:
   make-docs backlog snapshot --target-root .
   make-docs lifecycle list
   make-docs check prd
+  make-docs update --dry-run
   make-docs mcp
 
 Use --help or -h with a group to list its commands.
@@ -4665,29 +4666,36 @@ Examples:
     case "update":
       output.write(`make-docs update
 
-Update the make-docs tool on this computer. This is a machine-level change.
-It finds the package manager that installed make-docs and asks it to update.
-When it cannot tell which one, it prints the exact command instead.
-With npx, pnpm dlx, or bunx, nothing is installed, so there is nothing to
-update. Each run also updates the Make Docs Store format when needed. When this
-folder has an install from before version 2, it first asks how to move it.
+Update Make Docs on this whole computer: each copy of the tool, the Store, and
+each project that is safe to update. It shows one plan and asks one question.
+Nothing changes before your Yes. Only a person in a terminal can approve it.
 
-With --dry-run or --json, it only looks, and it changes nothing. It shows every
-copy of make-docs on this computer, the Store, and every project in the Store,
-with what an update of the whole computer would do and the next step for each
-project that needs you.
+The first time, from a version before 2.2.2, use this command:
+  npx -y @brucewaynedecoy/make-docs@latest update
+
+It lists each project that needs you, with one reason and one next step. It
+never commits, and it never changes your own text, your agent settings, or your
+Skill files. You can run it again at any time. It does only what is left.
+
+Without a terminal, or when an agent starts it, it shows the plan only.
 
 Usage:
   make-docs update [--target <dir>] [--dry-run] [--json] [--yes] [--help]
 
 Options:
-  --target <dir>                   Check this project folder for an install from before version 2.
-                                   With --dry-run or --json: also look at this folder.
-  --dry-run                        Show the plan for the whole computer. Change nothing.
+  --target <dir>                   Also look at this folder. Default: the current folder.
+  --dry-run                        Show the whole plan and every next step. Change nothing.
   --json                           Print the plan as one JSON object. Change nothing and ask nothing.
-                                   Exit code: 0 no work or --dry-run, 1 blocked, 2 a person must approve.
-  --yes                            Skip questions that are not about safety.
+  --yes                            Accepted for older scripts. It does not approve the update.
   --help, -h                       Show help for this command.
+
+Exit codes:
+  0  Done, no work is left, or --dry-run. Some projects can still need you.
+  1  A step failed, the Store cannot change now, or you answered No.
+  2  Work is left, and a person must approve it in a terminal.
+
+\`make-docs\` with no command looks for a newer version at most once in 24 hours.
+To turn that off, set MAKE_DOCS_UPDATE_CHECK=off.
 
 To change a project's install, use \`make-docs setup\` or \`make-docs setup reconfigure\`.
 `);

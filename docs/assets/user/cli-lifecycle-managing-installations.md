@@ -45,7 +45,7 @@ Two words appear in this guide:
 | Add or remove Skills | `make-docs setup skills` | This project or this computer |
 | Copy the managed files to a backup | `make-docs setup backup` | Adds a backup folder |
 | Remove Make Docs from this project | `make-docs setup remove` | This project |
-| Get a newer version of the tool | `make-docs update` | This computer |
+| Update the tool, the Store, and all safe projects | `make-docs update` | This computer and its projects |
 | Remove the tool from this computer | `make-docs uninstall` | This computer |
 | Check or clean the Store | `make-docs setup store check` and `make-docs setup store clean` | The Store |
 
@@ -55,7 +55,7 @@ Add `--help` to a command to see its options. Add `--target <dir>` to `setup`, `
 
 ## Bring a project up to date
 
-Run setup again after you update the tool, or when a managed file is missing.
+To bring all projects on this computer up to date, use [`make-docs update`](#update-this-computer). Run setup again for one project, or when a managed file is missing.
 
 1. See the plan:
 
@@ -146,17 +146,17 @@ Your documents below `docs/` stay. The records of the project stay in the Store,
 
 To get the project back, run `make-docs setup` in it again. If you want a file from before the removal, copy it from the newest folder below `.make-docs/backup/`, then run `make-docs setup`.
 
-## Update the tool
+## Update this computer
 
 ```bash
 make-docs update
 ```
 
-The command finds the package manager that installed `make-docs` and asks it to update. When it can't tell which one, it prints the exact command for you. If you run Make Docs with `npx`, `pnpm dlx`, or `bunx`, there is nothing to update.
+The first time, from a version before 2.2.2, run `npx -y @brucewaynedecoy/make-docs@latest update`.
+
+The command shows one plan and asks one question. Then it updates each copy of the tool, the Store, and each project that is safe to update. It lists the projects that need you. It doesn't change your agent settings, your project choices, or your Skill files, and it never commits. To see the plan only, add `--dry-run`.
 
 A new version can change the format of the Store. After that, an older version can't open the Store. Read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) before you update a computer that shares its Store. If you stay on version 2.1.2 on purpose, don't run `make-docs update`.
-
-After an update, run `make-docs setup` in each project.
 
 ## Remove the tool
 
@@ -235,14 +235,15 @@ A project can also have a `.backup/` folder at its top, from an old version of M
 | Message or sign | Meaning | What to do |
 | --- | --- | --- |
 | `make-docs` shows the status and changes nothing | That is correct. The command with no name only reports. | Run `make-docs setup` to update the project. |
+| "Setup stopped. No later step ran." | You pressed Ctrl+C or Escape. The text says what changed on this computer, in the Store, and in this project. | Run the command that the last line names when you want to continue. |
 | Setup is `blocked` and names files | You changed managed files, and a script can't answer the review. | Run setup in a terminal, or add `--conflicts keep`. |
 | "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
-| `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
+| `upgrade-required` | The project files differ from this version. | Run `make-docs update`, or the command for this one project that the message prints. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 | "This checkout has no registered installation." | Make Docs was removed from this project. | Run `make-docs setup` to install it again. |
 | "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. A checkout move or checkout registration command names plain setup and the project folder: see the row below. |
 | "This checkout does not need adoption." | You ran `make-docs setup --adopt` in a project that this computer already knows at this path. No project files changed. | Run `make-docs setup` without `--adopt`. |
 | "There is no Make Docs Store on this computer, so it has no saved checkout." (`store-unavailable`) | You ran `make-docs project move preview`, `make-docs project move apply`, `make-docs project checkout preview`, or `make-docs project checkout apply` on a computer with no Store. Nothing changed. | Go to the project folder and run `make-docs setup` there. It makes the Store, and the project ID stays. The message gives the folder path after the command, as text. |
-| An install from before version 2 | `setup` and `update` find it and ask how to move it. They never upgrade it without your answer. | Choose the backup and upgrade, or cancel. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
+| An install from before version 2 | `setup` finds it and asks how to move it. It never upgrades it without your answer. `update` lists it and doesn't change it. | Run `make-docs setup`, and choose the backup and upgrade, or cancel. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 
 ## Related resources
 

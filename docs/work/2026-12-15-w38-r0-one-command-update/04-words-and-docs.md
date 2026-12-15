@@ -51,10 +51,10 @@ None.
 
 ### Tasks
 
-- [ ] T1: Name `make-docs update` in `upgrade-required`, the message for an older Store, `project state status`, and bare `make-docs`, but only where update fixes that folder. Keep the own next step of every other case.
-- [ ] T2: Fix the false "you edited" text for a pulled file and for older text.
+- [x] T1: Name `make-docs update` in `upgrade-required`, the message for an older Store, `project state status`, and bare `make-docs`, but only where update fixes that folder. Keep the own next step of every other case.
+- [x] T2: Fix the false "you edited" text for a pulled file and for older text.
 - [ ] T3: Check every screen against real states, with real counts.
-- [ ] T6: Make Ctrl+C stop setup at every question. In 2.2.1 setup, Ctrl+C at an early question goes to the next question and does not stop setup. Setup must stop and say what changed and what did not.
+- [x] T6: Make Ctrl+C stop setup at every question. In 2.2.1 setup, Ctrl+C at an early question goes to the next question and does not stop setup. Setup must stop and say what changed and what did not.
 
 ### Acceptance criteria
 
@@ -67,7 +67,7 @@ None.
 
 ### Tasks
 
-- [ ] T4: Add the check at most once a day for a person who runs bare `make-docs` in a terminal. Add the switch that turns it off. Move the entry of R-MIN-6 into the register table of PRD 38, and add its line to the Store table catalog in the same commit.
+- [x] T4: Add the check at most once a day for a person who runs bare `make-docs` in a terminal. Add the switch that turns it off. Move the entry of R-MIN-6 into the register table of PRD 38, and add its line to the Store table catalog in the same commit.
 
 ### Acceptance criteria
 
@@ -77,7 +77,7 @@ None.
 
 ### Tasks
 
-- [ ] T5: Update the README files, the upgrade guide, the other user guides that name `update`, the help, and the draft release notes. Tell script users about exit code 2.
+- [x] T5: Update the README files, the upgrade guide, the other user guides that name `update`, the help, and the draft release notes. Tell script users about exit code 2.
 
 ### Acceptance criteria
 
@@ -89,4 +89,10 @@ None.
 
 ## Closeout Notes
 
-Not started.
+Open: T3, the review of this phase, and the acceptance cases on a packed candidate.
+
+- The next steps of `upgrade-required`, of a pulled file, and of an older Store ran against a real project from the published 2.1.2. Each one led to `make-docs update`, which asked one question and settled the project. A second run asked nothing.
+- Setup in 2.2.1 asked up to six more questions after Ctrl+C. Now each of the eight questions of a first setup ends the run, and no file changes. With an older Store, the text names the Store change that the person approved before the stop.
+- The keys came through a pipe that acts as a terminal. A check in a real terminal is part of the acceptance cases.
+- `setup --target --dry-run` took the flag as a folder name, so the look became a write. The value flags of setup now refuse it.
+- Tests: [w38-r0-p4-words.test.ts](../../../packages/cli/tests/w38-r0-p4-words.test.ts).
