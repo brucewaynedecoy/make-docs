@@ -361,3 +361,32 @@ export function buildState(fleet, id, name = id) {
   if (!state) throw new Error(`Unknown state: ${id}. Known states: ${Object.keys(STATES).join(', ')}`);
   return { id, ...state.build(fleet, name) };
 }
+
+// Small mixed computer for D3. Keep each problem independent of a live claim,
+// a stopped setup, or a missing drive. The larger every-project-row stays separate.
+export function acceptanceProjects(fleet) {
+  const first = firstComputer(fleet, 'upstream', ['pulled', 'occupant']);
+  const c = secondComputer(fleet, 'mixed', first, ['pulled']);
+  for (const project of ['other-work', 'older-text', 'edited', 'unverified', 'foreign', 'no-evidence', 'gone', 'tree']) addProject(c, project);
+  c.git('tree', 'worktree', 'add', '--quiet', '-b', 'linked', assertInside(fleet.root, c.project('linked')), 'main');
+  registerCheckout(c, 'linked');
+  c.git('older-text', 'branch', 'before-update');
+  installAll(c, LAST_OLD);
+  updateOne(c, 'older-text');
+  c.git('older-text', 'switch', '--quiet', 'before-update');
+  first.update();
+  c.git('pulled', 'pull', '--quiet');
+  c.write('other-work', 'README.md', 'My draft.\n');
+  c.write('other-work', 'notes.md', 'Untracked work.\n');
+  c.write('other-work', 'AGENTS.md', 'Personal heading\r\n' + c.read('other-work', 'AGENTS.md') + '\nPersonal ending.  \n');
+  replaceText(c, 'edited', '# Agent Instructions', '# My Agent Instructions');
+  c.removeProject('foreign');
+  c.clone(first.remote('occupant'), 'foreign');
+  c.removeProject('gone');
+  c.makeDocs(['setup', 'remove', '--yes', '--target', c.project('no-evidence')], { cwd: c.project('no-evidence') });
+  // No supported command can deliberately mark its own records unverified.
+  const { checkout, manifest } = c.record('unverified');
+  for (const router of Object.values(manifest.routerOwnership.routers)) router.provenanceState = 'incomplete';
+  c.editStore(db => db.prepare('UPDATE installation_ledgers SET manifest_json=? WHERE checkout_id=?').run(JSON.stringify(manifest), checkout.checkout_id));
+  return c;
+}
