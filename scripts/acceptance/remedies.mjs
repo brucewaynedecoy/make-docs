@@ -39,4 +39,13 @@ export function remedies(c, name, run, projects, each) {
       assert.equal(result.status, 0, command);
     }
   });
+  if (projects.includes('ursa')) {
+    assert.match(run.text, /485 commits behind.*git pull/i);
+    // The remote is a local bare repository. Exercise the advice only after
+    // proving the updater left the remote and local Git history alone.
+    const pull = c.tryGit('ursa', 'pull');
+    save(c.fleet.root, name + '/pull.json', pull);
+    assert.equal(pull.status, 0, pull.stderr);
+    assert.equal(c.git('ursa', 'rev-list', '--count', 'HEAD..origin/main'), '0');
+  }
 }

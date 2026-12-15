@@ -28,7 +28,7 @@ A26	D2	Finished lanyard including its ledger and timestamps
 A27	D3	Untracked draft and unrelated changes including text outside the block
 A28	not automated yet	An unfinished Git merge needs its own case
 A29	not automated yet	Remote overlap needs the second ursa variant
-A30	D3	Unrelated remote changes and 485-commit gap. Wording review remains open
+A30	D3	Unrelated remote changes, 485-commit gap, pull advice and successful fast-forward
 A31	D3	Other refs and index stay identical. Screen wording remains open
 A32	D3	Two independent nested projects in ursa
 A33	D3	Listed linked tree and merge, plus unlisted trees. Guarded commands remain open

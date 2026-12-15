@@ -4,6 +4,8 @@ Run from the repository root on macOS or Linux with Git, tar, Node 24+, npm,
 Python 3.9+, access to the public npm registry, and one free loopback port.
 The driver creates real pseudo-terminals. The caller can be a CI job.
 Windows still needs a ConPTY driver, Windows command shims and lock checks.
+Run the demonstrations serially. During D4 a concurrent Make Docs install
+anywhere on the host can correctly block recovery, even in another fleet.
 
 ```sh
 node scripts/acceptance/run.mjs pack
