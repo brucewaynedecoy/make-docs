@@ -129,6 +129,7 @@ export class Fleet {
     const system = WINDOWS ? [path.dirname(this.git), path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')] : [this.systemPath];
     Object.assign(env, {
       HOME: place, USERPROFILE: place, MAKE_DOCS_HOME: path.join(place, '.make-docs'),
+      MAKE_DOCS_UPDATE_SEARCH_LIMIT: this.root, MAKE_DOCS_UPDATE_SEARCH_ROOT: path.dirname(place),
       CODEX_HOME: path.join(place, '.codex'), CLAUDE_CONFIG_DIR: path.join(place, '.claude'), COPILOT_HOME: path.join(place, '.copilot'),
       XDG_CONFIG_HOME: path.join(place, '.config'),
       NPM_CONFIG_USERCONFIG: path.join(place, '.npmrc'), NPM_CONFIG_CACHE: path.join(this.root, 'npm-cache'),
