@@ -67,7 +67,7 @@ const demos = {
       const plan = shape === 'mixed' ? mixed : ursa;
       const name = 'D3/' + shape;
       const run = upgrade(c, name, plan);
-      remedies(c, name, run.afterAnswer, plan.skip, each);
+      remedies(c, name, run, plan.skip, each);
     });
   },
   D4(fleet) {

@@ -30,7 +30,7 @@ export function terminal(computer, name, { answer, before, args = ['update'], cw
   const { text, ...run } = JSON.parse(result.stdout);
   save(fleet.root, name + '/terminal.txt', text);
   save(fleet.root, name + '/terminal.json', { command, cwd, answer, ...run });
-  return run;
+  return { ...run, text };
 }
 
 export function checkTerminal(run, count) {

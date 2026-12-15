@@ -4,13 +4,18 @@ import { terminal, checkTerminal } from './terminal.mjs';
 
 // This is a separate check of the advice. Never evaluate shell text. Only
 // exercise the independently specified, safe commands in these fixtures.
-export function remedies(c, name, screen, projects, each) {
+export function remedies(c, name, run, projects, each) {
+  const lines = run.afterAnswer.split(/\r?\n/);
   const commands = { edited: 'setup reconfigure', unverified: 'setup reconfigure', 'no-evidence': 'setup', foreign: 'project release preview', ursa: 'setup reconfigure' };
   each(projects, project => {
-    if (project === 'gone') return assert.match(screen, /1 .*folder.*gone/i);
-    const start = screen.indexOf(c.project(project));
+    // Missing folders have one count in the plan and no action.
+    if (project === 'gone') return assert.match(run.text, /\b1 [^\n]*folder[^\n]*gone/i);
+    // A root can also occur in the commit instructions and as the prefix of
+    // both nested projects. Match its own row in the list of problems.
+    const start = lines.findIndex(line => line.trim().endsWith(' ' + c.project(project)) &&
+      !line.trim().startsWith('Folder:'));
     assert(start >= 0, project + ' missing from the end screen');
-    const row = screen.slice(start).split(/\r?\n/).slice(0, 4).join('\n');
+    const row = lines.slice(start, start + 4).join('\n');
     if (project === 'linked') {
       assert.match(row, /merge.*branch/i);
       c.commit('tree', 'Fixture owner accepts updated files', 'AGENTS.md', 'CLAUDE.md');
@@ -21,7 +26,7 @@ export function remedies(c, name, screen, projects, each) {
       return;
     }
     const command = commands[project];
-    assert(row.includes('make-docs ' + command), 'Missing next step for ' + project);
+    assert(row.includes('`make-docs ' + command + '`'), 'Missing next step for ' + project);
     const args = command.split(' ');
     const cwd = c.project(project);
     const dest = name + '/review-' + project;
