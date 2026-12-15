@@ -40,7 +40,7 @@ This guide covers one change: a Store at schema 9 that moves to schema 10. If yo
 Version 2.2.0 adds these features. They aren't in 2.1.2:
 
 - Work evidence with history, checkpoints, export, and import. Findings stay open until you resolve them.
-- Factory patterns, checks of the model and effort that a tool supports, and one-use grants.
+- Saved workflows (`factory pattern`) for the factory, checks of the model and effort that a tool supports, and one-use grants.
 - Decision scopes and the decision log.
 - `make-docs project release`, for a registered folder that now holds a different project.
 
@@ -179,7 +179,7 @@ A script or an agent can't answer the question. It adds `--yes` and one method f
 make-docs setup --yes --codex-method none --claude-code-method none --github-copilot-method none
 ```
 
-`--yes` approves the Store change. Use the same method values that the project uses now. Run the same command with `--dry-run` in place of `--yes` first to review the plan.
+`--yes` approves the Store change. Each agent tool that the project includes needs a method, from a flag or from a saved record. When setup can work out which agent tools the project includes, a missing method stops setup before the Store changes, and setup makes no backup. In other cases, setup changes the Store first, as before, and then reports the problem. Use the same method values that the project uses now. Run the same command with `--dry-run` in place of `--yes` first to review the plan.
 
 ## About the backup
 

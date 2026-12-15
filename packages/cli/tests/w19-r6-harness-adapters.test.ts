@@ -39,7 +39,7 @@ import {
 } from "../src/harness-access/index.js";
 import { resolveCliLaunchArgv, runCli } from "../src/cli.js";
 import { __setHarnessNativeMutationHookForTests, readNativeMcpConnection } from "../src/harness-access/native.js";
-import { MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection.js";
+import { createMcpConnection, MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection.js";
 import {
   listHarnessCommandRules,
   validateRegistryHarnessCommandRules,
@@ -655,6 +655,92 @@ describe("Codex native access lifecycle", () => {
         receipt: applied.receipt,
       });
       expect(drift).toMatchObject({ state: "drifted", changes: [{ action: "none" }] });
+    }
+  });
+
+  it("keeps a hand-added known profile for each MCP adapter, and no other launch change", () => {
+    const adapters = FIRST_PARTY_HARNESS_ADAPTERS.filter(adapter => adapter.methods.some(method => method.id === "mcp"));
+    expect(adapters.map(adapter => adapter.harnessId).sort()).toEqual(["claude-code", "codex", "github-copilot"]);
+    for (const adapter of adapters) {
+      const { root, executable } = fixture();
+      const base = { method: "mcp" as const, scope: "machine" as const, root, executable };
+      const applied = adapter.apply({
+        plan: adapter.plan(base),
+        approved: true,
+        operationId: `system.${adapter.harnessId}.mcp.profile`,
+        appliedVersion: "2.0.0-rc",
+      });
+      const file = path.join(root, adapter.methods.find(method => method.id === "mcp")!.nativeFile("machine"));
+      const original = readFileSync(file, "utf8");
+      const withLaunch = (args: string[], command?: string) => {
+        if (adapter.harnessId === "codex") {
+          let text = original.replace(/^args = .*$/m, `args = ${JSON.stringify(args)}`);
+          if (command) text = text.replace(/^command = .*$/m, `command = ${JSON.stringify(command)}`);
+          return text;
+        }
+        const parsed = JSON.parse(original);
+        parsed.mcpServers["make-docs"].args = args;
+        if (command) parsed.mcpServers["make-docs"].command = command;
+        return `${JSON.stringify(parsed, null, 2)}\n`;
+      };
+      const plannedArgs = (value: unknown) => typeof value === "string"
+        ? JSON.parse(value.split("\n").find(line => line.startsWith("args = "))!.slice("args = ".length))
+        : (value as { args: unknown }).args;
+
+      writeFileSync(file, withLaunch(["mcp", "--profile", "backlog"]));
+      // The key proof is required. Without it, the changed entry stays blocked.
+      const noKeyProof = adapter.plan({ ...base, receipt: applied.receipt });
+      expect(noKeyProof.state, adapter.harnessId).toBe("drifted");
+      expect(noKeyProof.changes[0]).toMatchObject({ action: "none" });
+      // The receipt is from before the profile, so the exact check of the receipt still fails.
+      expect(adapter.verify({ ...base, receipt: applied.receipt }).state, adapter.harnessId).not.toBe("current");
+
+      const kept = adapter.plan({ ...base, receipt: applied.receipt, mcpKeyValid: true });
+      expect(kept, adapter.harnessId).toMatchObject({ state: "current", entryState: "current", changes: [{ action: "none" }] });
+      expect(plannedArgs(kept.changes[0].afterEntryValue)).toEqual(["mcp", "--profile", "backlog"]);
+      // Setup saves a new receipt for the accepted entry. No byte of the file changes.
+      const refreshed = adapter.apply({
+        plan: kept,
+        approved: true,
+        operationId: `system.${adapter.harnessId}.mcp.profile.receipt`,
+        appliedVersion: "2.0.0-rc",
+      });
+      expect(refreshed.changedPaths).toEqual([]);
+      expect(readFileSync(file, "utf8")).toBe(withLaunch(["mcp", "--profile", "backlog"]));
+      expect(adapter.verify({ ...base, receipt: refreshed.receipt }).state, adapter.harnessId).toBe("current");
+      expect(adapter.plan({ ...base, receipt: refreshed.receipt }).state, adapter.harnessId).toBe("current");
+
+      // The person takes the profile away again. With the key proof, the entry is current.
+      writeFileSync(file, original);
+      expect(adapter.plan({ ...base, receipt: refreshed.receipt, mcpKeyValid: true }), adapter.harnessId)
+        .toMatchObject({ state: "current", entryState: "current", changes: [{ action: "none" }] });
+
+      // Without the key proof, a profile that the receipt records cannot be taken away or changed. This is also
+      // true when setup has a new key ready: setup must not write that key into a launch the receipt does not hold.
+      for (const args of [["mcp"], ["mcp", "--profile", "all"]]) {
+        writeFileSync(file, withLaunch(args));
+        for (const extra of [{}, { mcpKeyValid: false }, { mcpKeyValid: false, mcpConnection: createMcpConnection(adapter.harnessId) }]) {
+          const blocked = adapter.plan({ ...base, receipt: refreshed.receipt, ...extra });
+          expect(blocked.state, `${adapter.harnessId} ${args.join(" ")} no key`).not.toBe("current");
+          expect(blocked.changes[0], `${adapter.harnessId} ${args.join(" ")} no key`).toMatchObject({ action: "none" });
+          if (adapter.harnessId === "codex") expect(blocked.codexOwnership?.fieldPermission.args, `codex ${args.join(" ")} no key`).toBe(false);
+        }
+      }
+
+      for (const [args, command] of [
+        [["mcp", "--profile", "not-a-profile"], undefined],
+        [["mcp", "--profile", "backlog", "--extra"], undefined],
+        [["mcp", "--profile=backlog"], undefined],
+        [["mcp", "--profile", "backlog"], "/wrapper"],
+        [["mcp"], "/wrapper"],
+      ] as const) {
+        writeFileSync(file, withLaunch([...args], command));
+        for (const receipt of [applied.receipt, refreshed.receipt]) {
+          const blocked = adapter.plan({ ...base, receipt, mcpKeyValid: true });
+          expect(blocked.state, `${adapter.harnessId} ${args.join(" ")} ${command ?? ""}`).not.toBe("current");
+          expect(blocked.changes[0]).toMatchObject({ action: "none" });
+        }
+      }
     }
   });
 

@@ -48,7 +48,7 @@ export const FACTORY_PROJECT_TYPE_FOLDER = "docs/assets/project/factory/workflow
 
 /** Each drift code in plain words, once in code (T23). */
 export const FACTORY_DRIFT_WORDS: Readonly<Record<FactoryDriftCode, string>> = Object.freeze({
-  "config-changed": "The workflow's entry in the factory block of .make-docs/config.yaml changed since the last save.",
+  "config-changed": "The workflow's shared settings (its entry in the `factory:` block in `.make-docs/config.yaml`) changed since the last save.",
   "binding-changed": "The saved choices or the proved tool facts changed since the last save.",
   "type-changed": "The workflow type file changed since the last save.",
   "type-name-clash": "A project-owned workflow type uses the name of a shipped type.",
@@ -158,7 +158,7 @@ export function readFactoryType(root: string, typeName: string): FactoryTypeRead
 export function pinnedFactoryType(db:StoreDatabase,root:string,definition:FactoryWorkflowDefinition):FactoryTypeRead {
  const pin=definition.pattern!;const saved=readPattern(db,pin.id,pin.revision);
  if(saved.digest!==pin.digest)throw new PatternError('pattern-digest-mismatch','pattern.digest');
- if(saved.manifest.requires.moveTableVersion>1)throw new PatternError('pattern-needs-newer-make-docs','requires.moveTableVersion','Upgrade Make Docs before using this pattern.');
+ if(saved.manifest.requires.moveTableVersion>1)throw new PatternError('pattern-needs-newer-make-docs','requires.moveTableVersion','Upgrade Make Docs before using this saved workflow.');
  const row=db.prepare('SELECT body FROM factory_pattern_blobs WHERE digest=?').get(saved.manifest.type.digest) as {body:string}|undefined;
  if(!row)throw new PatternError('pattern-dependency-missing','type');
  if(factoryDigest(row.body)!==saved.manifest.type.digest)throw new PatternError('pattern-digest-mismatch','type');
@@ -192,7 +192,7 @@ export function readFactoryCheckoutConfig(root: string): FactoryCheckoutConfig {
     const block = parseFactoryConfigBlock(config && typeof config === "object" ? config.factory : undefined);
     return { ok: true, workflows: block.workflows };
   } catch {
-    return { ok: false, reason: "The factory block of the checkout's .make-docs/config.yaml is not valid." };
+    return { ok: false, reason: "The shared settings (the `factory:` block in the checkout's `.make-docs/config.yaml`) are not valid." };
   }
 }
 
@@ -452,7 +452,7 @@ export function factoryWorkflowLiveState(
     return { ...base, typeVersion: type.facts.version, readiness: "draft", reason: "The workflow is in the config, but setup has not saved it.", nextStep: "Run factory setup, which binds each role and saves the workflow with make-docs factory workflow save." };
   }
   let patternNote:string|null=null;
-  if(definition.pattern && type.source==='shipped'){const installed=readFactoryType(input.root,definition.type);if(installed.ok && installed.facts.version!==type.facts.version)patternNote=`This pattern pins ${type.facts.name} version ${type.facts.version}; this Make Docs ships version ${installed.facts.version}.`;}
+  if(definition.pattern && type.source==='shipped'){const installed=readFactoryType(input.root,definition.type);if(installed.ok && installed.facts.version!==type.facts.version)patternNote=`This saved workflow pins ${type.facts.name} version ${type.facts.version}; this Make Docs ships version ${installed.facts.version}.`;}
   const tools = input.tools ?? listFactoryMachineTools(db);
   const plan = resolveFactoryPlan({ workflowName: input.workflowName, definition, type: type.facts, binding: bindingForPlan(binding), tools: factoryToolFacts(tools) });
   const matched = revisions.find((revision) => revision.planDigest === plan.planDigest) ?? null;

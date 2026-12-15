@@ -456,7 +456,7 @@ export function loadMakeDocsConfig(targetDir: string): LoadedMakeDocsConfig {
           const keys = issue.keys.filter((key) => !named.has([...at, key].join(".")));
           if (keys.length === 0) continue;
           const keyPath = ["factory", ...at].join(".");
-          diagnostics.push({ code: "invalid-factory-block", filePath: configPath, keyPath, message: `Invalid make-docs config at ${configPath} (${keyPath}): the factory block does not accept ${keys.map((key) => `"${factoryConfigPathSegment(key)}"`).join(", ")}.` });
+          diagnostics.push({ code: "invalid-factory-block", filePath: configPath, keyPath, message: `Invalid make-docs config at ${configPath} (${keyPath}): the shared settings (the \`factory:\` block) do not accept ${keys.map((key) => `"${factoryConfigPathSegment(key)}"`).join(", ")}.` });
           continue;
         }
         const keyPath = ["factory", ...at].join(".");

@@ -1,0 +1,132 @@
+{
+  "producer": {
+    "name": "make-docs",
+    "version": "2.2.0"
+  },
+  "projectId": "compat-source",
+  "workflow": "ship",
+  "readyRevision": 1,
+  "planDigest": "9e116609c6ad3c7828772072b82536c65452f94863facb6cd21cb006537461a0",
+  "tables": {
+    "factory_machine_tools": [
+      {
+        "tool_id": "tool-a",
+        "tool_kind": "agent-harness",
+        "tool_label": "Tool A",
+        "state": "available",
+        "reported_version": "1.0",
+        "capabilities_json": "[\"launch-agent\",\"read-agent-result\",\"read-write-files\",\"run-commands\",\"wait-for-agent\"]",
+        "reported_at": "2042-06-15T12:00:00.000Z",
+        "entry_version": 1,
+        "selection_catalog_json": null
+      },
+      {
+        "tool_id": "tool-b",
+        "tool_kind": "agent-harness",
+        "tool_label": "Tool B",
+        "state": "available",
+        "reported_version": "2.0",
+        "capabilities_json": "[\"read-write-files\"]",
+        "reported_at": "2042-06-15T12:00:00.000Z",
+        "entry_version": 1,
+        "selection_catalog_json": null
+      }
+    ],
+    "factory_capability_proofs": [
+      {
+        "tool_id": "tool-a",
+        "capability_id": "launch-agent",
+        "method": "Started a fresh agent with a one-line brief.",
+        "tool_version": "1.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[]"
+      },
+      {
+        "tool_id": "tool-a",
+        "capability_id": "read-agent-result",
+        "method": "Read the agent's returned line.",
+        "tool_version": "1.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[]"
+      },
+      {
+        "tool_id": "tool-a",
+        "capability_id": "read-write-files",
+        "method": "Wrote and read a scratch file.",
+        "tool_version": "1.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[]"
+      },
+      {
+        "tool_id": "tool-a",
+        "capability_id": "run-commands",
+        "method": "Ran a harmless command.",
+        "tool_version": "1.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[\"long output\"]"
+      },
+      {
+        "tool_id": "tool-a",
+        "capability_id": "wait-for-agent",
+        "method": "Waited for that agent to finish.",
+        "tool_version": "1.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[]"
+      },
+      {
+        "tool_id": "tool-b",
+        "capability_id": "read-write-files",
+        "method": "Wrote and read a scratch file.",
+        "tool_version": "2.0",
+        "proved_at": "2042-06-15T12:00:00.000Z",
+        "result": "proved",
+        "not_covered_json": "[]"
+      }
+    ],
+    "factory_workflow_bindings": [
+      {
+        "project_id": "compat-source",
+        "workflow_name": "ship",
+        "roles_json": "{\"builder\":\"tool-a\",\"foreman\":\"tool-a\",\"reviewer\":\"tool-b\"}",
+        "worktree_method": "none",
+        "channel_ref": null,
+        "wake_method": "person",
+        "wake_ref": null,
+        "known_losses_json": "[\"No tool can wake on its own.\"]",
+        "ready_revision": 1,
+        "readiness": "ready",
+        "entry_version": 2
+      }
+    ],
+    "factory_workflow_plans": [
+      {
+        "project_id": "compat-source",
+        "workflow_name": "ship",
+        "revision": 1,
+        "plan_digest": "9e116609c6ad3c7828772072b82536c65452f94863facb6cd21cb006537461a0",
+        "plan_json": "{\"binding\":{\"channelRef\":null,\"knownLosses\":[\"No tool can wake on its own.\"],\"roles\":{\"builder\":\"tool-a\",\"foreman\":\"tool-a\",\"reviewer\":\"tool-b\"},\"wakeMethod\":\"person\",\"worktreeMethod\":\"none\"},\"definition\":{\"escalations\":[],\"gates\":[],\"humanChannel\":\"wait-in-session\",\"integrationOwner\":null,\"limits\":{\"claimSize\":\"phase\"},\"roles\":{\"builder\":{\"capabilities\":[\"read-write-files\",\"run-commands\"],\"context\":[\"defect-list\",\"project-files\",\"requirements\",\"unit-record\"],\"job\":\"Build the unit.\",\"returns\":\"The result and its evidence.\"},\"foreman\":{\"capabilities\":[\"launch-agent\",\"read-agent-result\",\"read-write-files\",\"run-commands\",\"wait-for-agent\"],\"context\":[],\"job\":\"Claim the unit, brief, judge, and accept.\",\"returns\":\"Accepted units and escalations.\"},\"reviewer\":{\"capabilities\":[\"read-write-files\"],\"context\":[\"candidate-result\",\"evidence-links\",\"project-files\",\"requirements\",\"unit-record\"],\"job\":\"Review the result.\",\"returns\":\"A pass or a defect list.\"}},\"roundLimit\":3,\"steps\":{\"preflight\":false},\"type\":\"build-then-review\",\"typeVersion\":1},\"moveTableVersion\":1,\"roleTools\":{\"builder\":{\"capabilities\":{\"read-write-files\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"1.0\"},\"run-commands\":{\"notCovered\":[\"long output\"],\"result\":\"proved\",\"toolVersion\":\"1.0\"}},\"reportedVersion\":\"1.0\",\"state\":\"available\",\"toolId\":\"tool-a\"},\"foreman\":{\"capabilities\":{\"launch-agent\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"1.0\"},\"read-agent-result\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"1.0\"},\"read-write-files\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"1.0\"},\"run-commands\":{\"notCovered\":[\"long output\"],\"result\":\"proved\",\"toolVersion\":\"1.0\"},\"wait-for-agent\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"1.0\"}},\"reportedVersion\":\"1.0\",\"state\":\"available\",\"toolId\":\"tool-a\"},\"reviewer\":{\"capabilities\":{\"read-write-files\":{\"notCovered\":[],\"result\":\"proved\",\"toolVersion\":\"2.0\"}},\"reportedVersion\":\"2.0\",\"state\":\"available\",\"toolId\":\"tool-b\"}},\"type\":{\"fileDigest\":\"55f89d66034017f21596a866d66561827fd1f2031a7c8cfcbf60ea22f31e04f2\",\"name\":\"build-then-review\",\"version\":1},\"workflow\":\"ship\"}",
+        "config_digest": "e8b6cacac4dad9b19368475c0ce5044bc6078b50503a519d941ed7657debbf0b",
+        "binding_digest": "b036eb1fbcba53984063cbbfcb68eb66013cae91854b7514f8fd512037070c95",
+        "created_at": "2042-06-15T12:00:00.000Z"
+      }
+    ],
+    "factory_proof_results": [
+      {
+        "project_id": "compat-source",
+        "workflow_name": "ship",
+        "outcome": "passed",
+        "test_task": "Write one line and review it.",
+        "plan_digest": "9e116609c6ad3c7828772072b82536c65452f94863facb6cd21cb006537461a0",
+        "path_json": "[\"builder: tool-a\",\"reviewer: tool-b\"]",
+        "manual_steps_json": "[\"Approve the app permission.\"]",
+        "recorded_at": "2042-06-15T12:00:00.000Z",
+        "entry_version": 1
+      }
+    ]
+  }
+}

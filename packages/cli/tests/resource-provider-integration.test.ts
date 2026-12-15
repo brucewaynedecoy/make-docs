@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installMakeDocsTarget } from "./helpers";
 import { loadManifest } from "../src/manifest";
 import {
@@ -177,6 +177,56 @@ describe("installed system-resource provider integration", () => {
       expect(read.ok).toBe(false);
       if (!read.ok) expect(read.error.code).toBe("resource-conflict");
     }
+  });
+
+  it("resource read and list give the shipped copy, also when the project has its own copy", async () => {
+    const { runCli } = await import("../src/cli");
+    const { callMakeDocsMcpTool, MAKE_DOCS_MCP_TOOLS } = await import("../src/mcp/tools");
+    const provider = installedProvider();
+    const entry = promptEntries(provider)[0]!;
+    const uri = entry.identity.uri;
+    const localFile = path.join(fixtureRoot, ...projectionPath(entry).split("/"));
+    // The project has its own copy, and a person changed it.
+    expect(readFileSync(localFile)).toEqual(Buffer.from(entry.readContent()));
+    writeFileSync(localFile, "the project's own text\n");
+    const shipped = Buffer.from(entry.readContent()).toString("base64");
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      for (const origin of [[], ["--origin", "effective"], ["--origin", "installed"]]) {
+        stdout.mockClear();
+        await runCli(["resource", "read", uri, ...origin, "--target", fixtureRoot, "--format", "json"]);
+        const printed = JSON.parse(stdout.mock.calls.map((call) => String(call[0])).join(""));
+        expect(printed.resource).toMatchObject({ origin: "installed-machine", content: { data: shipped } });
+      }
+      await expect(runCli(["resource", "read", uri, "--origin", "local", "--target", fixtureRoot, "--format", "json"]))
+        .rejects.toThrow("is not available from the Store-free project view");
+      // Batch 9 item 4: the error names the project's own file below `.make-docs/system/`.
+      const localError = await runCli(["resource", "read", uri, "--origin", "local", "--target", fixtureRoot, "--format", "json"]).catch((error: unknown) => error) as Error & { recovery?: string };
+      const localRelativePath = projectionPath(entry);
+      const localStep = `Open the project's own file ${localRelativePath} below .make-docs/system/ directly, or use the installed origin for the shipped copy.`;
+      expect(localError.message).toBe(`System resource ${uri} is not available from the Store-free project view. This view does not read project files. ${localStep}`);
+      expect(localError.recovery).toBe(localStep);
+      expect(existsSync(path.join(fixtureRoot, ...localRelativePath.split("/")))).toBe(true);
+      stdout.mockClear();
+      await runCli(["resource", "list", "--origin", "local", "--target", fixtureRoot, "--format", "json"]);
+      expect(JSON.parse(stdout.mock.calls.map((call) => String(call[0])).join("")).resources).toEqual([]);
+    } finally { stdout.mockRestore(); }
+    for (const origin of [undefined, "effective", "installed"]) {
+      const read = await callMakeDocsMcpTool("resource_read", { uri, targetRoot: fixtureRoot, ...(origin ? { origin } : {}) });
+      expect(read.result).toMatchObject({ resource: { origin: "installed-machine", content: { data: shipped } } });
+    }
+    await expect(callMakeDocsMcpTool("resource_read", { uri, targetRoot: fixtureRoot, origin: "local" }))
+      .rejects.toThrow("is not available from the Store-free project view");
+    // The tool descriptions say what the tools do.
+    const readTool = MAKE_DOCS_MCP_TOOLS.find((tool) => tool.name === "resource_read")!;
+    expect(readTool.description).toContain("Read the shipped copy of one system resource");
+    expect(readTool.description).toContain("origin local fails: this tool does not read project files.");
+    expect(readTool.description).toContain("open its file below .make-docs/system/ directly");
+    const listTool = MAKE_DOCS_MCP_TOOLS.find((tool) => tool.name === "resource_list")!;
+    expect(listTool.description).toContain("shipped copies");
+    expect(listTool.description).toContain("origin local gives an empty list");
+    // The project's own copy is still there, unchanged by the reads.
+    expect(readFileSync(localFile, "utf8")).toBe("the project's own text\n");
   });
 
   it("ignores local files and manifest evidence outside provider inventory membership", () => {

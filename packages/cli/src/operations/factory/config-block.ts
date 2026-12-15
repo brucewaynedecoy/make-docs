@@ -41,7 +41,7 @@ const factoryName = z
  */
 function portableValueProblem(value: string): string | null {
   if (/^(\/|~[\\/]|[A-Za-z]:[\\/]|\\\\)/.test(value.trim()) || /(^|\s)(\/[^\s/]+){2,}/.test(value) || value.includes("\\")) {
-    return "looks like a machine path. The factory block holds portable choices only; paths stay in the Store.";
+    return "looks like a machine path. The shared settings (the `factory:` block) hold shared choices only; paths stay in the Store.";
   }
   if (/\b[0-9a-f]{40}\b|\b[0-9a-f]{64}\b/i.test(value)) return "looks like a digest. Make Docs keeps digests in the Store.";
   if (/\b(wu|wc|fg|fa)-[a-z0-9]{8,}\b/.test(value) || /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i.test(value)) {
@@ -185,7 +185,7 @@ const FACTORY_CONFIG_FORBIDDEN: ReadonlyArray<{ words: readonly string[]; last?:
   { words: ["receipt", "proof", "transcript", "prompt", "brief"], what: "a receipt, proof, or log" },
   { words: ["claim", "lease", "lock", "handle"], what: "claim or lock state" },
   { words: ["path", "dir", "directory", "folder", "file", "location", "url"], what: "a machine path" },
-  { words: ["checkout", "machine", "binding", "bound", "account", "tool"], what: "a machine binding" },
+  { words: ["checkout", "machine", "binding", "bound", "account", "tool"], what: "a part of your setup (this computer's part)" },
   { words: ["revision", "ready", "readiness", "state", "status"], what: "saved factory state" },
   { words: ["id", "uuid"], last: true, what: "an ID" },
 ]);
@@ -240,7 +240,7 @@ export function factoryConfigStateFieldProblems(value: unknown): FactoryConfigFi
       if (hit) {
         problems.push({
           path: keyPath,
-          message: `factory.${keyPath} holds ${hit.what}. The factory block holds portable workflow choices only. ${hit.secret ? "A secret stays with the tool that owns it." : "Make Docs keeps this in the Store."} Remove the key.`,
+          message: `factory.${keyPath} holds ${hit.what}. The shared settings (the \`factory:\` block) hold shared workflow choices only. ${hit.secret ? "A secret stays with the tool that owns it." : "Make Docs keeps this in the Store."} Remove the key.`,
         });
       }
     }

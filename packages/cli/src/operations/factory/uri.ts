@@ -113,7 +113,7 @@ export function readFactoryUri(
     `- Revision: ${shown.revision}${shown.revision === latest?.revision ? " (the latest)" : ""}. ${isReady ? "It is the ready revision." : `It is not the ready revision. The ready revision is ${binding.readyRevision ?? "none"}.`}`,
     `- Plan digest: ${shown.planDigest}`,
     `- Config digest: ${shown.configDigest}`,
-    `- Binding digest: ${shown.bindingDigest}`,
+    `- Setup digest (\`bindingDigest\`): ${shown.bindingDigest}`,
     `- Saved: ${shown.createdAt}`,
     `- Round limit: ${factoryPlanRoundLimit(shown.planJson) ?? "none"}`,
     "",

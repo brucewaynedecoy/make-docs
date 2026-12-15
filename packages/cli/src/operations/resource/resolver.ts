@@ -109,10 +109,12 @@ export function resolveSystemResource(
   }
   if (project.providerOnly) {
     if (origin === "local") {
+      // A person sees only the message, so the message also holds the next step.
+      const recovery = `Open the project's own file ${projectionRelativePath(identity.value.type, identity.value.path)} below .make-docs/system/ directly, or use the installed origin for the shipped copy.`;
       return failure(
         "resource-not-found",
-        `System resource ${uri} is not available from the Store-free project view.`,
-        "Use the installed origin, or use a Store-backed reviewed projection operation.",
+        `System resource ${uri} is not available from the Store-free project view. This view does not read project files. ${recovery}`,
+        recovery,
         uri,
       );
     }

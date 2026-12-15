@@ -138,11 +138,17 @@ export function proveCodexOwnership(
                 ? "as-recorded"
                 : "changed"
               : "unknown";
+  // A person can add, change, or take away a profile only with a key that works with this Store. With no such
+  // key, arguments that differ from the receipt stay protected, also when they equal the plain `mcp` that setup
+  // writes by default. Then a new key is never written into a launch that the receipt does not record. The
+  // planner and the ownership report both read this one rule.
+  const argsChangedWithoutKey = integrity("args") === "changed" && !keyValid;
   const permitted = (field: "command" | "args") =>
     !!recorded
-      ? integrity(field) === "missing" ||
-        integrity(field) === "as-recorded" ||
-        canonicalJson(now?.[field] ?? null) === canonicalJson(desired[field])
+      ? !(field === "args" && argsChangedWithoutKey) &&
+        (integrity(field) === "missing" ||
+          integrity(field) === "as-recorded" ||
+          canonicalJson(now?.[field] ?? null) === canonicalJson(desired[field]))
       : keyValid &&
         canonicalJson(now?.[field] ?? null) === canonicalJson(desired[field]);
   return {

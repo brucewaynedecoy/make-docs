@@ -137,7 +137,7 @@ A second clone or a Git worktree on the same computer is a new checkout of the s
 
 4. Run `make-docs project state status`. It says that the state is ready.
 
-For a clone on a different computer, you need only step 3. See [Use a project on another computer](cli-setting-up-projects-and-harness-access.md#use-a-project-on-another-computer).
+For a clone on a different computer, do not do steps 1 and 2. If that computer already has a Make Docs Store, do step 3. If it has no Store, run plain `make-docs setup` in the clone instead. Both keep the project ID. See [Use a project on another computer](cli-setting-up-projects-and-harness-access.md#use-a-project-on-another-computer).
 
 ## A different project is now in a known folder
 
@@ -269,7 +269,7 @@ make-docs resource list --type reference
 make-docs resource read make-docs://system/reference/lifecycle.md
 ```
 
-`make-docs resource read` prints the copy that came with the tool.
+`make-docs resource read` prints the copy that came with the tool, also when the project has its own copy. `--origin effective` (the default) and `--origin installed` both print that copy. `--origin local` fails, because the command does not read the files of the project. The error names the file of the project to open. To read the copy of the project, open its file below `.make-docs/system/` directly.
 
 To copy whole types into the project, below `.make-docs/system/`:
 

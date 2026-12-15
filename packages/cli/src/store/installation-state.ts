@@ -798,8 +798,11 @@ export function withInstallationDatabase<T>(projectRoot: string, fn: (db: StoreD
     let guard: FileMutationGuard | null = null;
     try {
         const stat = lstatSync(databasePath, { throwIfNoEntry: false });
-        if (!stat || (op?.databaseGuard && (op.databasePath !== databasePath || !platform.matchesFileIdentity(stat, op.databaseGuard))))
-            return fail('store-unavailable', 'The Store is absent. No project files changed. Run setup before this command.');
+        if (!stat || (op?.databaseGuard && (op.databasePath !== databasePath || !platform.matchesFileIdentity(stat, op.databaseGuard)))) {
+            // `storeAbsent` marks the one case with no Store database at all. A Store that exists, and is denied,
+            // unsafe, or damaged, never has this mark (see `absentStoreCheckoutNextAction`).
+            throw Object.assign(new InstallationStateError('store-unavailable', 'The Store is absent. No project files changed. Run setup before this command.'), stat ? {} : { storeAbsent: true });
+        }
         if (writer && !writer.db) {
             guard = platform.captureFileGuard(stat, 'file');
             // WAL checkpoints can change size and ctime. Without stable identity, close after this call.
@@ -1137,13 +1140,41 @@ interface CheckoutMoveReceipt {
  */
 const CHECKOUT_BINDING_MIN_STORE_SCHEMA = 6;
 /** Classify the Store for checkout binding actions. Unsafe Stores, including a Store whose write guard changed or whose version was set back, stay refused. */
-function checkoutBindingStore(store: string): { usable: true; schemaVersion: number } | { usable: false; reason: string } {
+function checkoutBindingStore(store: string): { usable: true; schemaVersion: number } | { usable: false; reason: string; absent?: true } {
     const c = classifyStoreCheckpoint9State(store);
     if (c.state === 'supported-current') return { usable: true, schemaVersion: c.schemaVersion };
     if (c.state === 'supported-legacy' && c.schemaVersion >= CHECKOUT_BINDING_MIN_STORE_SCHEMA) return { usable: true, schemaVersion: c.schemaVersion };
     if (c.state === 'supported-legacy') return { usable: false, reason: `The Store uses schema ${c.schemaVersion}. Run make-docs setup to review the Store conversion first.` };
-    if (c.state === 'absent') return { usable: false, reason: 'The Store is absent.' };
+    if (c.state === 'absent') return { usable: false, reason: 'The Store is absent.', absent: true };
     return { usable: false, reason: `The Store is ${c.state}: ${c.reason}` };
+}
+/**
+ * The next step of a checkout command that finds no Store on this computer. With no Store there is no saved
+ * checkout to move or to register beside. Plain setup makes the Store and keeps the project ID of the folder.
+ *
+ * The folder path is never part of the command. A path can hold spaces, quotes, `$(...)`, backticks, or the
+ * backslashes of a Windows path, and no one quoting is safe in every shell. So the text tells the person to run
+ * plain setup in the folder, and it gives the path after the command, as text.
+ */
+export function absentStoreNextAction(root: string): string {
+    return `There is no Make Docs Store on this computer, so it has no saved checkout. Go to the project folder and run \`${makeDocsInvocation()} setup\` there. It makes the Store. The project ID stays. Project folder: ${root}`;
+}
+/** The four checkout commands that name plain setup when this computer has no Store. */
+const ABSENT_STORE_CHECKOUT_OPERATIONS: ReadonlySet<string> = new Set([
+    'project.checkout-move.preview', 'project.checkout-move.apply',
+    'project.checkout-register.preview', 'project.checkout-register.apply',
+]);
+/**
+ * A checkout command can stop at the Store admission, before its own code runs. This gives the same next step
+ * there, only for those four operations and only when the Store database is absent. For every other operation,
+ * and for a Store that exists, it gives nothing, and the caller keeps its present text. The error code stays.
+ */
+export function absentStoreCheckoutNextAction(error: unknown, operation: string, targetRoot: string): string | undefined {
+    if (!ABSENT_STORE_CHECKOUT_OPERATIONS.has(operation)) return undefined;
+    if (!(error instanceof InstallationStateError) || (error as { storeAbsent?: boolean }).storeAbsent !== true) return undefined;
+    let root = targetRoot;
+    try { root = canonicalInstallationPath(targetRoot); } catch { /* Keep the given path as text. */ }
+    return absentStoreNextAction(root);
 }
 /** Write the project register only when this Store schema has it (schema 7 and later). */
 function recordProjectInRegisterWhenPresent(db: StoreDatabase, input: { projectId: string; projectRoot: string }): void {
@@ -1165,7 +1196,7 @@ export function previewInstallationCheckoutMove(projectRoot: string, sourceCheck
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.` };
+        return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}` };
     return withInstallationDatabase(root, db => ({...previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), store: {databasePath: getStoreDatabasePath(store)}}), {storeRoot: store, readOnly: true});
 }
 
@@ -1402,7 +1433,7 @@ export function registerSeparateInstallationCheckout(projectRoot: string, review
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        fail('store-unavailable', `${usable.reason} Separate checkout registration needs a usable Store. No Store state changed.`);
+        fail('store-unavailable', `${usable.reason} Separate checkout registration needs a usable Store. No Store state changed.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}`, undefined, usable.absent ? absentStoreNextAction(root) : undefined);
     return withInstallationDatabase(root, db => transaction(db, () => {
         const id = readDeclarativeProjectId(root);
         if (!id) fail('ownership-unverified', 'A valid config projectId is required.');
@@ -1428,7 +1459,7 @@ export function applyInstallationCheckoutMove(projectRoot: string, sourceCheckou
     // Apply never migrates the Store schema (R-CHECKOUT-8). A schema 6 Store is changed as it is.
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        fail('store-unavailable', `${usable.reason} Checkout move needs a usable Store. No Store state changed.`);
+        fail('store-unavailable', `${usable.reason} Checkout move needs a usable Store. No Store state changed.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}`, undefined, usable.absent ? absentStoreNextAction(root) : undefined);
     return withInstallationDatabase(root, db => transaction(db, () => {
         const alreadyBound = checkout(db, root);
         if (alreadyBound?.checkout_id === sourceCheckoutId && canonicalInstallationPath(sourceRoot) !== root) {
@@ -1641,6 +1672,17 @@ export function readInstallationManifest(projectRoot: string, storeRoot?: string
         } | undefined)?.manifest_json;
         return data ? JSON.parse(data) : null;
     }, { storeRoot: store, readOnly: true });
+}
+/**
+ * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
+ * `true`: this folder has a checkout row. `false`: it has none. `null`: the Store is not a schema 9 Store.
+ */
+export function reviewSchema9CheckoutRegistered(projectRoot: string, storeRoot?: string): boolean | null {
+    const root = canonicalInstallationPath(projectRoot);
+    const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
+    const c = classifyStoreCheckpoint9State(store);
+    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    return withInstallationDatabase(root, db => checkout(db, root) !== null, { storeRoot: store, readOnly: true });
 }
 export function getInstallationProjectId(projectRoot: string): string { const root = canonicalInstallationPath(projectRoot); const op = active.get(root); if (op)
     return op.projectId; return withInstallationDatabase(root, db => { const row = checkout(db, root); if (!row)

@@ -846,3 +846,225 @@ for(const invalidKey of [false,true])it(`missing launch settings restore safely 
  for(const result of [f.run(['--dry-run'],CLI),await f.mcp('setup_plan',false,{},CLI)]){const row=f.row(result);expect(row).toMatchObject({state:invalidKey?'pending':'update',keyDecision:invalidKey?'rotate':'keep',fieldIntegrity:{command:'missing',args:'missing'}});expect(row.detail).toContain(invalidKey?'Setup also restores the missing command or args':'Setup restores command or args');}
  expect(f.run([],CLI).status).toBe('configured');const native=inspectCodex(readFileSync(f.file,'utf8'));expect(native.table.command).toBe(CLI);expect(native.table.args).toEqual(['mcp']);
 },60000);
+
+for(const invalidKey of [false,true])it(`a missing args line comes back with the recorded profile; invalid key ${invalidKey}`,async()=>{
+ const f=fixture('codex');f.run([],CLI,true);setNativeArgs(f,['mcp','--profile','backlog']);f.run();
+ expect(mcpArgsOf(receipt(f).entries[0]!.value)).toEqual(['mcp','--profile','backlog']);
+ let text=readFileSync(f.file,'utf8').replace(/^args\s*=.*\n?/gm,'');if(invalidKey)text=text.replace(/^MAKE_DOCS_MCP_CONNECTION_KEY.*\n?/m,'');writeFileSync(f.file,text);
+ for(const result of [f.run(['--dry-run'],CLI),await f.mcp('setup_plan',false,{},CLI)])expect(f.row(result)).toMatchObject({state:invalidKey?'pending':'update',keyDecision:invalidKey?'rotate':'keep',fieldIntegrity:{args:'missing'}});
+ expect(f.run([],CLI).status).toBe('configured');
+ expect(nativeArgs(f)).toEqual(['mcp','--profile','backlog']);
+ expect(mcpArgsOf(receipt(f).entries[0]!.value)).toEqual(['mcp','--profile','backlog']);
+},60000);
+
+// A person can add one known profile to the launch arguments by hand. Setup reports that entry as current only
+// when the command is the same, the key works with this Store, and the arguments are exactly
+// `mcp --profile <known profile>`. Setup keeps the profile when it writes the entry again.
+function nativeArgs(f: ReturnType<typeof fixture>): unknown {
+  const text = readFileSync(f.file, "utf8");
+  return f.harness === "codex"
+    ? inspectCodex(text).table.args
+    : JSON.parse(text).mcpServers["make-docs"].args;
+}
+function mcpArgsOf(value: unknown): unknown {
+  return (value as { args?: unknown }).args;
+}
+function setNativeArgs(f: ReturnType<typeof fixture>, args: string[]) {
+  const text = readFileSync(f.file, "utf8");
+  if (f.harness === "codex") {
+    const next = text.replace(/^args = .*$/m, `args = ${JSON.stringify(args)}`);
+    if (!/^args = /m.test(text)) throw new Error("The Codex fixture has no args line.");
+    writeFileSync(f.file, next);
+    return;
+  }
+  const parsed = JSON.parse(text);
+  parsed.mcpServers["make-docs"].args = args;
+  writeFileSync(f.file, `${JSON.stringify(parsed, null, 2)}\n`);
+}
+function setNativeCommand(f: ReturnType<typeof fixture>, command: string) {
+  const text = readFileSync(f.file, "utf8");
+  if (f.harness === "codex") {
+    writeFileSync(f.file, text.replace(/^command = .*$/m, `command = ${JSON.stringify(command)}`));
+    return;
+  }
+  const parsed = JSON.parse(text);
+  parsed.mcpServers["make-docs"].command = command;
+  writeFileSync(f.file, `${JSON.stringify(parsed, null, 2)}\n`);
+}
+/**
+ * Runs the replace command that a setup message prints, through the built CLI, in the project folder. The
+ * arguments are the printed arguments and the printed `--yes`. The test adds no method flag, no target, and
+ * no `--json`.
+ */
+function runAdvertisedReplace(f: ReturnType<typeof fixture>, message: string) {
+  const match = / run \S.*? (setup system \S.*? --replace-mcp-entry [a-z-]+) and approve the change\. With no terminal, add (--yes)\.$/.exec(message);
+  if (!match) throw new Error(`The message names no replace command: ${message}`);
+  const child = spawnSync(process.execPath, [CLI, ...match[1]!.split(" "), match[2]!], {
+    env: f.env, cwd: f.project, encoding: "utf8", timeout: 60_000,
+  });
+  if (child.error) throw child.error;
+  if (child.status !== 0) throw new Error(`The printed command failed (exit ${child.status}): ${child.stderr.slice(0, 400)}`);
+  return JSON.parse(child.stdout);
+}
+for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
+  it(`a hand-added known profile is current for ${harness}, and setup keeps it`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    const original = f.connection();
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    await both(f, { state: "current", keyDecision: "keep" });
+    // Setup accepts the entry and changes no byte of the settings file.
+    const snap = f.snapshot();
+    expect(f.row(f.run())).toMatchObject({ state: "current" });
+    expect(f.snapshot()).toEqual(snap);
+    expect(f.connection()).toEqual(original);
+    await both(f, { state: "current", keyDecision: "keep" });
+    expect(await f.accepts(original)).toBe(true);
+    // A key change is a write of the entry. The profile stays.
+    await both(f, { state: "pending", keyDecision: "rotate" }, ["--rotate-mcp"]);
+    expect(f.run(["--rotate-mcp"]).status).toBe("configured");
+    expect(nativeArgs(f)).toEqual(["mcp", "--profile", "backlog"]);
+    expect(f.connection().key).not.toBe(original.key);
+    await both(f, { state: "current", keyDecision: "keep" });
+    // A new path of Make Docs is a write of the command. The profile stays.
+    const stored = readCurrentHarnessIntegrationReceipt(f.project, f.store, "machine", harness, "mcp")!;
+    expect(mcpArgsOf(stored.entries[0]!.value)).toEqual(["mcp", "--profile", "backlog"]);
+    setNativeCommand(f, "/old/bin");
+    const oldText = readFileSync(f.file, "utf8");
+    const live = harness === "codex" ? inspectCodex(oldText).value! : JSON.parse(oldText).mcpServers["make-docs"];
+    recordHarnessIntegrationReceipt(f.project, f.store, {
+      ...stored,
+      operationId: "profile-old-path",
+      entries: [{
+        ...stored.entries[0]!,
+        value: harness === "codex" ? live : { ...live, env: (stored.entries[0]!.value as any).env },
+        entryFingerprint: fingerprintEntry(live),
+      }],
+    });
+    await both(f, { state: "update", keyDecision: "keep", fieldChanges: [{ field: "command", before: "/old/bin", after: CLI }] });
+    f.run();
+    expect(nativeArgs(f)).toEqual(["mcp", "--profile", "backlog"]);
+    expect(readFileSync(f.file, "utf8")).toContain(JSON.stringify(CLI));
+    await both(f, { state: "current", keyDecision: "keep" });
+    // A person can change to another known profile.
+    setNativeArgs(f, ["mcp", "--profile", "all"]);
+    await both(f, { state: "current", keyDecision: "keep" });
+    // A person can take the profile away again. Setup then saves a receipt with no profile.
+    setNativeArgs(f, ["mcp"]);
+    await both(f, { state: "current", keyDecision: "keep" });
+    const plain = f.snapshot();
+    expect(f.row(f.run())).toMatchObject({ state: "current" });
+    expect(f.snapshot()).toEqual(plain);
+    expect(mcpArgsOf(readCurrentHarnessIntegrationReceipt(f.project, f.store, "machine", harness, "mcp")!.entries[0]!.value)).toEqual(["mcp"]);
+  }, 120000);
+
+  it(`a hand-added profile stays blocked for ${harness} when anything else differs`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    const original = readFileSync(f.file, "utf8");
+    for (const args of [
+      ["mcp", "--profile", "not-a-profile"],
+      ["mcp", "--profile", "backlog", "--extra"],
+      ["mcp", "--profile=backlog"],
+      ["--profile", "backlog", "mcp"],
+      ["mcp", "--profile"],
+    ]) {
+      writeFileSync(f.file, original);
+      setNativeArgs(f, args);
+      const snap = f.snapshot();
+      await both(f, { state: "blocked" });
+      f.run();
+      expect(f.snapshot()).toEqual(snap);
+    }
+    // A changed command stays blocked, with and without a known profile.
+    for (const args of [["mcp"], ["mcp", "--profile", "backlog"]]) {
+      writeFileSync(f.file, original);
+      setNativeArgs(f, args);
+      setNativeCommand(f, "/wrapper");
+      const snap = f.snapshot();
+      await both(f, { state: "blocked" });
+      f.run();
+      expect(f.snapshot()).toEqual(snap);
+    }
+    // A key that this Store does not know stays blocked, also with a known profile.
+    const other = fixture(harness === "codex" ? "claude-code" : "codex");
+    other.run([], CLI, true);
+    writeFileSync(f.file, original);
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    const snap = f.snapshot();
+    expect(f.row(f.run(["--dry-run"], CLI, false, { MAKE_DOCS_HOME: other.store }))).toMatchObject({ state: "blocked" });
+    expect(f.snapshot()).toEqual(snap);
+  }, 180000);
+
+  // Batch 9 items 2 and 3: the detail of an accepted profile is true, and a blocked entry names its replace command.
+  it(`batch 9: ${harness} gives true text for a hand-added profile and names the replace command of a blocked entry`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    const original = readFileSync(f.file, "utf8");
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    const accepted = f.row(f.run(["--dry-run"]));
+    expect(accepted).toMatchObject({ state: "current" });
+    expect(accepted.detail).not.toMatch(/rewrote/);
+    expect(accepted.detail).toContain("No change is needed.");
+    if (harness === "codex") expect(accepted.detail).toContain("has the launch argument --profile backlog, which a person added. Setup keeps it.");
+    // A changed launch with a key that works: the replace command keeps the key, and it does what it says.
+    // The test runs the command that the message prints, with no other argument (batch 9 review finding 2).
+    const others = ["codex", "claude-code"].filter((other) => other !== harness).map((other) => ` --no-${other}`).join("");
+    writeFileSync(f.file, original);
+    setNativeArgs(f, ["mcp", "--extra"]);
+    const key = f.connection().key;
+    const blocked = f.row(f.run(["--dry-run"]));
+    expect(blocked).toMatchObject({ state: "blocked" });
+    expect(blocked.detail).toContain(` setup system${others} --${harness}-method mcp --replace-mcp-entry ${harness} and approve the change. With no terminal, add --yes.`);
+    expect(blocked.detail).not.toContain("--rotate-mcp");
+    expect(f.row(runAdvertisedReplace(f, blocked.detail))).toMatchObject({ state: "current", keyDecision: "keep" });
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).toBe(key);
+    expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });
+    // A changed launch with a key that this Store did not make: the replace command also asks for a new key.
+    writeFileSync(f.file, readFileSync(f.file, "utf8").replace(key, createMcpConnection(harness).key));
+    setNativeArgs(f, ["mcp", "--extra"]);
+    const unknownKey = f.row(f.run(["--dry-run"]));
+    expect(unknownKey).toMatchObject({ state: "blocked", keyDecision: "none" });
+    expect(unknownKey.detail).toContain(` setup system${others} --${harness}-method mcp --rotate-mcp --replace-mcp-entry ${harness} and approve the change. With no terminal, add --yes.`);
+    runAdvertisedReplace(f, unknownKey.detail);
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).not.toBe(key);
+    expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });
+  }, 180000);
+
+  it(`a recorded profile cannot be removed or changed for ${harness} with a key that this Store does not know`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    expect(f.row(f.run())).toMatchObject({ state: "current" });
+    const receipt = () => readCurrentHarnessIntegrationReceipt(f.project, f.store, "machine", harness, "mcp")!;
+    expect(mcpArgsOf(receipt().entries[0]!.value)).toEqual(["mcp", "--profile", "backlog"]);
+    const recorded = JSON.stringify(receipt());
+    const withProfile = readFileSync(f.file, "utf8");
+    const known = f.connection();
+    for (const args of [["mcp"], ["mcp", "--profile", "all"]]) {
+      // The key has a correct form, but this Store did not make it.
+      writeFileSync(f.file, withProfile.replace(known.key, createMcpConnection(harness).key));
+      setNativeArgs(f, args);
+      expect(f.connection().key).not.toBe(known.key);
+      const snap = f.snapshot();
+      // Setup makes a new key only for the launch that the receipt records. This launch differs, so setup stops.
+      // The CLI and MCP ownership reports give the same answer as the planner: these arguments are not permitted.
+      await both(f, {
+        state: "blocked",
+        keyDecision: "none",
+        ...(harness === "codex" ? { fieldIntegrity: { args: "changed" }, fieldPermission: { args: false } } : {}),
+      });
+      f.run();
+      expect(f.snapshot()).toEqual(snap);
+      expect(JSON.stringify(receipt())).toBe(recorded);
+    }
+    // The explicit, reviewed replacement is the way out. It writes the default launch with a new key.
+    expect(f.run(["--rotate-mcp", "--replace-mcp-entry", harness]).status).toBe("configured");
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).not.toBe(known.key);
+    await both(f, { state: "current", keyDecision: "keep" });
+  }, 180000);
+}

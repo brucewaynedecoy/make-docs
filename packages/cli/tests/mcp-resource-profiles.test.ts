@@ -100,7 +100,7 @@ describe("W24 R0 P3 native MCP resource profiles", () => {
     });
   });
 
-  test("all is the exact union of the five intent resource lists", async () => {
+  test("all is the exact union of the six intent resource lists", async () => {
     const union = new Set<string>();
     for (const profile of MCP_PROFILES) {
       await withClient({ profile }, async (client) => {

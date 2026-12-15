@@ -29,7 +29,7 @@ Use the MCP tool when your session has it. Otherwise use the CLI command. Each r
 | Read one workflow, its plan, and its drift | `factory_workflow_show` | `make-docs factory workflow show` | Project read |
 | Read the machine's saved tools and proofs | `factory_tools_list` | `make-docs factory tools list` | Machine read |
 | Save the machine's tools and proofs | `factory_tools_save` | `make-docs factory tools save` | Machine write |
-| Save the workflow's choices, bindings, and grants | `factory_workflow_save` | `make-docs factory workflow save` | Project write |
+| Save the workflow's choices, your setup (this computer's part, in the Store), and grants | `factory_workflow_save` | `make-docs factory workflow save` | Project write |
 | Save the test task result | `factory_proof_save` | `make-docs factory proof save` | Project write |
 | Write the local copies again | `factory_restore` | `make-docs factory restore` | Project write |
 | Show the live state | `factory_status` | `make-docs factory status` | Project read |
@@ -53,7 +53,7 @@ Stop at the first problem. Name what is missing and the setup step that fixes it
 | `project-missing`, `project-not-identified`, or `project-not-found` | A Make Docs project in this folder | Run `make-docs setup` in the project folder. |
 | `project-checkout-unclear` | One checkout of the project | Name the checkout with `--target-root`. |
 
-When the list shows a saved workflow, this is a rerun. Go to [Rerun](#rerun) after Step 2.
+When the workflow already has a saved setup on this computer, this is a rerun. Go to [Rerun](#rerun) after Step 2. The list also shows a workflow that is only in the shared settings, so a name in the list is not enough: check with `factory workflow show`. When it answers `record-not-found`, this is a first setup on this computer. Continue with Steps 3 to 6 and keep the shared settings that the project already has.
 
 ## Step 1: Find the Tools
 
@@ -75,7 +75,7 @@ Give each role a tool because of its proved capabilities (`match-by-capability`)
 
 ## Step 5: Save, Test, and Make It Ready
 
-Write the workflow's portable choices in the `factory:` block of the config file. Save the bindings and the grants with `factory workflow save`. The CLI makes the resolved plan (`plan-generated`). Tell the person the plan revision and its digest in plain words. Run one small test task from intake to return under that plan revision. Save its result with `factory proof save` and the same digest. Only a passed test task makes the workflow `ready` (`ready-needs-proof`). Read [save and test](references/save-and-test.md).
+Write the workflow's choices in the shared settings (the `factory:` block in `.make-docs/config.yaml`). Save your setup and the grants with `factory workflow save`. The CLI makes the plan (`plan-generated`). Tell the person the plan revision and its digest in plain words. Run one small test task from intake to return under that plan revision. Save its result with `factory proof save` and the same digest. Only a passed test task makes the workflow `ready` (`ready-needs-proof`). Read [save and test](references/save-and-test.md).
 
 ## Step 6: Close With the Summary
 
@@ -83,7 +83,7 @@ End with the plain summary (`setup-summary`): the tool, its version, and its pro
 
 ## Rerun
 
-A rerun updates the same workflow (`rerun-same-workflow`). Read the saved workflow with `factory workflow show`. Find and read the tools again, and reuse each proof that still holds. Show the person what changed, old and new, and each drift reason code in plain words. Prove again each capability and binding that changed, save, run a new test task, and close with the summary. See the Rerun section of [save and test](references/save-and-test.md).
+A rerun updates the same workflow (`rerun-same-workflow`). Read the workflow with `factory workflow show`. Find and read the tools again, and reuse each proof that still holds. Show the person what changed, old and new, and each drift reason code in plain words. Prove again each capability and each part of your setup that changed, save, run a new test task, and close with the summary. See the Rerun section of [save and test](references/save-and-test.md).
 
 ## Finish
 

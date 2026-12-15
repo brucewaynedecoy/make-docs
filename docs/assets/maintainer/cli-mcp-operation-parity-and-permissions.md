@@ -79,9 +79,9 @@ Until those fields exist, the MCP capability remains a planning label, not a too
 
 ## MCP Tool Profiles
 
-Use `createMakeDocsMcpServer({ profile })` to select `core`, `setup`, `workflow`, `quality`, `backlog`, or `all`. An omitted profile selects `all`. The CLI exposes the same choice through `make-docs mcp --profile <name>`. The existing `make-docs mcp` launch remains valid.
+Use `createMakeDocsMcpServer({ profile })` to select `core`, `setup`, `workflow`, `quality`, `backlog`, `factory`, or `all`. An omitted profile selects `all`. The CLI exposes the same choice through `make-docs mcp --profile <name>`. The existing `make-docs mcp` launch remains valid.
 
-The server filters the shared descriptor list before it registers tools. A selected profile lists only its assigned ready tools. A call to a tool outside that profile fails without running its handler. `all` is the union of the five intent profiles without duplicate tools.
+The server filters the shared descriptor list before it registers tools. A selected profile lists only its assigned ready tools. A call to a tool outside that profile fails without running its handler. `all` is the union of the six intent profiles without duplicate tools.
 
 Direct adapter calls use `listMakeDocsMcpTools(targetRoot, { profile })` and `callMakeDocsMcpTool(name, args, { profile })`. Pass the same selected profile to both helpers. Their default is `all`. A hidden or unready name fails before argument parsing or handler execution.
 
@@ -95,7 +95,7 @@ For a task-focused host launch example, use [Choose MCP tools for a task](../use
 
 Native `resources/list` and `resources/read` use the same selected profile as the server. Lists include only assigned resources. A native read outside that profile fails before resource bytes are resolved or returned. Allowed reads keep the same bytes, media type, and provenance as `all`.
 
-The shipped catalog at `packages/docs/template/.make-docs/system-resources.catalog.json` owns `mcpResources: [{ uri, profiles }]`. Each current system URI occurs once and has a nonempty array of the five intent profile values. `all` is their exact union. The native MCP metadata check rejects missing or extra URIs, duplicates, empty assignments, and unknown profiles. It checks the complete system-provider inventory. Do not derive assignments from file names or URI paths.
+The shipped catalog at `packages/docs/template/.make-docs/system-resources.catalog.json` owns `mcpResources: [{ uri, profiles }]`. Each current system URI occurs once and has a nonempty array of the six intent profile values. `all` is their exact union. The native MCP metadata check rejects missing or extra URIs, duplicates, empty assignments, and unknown profiles. It checks the complete system-provider inventory. Do not derive assignments from file names or URI paths.
 
 Author catalog and schema changes upstream, validate their source inventory, then copy the exact validated bytes into the dogfood instance. The [System Resource Contract](../../../.make-docs/system/contracts/system-resource-contract.md#native-mcp-profiles) owns these metadata rules. A legacy or custom fixture catalog may omit the metadata for CLI use. Native MCP requires complete metadata and refuses that omission.
 

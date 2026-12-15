@@ -34,7 +34,7 @@ Bind each role to that tool:
 
 When more tools are present, setup uses them. Give each role the tool that proved what the role needs. The roles stay the same whatever the tools are called. For example, tool C is the front desk because it proved `message-person` and `receive-answer`, tool D is the foreman because it proved the five foreman capabilities, tool E is the builder because it also proved `edit-code`, tool F is the reviewer, and tool G wakes the foreman because it proved `wake-on-schedule`.
 
-The human channel account and the wake binding are references that hold no secret, such as a channel name. They go in `channelRef` and `wakeRef`. Never put a key, a token, an address with a secret in it, or any other never-log item there.
+The human channel account and the wake target are references that hold no secret, such as a channel name. They go in `channelRef` and `wakeRef`. Never put a key, a token, an address with a secret in it, or any other never-log item there.
 
 ## How to Prove Each Capability
 
@@ -88,7 +88,7 @@ A new proof time or a new method line alone does not drift a workflow. A proof o
 
 Before you save the tool again:
 
-1. Read which workflows bind it. For each project that `make-docs project list` shows, run `make-docs factory workflow list --project <name>`. Then run `make-docs factory workflow show <workflow> --project <name> --json` for each saved workflow. In that JSON, `binding.roles` shows the tool of each role. When a project has no name, use its project ID as the `--project` value, or name its checkout with `--target-root <checkout>`.
+1. Read which workflows bind it. For each project that `make-docs project list` shows, run `make-docs factory workflow list --project <name>`. Then run `make-docs factory workflow show <workflow> --project <name> --json` for each workflow. In that JSON, `binding.roles` shows the tool of each role. When a project has no name, use its project ID as the `--project` value, or name its checkout with `--target-root <checkout>`.
 2. Tell the person which of those workflows the save will drift. Say that each one takes no new work until it is saved again and passes a new test task.
 3. Offer the [rerun](save-and-test.md#rerun) of each one after the save. When the person does not want that, do not change a fact that those workflows hold, or stop and save nothing.
 
@@ -114,8 +114,8 @@ Never fix a sign-in, a permission, a payment, or an install yourself.
 
 ## Bind the Requested Selection
 
-Take each role's `selection: {provider, model, effort}` from the person's choices or the adopted pattern's portable definition. Each part is a value or `tool-default`; omitted parts mean `tool-default`. Preserve pattern preferences through adoption, then bind a destination tool separately. A pattern carries no machine binding or permission.
+Saved workflows (`factory pattern`) hold only shared settings (the `factory:` block in `.make-docs/config.yaml`). Take each role's `selection: {provider, model, effort}` from the person's choices or the shared settings of the adopted saved workflow. Each part is a value or `tool-default`; omitted parts mean `tool-default`. Keep the saved workflow's preferences through adoption, then bind a destination tool separately. A saved workflow carries no permission and no part of your setup (this computer's part, in the Store).
 
 Check the tool's own recorded selection catalog before saving the workflow. A plan digest includes selection. On `model-not-in-catalog` or `effort-not-supported`, use the named part and listed entries to correct the configuration or refresh the catalog from the tool's own listing. Never substitute another provider, model or effort.
 
-Ask the person to accept any attestation loss at setup. Put `<role>:model-unattested` in binding `knownLosses` for an unattested provider or model, and `<role>:effort-unattested` for effort. Save the binding and plan before running the job: acceptance is scoped to that workflow, role, binding digest and plan revision. A self-report is never attestation, and a mismatch can never be accepted as a loss.
+Ask the person to accept any attestation loss at setup. Put `<role>:model-unattested` in the `knownLosses` list of your setup for an unattested provider or model, and `<role>:effort-unattested` for effort. Save your setup and the plan before running the job: acceptance is scoped to that workflow, role, setup digest (`bindingDigest`) and plan revision. A self-report is never attestation, and a mismatch can never be accepted as a loss.

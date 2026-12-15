@@ -368,7 +368,7 @@ describe("W30 R0 P3 project scope", () => {
     expect(tools.actedOn).toEqual({ kind: "machine", text: "this machine" });
     expect(tools.lines[0]).toBe("Saved 2 tools for this machine. Every project on this machine uses this list.");
     const saved = await call("factory.workflow.save", { targetRoot: root, workflow: "ship", binding: BINDING });
-    expect(saved.lines[0]).toBe(`Saved workflow ship for project aurora (${PROJECT_ID}).`);
+    expect(saved.lines[0]).toBe(`Workflow ship is saved for project aurora (${PROJECT_ID}).`);
     for (const [id, input] of [
       ["factory.workflow.show", { workflow: "ship", targetRoot: root }],
       ["factory.workflow.list", { targetRoot: root }],

@@ -52,7 +52,7 @@ System asset boundary:
 Provider and cache provenance:
 
 - `packages/docs/template/` is upstream authoring authority; package preparation builds the installed provider from it, and the provider is the default runtime source.
-- The canonical resolver applies one precedence rule for both CLI and MCP: a trustworthy selected local projection first, then the installed provider, otherwise a typed unavailable or integrity error. Divergent, untrusted, or stale local files do not silently shadow the provider.
+- For operations that have project evidence, the canonical resolver applies one precedence rule for both CLI and MCP: a trustworthy selected local projection first, then the installed provider, otherwise a typed unavailable or integrity error. Divergent, untrusted, or stale local files do not silently shadow the provider.
 - CLI `resource list`, `resource read`, and `resource ensure` are canonical. `resource list` and `resource read` resolve the installed provider without opening the Store and require no harness rule, MCP server, extension, or Store permission. Resource ensure creates or refreshes exactly one selected local projection through the reviewed managed-file path and therefore uses the normal Store and project-write boundary. Each resource operation projects to an MCP tool only where that surface is admitted. Native MCP discovery/read expose the same URI inventory and bytes as resource list/read where the SDK supports native resources.
 - A global cache is allowed only as a cache, not as an unpinned source of truth.
 - A cached or projected resource set must be pinned by provider identity, provider version or immutable ref, hash algorithm, and hash set.

@@ -163,6 +163,32 @@ for (const harness of ["claude-code", "github-copilot"] as const) {
   }
 }
 
+// Each agent tool has its own key in one Store. The tools share the key rules, not one key.
+it("one Store gives each agent tool its own MCP key", async () => {
+  const harnesses = ["codex", "claude-code", "github-copilot"] as const;
+  const f = fixture("codex");
+  const child = spawnSync(process.execPath, [CLI, "setup", "--yes", "--json", "--target", f.project, "--no-skills",
+    ...harnesses.flatMap(harness => [`--${harness}-method`, "mcp"])], { env: f.env, cwd: f.project, encoding: "utf8", timeout: 60_000 });
+  if (child.error) throw child.error;
+  // Do not include native entries or credentials in assertion diagnostics.
+  if (!child.stdout.trim().startsWith("{")) throw new Error(`Setup returned no JSON (exit ${child.status}): ${child.stderr.slice(0,400)}`);
+  expect(JSON.parse(child.stdout).status).toBe("complete");
+  const connections = harnesses.map(harness => readNativeMcpConnection(requireFirstPartyHarnessAdapter(harness), f.home)!);
+  expect(connections.every(Boolean)).toBe(true);
+  expect(new Set(connections.map(connection => connection.id)).size).toBe(3);
+  expect(new Set(connections.map(connection => connection.key)).size).toBe(3);
+  const intents = loadGlobalConfig(f.store).config.settings.harnesses;
+  expect(new Set(harnesses.map(harness => intents[harness]!.mcpConnection!.keySha256)).size).toBe(3);
+  for (const [index, harness] of harnesses.entries()) {
+    const own = connections[index]!;
+    expect(intents[harness]!.mcpConnection!.keySha256 === hashMcpConnectionKey(own.key)).toBe(true);
+    // A key works only for the agent tool that it was made for.
+    for (const other of harnesses)
+      expect(Boolean(matchMcpConnection(intents, other, own.id, own.key))).toBe(other === harness);
+    expect(await f.accepts(own)).toBe(true);
+  }
+}, 90_000);
+
 const PUBLISHED_CLI = process.env.W36_PUBLISHED_CLI;
 for (const harness of ["codex", "claude-code"] as const) {
   it.skipIf(!PUBLISHED_CLI)(`${harness} EB3 MD12-R1/R2/R3/R5/R6: real published 2.1.0 receipt and candidate`, async () => {

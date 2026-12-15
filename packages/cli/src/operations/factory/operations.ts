@@ -86,7 +86,7 @@ const readTargetRoot = z.string().min(1).optional()
   .describe("The project checkout folder. The default is the project of the current folder, and the result says so.");
 const readProject = z.string().trim().min(1).optional()
   .describe("The project name (or project ID) in the Store's project register. The default is the project of the current folder.");
-const workflow = z.string().trim().min(1).describe("The workflow name, as the factory block of the config names it.");
+const workflow = z.string().trim().min(1).describe("The workflow name, as the shared settings (the `factory:` block in `.make-docs/config.yaml`) name it.");
 const name = z.string().trim().min(1);
 /** Free text is checked by the never-log rule in the Store service, which names the field and never the value (T22). */
 const text = z.string();
@@ -117,7 +117,7 @@ const bindingInput = z.object({
   worktreeMethod: name.describe("The working-copy method, as a kebab-case name such as none or worktree."),
   channelRef: text.nullable().default(null).describe("The human channel account, as a reference that holds no secret."),
   wakeMethod: z.enum(FACTORY_WAKE_METHODS),
-  wakeRef: text.nullable().default(null).describe("The wake binding, as a reference that holds no secret."),
+  wakeRef: text.nullable().default(null).describe("The wake choice, as a reference that holds no secret."),
   knownLosses: z.array(text).default([]).describe("Each known loss that the person accepted, one short line each."),
 }).strict();
 
@@ -168,7 +168,7 @@ const proofSaveInput = z.object({
 }).strict();
 
 const assignmentStartInput = z.object({
-  requestId:name.optional().describe("Required for schema 10. Retry a reservation with the same ID."),attempt:z.enum(["normal","final-escalation"]).optional(),findings:z.array(name).optional(),snapshot:z.object({planRevision:z.number().int().positive(),planDigest:text,bindingDigest:text,selection:z.object({provider:text.default("tool-default"),model:text.default("tool-default"),effort:text.default("tool-default")}).strict(),available:z.boolean(),catalogEntry:z.record(z.string(),z.unknown())}).strict().optional().describe("Required for schema 10. Observe the live plan and exact selection before reserving."),
+  requestId:name.optional().describe("Required for schema 10. Retry a reservation with the same ID."),attempt:z.enum(["normal","final-escalation"]).optional(),findings:z.array(name).optional(),snapshot:z.object({planRevision:z.number().int().positive(),planDigest:text,bindingDigest:text,selection:z.object({provider:text.default("tool-default"),model:text.default("tool-default"),effort:text.default("tool-default")}).strict(),available:z.boolean(),catalogEntry:z.record(z.string(),z.unknown())}).strict().optional().describe("Required for schema 10. Observe the current plan and exact selection before reserving."),
   resetSubjects:z.array(name).optional(),
   targetRoot,
   project,
@@ -362,24 +362,24 @@ function patternOperation(action:string,input:z.infer<typeof patternInput>,conte
  return removePattern(db,input.selector??'',input.revision,input.review);
  });
  const record=value as any;
- const lines= action==='list' ? (value as any[]).map(row=>`${row.display_name} (${row.pattern_id})`) : action==='show' ? [`${record.manifest.displayName}, revision ${record.manifest.revision}. Digest: ${record.digest}.`] : action==='import' ? [`${record.result==='already-present'?'Already present; nothing changed.':'Imported.'} Pattern ${record.patternId}, revision ${record.revision}.`, `Patterns hold no tools, proofs, grants, final-attempt permission, or test results. From the destination project, review make-docs factory workflow save <workflow> --target-root . --pattern ${record.patternId}@${record.revision}, then prove destination tools, save local grants if needed, and run the test task.`] : [`Pattern ${action}: ${record.result??'completed'}.`, ...(record.patternId?[`${record.patternId}@${record.revision}`]:[]),...(record.reviewDigest?[`Review digest: ${record.reviewDigest}. Repeat with --review ${record.reviewDigest} to remove the listed unpinned revisions.`]:[])];
- if(record.exportedName)lines.push(`The export names this pattern ${record.exportedName}; kept its destination name ${record.displayName}.`);
- if(lines.length===0)lines.push('No saved patterns.');
+ const lines= action==='list' ? (value as any[]).map(row=>`${row.display_name} (${row.pattern_id})`) : action==='show' ? [`${record.manifest.displayName}, revision ${record.manifest.revision}. Digest: ${record.digest}.`] : action==='import' ? [`${record.result==='already-present'?'Already present; nothing changed.':'Imported.'} Saved workflow ${record.patternId}, revision ${record.revision}.`, `A saved workflow holds no tools, proofs, grants, final-attempt permission, or test results. From the destination project, review make-docs factory workflow save <workflow> --target-root . --pattern ${record.patternId}@${record.revision}, then prove destination tools, save local grants if needed, and run the test task.`] : [`Saved workflow (factory pattern ${action}): ${record.result??'completed'}.`, ...(record.patternId?[`${record.patternId}@${record.revision}`]:[]),...(record.reviewDigest?[`Review digest: ${record.reviewDigest}. Repeat with --review ${record.reviewDigest} to remove the listed unpinned revisions.`]:[])];
+ if(record.exportedName)lines.push(`The export names this saved workflow ${record.exportedName}; kept its destination name ${record.displayName}.`);
+ if(lines.length===0)lines.push('No saved workflows (`factory pattern`).');
 
  return {operation,result:'ok',value,lines,summary:lines[0]};
  }catch(e){if(!(e instanceof PatternError))throw e;return {operation,result:'refused',code:e.code,field:e.field,lines:[e.message],summary:e.message,nextStep:e.nextStep};}
 }
 export const factoryOperations: OperationDefinition[] = [
-  definition('factory.pattern.save', 'Manage reusable factory pattern definitions: save.', STORE_WRITE_PROJECT_READ_ACCESS, patternInput, (input, context) => patternOperation('save', input, context)),
-  definition('factory.pattern.list', 'Manage reusable factory pattern definitions: list.', MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('list', input, context)),
-  definition('factory.pattern.show', 'Manage reusable factory pattern definitions: show.', MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('show', input, context)),
-  definition('factory.pattern.export', 'Manage reusable factory pattern definitions: export.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('export', input, context)),
-  definition('factory.pattern.import', 'Manage reusable factory pattern definitions: import.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('import', input, context)),
-  definition('factory.pattern.remove', 'Manage reusable factory pattern definitions: remove.', MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('remove', input, context)),
+  definition('factory.pattern.save', "Save one workflow's shared settings (the `factory:` block in `.make-docs/config.yaml`) as a saved workflow (`factory pattern`).", STORE_WRITE_PROJECT_READ_ACCESS, patternInput, (input, context) => patternOperation('save', input, context)),
+  definition('factory.pattern.list', "List the saved workflows (`factory pattern`). Changes nothing.", MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('list', input, context)),
+  definition('factory.pattern.show', "Show one saved workflow (`factory pattern`). Changes nothing.", MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('show', input, context)),
+  definition('factory.pattern.export', "Export one revision of a saved workflow (`factory pattern`) to a new file.", MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('export', input, context)),
+  definition('factory.pattern.import', "Import a saved workflow (`factory pattern`) from an export file.", MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('import', input, context)),
+  definition('factory.pattern.remove', "Remove a saved workflow (`factory pattern`).", MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('remove', input, context)),
 
   definition(
     "factory.status",
-    `Show one project's factory: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks in plain words. ${READ_SUMMARY}`,
+    `Show one project's workflows: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks in plain words. ${READ_SUMMARY}`,
     STORE_READ_PROJECT_READ_ACCESS,
     statusInput,
     (input, context, resolved) => factoryStatus(envOf(context), resolved!, { run: input.run, cwd: context.cwd }),
@@ -393,7 +393,7 @@ export const factoryOperations: OperationDefinition[] = [
   ),
   definition(
     "factory.workflow.save",
-    "Check and save one workflow's choices and tool bindings, and save a new plan revision when the plan changed; or write or revoke grants only.",
+    "Check and save your setup (this computer's part, in the Store) for one workflow, with the tool for each role, and save a new plan revision when the plan changed; or write or revoke grants only.",
     STORE_WRITE_PROJECT_WRITE_ACCESS,
     workflowSaveInput,
     (input, context, resolved) => factoryWorkflowSave(envOf(context), resolved!, input),
@@ -472,7 +472,7 @@ export const factoryOperations: OperationDefinition[] = [
   // W30 R0 Store lifecycle fixes (owner decision 2026-11-24, PRD 53 R-FACTORY-73).
   definition(
     "factory.workflow.clean",
-    "Review, then remove, one saved workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and binding. Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
+    "Review, then remove, one workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and its saved choices in your setup (this computer's part, in the Store). Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
     STORE_WRITE_PROJECT_WRITE_ACCESS,
     workflowCleanInput,
     (input, context, resolved) => factoryWorkflowClean(envOf(context), resolved!, input),

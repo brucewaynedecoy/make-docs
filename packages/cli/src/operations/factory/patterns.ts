@@ -10,7 +10,7 @@ import { looksLikeCredential, looksLikeEnvironmentSetting } from './records';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const dependency = z.object({kind:z.string(),name:z.string(),version:z.string(),digest}).strict();
-const definition = FactoryWorkflowDefinitionSchema.refine(v=>v.pattern===undefined,'A pattern definition cannot carry a pin.');
+const definition = FactoryWorkflowDefinitionSchema.refine(v=>v.pattern===undefined,'The shared settings in a saved workflow cannot carry a pin.');
 export const PatternManifest = z.object({
   format:z.literal('make-docs.factory-pattern'),formatVersion:z.literal(1),
   patternId:z.string().regex(/^fp-[a-f0-9-]{36}$/),revision:z.number().int().positive(),
@@ -23,7 +23,7 @@ export type Manifest = z.infer<typeof PatternManifest>;
 const blob = dependency.extend({body:z.string()}).strict();
 const envelope = z.object({format:z.literal('make-docs.factory-pattern-export'),formatVersion:z.literal(1),producer:z.object({name:z.string(),version:z.string()}).strict(),manifest:PatternManifest,manifestDigest:digest,blobs:z.array(blob).max(1024),exportDigest:digest}).strict();
 export class PatternError extends Error {
-  constructor(public code:string, public field:string, public nextStep='Check the pattern source and export it again.') { super(`${code} at ${field}. ${nextStep}`); }
+  constructor(public code:string, public field:string, public nextStep='Check the source of the saved workflow and export it again.') { super(`${code} at ${field}. ${nextStep}`); }
 }
 function fail(code:string,field:string,next?:string):never { throw new PatternError(code,field,next); }
 export function checkPatternText(value:unknown,field='manifest'):void {
@@ -56,7 +56,7 @@ export function validatePatternFile(text:string) {
  return file;
 }
 export function readPattern(db:StoreDatabase,selector:string,revision?:number):{manifest:Manifest;digest:string} {
- if(revision!==undefined && (!Number.isSafeInteger(revision)||revision<1))fail('pattern-format-invalid','revision','Name an explicit positive pattern revision.');
+ if(revision!==undefined && (!Number.isSafeInteger(revision)||revision<1))fail('pattern-format-invalid','revision','Name an explicit positive revision of the saved workflow.');
  const row=db.prepare(`SELECT r.manifest,r.manifest_digest FROM factory_pattern_revisions r JOIN factory_patterns p USING(pattern_id) WHERE (p.pattern_id=? OR p.display_name_key=?) ${revision?'AND r.revision=?':''} ORDER BY r.revision DESC LIMIT 1`).get(...(revision?[selector,selector.normalize('NFC').toLowerCase(),revision]:[selector,selector.normalize('NFC').toLowerCase()])) as any;
  if(!row) fail('pattern-missing','pattern','Import it with make-docs factory pattern import <file>.');
  return {manifest:JSON.parse(row.manifest),digest:row.manifest_digest};

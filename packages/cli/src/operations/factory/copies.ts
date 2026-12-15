@@ -76,7 +76,7 @@ function toolsCopy(tools: readonly FactoryMachineToolRecord[]): string {
 
 function workflowCopy(binding: FactoryWorkflowBindingRecord, latest: FactoryPlanRevisionRecord | null): string {
   const lines = [FACTORY_COPY_NOTE, "", `# Factory Workflow \`${binding.workflowName}\``, "", `Saved readiness: ${binding.readiness}.`, ""];
-  lines.push("## Saved Binding", "", "| Role | Tool ID |", "| --- | --- |");
+  lines.push("## Your Setup", "", "Your setup (this computer's part, in the Store).", "", "| Role | Tool ID |", "| --- | --- |");
   const roles = Object.entries(binding.roles);
   for (const [role, tool] of roles) lines.push(`| ${role} | \`${tool}\` |`);
   if (roles.length === 0) lines.push("| none | none |");
@@ -92,7 +92,7 @@ function workflowCopy(binding: FactoryWorkflowBindingRecord, latest: FactoryPlan
     `- Integration owner: ${fromPlan(definition?.integrationOwner, "none")}.`,
     `- Accepted known losses: ${knownLossesLine(binding.knownLosses)}`,
     "",
-    "## Resolved Plan",
+    "## Workflow Plan",
     "",
   );
   if (!latest) {
@@ -109,7 +109,7 @@ function workflowCopy(binding: FactoryWorkflowBindingRecord, latest: FactoryPlan
     "",
     `- Plan digest: \`${latest.planDigest}\``,
     `- Config digest: \`${latest.configDigest}\``,
-    `- Binding digest: \`${latest.bindingDigest}\``,
+    `- Setup digest (\`bindingDigest\`): \`${latest.bindingDigest}\``,
     `- Saved: ${latest.createdAt}`,
     "",
     "```json",

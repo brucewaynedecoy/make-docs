@@ -175,7 +175,7 @@ These requirements name the shipped text that carries the agentic twin of the se
 - R-TWIN-RESOURCE-1 (MUST): the shipped text that tells an agent how to handle harness access without the CLI carries the native entry rule of [PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-CODEX-ENTRY-7. The implementation phase finds the owning shipped text and names it in its evidence.
 - R-TWIN-RESOURCE-2 (MUST): the shipped router and reference text that tells an agent what to do when managed instructions look out of date carries the rule of [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-12 and [PRD 15](15-agent-instruction-ownership-and-managed-blocks.md) R-ROUTER-KEEP-4, within the existing short-router budget.
 - R-TWIN-RESOURCE-3 (MUST): two new references carry the decision authority and operating mode rules of [PRD 54](54-decision-authority-and-operating-modes.md) R-DECISION-18, with the proposed stable URIs `make-docs://system/reference/decision-authority.md` and `make-docs://system/reference/operating-modes.md`. They use the existing reference type, the installed provider, and the optional projection model, and add no resource type. `make-docs://system/reference/human-experience.md` points to the question style. No router line points to the operating modes reference by default; a router line is added only by a reviewed decision under the rule that routers do not infer unavailable policy.
-- R-TWIN-RESOURCE-4 (MUST): the factory contract `make-docs://system/contract/factory-contract.md` gains or changes its sections for patterns, saved records, the resolved plan, the capability catalog, assignments, correction rounds and limits, and grants and escalation, to carry [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-76 to R-FACTORY-87; its floor event list does not change. The first-party `factory-setup`, `factory`, and `preflight` Skill references that state the same rules change with it under [PRD 08](08-skills-catalog-and-distribution.md) delivery. Examples describe tools by capability only.
+- R-TWIN-RESOURCE-4 (MUST): the factory contract `make-docs://system/contract/factory-contract.md` holds the sections Saved Workflows, Saved Records, Workflow Plan, Capability Catalog, Assignments, Correction Rounds, Limits, Grants, and Escalation, to carry [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-76 to R-FACTORY-87; its floor event list does not change. Its text for people uses the plain words of [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-90. The three shipped workflow type files keep their bytes under the same requirement. The first-party `factory-setup`, `factory`, and `preflight` Skill references that state the same rules change with it under [PRD 08](08-skills-catalog-and-distribution.md) delivery. Examples describe tools by capability only.
 - R-TWIN-RESOURCE-5 (MUST): `make-docs://system/reference/work-store.md` states that work evidence is append-only, that a retry passes the same event or checkpoint ID, and the CLI-free rule of [PRD 52](52-work-store-and-work-queue.md) R-WORK-EVIDENCE-10, with R-WORK-RESOURCE-1 otherwise unchanged.
 - R-TWIN-RESOURCE-6 (MUST): each resource of R-TWIN-RESOURCE-1 to R-TWIN-RESOURCE-5 is authored in `packages/docs/template/` or `packages/skills/` first, then projected into the package and this repository's dogfood instance, with the parity checks of R-WORK-RESOURCE-3. A change to a rule's deterministic side triggers review of its resource, and the reverse.
 
@@ -325,6 +325,16 @@ These requirements name the shipped text that carries the agentic twin of the se
 - Replacement contract: Named shipped text carries each agentic twin, with two new references for decision authority and operating modes under proposed names, all authored upstream first.
 - Rationale: The accepted designs require deterministic and agentic twins. These are target requirements; the shipped text changes only in its implementation phase.
 - Source: The [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md#prd-change-obligations) and its phase files.
+
+### 2026-12-14 — Factory Contract Section Names
+
+- Date: 2026-12-14
+- Coordinate: Not assigned
+- Affected requirement or section: R-TWIN-RESOURCE-4.
+- Previous contract: The requirement named the factory contract sections for patterns, saved records, and the resolved plan, and set no words for the contract text.
+- Replacement contract: The requirement names the sections Saved Workflows, Saved Records, Workflow Plan, Capability Catalog, Assignments, Correction Rounds, Limits, Grants, and Escalation, says that the contract text uses the plain words of PRD 53 R-FACTORY-90, and says that the three shipped workflow type files keep their bytes. The rules of the contract did not change.
+- Rationale: The owner approved the plain Factory words on 2026-12-14. The requirement must name the sections that the shipped contract has.
+- Source: [PRD 53](53-factory-setup-and-orchestration.md) R-FACTORY-90 and its history entry of the same date.
 
 ## Source Anchors
 

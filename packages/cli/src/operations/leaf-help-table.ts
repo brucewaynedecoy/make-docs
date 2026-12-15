@@ -102,12 +102,12 @@ const PATHS_OPTIONS: LeafHelpItem[] = [
 
 export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpEntry>> = {
   "decision.scope.start": {summary:"Record decision authority and choices.", usage:"--request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", options:[{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
-  "decision.scope.show": {summary:"Read decision records. Changes nothing.", usage:"[--active] [--for <work>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json]", options:[{name:"--active",text:"Decision scope selection or current write details."},{name:"--for <work>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."}]},
+  "decision.scope.show": {summary:"Read decision records. Changes nothing.", usage:"[--active] [--for <work>] [--request-json <json>] [--target-root <path>] [--store-root <path>] [--json]", options:[{name:"--active",text:"Decision scope selection or current write details."},{name:"--for <work>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"More request fields as JSON. Optional for this command."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."}]},
   "decision.scope.change": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
-  "decision.scope.end": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] [--reason <text>] [--actor <label>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"Decision scope selection or current write details."},{name:"--reason <text>",text:"Decision scope selection or current write details."},{name:"--actor <label>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
-  "decision.scope.revoke": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] [--reason <text>] [--actor <label>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"Decision scope selection or current write details."},{name:"--reason <text>",text:"Decision scope selection or current write details."},{name:"--actor <label>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
+  "decision.scope.end": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] [--reason <text>] [--actor <label>] [--request-json <json>] [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"The scope version that you read. Needed here or in --request-json."},{name:"--reason <text>",text:"Why the scope ends. Needed here or in --request-json."},{name:"--actor <label>",text:"Who gave the instruction. The default is owner."},{name:"--request-json <json>",text:"The request fields as JSON. Optional for this command when --expected-version and --reason are given."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
+  "decision.scope.revoke": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] [--reason <text>] [--actor <label>] [--request-json <json>] [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"The scope version that you read. Needed here or in --request-json."},{name:"--reason <text>",text:"Why the scope is revoked. Needed here or in --request-json."},{name:"--actor <label>",text:"Who gave the instruction. The default is owner."},{name:"--request-json <json>",text:"The request fields as JSON. Optional for this command when --expected-version and --reason are given."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
   "decision.log.add": {summary:"Record decision authority and choices.", usage:"<scope> [--expected-version <number>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--expected-version <number>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
-  "decision.log.list": {summary:"Read decision records. Changes nothing.", usage:"<scope> [--before <number>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json]", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--before <number>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."}]},
+  "decision.log.list": {summary:"Read decision records. Changes nothing.", usage:"<scope> [--before <number>] [--request-json <json>] [--target-root <path>] [--store-root <path>] [--json]", arguments:[{name:"<scope>",text:"The scope identifier."}], options:[{name:"--before <number>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"More request fields as JSON. Optional for this command."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."}]},
   "decision.overrule": {summary:"Record decision authority and choices.", usage:"<scope> <entry> [--pick <text>] [--reason <text>] [--effect <effect>] [--source <reference>] [--affects <unit>] [--documents <path>] [--expected-version <number>] --request-json <json> [--target-root <path>] [--store-root <path>] [--json] --request-id <id>", arguments:[{name:"<scope>",text:"The scope identifier."},{name:"<entry>",text:"The original DL-number or entry identifier."}], options:[{name:"--pick <text>",text:"The overrule choice, source, or named rework."},{name:"--reason <text>",text:"The overrule choice, source, or named rework."},{name:"--effect <effect>",text:"The overrule choice, source, or named rework."},{name:"--source <reference>",text:"The overrule choice, source, or named rework."},{name:"--affects <unit>",text:"The overrule choice, source, or named rework."},{name:"--documents <path>",text:"The overrule choice, source, or named rework."},{name:"--expected-version <number>",text:"Decision scope selection or current write details."},{name:"--request-json <json>",text:"The structured request fields."},{name:"--target-root <path>",text:"Output or Store selection."},{name:"--store-root <path>",text:"Output or Store selection."},{name:"--json",text:"Output or Store selection."},{name:"--request-id <id>",text:"Retry-safe request identity."}]},
 
   "prd.authority.validate": {
@@ -192,24 +192,28 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     options: [{ name: "--envelope-json <file-or-json>", text: "The review session data from the review app." }, JSON_OPTION],
   },
   "resource.list": {
-    summary: "List the Make Docs system resources: contracts, prompts, references, and templates. Changes nothing.",
+    summary: "List the Make Docs system resources that come with this version: contracts, prompts, references, and templates. Changes nothing.",
     usage: "[--type <contract|prompt|reference|template>] [--prefix <path>] [--origin <effective|local|installed>] [--format table|json] [--target <dir>]",
     options: [
       { name: "--type <contract|prompt|reference|template>", text: "List only this kind of resource." },
       { name: "--prefix <path>", text: "List only resources whose path starts with this." },
-      { name: "--origin <effective|local|installed>", text: "Which copy to read: the one that applies (effective), the project copy (local), or the installed copy." },
+      { name: "--origin <effective|local|installed>", text: "effective (the default) and installed both list the copies that come with this version. local lists nothing: this command does not read the project's files." },
       { name: "--format table|json", text: "The output form. The default is table." },
       { name: "--target <dir>", text: "The project folder. The default is this folder." },
     ],
   },
   "resource.read": {
-    summary: "Print one Make Docs system resource, byte for byte. Changes nothing.",
+    summary: "Print the copy of one Make Docs system resource that comes with this version, byte for byte. Changes nothing.",
     usage: "<uri> [--origin <effective|local|installed>] [--format raw|json] [--target <dir>]",
     arguments: [{ name: "<uri>", text: "The resource URI, such as make-docs://system/reference/lifecycle.md." }],
     options: [
-      { name: "--origin <effective|local|installed>", text: "Which copy to read: the one that applies (effective), the project copy (local), or the installed copy." },
+      { name: "--origin <effective|local|installed>", text: "effective (the default) and installed both print the copy that comes with this version. local fails: this command does not read the project's files." },
       { name: "--format raw|json", text: "raw prints the file. json adds its type and where it came from. The default is raw." },
       { name: "--target <dir>", text: "The project folder. The default is this folder." },
+    ],
+    notes: [
+      "This command prints the shipped copy: the copy that comes with this version of Make Docs. It does not print the project's own copy.",
+      "To read the project's own copy of a resource, open its file below .make-docs/system/ directly.",
     ],
   },
   "resource.ensure": {
@@ -642,7 +646,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   // W30 R0 P3 factory commands (PRD 53). A write names its project; a read may use the current folder's.
   "factory.status": {
-    summary: "Show one project's factory: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks. Changes nothing.",
+    summary: "Show one project's workflows: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks. Changes nothing.",
     usage: "[--run <run-id>] [--target-root <path>] [--project <name>] [--json]",
     options: [{ name: "--run <run-id>", text: "Show only this lifecycle run." }, FACTORY_READ_TARGET, FACTORY_READ_PROJECT, JSON_OPTION],
     notes: [FACTORY_READ_NOTE],
@@ -656,24 +660,24 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     ],
     notes: ["This command acts on this machine. Every project on this machine uses the same tool list."],
   },
-  "factory.pattern.save": {summary:"Save a portable factory pattern.",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <value>",text:"from workflow."},{name:"--name <value>",text:"name."},{name:"--target-root <value>",text:"target root."},JSON_OPTION]},
-  "factory.pattern.list": {summary:"List a portable factory pattern. Changes nothing.",usage:" [--json]",options:[JSON_OPTION]},
-  "factory.pattern.show": {summary:"Show a portable factory pattern. Changes nothing.",usage:"<selector> [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[JSON_OPTION]},
-  "factory.pattern.export": {summary:"Export a portable factory pattern.",usage:"<selector> --out <new-file> [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[{name:"--out <value>",text:"out."},JSON_OPTION]},
-  "factory.pattern.import": {summary:"Import a portable factory pattern.",usage:"<file> [--name <name>] [--json]",arguments:[{name:"<file>",text:"Pattern file."}],options:[{name:"--name <value>",text:"name."},JSON_OPTION]},
-  "factory.pattern.remove": {summary:"Remove a portable factory pattern.",usage:"<selector> [--review <digest>] [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[{name:"--review <value>",text:"review."},JSON_OPTION]},
+  "factory.pattern.save": {summary:"Save one workflow's shared settings (the `factory:` block in `.make-docs/config.yaml`) as a saved workflow (`factory pattern`).",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <workflow>",text:"The workflow to save, as the shared settings name it."},{name:"--name <name>",text:"The name of the saved workflow. With a new name, the command makes a new saved workflow. With a name that exists, it adds a revision to that saved workflow when the settings changed."},{name:"--target-root <checkout>",text:"The project folder whose shared settings hold the workflow. This command does not use the current folder."},JSON_OPTION]},
+  "factory.pattern.list": {summary:"List the saved workflows (`factory pattern`). Changes nothing.",usage:" [--json]",options:[JSON_OPTION]},
+  "factory.pattern.show": {summary:"Show one saved workflow (`factory pattern`). Changes nothing.",usage:"<selector> [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[JSON_OPTION]},
+  "factory.pattern.export": {summary:"Export one revision of a saved workflow (`factory pattern`) to a new file.",usage:"<id-or-name>@<revision> --out <new-file> [--json]",arguments:[{name:"<id-or-name>@<revision>",text:"The saved workflow: its ID or its name, and the revision to export. The revision is required."}],options:[{name:"--out <new-file>",text:"The file to write. It must not exist: the command never replaces a file."},JSON_OPTION]},
+  "factory.pattern.import": {summary:"Import a saved workflow (`factory pattern`) from an export file.",usage:"<file> [--name <name>] [--json]",arguments:[{name:"<file>",text:"The export file of a saved workflow."}],options:[{name:"--name <name>",text:"The name to give a new saved workflow on this computer. Without it, the name in the file is used. Use it when that name is taken."},JSON_OPTION]},
+  "factory.pattern.remove": {summary:"Remove a saved workflow (`factory pattern`).",usage:"<selector> [--review <digest>] [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[{name:"--review <digest>",text:"The review digest that the command printed without this option. With it, the command removes the revisions that the review listed."},JSON_OPTION]},
   "factory.workflow.save": {
-    summary: "Check and save one workflow's choices and tool bindings, and save a new plan revision when the plan changed; or write or revoke grants only.",
+    summary: "Check and save your setup (this computer's part, in the Store) for one workflow, with the tool for each role, and save a new plan revision when the plan changed; or write or revoke grants only.",
     usage: "<workflow> [--pattern <id>@<revision>] [--review <digest>] [--expected-version <n>] [--binding-json <file>] [--grants-json <file>] [--ready] [--target-root <path>] [--project <name>] [--json] [--request-id <id>] [--owner-answer-json <json>]",
-    arguments: [{ name: "<workflow>", text: "The workflow name, as the factory block of the config names it." }],
+    arguments: [{ name: "<workflow>", text: "The workflow name, as the shared settings (the `factory:` block in `.make-docs/config.yaml`) name it." }],
     options: [
       { name: "--request-id <id>", text: "Replay-safe identifier for a grant-only write." },
       { name: "--owner-answer-json <json>", text: "Owner answer with scope, version, source, work, actor and required stopSet; saved with one grant." },
 
-      {name:"--pattern <id>@<revision>",text:"Review a saved pattern pin."},
-      {name:"--review <digest>",text:"Apply the reviewed pattern pin."},
+      {name:"--pattern <id>@<revision>",text:"Review a pin to one revision of a saved workflow (`factory pattern`)."},
+      {name:"--review <digest>",text:"Apply the reviewed pin."},
       { name: "--expected-version <n>", text: "The workflow version that you read. Leave it out for a new workflow or a grant-only save." },
-      { name: "--binding-json <file>", text: "A JSON file, or inline JSON, with roles, worktreeMethod, channelRef, wakeMethod, wakeRef, and knownLosses. Leave it out for a grant-only save." },
+      { name: "--binding-json <file>", text: "Your setup for the workflow: a JSON file, or inline JSON, with roles, worktreeMethod, channelRef, wakeMethod, wakeRef, and knownLosses. Leave it out for a grant-only save." },
       { name: "--grants-json <file>", text: "A JSON file, or inline JSON, with grants to add and grants to revoke. Grants are never part of the plan." },
       { name: "--ready", text: "Ask for ready. It is refused unless a passed test task ran under the plan that this save gives." },
       FACTORY_WRITE_TARGET,
@@ -724,7 +728,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     arguments: [{ name: "<unit>", text: "A coordinate such as W29 R0 P4, or a quick item number such as 7." }],
     options: [
       { name: "--request-id <id>", text: "Required for schema-10 reservations; a replay is historical and never orders a launch." },
-      { name: "--snapshot-json <json>", text: "Required for schema 10. Give the exact observed selection, catalog entry and plan and binding digests." },
+      { name: "--snapshot-json <json>", text: "Required for schema 10. Give the exact observed selection, catalog entry, plan digest and setup digest (`bindingDigest`)." },
       { name: "--attempt <kind>", text: "normal or final-escalation." },
       { name: "--findings <ids>", text: "Comma-separated open findings for the final attempt." },
       { name: "--reset-subject <id>", text: "Repeat for each subject whose rounds the once reset grant resets; its final allowance is preserved." },
@@ -826,9 +830,9 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   // W30 R0 Store lifecycle fixes (owner decision 2026-11-24, PRD 53 R-FACTORY-73).
   "factory.workflow.clean": {
-    summary: "Review, then remove, one saved workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and binding. Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
+    summary: "Review, then remove, one workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and its saved choices in your setup (this computer's part, in the Store). Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
     usage: "<workflow> [--review <digest>] [--target-root <path>] [--project <name>] [--json]",
-    arguments: [{ name: "<workflow>", text: "The saved workflow to remove." }],
+    arguments: [{ name: "<workflow>", text: "The workflow to remove." }],
     options: [
       { name: "--review <digest>", text: "The review digest from the review you approved. Without it, the command only reviews." },
       FACTORY_WRITE_TARGET,

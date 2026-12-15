@@ -162,3 +162,83 @@ it('keeps overrule effects and the current reversal target in resume and end tex
  expect(report?.join(' ')).toMatch(/Needs your decision.*Done, reversible.*Superseded by DL-3.*overrule of DL-3.*guide.md/);
  expect(report?.join(' ')).not.toContain('overrule of DL-2');
 });
+it('batch 9: each decision command that writes, with and without --request-json', async () => {
+ vi.stubEnv('MAKE_DOCS_HOME', root); const { writeFileSync } = await import('node:fs');
+ const project = path.join(root, 'writes'); mkdirSync(path.join(project, '.make-docs'), { recursive: true }); writeFileSync(path.join(project, '.make-docs/config.yaml'), 'projectId: p\n');
+ const harness = await import('../src/operations/harness-policy');
+ vi.spyOn(harness, 'assertHarnessOperationAllowed').mockReturnValue({ verified: true, harnesses: [], methods: [], configured: true, access: { store: 'write', project: 'read', hostConfig: 'none' }, reason: 'adapter fixture' });
+ const { runCli } = await import('../src/cli');
+ const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+ const run = async (args: string[]) => { stdout.mockClear(); try { await runCli([...args, '--target-root', project, '--store-root', root, '--json']); } catch (error) { throw new Error(`${args.slice(0, 3).join(' ')}: ${(error as Error).message}`); } return JSON.parse(stdout.mock.calls.map(call => String(call[0])).join('')); };
+ const rows = () => db.prepare('SELECT (SELECT count(*) FROM decision_scopes) scopes, (SELECT count(*) FROM decision_log_entries) entries').get();
+ try {
+  const id = start(); const first = addDecisionEntry(db, entry(id)).result;
+  // Flags only. `scope end` and `scope revoke` take every needed field from flags, so they run.
+  const ended = start('to-end', 'W2'), revoked = start('to-revoke', 'W3');
+  expect(await run(['decision', 'scope', 'end', ended, '--expected-version', '1', '--reason', 'done', '--request-id', 'flags-end'])).toMatchObject({ status: 'recorded', result: { scopeId: ended, version: 2 } });
+  expect(await run(['decision', 'scope', 'revoke', revoked, '--expected-version', '1', '--reason', 'withdraw', '--request-id', 'flags-revoke'])).toMatchObject({ status: 'recorded', result: { scopeId: revoked, version: 2 } });
+  expect(readDecisionScope(db, ended).status).toBe('ended'); expect(readDecisionScope(db, revoked).status).toBe('revoked');
+  // Flags only. The other four cannot give every needed field, so they stop on the input and write nothing.
+  const before = rows();
+  for (const [args, field] of [
+   [['decision', 'scope', 'start', '--request-id', 'flags-start'], 'name'],
+   [['decision', 'scope', 'change', id, '--expected-version', '1', '--request-id', 'flags-change'], 'reason'],
+   [['decision', 'log', 'add', id, '--expected-version', '1', '--request-id', 'flags-add'], 'subject'],
+   [['decision', 'overrule', id, first.entryId, '--pick', 'other', '--reason', 'owner said', '--effect', 'future-only', '--source', 'owner message', '--expected-version', '1', '--request-id', 'flags-overrule'], 'actor'],
+  ] as const) await expect(run([...args]), args.join(' ')).rejects.toThrow(new RegExp(`Invalid input for operation .*${field}: `));
+  expect(rows()).toEqual(before);
+  // With --request-json, each of the six runs.
+  const also = start('scope-for-json-end', 'W4'), gone = start('scope-for-json-revoke', 'W5');
+  const json = (fields: object) => ['--request-json', JSON.stringify(fields)];
+  expect(await run(['decision', 'scope', 'end', also, ...json({ expectedVersion: 1, reason: 'done' }), '--request-id', 'json-end'])).toMatchObject({ status: 'recorded' });
+  expect(await run(['decision', 'scope', 'revoke', gone, ...json({ expectedVersion: 1, reason: 'withdraw' }), '--request-id', 'json-revoke'])).toMatchObject({ status: 'recorded' });
+  expect(await run(['decision', 'scope', 'start', ...json({ name: 'W6', target: { kind: 'coordinate', coordinate: 'W6' }, delegation: ['design'], alsoStop: [], mode: 'decision-log', end: [{ kind: 'target-closed' }], source: { reference: 'owner message', summary: 'settle design', time: '2026-12-09T00:00:00Z' }, ownerLabel: 'owner' }), '--request-id', 'json-start'])).toMatchObject({ status: 'recorded' });
+  const { projectId, scopeId, requestId, expectedVersion, ...addFields } = entry(id, 'json-add');
+  expect(await run(['decision', 'log', 'add', id, '--expected-version', '1', ...json(addFields), '--request-id', 'json-add'])).toMatchObject({ status: 'recorded' });
+  const { kind, ...overFields } = addFields;
+  expect(await run(['decision', 'overrule', id, first.entryId, '--effect', 'future-only', '--expected-version', '1', ...json({ ...overFields, basis: 'owner', basisSource: 'owner message' }), '--request-id', 'json-overrule'])).toMatchObject({ status: 'recorded' });
+  expect(await run(['decision', 'scope', 'change', id, '--expected-version', '1', ...json({ reason: 'extra stop', actor: 'owner', alsoStop: ['security'] }), '--request-id', 'json-change'])).toMatchObject({ status: 'recorded' });
+ } finally { stdout.mockRestore(); }
+});
+it('batch 9: an input error with --json is one JSON line on standard error, exit code 1, and no standard output', async () => {
+ // The same contract as every other command (`runCliEntry`): `decision log list` with no scope, and
+ // `factory workflow save` with a setup that names no worktree method.
+ vi.stubEnv('MAKE_DOCS_HOME', root); const { writeFileSync } = await import('node:fs');
+ const project = path.join(root, 'errors'); mkdirSync(path.join(project, '.make-docs'), { recursive: true }); writeFileSync(path.join(project, '.make-docs/config.yaml'), 'projectId: p\n');
+ const { runCli } = await import('../src/cli'); const { runCliEntry } = await import('../src/run/entry');
+ const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+ try {
+  for (const [args, operation] of [
+   [['decision', 'log', 'list', '--target-root', project, '--store-root', root, '--json'], 'decision.log.list'],
+   [['factory', 'workflow', 'save', 'ship', '--target-root', project, '--binding-json', '{"roles":{}}', '--json'], 'factory.workflow.save'],
+  ] as const) {
+   let stderr = '';
+   expect(await runCliEntry(runCli, [...args], { writeError: value => { stderr += value; } }), operation).toBe(1);
+   expect(stdout.mock.calls.map(call => String(call[0])).join(''), operation).toBe('');
+   expect(stderr.endsWith('\n') && stderr.trim().split('\n').length === 1, operation).toBe(true);
+   const error = JSON.parse(stderr);
+   expect(Object.keys(error).sort(), operation).toEqual(['code', 'message', 'ok']);
+   expect(error, operation).toMatchObject({ ok: false, code: 'operation-error', message: expect.stringContaining(`Invalid input for operation \`${operation}\``) });
+  }
+ } finally { stdout.mockRestore(); process.exitCode = 0; }
+});
+it('the two decision commands that read run with no --request-json, and scope-changed names a command that runs', async () => {
+ vi.stubEnv('MAKE_DOCS_HOME', root); const { writeFileSync } = await import('node:fs');
+ const project = path.join(root, 'reads'); mkdirSync(path.join(project, '.make-docs'), { recursive: true }); writeFileSync(path.join(project, '.make-docs/config.yaml'), 'projectId: p\n');
+ const harness = await import('../src/operations/harness-policy');
+ vi.spyOn(harness, 'assertHarnessOperationAllowed').mockReturnValue({ verified: true, harnesses: [], methods: [], configured: true, access: { store: 'write', project: 'read', hostConfig: 'none' }, reason: 'adapter fixture' });
+ const { runCli } = await import('../src/cli');
+ const id = start(); addDecisionEntry(db, entry(id));
+ const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+ const printed = async (args: string[]) => { stdout.mockClear(); await runCli([...args, '--target-root', project, '--store-root', root, '--json']); return stdout.mock.calls.map(call => String(call[0])).join(''); };
+ try {
+  expect(await printed(['decision', 'scope', 'show'])).toContain(id);
+  expect(await printed(['decision', 'scope', 'show', '--active'])).toContain(id);
+  expect(await printed(['decision', 'log', 'list', id])).toContain('Pick design');
+ } finally { stdout.mockRestore(); }
+ // The refusal names the command without the option, so a person can copy it as it is.
+ let message = '';
+ try { addDecisionEntry(db, { ...entry(id, 'stale'), expectedVersion: 99 }); } catch (error) { message = String((error as Error).message); }
+ expect(message).toContain('Run make-docs decision scope show and check the current authority before retrying.');
+ expect(message).not.toContain('--request-json');
+});

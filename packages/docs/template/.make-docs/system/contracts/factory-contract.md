@@ -26,12 +26,12 @@ The work queue commands and the factory commands in this contract are in the CLI
 | Part | What it is |
 | --- | --- |
 | Factory setup | Finds the tools, reads their instructions, interviews the person, wires roles to tools, runs one test task, and saves the result. |
-| Factory run | Loads one saved workflow and its type, then runs [the loop](#the-loop). |
+| Factory run | Loads one workflow and its type, then runs [the loop](#the-loop). |
 | Workflow types | Reference resources that give the shape of a workflow. See [Workflow Types](#workflow-types). |
-| Resolved plan | One generated record for each saved version of a workflow. It joins the config choices, the machine bindings, and the workflow type. See [Resolved Plan](#resolved-plan). |
+| Workflow plan | One generated record for each saved version of a workflow. It joins the shared settings (the `factory:` block in `.make-docs/config.yaml`), your setup (this computer's part, in the Store), and the workflow type. See [Workflow Plan](#workflow-plan). |
 | This contract | The shared rules for both setup and run. |
-| CLI and MCP operations | Check and save setup, workflows, resolved plans, assignments, proofs, and backups. Write the local copies. |
-| Store records | Machine tools, capability proofs, bindings, grants, resolved plans, assignments, proofs, and backups. |
+| CLI and MCP operations | Check and save setup, workflows, workflow plans, assignments, proofs, and backups. Write the local copies. |
+| Store records | Machine tools, capability proofs, your setup, grants, workflow plans, assignments, proofs, and backups. |
 | Work queue | `make-docs work next`, `claim`, `release`, `report`, `close`, and `add` (MCP `work_next`, `work_claim`, `work_release`, `work_report`, `work_close`, `work_add`). The factory uses it to find and hold work. |
 
 ## Smallest Setup
@@ -64,7 +64,7 @@ A project can add its own role, for example a researcher, an analyst, or a write
 - `job`: what the role does, in one or two sentences;
 - `capabilities`: the capability IDs it needs, from the [Capability Catalog](#capability-catalog);
 - `returns`: what it hands back, and the evidence that comes with it;
-- `context`: the context kinds it gets, from the fixed set in [Portable Definition](#portable-definition).
+- `context`: the context kinds it gets, from the fixed set in [Shared Settings](#shared-settings).
 
 Only a custom role must list its context kinds. The front desk and the foreman need no list, and a builder and a reviewer keep their default lists. The config check refuses a custom role without a list, with a plain message that names the role, for example: `The role "researcher" has no context list. A custom role must list its context kinds, for example [unit-record, requirements].`
 
@@ -76,7 +76,7 @@ A custom role uses a new name. It never replaces a standard role.
 
 At setup, read each bound tool's own help, model listing, or MCP listing. Record each selectable entry as `{provider, model, efforts[], source, observedAt, toolVersion}` in `selectionCatalog` with `factory_tools_save` or `make-docs factory tools save --tools-json <json>`. `source` identifies the tool's own listing, `observedAt` is its observation time, and `toolVersion` is the version observed. Include the complete catalog when saving the tool again. The CLI stores the agent's report; it never contacts a tool. No provider, model, or effort list ships with Make Docs.
 
-Each role may carry `selection: {provider, model, effort}`. Each part is a configured value or `tool-default`; an absent selection means three defaults. A pattern preserves these portable routing preferences through save, export, import and adoption. They select no destination tool and grant no permission: setup binds the destination tool separately and validates its catalog. Selection is in the plan digest. Save refuses `model-not-in-catalog` or `effort-not-supported`, names the part, and lists the available entries. Preserve the person's chosen names exactly; never substitute a different selection.
+Each role may carry `selection: {provider, model, effort}`. Each part is a configured value or `tool-default`; an absent selection means three defaults. Saved workflows (`factory pattern`) keep these routing preferences through save, export, import and adoption. They select no destination tool and grant no permission: setup binds the destination tool separately and validates its catalog. Selection is in the plan digest. Save refuses `model-not-in-catalog` or `effort-not-supported`, names the part, and lists the available entries. Preserve the person's chosen names exactly; never substitute a different selection.
 
 
 Setup gives a role to a tool because of what the tool can do, not because of its name.
@@ -126,7 +126,7 @@ The person does not need to know tool names, adapters, task handles, or Store ta
 
 The machine's tool list and capability proofs are saved once per machine and reused by every project on that machine. Each project saves only its own workflow choices.
 
-A rerun of setup updates the same workflow. It shows what changed. It proves again each capability and binding that changed.
+A rerun of setup updates the same workflow. It shows what changed. It proves again each capability and each part of your setup that changed.
 
 ### Manual Steps
 
@@ -157,7 +157,7 @@ A workflow has one readiness state.
 | State | Meaning | Takes new work |
 | --- | --- | --- |
 | `draft` | The workflow choices are saved, but setup has not bound a tool to each needed role and proved the role's capabilities. | No |
-| `wired` | The current [resolved plan](#resolved-plan) is saved, each needed role has a tool, and each capability that the role needs is proved. No test task has passed under this plan. | No |
+| `wired` | The current [plan](#workflow-plan) is saved, each needed role has a tool, and each capability that the role needs is proved. No test task has passed under this plan. | No |
 | `ready` | A test task passed under a saved plan revision, and the current plan has that same digest. | Yes |
 | `drifted` | No saved revision has the current plan's digest, because something changed without a save: a lost or blocked tool, a new tool version, a contradicted proof, a config edit by hand, or a changed type file. | No |
 
@@ -165,22 +165,22 @@ What moves a workflow:
 
 - `draft` to `wired`: setup binds the last needed role, proves its capabilities, and saves the workflow.
 - `wired` to `ready`: a test task passes under the current plan, and setup saves the proof. Only a passed test task makes a plan revision the `ready` revision.
-- `ready` to `wired`: setup changes and saves a role, a binding, a limit, or a step. The new plan needs its own passed test task.
+- `ready` to `wired`: setup changes and saves a role, a part of your setup, a limit, or a step. The new plan needs its own passed test task.
 - `ready` to `wired` after a failed test task: the latest test result for a plan decides. When a test task fails under the plan of the `ready` revision, that revision is no longer the `ready` revision. The workflow is `wired` with the readiness code `test-failed`, and it takes no new work until a test task passes again under that plan. A failed test task under another plan changes no `ready` revision. New on 2026-11-24.
 - `ready` or `wired` to `drifted`: a check finds that a wired tool is gone or blocked, a tool has a new version, a proof was contradicted, the config was edited by hand, or the type file changed. A lost tool always moves the workflow to `drifted`, even when it was a role's only tool. The workflow then escalates.
 - `drifted` to `ready`: a fix restores the exact plan of the `ready` revision, for example the old tool version comes back or a hand edit is undone. No new test task is needed, because the passed proof belongs to that exact digest.
 - `drifted` to `wired`: a fix gives a new plan. Setup proves each changed capability again and saves the workflow. The new plan needs a passed test task to reach `ready`.
-- Any state to `draft`: the person or setup removes a needed role's binding on purpose. Only a deliberate unbind moves a workflow to `draft`. A lost tool never does.
+- Any state to `draft`: the person or setup removes a needed role's tool on purpose. Only a deliberate unbind moves a workflow to `draft`. A lost tool never does.
 
 ### How the CLI Finds the State
 
 The CLI computes the current plan each time from three live sources:
 
-- the workflow's entry in the `factory:` block of the config file;
+- the workflow's shared settings in the config file;
 - the workflow type file;
 - the machine tool rows in the Store.
 
-The machine tool rows give each bound tool's state (`available`, `missing`, or `blocked`), its reported version, and its proof results. The CLI does not take these facts from the copy in the saved binding. The saved binding gives only the choices that setup saved: which tool fills each role, the wake method, the channel account, the working-copy method, and the accepted known losses. Those choices change only through a save. So drift comes from the config file, the type file, or the machine tool rows.
+The machine tool rows give each bound tool's state (`available`, `missing`, or `blocked`), its reported version, and its proof results. The CLI does not take these facts from a copy in the saved choices of your setup. The saved choices give only what setup saved: which tool fills each role, the wake method, the channel account, the working-copy method, and the accepted known losses. Those choices change only through a save. So drift comes from the config file, the type file, or the machine tool rows.
 
 The CLI then compares the current plan's digest with the saved revisions:
 
@@ -204,9 +204,9 @@ New on 2026-11-24. A tool can change after setup proved it. So:
 - Before the foreman takes new work, it checks each bound tool again: its version and its state. It saves any change with `make-docs factory tools save`. A changed tool then gives drift, as [How the CLI Finds the State](#how-the-cli-finds-the-state) says.
 - The CLI never does this check. Only an agent can look at a tool.
 
-## Patterns
+## Saved Workflows
 
-A pattern stores only a portable workflow definition and bounded texts, never tool bindings, grants, proofs, readiness, or test results. Save with `make-docs factory pattern save --from-workflow <workflow> --name <name> --target-root <checkout>`. List or show patterns before selecting a revision. Export one revision to a new file with `factory pattern export <id>@<revision> --out <new-file>`. Import at the destination with `factory pattern import <file>`; a name clash needs an explicit `--name`.
+A saved workflow stores only a workflow's shared settings and bounded texts, never your setup, grants, proofs, readiness, or test results. Save with `make-docs factory pattern save --from-workflow <workflow> --name <name> --target-root <checkout>`. List or show saved workflows before selecting a revision. Export one revision to a new file with `factory pattern export <id>@<revision> --out <new-file>`. Import at the destination with `factory pattern import <file>`; a name clash needs an explicit `--name`.
 
 Every named type text, including shipped types, is pinned by digest. Imports validate strict fields, bounds, hashes, complete dependencies, and credentials before one transaction. Repeating the same import changes nothing. An imported preference grants no permission: prove the destination tools, save destination grants when needed, and run its test task.
 
@@ -216,22 +216,22 @@ Adopt explicitly with `factory workflow save <workflow> --target-root <checkout>
 
 | Record | Where | Why |
 | --- | --- | --- |
-| Workflow choices: the [portable definition](#portable-definition) of each workflow | `factory:` block in `.make-docs/config.yaml` | Portable. Teammates and other machines can rebuild the same workflow. |
-| Machine tools, capability proofs, and role bindings | Store | Machine-specific. Holds paths and IDs. |
+| Workflow choices: the [shared settings](#shared-settings) of each workflow | `factory:` block in `.make-docs/config.yaml` | Shared. Teammates and other machines can rebuild the same workflow. |
+| Machine tools, capability proofs, and the tool of each role | Store | Machine-specific. Holds paths and IDs. |
 | Grants | Store | A grant is one person's permission on one machine. It is never committed. See [Grants](#grants). |
-| Human channel binding and wake binding | Store | Machine-specific and account-specific. |
-| Resolved plan revisions | Store | The exact plan that each assignment runs under. See [Resolved Plan](#resolved-plan). |
+| Human channel account and wake choice | Store | Machine-specific and account-specific. |
+| Plan revisions | Store | The exact plan that each assignment runs under. See [Workflow Plan](#workflow-plan). |
 | Assignments | Store | The durable run record. See [Assignments](#assignments). |
 | Proof results | Store | The evidence that a workflow is ready. |
 | File backups | Store record and `.make-docs/backup/factory/` | Undo outside git. See [Backups Outside Git](#backups-outside-git). |
 
-`.make-docs/factory/` holds read-only copies of the saved setup. Only Make Docs writes them. Each file starts with a note that it is generated and that edits are lost. The copy of the resolved plan prints the latest revision and says whether it is the `ready` revision. It reads the integration owner role and the human channel kind from the resolved plan. No copy ever holds a grant. A `.gitignore` file inside the folder holds one line, `*`, and keeps the folder out of git. Make Docs never edits the project root `.gitignore`. `make-docs factory restore` (MCP `factory_restore`) writes them again from the Store. An agent or a person can read the wiring from the copies without a CLI call. Make Docs never reads a copy as input.
+`.make-docs/factory/` holds read-only copies of the saved setup. Only Make Docs writes them. Each file starts with a note that it is generated and that edits are lost. The copy of the plan prints the latest revision and says whether it is the `ready` revision. It reads the integration owner role and the human channel kind from the plan. No copy ever holds a grant. A `.gitignore` file inside the folder holds one line, `*`, and keeps the folder out of git. Make Docs never edits the project root `.gitignore`. `make-docs factory restore` (MCP `factory_restore`) writes them again from the Store. An agent or a person can read the wiring from the copies without a CLI call. Make Docs never reads a copy as input.
 
 No factory record holds a secret or any other item on the [Never-Log List](#never-log-list). Secrets stay in the tools that own them.
 
 ## Grants
 
-A grant permits one action outside the default authority, for example a merge, a deploy, a publish, or spending money. A grant never appears in committed config, in a local copy, or in a resolved plan.
+A grant permits one action outside the default authority, for example a merge, a deploy, a publish, or spending money. A grant never appears in committed config, in a local copy, or in a plan.
 
 Each grant records:
 
@@ -255,24 +255,24 @@ The CLI refuses the use when no grant names the action, when the planned use is 
 
 Each recorded use adds one use row to the Store, in the same write as the grant check. A use row holds the grant ID, the action, the scope, the work unit, the lifecycle run, and the time. It holds no content and no claim ID. A refused use adds no row. A use changes the grant itself only when it spends a `once` grant. Use rows stay until the workflow is removed. A spent `once` grant, an ended `run` grant, and an expired grant stay until then too, unless the person revokes them. A revoke removes the grant and keeps its use rows. `make-docs factory workflow show` lists the use rows beside the grants. It shows every usable grant, the 50 newest other grants, and one page of at most 50 use rows, and it gives the totals. `--uses-before <use-id>` (MCP input `usesBefore`) shows the page of the use rows just older than that use, so every use row can be read. No local copy and no factory URI read shows a use row. Make Docs records the use and never does the action. New on 2026-11-24.
 
-`make-docs factory workflow save` writes each grant, at setup and during a run. During a run, after the person answers an escalation, the foreman records the person's answer with a grant-only save. A `run` grant names its lifecycle run. A grant-only save writes or revokes grants. For a final attempt, it requires a request ID and the grant's `permittedSelection`. When a decision scope is active, the same write also saves the owner answer with its source and required `stopSet`; its receipt returns the grant IDs, entry ID and entry number. Replay returns the same receipt, and a different request under the same ID refuses. An entry refusal saves neither grant nor entry; save the grant alone with a fresh request ID and retain the answer in conversation and the end report, saying once that durable capture was unavailable. Never ask the owner twice. On an owner-entry refusal, the operation saves the grant alone under a newly minted request ID and returns that ID with the capture refusal; the refused combined ID has no receipt. If the result confirms that fallback, use the saved grant and do not save it again. Any separate fallback must use a new request ID, never the refused combined ID. Replaying the combined request returns the same fallback. It does not resolve the plan, save a revision, or change readiness.
+`make-docs factory workflow save` writes each grant, at setup and during a run. During a run, after the person answers an escalation, the foreman records the person's answer with a grant-only save. A `run` grant names its lifecycle run. A grant-only save writes or revokes grants. For a final attempt, it requires a request ID and the grant's `permittedSelection`. When a decision scope is active, the same write also saves the owner answer with its source and required `stopSet`; its receipt returns the grant IDs, entry ID and entry number. Replay returns the same receipt, and a different request under the same ID refuses. An entry refusal saves neither grant nor entry; save the grant alone with a fresh request ID and retain the answer in conversation and the end report, saying once that durable capture was unavailable. Never ask the owner twice. On an owner-entry refusal, the operation saves the grant alone under a newly minted request ID and returns that ID with the capture refusal; the refused combined ID has no receipt. If the result confirms that fallback, use the saved grant and do not save it again. Any separate fallback must use a new request ID, never the refused combined ID. Replaying the combined request returns the same fallback. It does not build the plan, save a revision, or change readiness.
 
-Setup recommends the narrowest scope that does the job. Grants are not part of the resolved plan, so a new or spent grant never needs a new test task. `make-docs factory workflow show` lists the grants beside the plan, never inside it.
+Setup recommends the narrowest scope that does the job. Grants are not part of the plan, so a new or spent grant never needs a new test task. `make-docs factory workflow show` lists the grants beside the plan, never inside it.
 
-## Resolved Plan
+## Workflow Plan
 
-With a pattern pin, resolve type text from the saved blobs. A missing pin needs an import; a digest mismatch needs a corrected pin; a newer move table requirement needs an upgrade. Use the pinned shipped type even when the installed type changes.
+With a saved workflow pin (`--pattern`), take the type text from the saved blobs. A missing pin needs an import; a digest mismatch needs a corrected pin; a newer move table requirement needs an upgrade. Use the pinned shipped type even when the installed type changes.
 
 
 A workflow has three sources:
 
-- the portable definition: the workflow's entry in the `factory:` block of `.make-docs/config.yaml`;
-- the machine binding: the workflow's saved binding and the machine tool rows in the Store on this machine;
+- the shared settings: the workflow's entry in the `factory:` block of `.make-docs/config.yaml`;
+- your setup: the workflow's saved choices and the machine tool rows in the Store on this machine;
 - the workflow type reference that the config names, shipped or project-owned.
 
-The resolved plan joins the three sources into one record. The CLI generates it. No person or agent writes it by hand.
+The plan joins the three sources into one record. The CLI generates it. No person or agent writes it by hand.
 
-### Portable Definition
+### Shared Settings
 
 The config entry holds:
 
@@ -289,11 +289,11 @@ Each workflow type states its version in its `## Purpose` section, as `Type vers
 
 The context of a role is a list of context kinds from this fixed set: `unit-record`, `requirements`, `project-files`, `candidate-result`, `defect-list`, `evidence-links`, and `builder-summary`. A role sees only what it is handed. Only a builder and a reviewer have a default list. The front desk and the foreman need no list. A custom role must list its context kinds. By default, a builder gets `unit-record`, `requirements`, `project-files`, and `defect-list`. A reviewer gets `unit-record`, `requirements`, `project-files`, `candidate-result`, and `evidence-links`, and never `builder-summary`, so the brief does not steer the reviewer. The list names kinds only. The content is handed over at run time and is never saved.
 
-The [status moves](#status-moves) are the same for every workflow. A workflow cannot change them. The resolved plan records the version of the move table, so a later change to this contract never changes the moves of a running assignment.
+The [status moves](#status-moves) are the same for every workflow. A workflow cannot change them. The plan records the version of the move table, so a later change to this contract never changes the moves of a running assignment.
 
-### Machine Binding
+### Your Setup
 
-The saved binding holds the choices that setup saved:
+The saved choices of your setup hold what setup saved:
 
 - for each role, the bound tool, by its tool ID, never by a path;
 - the wake method;
@@ -301,21 +301,21 @@ The saved binding holds the choices that setup saved:
 - the working-copy method;
 - each known loss that the person accepted.
 
-The integration owner role and the human channel kind live only in the config entry. The saved binding keeps no copy of them. The human channel account reference stays in the Store.
+The integration owner role and the human channel kind live only in the config entry. Your setup keeps no copy of them. The human channel account reference stays in the Store.
 
 The machine tool rows hold the live tool facts. For each bound tool and each capability that its role needs, the plan takes from them the tool's state (`available`, `missing`, or `blocked`), the proved tool version, the proof result, and the "does not cover" list. See [How the CLI Finds the State](#how-the-cli-finds-the-state).
 
-Grants are in the Store too, but they are not part of the resolved plan. See [Grants](#grants).
+Grants are in the Store too, but they are not part of the plan. See [Grants](#grants).
 
 ### Plan Record
 
-The CLI writes the resolved plan as canonical JSON: keys in sorted order, no extra spaces, and UTF-8 text. The plan digest is the SHA-256 of those bytes. The plan also records the type name, the type version, the digest of the type file, and the move table version. The CLI also records two more digests: the config digest of the portable definition, and the binding digest of the machine binding.
+The CLI writes the plan as canonical JSON: keys in sorted order, no extra spaces, and UTF-8 text. The plan digest is the SHA-256 of those bytes. The plan also records the type name, the type version, the digest of the type file, and the move table version. The CLI also records two more digests: the config digest of the shared settings, and the setup digest (`bindingDigest`) of your setup.
 
-The Store saves each plan as a revision. A revision holds the workflow name, its revision number, the plan digest, the plan JSON, the config digest, the binding digest, and the time it was made. A saved revision never changes. The latest revision is the newest saved one.
+The Store saves each plan as a revision. A revision holds the workflow name, its revision number, the plan digest, the plan JSON, the config digest, the setup digest, and the time it was made. A saved revision never changes. The latest revision is the newest saved one.
 
 | Command | What it does with revisions |
 | --- | --- |
-| `make-docs factory workflow save` | Resolves the current plan. Saves a new revision only when no kept revision has its digest. Never makes a revision the `ready` revision. A grant-only save resolves nothing. |
+| `make-docs factory workflow save` | Builds the current plan. Saves a new revision only when no kept revision has its digest. Never makes a revision the `ready` revision. A grant-only save builds no plan. |
 | `make-docs factory proof save` | Records a test task result for the plan digest that the test ran under. Refuses a digest that is not the current plan's digest, or that has no saved revision. On a pass, makes that revision the `ready` revision. On a failure under the plan of the `ready` revision, ends its `ready` state. |
 | `make-docs factory workflow show` | Reads the latest revision, or one named revision, with the current plan digest, the `ready` revision, and each drift reason code. Lists the grants beside the plan. Writes nothing. |
 | `make-docs factory restore` | Prints the latest revision to `.make-docs/factory/`, with no grant. |
@@ -325,7 +325,7 @@ For each workflow, the Store keeps the `ready` revision, each revision that a re
 
 ### Removing a Workflow
 
-New on 2026-11-24. `make-docs factory workflow clean <workflow>` (MCP `factory_workflow_clean`) removes one saved workflow's Store records. It is a project write, so it names its project.
+New on 2026-11-24. `make-docs factory workflow clean <workflow>` (MCP `factory_workflow_clean`) removes one workflow's Store records. It is a project write, so it names its project.
 
 1. Run it without `--review`. This is the review. It changes nothing. It lists how many records of each kind the removal deletes, names anything that stops the removal, and gives a review digest.
 2. Show the review to the person. A removal cannot be undone.
@@ -343,7 +343,7 @@ The removal refuses while an assignment of the workflow is open (`assignment-ope
 
 When a delete still fails after that check, the cause is not known. The result says that the delete did not work, and that the file or its folder can be locked or protected. The result is `stopped`, and the CLI exits 1. The records of the files that went are deleted with them. Every other record stays, so the Store matches the disk. The result names what went and what stayed, by paths inside the project, and says how to run again: fix the folder, review again, and use the new digest.
 
-It deletes in this order: the backup files and their records, the final assignments with their status history, the grant uses, the grants, the test task results, the plan revisions, and the saved binding. Then it writes the `.make-docs/factory/` copies of the named checkout again. When the project has other bound checkouts, the result says so; run `make-docs factory restore` in each of them. The result names the project and the count of each removed record.
+It deletes in this order: the backup files and their records, the final assignments with their status history, the grant uses, the grants, the test task results, the plan revisions, and the workflow's saved choices in your setup. Then it writes the `.make-docs/factory/` copies of the named checkout again. When the project has other bound checkouts, the result says so; run `make-docs factory restore` in each of them. The result names the project and the count of each removed record.
 
 It never edits the config file. While the config still names the workflow, the workflow shows as `draft`. It keeps the machine's tool list, the project's other workflows, and its work.
 
@@ -353,7 +353,7 @@ Each assignment records the revision number and the digest of the plan that it r
 
 ### Data, Not a Program
 
-The resolved plan is data. It says who does each job, with which tool, under which limits, and which move table version applies. It has no steps, conditions, branches, joins, or code.
+The plan is data. It says who does each job, with which tool, under which limits, and which move table version applies. It has no steps, conditions, branches, joins, or code.
 
 The CLI checks writes against the plan. It never reads the plan to decide what to do next, and it never starts anything. The foreman runs [the loop](#the-loop) from the factory Skill and reads the plan as a reference. So the plan is not a workflow engine, and the rules in [Boundary](#boundary) still hold.
 
@@ -374,7 +374,7 @@ An assignment links one job to the tool doing it. A job is one work unit, one ro
 - the time of the last check;
 - the job's historical round count, alongside the per-issue correction subjects that govern permission;
 - the requested selection, attempt kind, launch state and launch correlation;
-- the revision number and the digest of the resolved plan that it runs under;
+- the revision number and the digest of the plan that it runs under;
 - a short status history.
 
 It holds no prompt, no transcript, and no task graph. The tool keeps those.
@@ -392,9 +392,9 @@ Record the tool's actual selection on `factory_assignment_save` with `observed: 
 | A value | Same value from agent-self-report, or unknown | unattested |
 | tool-default | Any value or unknown | not-requested |
 
-Acceptance refuses `model-mismatch` if any part mismatches, naming that part. Stop and escalate floor event 4. An unattested provider or model needs an accepted `<role>:model-unattested` known-loss entry; an unattested effort needs `<role>:effort-unattested`. The person accepts these in the machine binding at setup, scoped to that workflow and role. The binding digest and plan revision pin the acceptance; a later binding does not authorize an older assignment. Without the matching loss, acceptance refuses `model-unattested` or `effort-unattested`. With it, retain `unknown` or the value marked `agent-self-report`; never call it attested.
+Acceptance refuses `model-mismatch` if any part mismatches, naming that part. Stop and escalate floor event 4. An unattested provider or model needs an accepted `<role>:model-unattested` known-loss entry; an unattested effort needs `<role>:effort-unattested`. The person accepts these in your setup at factory setup, scoped to that workflow and role. The setup digest and plan revision pin the acceptance; a later change to your setup does not authorize an older assignment. Without the matching loss, acceptance refuses `model-unattested` or `effort-unattested`. With it, retain `unknown` or the value marked `agent-self-report`; never call it attested.
 
-Before reserving a job, observe outside the Store transaction that the bound tool still offers the exact requested selection. If unavailable, start no assignment and escalate floor event 4. If the tool refuses at launch, record not started with `selection-unavailable` through the launch boundary. Never switch selections. The observation snapshot includes the ready revision, plan digest, binding digest, exact selection, availability and catalog entry. `assignment start --request-id <id> --snapshot-json <json>` reserves without a task handle. Immediately before the external launch, save `--launch-state launching` with a new request ID and the current version. Launch only on a fresh `updated` result with `assignment.launch.launch_state` equal to `launching`. Pass the assignment ID as the tool correlation. Then launch outside the Store and save running with the returned handle and another request ID. A replay is historical, never a launch instruction. Record a proven no-start with `--launch-state not-started --not-started-proof selection-unavailable`, `tool-unavailable` or `proven-absent`; missing correlation alone is not proof. Unknown stays consumed. If the grant expired, was revoked, or its authorized run ended before the mark, the write records `failed` and `not-started` and releases the final spend. Stop there. A later loss of permission cannot prove the tool never started.
+Before reserving a job, observe outside the Store transaction that the bound tool still offers the exact requested selection. If unavailable, start no assignment and escalate floor event 4. If the tool refuses at launch, record not started with `selection-unavailable` through the launch boundary. Never switch selections. The observation snapshot includes the ready revision, plan digest, setup digest, exact selection, availability and catalog entry. `assignment start --request-id <id> --snapshot-json <json>` reserves without a task handle. Immediately before the external launch, save `--launch-state launching` with a new request ID and the current version. Launch only on a fresh `updated` result with `assignment.launch.launch_state` equal to `launching`. Pass the assignment ID as the tool correlation. Then launch outside the Store and save running with the returned handle and another request ID. A replay is historical, never a launch instruction. Record a proven no-start with `--launch-state not-started --not-started-proof selection-unavailable`, `tool-unavailable` or `proven-absent`; missing correlation alone is not proof. Unknown stays consumed. If the grant expired, was revoked, or its authorized run ended before the mark, the write records `failed` and `not-started` and releases the final spend. Stop there. A later loss of permission cannot prove the tool never started.
 
 | Status | Meaning |
 | --- | --- |
@@ -430,7 +430,7 @@ Each issue has one correction subject rooted in its first finding. Correction mo
 
 Only a `once` reset-correction-rounds grant resets named subjects, through `assignment start --reset-rounds --reset-subject <id> --request-id <id>`. Reset never restores a used final allowance.
 
-Final escalation is off unless the plan enables its exact selection. A local final-escalation grant must permit that selection. Use an existing explicit owner instruction once within its actual scope; otherwise ask once. Save a yes through the existing workflow grant save with a request ID. With an active decision scope, include the owner answer and its required stop set in the same write. If capture refuses, that write saves nothing: save the grant alone with a new request ID, retain the answer in conversation and the end report, and say once that durable capture was unavailable. Never ask again. Patterns carry preferences and no grants.
+Final escalation is off unless the plan enables its exact selection. A local final-escalation grant must permit that selection. Use an existing explicit owner instruction once within its actual scope; otherwise ask once. Save a yes through the existing workflow grant save with a request ID. With an active decision scope, include the owner answer and its required stop set in the same write. If capture refuses, that write saves nothing: save the grant alone with a new request ID, retain the answer in conversation and the end report, and say once that durable capture was unavailable. Never ask again. Saved workflows carry preferences and no grants.
 
 Reserve an attempt only after observing the exact selection outside the writer lock. Mark reserved assignments launching before the external launch, passing the assignment ID as correlation. Record the handle after launch. A receipt replay is historical and never orders launch. On resume, launch only from current reserved state after the mark. For launching without a handle, check correlation: found records running, proven absent records not-started, unclear remains unknown and is reported once. Never send a blind second launch. Proven not-started releases the final allowance and final grant use together; started and unknown stay consumed. A reset use is never released. An unavailable selection stops with floor event 4 and no substitute.
 
@@ -576,7 +576,7 @@ Factory records never hold:
 - transcripts;
 - credentials, such as keys, tokens, or passwords.
 
-This rule covers the `factory:` config block, every Store record, every resolved plan, every local copy, and every status history entry. A record holds IDs, short labels, times, digests, and reason codes instead. A secret stays in the tool that owns it. The backup copies in `.make-docs/backup/factory/` are file copies, not records. Their Store records hold only the paths, the digest, and the assignment.
+This rule covers the shared settings, every Store record, every plan, every local copy, and every status history entry. A record holds IDs, short labels, times, digests, and reason codes instead. A secret stays in the tool that owns it. The backup copies in `.make-docs/backup/factory/` are file copies, not records. Their Store records hold only the paths, the digest, and the assignment.
 
 The CLI checks every factory write. It accepts only the fields that the record defines. A free-text field is one line of at most 120 characters. The CLI refuses a value that looks like a credential or an environment setting, with the reason code `never-log-field`. The refusal names the field, never the value.
 
@@ -632,7 +632,7 @@ A project can add its own workflow type as a committed, project-owned file at:
 
 `docs/assets/project/factory/workflows/<type-name>.md`
 
-`<type-name>` uses lower-case letters, digits, and hyphens. It is the name that the `factory:` config block uses for the type.
+`<type-name>` uses lower-case letters, digits, and hyphens. It is the name that the shared settings use for the type.
 
 A project type uses the same [fields](#workflow-type-fields) as a shipped type. It never replaces a shipped type silently. The names `build-then-review`, `lead-and-specialists`, and `staged-backlog` belong to the shipped types. If a project type uses one of those names, setup stops, names both files, and asks the person to rename the project type. Setup saves nothing until the clash is fixed. A run that finds a clash escalates it as floor event 4, broken wiring, and takes no new work. To change a shipped shape, copy it to a project type with a new name.
 
@@ -644,24 +644,24 @@ Each command is also an MCP tool in the `factory` MCP profile. The MCP name is t
 | --- | --- | --- |
 | `make-docs factory status` | `factory_status` | Reads workflows, readiness, claims, assignments, and open manual steps. |
 | `make-docs factory tools save` | `factory_tools_save` | Checks and saves the machine's tool list and capability proofs. |
-| `make-docs factory workflow save` | `factory_workflow_save` | Checks and saves one workflow's choices and bindings. Saves a new resolved plan revision when the plan changed. |
-| `make-docs factory workflow show` | `factory_workflow_show` | Reads one workflow and its latest or named resolved plan revision, with its drift reason codes. |
+| `make-docs factory workflow save` | `factory_workflow_save` | Checks and saves one workflow's choices and your setup. Saves a new plan revision when the plan changed. |
+| `make-docs factory workflow show` | `factory_workflow_show` | Reads one workflow and its latest or named plan revision, with its drift reason codes. |
 | `make-docs factory workflow list` | `factory_workflow_list` | Reads all workflows. |
 | `make-docs factory proof save` | `factory_proof_save` | Saves a test task result for one plan revision. Makes it the `ready` revision when the proof passed. |
 | `make-docs factory assignment start` | `factory_assignment_start` | Records a new assignment under the `ready` plan revision. |
 | `make-docs factory assignment save` | `factory_assignment_save` | Changes an assignment's status, round count, or last check time, or records the use of a grant. |
 | `make-docs factory assignment list` | `factory_assignment_list` | Reads assignments. |
-| `make-docs factory restore` | `factory_restore` | Writes the `.make-docs/factory/` copies again, with the latest resolved plan. |
+| `make-docs factory restore` | `factory_restore` | Writes the `.make-docs/factory/` copies again, with the latest plan. |
 | `make-docs factory tools list` | `factory_tools_list` | Reads the machine's saved tools, each with its state, its capability proofs, and its record version. |
 | `make-docs factory file-backup save` | `factory_file_backup_save` | Outside git, copies files to `.make-docs/backup/factory/` before a worker changes them, and records each backup. |
 | `make-docs factory grant-use record` | `factory_grant_use_record` | Records the use of a grant on the live claim of a unit whose assignments are all final. |
-| `make-docs factory workflow clean` | `factory_workflow_clean` | Reviews, then removes, one saved workflow's Store records. Without a review digest it only reviews. |
+| `make-docs factory workflow clean` | `factory_workflow_clean` | Reviews, then removes, one workflow's Store records. Without a review digest it only reviews. |
 
 `tools list`, `file-backup save`, and `grant-use record` are new on 2026-11-23. `workflow clean` is new on 2026-11-24.
 
 Writes use the existing write permission, `expectedVersion`, and Store-unavailable rules.
 
-`make-docs factory status` shows one project, and names it. It shows one group for each running factory: grouped by checkout, then by lifecycle run. Several factories can run in one project at once, each in its own worktree. Each checkout group shows its own readiness, from that checkout's config file and type file. A checkout that has an open assignment gets a group, and so does the checkout that the call named or ran in. A checkout that cannot be read shows its readiness as unknown and says why. Each run group shows each claimed unit, the tool working on it, its state, and the last check time, in human words first. `--run <run-id>` shows one lifecycle run. Without `--run`, the output also lists the bound tools with the age of each proof. See [Tool Facts Stay Fresh](#tool-facts-stay-fresh).
+`make-docs factory status` shows one project, and names it. It shows one group for each running workflow: grouped by checkout, then by lifecycle run. Several workflows can run in one project at once, each in its own worktree. Each checkout group shows its own readiness, from that checkout's config file and type file. A checkout that has an open assignment gets a group, and so does the checkout that the call named or ran in. A checkout that cannot be read shows its readiness as unknown and says why. Each run group shows each claimed unit, the tool working on it, its state, and the last check time, in human words first. `--run <run-id>` shows one lifecycle run. Without `--run`, the output also lists the bound tools with the age of each proof. See [Tool Facts Stay Fresh](#tool-facts-stay-fresh).
 
 When a workflow is `ready`, the backlog review "Work on this wave" action sends the wave to the foreman through the front desk. Without a `ready` workflow, that action works as it does today.
 
@@ -671,12 +671,12 @@ New on 2026-11-23. One Store serves every project on a machine. So each factory 
 
 | Command | Scope | Kind | How it finds the project |
 | --- | --- | --- | --- |
-| `make-docs factory pattern save` | Machine | Write | Store-wide definitions only. |
-| `make-docs factory pattern list` | Machine | Read | Store-wide definitions only. |
-| `make-docs factory pattern show` | Machine | Read | Store-wide definitions only. |
-| `make-docs factory pattern export` | Machine | Write | Store-wide definitions only. |
-| `make-docs factory pattern import` | Machine | Write | Store-wide definitions only. |
-| `make-docs factory pattern remove` | Machine | Write | Store-wide definitions only. |
+| `make-docs factory pattern save` | Machine | Write | Store-wide saved workflows only. |
+| `make-docs factory pattern list` | Machine | Read | Store-wide saved workflows only. |
+| `make-docs factory pattern show` | Machine | Read | Store-wide saved workflows only. |
+| `make-docs factory pattern export` | Machine | Write | Store-wide saved workflows only. |
+| `make-docs factory pattern import` | Machine | Write | Store-wide saved workflows only. |
+| `make-docs factory pattern remove` | Machine | Write | Store-wide saved workflows only. |
 | `make-docs factory tools save` | Machine | Write | It takes no project. |
 | `make-docs factory tools list` | Machine | Read | It takes no project. |
 | `make-docs factory workflow save` | Project | Write | Named project only, also for a grant-only save. |
@@ -690,7 +690,7 @@ New on 2026-11-23. One Store serves every project on a machine. So each factory 
 | `make-docs factory workflow show` | Project | Read | The named project, or the project of the current folder. |
 | `make-docs factory workflow list` | Project | Read | The named project, or the project of the current folder. |
 | `make-docs factory assignment list` | Project | Read | The named project, or the project of the current folder. |
-| `make-docs factory status` | Project | Read | The named project, or the project of the current folder, with one group for each running factory. See [Commands](#commands). |
+| `make-docs factory status` | Project | Read | The named project, or the project of the current folder, with one group for each running workflow. See [Commands](#commands). |
 
 The machine records are the tool list, the tool states, and the capability proofs. Every project on the machine uses them. Every other factory record belongs to one project.
 
@@ -713,7 +713,7 @@ The machine records are the tool list, the tool states, and the capability proof
 | URI | What a read shows |
 | --- | --- |
 | `make-docs://project/<project>/factory/` | The project's workflows, each with its latest and `ready` revision numbers. |
-| `make-docs://project/<project>/factory/workflows/<name>` | The latest saved resolved plan of one workflow: its revision number, its digest, the plan, and whether it is the `ready` revision. |
+| `make-docs://project/<project>/factory/workflows/<name>` | The latest saved plan of one workflow: its revision number, its digest, the plan, and whether it is the `ready` revision. |
 | `make-docs://project/<project>/factory/workflows/<name>/revisions/` | The kept revisions, each with its number, digest, and time, and which one is `ready`. |
 | `make-docs://project/<project>/factory/workflows/<name>/revisions/<n>` | One revision. |
 | `make-docs://project/<project>/factory/assignments/` | The open assignments, each with its unit, role, part label, tool, status, round count, last check time, plan revision, and lifecycle run ID. |
@@ -754,19 +754,19 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `only-ready-takes-work` | Only a `ready` workflow takes new work. | [Readiness](#readiness), [The Loop](#the-loop) | Built in W30 R0 P3 T21: `factory.assignment.start` refuses a workflow that is not `ready` with `not-ready`. The run Skill also refuses it (W30 R0 P5 T1). |
 | `lost-tool-drifts` | A lost tool always moves the workflow to `drifted`. Only a deliberate unbind moves it to `draft`. | [Readiness](#readiness) | Built in W30 R0 P3 T9: `factory.status` marks a workflow `drifted` when a bound tool's saved proof no longer holds. |
 | `drift-escalates` | A `drifted` workflow escalates, takes no new work, and names the smallest fix. | [Readiness](#readiness) | Built in W30 R0 P3 T9: `factory.status` shows `drifted` and a fix line for each drift reason. For a lost tool, the line gives one step, the smallest fix. |
-| `grants-not-committed` | A grant never appears in committed config, a local copy, or a resolved plan. | [Saved Records](#saved-records), [Grants](#grants) | Built in W30 R0 P2 T8: config validation refuses a grant in the `factory:` block. W30 R0 P3 T18 leaves grants out of the plan. |
+| `grants-not-committed` | A grant never appears in committed config, a local copy, or a plan. | [Saved Records](#saved-records), [Grants](#grants) | Built in W30 R0 P2 T8: config validation refuses a grant in the shared settings. W30 R0 P3 T18 leaves grants out of the plan. |
 | `grant-scope` | A grant use must match the grant's action, scope, and expiry. Outside them, the foreman asks the person again. | [Grants](#grants) | Built in W30 R0 P3 T17: `factory.assignment.save` refuses a grant use outside its scope, after its expiry, or after a `once` grant is spent. W30 R0 P6 T18 built the same check into `factory.grant-use.record`, for a use on the live claim. |
 | `grant-use-recorded` | Each recorded grant use adds one use row, with no content and no claim ID. A revoke keeps the use rows. No copy and no URI read shows them. | [Grants](#grants) | Built in W30 R0 P6 T19: both use commands write one row in the same write as the grant check, and `factory.workflow.show` lists the rows. |
 | `grant-written` | `factory workflow save` writes each grant, at setup and during a run. A grant-only save changes nothing else. `workflow show` lists grants beside the plan, and no copy holds a grant. | [Grants](#grants) | Built in W30 R0 P3 T17: a grant-only `factory.workflow.save` writes the grant and saves no plan revision. |
-| `no-secrets` | No secret in config, a local copy, a resolved plan, or a Store record. | [Saved Records](#saved-records) | Built in W30 R0 P2 T8: config validation refuses a secret in the `factory:` block. W30 R0 P3 T22 checks every factory write. |
+| `no-secrets` | No secret in config, a local copy, a plan, or a Store record. | [Saved Records](#saved-records) | Built in W30 R0 P2 T8: config validation refuses a secret in the shared settings. W30 R0 P3 T22 checks every factory write. |
 | `copies-not-input` | Make Docs writes the local copies and never reads them as input. | [Saved Records](#saved-records) | Built in W30 R0 P2 T9 and T10, and P3 T6: Make Docs writes the copies from the Store and reads none of them. |
-| `plan-generated` | The CLI generates the resolved plan from the config entry, the machine binding, and the type. Nobody writes it by hand. | [Resolved Plan](#resolved-plan) | Built in W30 R0 P3 T18: `factory.workflow.save` resolves the plan and saves a revision when its digest changed. |
-| `type-version` | Each workflow type states its version, and the config names it. | [Portable Definition](#portable-definition) | Built in W30 R0 P3 T18: `factory.workflow.save` refuses a type version that does not match the type file. |
-| `role-context` | A role sees only the context kinds that its plan lists. | [Portable Definition](#portable-definition) | Built in W30 R0 P2 T20: config validation accepts only the fixed context kinds. The run Skill hands each role only its list (W30 R0 P5 T19). |
+| `plan-generated` | The CLI generates the plan from the shared settings, your setup, and the type. Nobody writes it by hand. | [Workflow Plan](#workflow-plan) | Built in W30 R0 P3 T18: `factory.workflow.save` builds the plan and saves a revision when its digest changed. |
+| `type-version` | Each workflow type states its version, and the config names it. | [Shared Settings](#shared-settings) | Built in W30 R0 P3 T18: `factory.workflow.save` refuses a type version that does not match the type file. |
+| `role-context` | A role sees only the context kinds that its plan lists. | [Shared Settings](#shared-settings) | Built in W30 R0 P2 T20: config validation accepts only the fixed context kinds. The run Skill hands each role only its list (W30 R0 P5 T19). |
 | `plan-revision-kept` | A saved plan revision never changes. The Store keeps the `ready` revision, each revision that a retained assignment names, open or final, and the 10 newest others. | [Plan Record](#plan-record) | Built in W30 R0 P2 T16: the Store refuses a change to a saved revision and removes older revisions on save. |
 | `drift-by-digest` | The CLI computes the current plan from the config file, the type file, and the machine tool rows. It is `ready` when its digest matches the `ready` revision, `wired` or `draft` when it matches another saved revision, and `drifted` when it matches none. | [Readiness](#readiness), [How the CLI Finds the State](#how-the-cli-finds-the-state) | Built in W30 R0 P3 T21: `factory.status` and `factory.workflow.show` compute the current plan, compare its digest with the saved revisions, and list the drift codes. |
 | `assignment-plan-revision` | Each assignment records its plan revision and digest. A takeover loads that exact revision. | [Plan Record](#plan-record) | Built in W30 R0 P3 T21: `factory.assignment.start` records the `ready` revision and refuses a workflow that is not `ready`. |
-| `plan-is-data` | The resolved plan has no steps, conditions, joins, or code. The CLI never reads it to decide what to do next. | [Data, Not a Program](#data-not-a-program) | Contract-only. It is a design rule. The plan schema in W30 R0 P3 T18 has no step fields to check. |
+| `plan-is-data` | The plan has no steps, conditions, joins, or code. The CLI never reads it to decide what to do next. | [Data, Not a Program](#data-not-a-program) | Contract-only. It is a design rule. The plan schema in W30 R0 P3 T18 has no step fields to check. |
 | `assignment-fields` | An assignment holds its fields and no prompt, transcript, or task graph. | [Assignments](#assignments) | Built in W30 R0 P2 T3 and T17: the Store assignment record has only these fields. |
 | `assignment-status` | Status is one of the nine values. | [Assignments](#assignments) | Built in W30 R0 P2 T3: the Store assignment record accepts only these values. |
 | `status-moves` | An assignment moves only along the move table. A final status never changes. | [Status Moves](#status-moves) | Built in W30 R0 P3 T12: `factory.assignment.save` refuses other moves with `illegal-move` and `final-status`. |
@@ -794,7 +794,7 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `worktree-policy` | The harness and repository instructions own the worktree policy. | [Working Rules](#working-rules) | Contract-only. The policy belongs to the harness and the repository. Setup saves the method (W30 R0 P4 T6). |
 | `no-self-authority` | The factory cannot authorize implementation by itself. | [Working Rules](#working-rules) | Contract-only. Authority comes from the person's grants and the accepted backlog. |
 | `preflight-opt-in` | Preflight runs only when the workflow turns it on. | [Optional Steps](#optional-steps) | Contract-only. The run Skill applies it (W30 R0 P5 T7). |
-| `limits-saved` | Each workflow saves its limits. The defaults are 3 correction rounds and no more parallel workers than the tools allow. | [Limits](#limits) | Built in W30 R0 P2 T7: config validation checks the limits in the `factory:` block. W30 R0 P3 T13 enforces the round limit. The other defaults have no check. |
+| `limits-saved` | Each workflow saves its limits. The defaults are 3 correction rounds and no more parallel workers than the tools allow. | [Limits](#limits) | Built in W30 R0 P2 T7: config validation checks the limits in the shared settings. W30 R0 P3 T13 enforces the round limit. The other defaults have no check. |
 | `backup-before-change` | Outside git, copy a file and record its hash before a worker changes it. | [Backups Outside Git](#backups-outside-git) | Built in W30 R0 P2 T12: Make Docs records each backup in the Store. W30 R0 P6 T17 built `factory.file-backup.save`, which saves the backup and its record. |
 | `backup-cleanup` | Delete backups on accept or close, and after 30 days. Never touch installation recovery backups. | [Backups Outside Git](#backups-outside-git) | Built in W30 R0 P2 T13: normal factory commands run the cleanup. |
 | `backup-readme` | The backup folder has a `README.md` with the cleanup rule and the recovery steps. | [Backups Outside Git](#backups-outside-git) | Built in W30 R0 P2 T14: Make Docs writes the `README.md`. |
@@ -804,7 +804,7 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `type-fields` | Every workflow type has the standard sections. | [Workflow Type Fields](#workflow-type-fields) | Contract-only. W30 R0 P3 T3 checks a workflow against its type, but no W30 task checks the sections of a type file. |
 | `no-silent-replace` | A project type never replaces a shipped type silently. A clash stops setup and escalates in a run. | [Project-Owned Types](#project-owned-types) | Built in W30 R0 P3 T3 and T21: `factory.workflow.save` refuses a project type that uses the name of a shipped type, and `factory.status` and `factory.workflow.show` give the drift code `type-name-clash`. Setup and the run Skill stop and escalate. |
 | `backlog-review-handoff` | With a `ready` workflow, "Work on this wave" sends the wave to the foreman. Without one, the action works as before. | [Commands](#commands) | Built in W30 R0 P5 T13 and T14: the backlog review action changes only when a workflow is `ready` (P5 A41, A42). |
-| `status-human-first` | `factory status` shows one group for each running factory, by checkout and then by lifecycle run, and each claimed unit, its tool, its state, and the last check time in human words first. | [Commands](#commands) | Built in W30 R0 P3 T8: `factory.status` puts human words before machine detail (P3 A23). |
+| `status-human-first` | `factory status` shows one group for each running workflow, by checkout and then by lifecycle run, and each claimed unit, its tool, its state, and the last check time in human words first. | [Commands](#commands) | Built in W30 R0 P3 T8: `factory.status` puts human words before machine detail (P3 A23). |
 | `machine-commands-no-project` | `factory tools save` and `factory tools list` take no project. The machine tool list, tool states, and capability proofs belong to the machine. | [Project Scope](#project-scope) | Built in W30 R0 P3 T25: each factory operation is tagged machine or project, and `factory.tools.save` takes no project input. W30 R0 P6 T16 built `factory.tools.list` the same way. |
 | `writes-name-project` | Every project write names its project and never falls back to the current folder. Without a project, it is refused and changes nothing. | [Name the Project](#name-the-project) | Built in W30 R0 P3 T26 and T27: project writes refuse with `project-missing`, `project-not-found`, `project-mismatch`, or `project-checkout-unclear` and change nothing. |
 | `results-name-project` | Every factory result names the project it acted on, or says that it acted on this machine. | [Results Name the Project](#results-name-the-project) | Built in W30 R0 P3 T28: every CLI and MCP result fixture names the project or the machine. |
@@ -819,7 +819,7 @@ Each rule has one row. A row that starts with "Built in" names the backlog phase
 | `status-per-factory` | `factory status` groups one project by checkout and then by lifecycle run, with each checkout's own readiness. `--run` shows one run. | [Commands](#commands) | Built in W30 R0 P3 T8, T29, and T33: status groups by checkout and run (P3 A23), and `factory.assignment.start` records the checkout ID of the checkout that it named (P3 A83). |
 | `latest-test-decides` | The latest test result for a plan decides. A failed test task under the `ready` plan makes the workflow `wired` with the code `test-failed` until a test task passes again. | [Readiness](#readiness) | Built in W30 R0 P6 T20: `factory.proof.save` ends the `ready` state on that failure, and `factory.status` and `factory.workflow.show` give the code and the fix. The run Skill takes no new work then. |
 | `tools-rechecked` | Before the foreman takes new work, it checks each bound tool's version and state again and saves any change. `factory status` shows the age of each proof and calls a proof older than 30 days old. | [Tool Facts Stay Fresh](#tool-facts-stay-fresh) | Built in W30 R0 P6 T23: `factory.status` shows the ages. The check of a tool is contract-only: only an agent can look at a tool, and the run Skill applies it. |
-| `workflow-removal-reviewed` | A saved workflow goes only through the reviewed removal, which names its project, refuses an open assignment, and deletes in a fixed order. | [Removing a Workflow](#removing-a-workflow) | Built in W30 R0 P6 T15: `factory.workflow.clean` changes nothing without the review digest, and refuses with `review-mismatch`, `assignment-open`, `backup-file-out-of-reach`, `backup-path-unsafe`, or `backup-file-locked`. The digest binds record identities and versions and the bytes of each backup file. A record whose files are not found on this computer now is dropped only here, after the review listed it. |
+| `workflow-removal-reviewed` | A workflow is removed only through the reviewed removal, which names its project, refuses an open assignment, and deletes in a fixed order. | [Removing a Workflow](#removing-a-workflow) | Built in W30 R0 P6 T15: `factory.workflow.clean` changes nothing without the review digest, and refuses with `review-mismatch`, `assignment-open`, `backup-file-out-of-reach`, `backup-path-unsafe`, or `backup-file-locked`. The digest binds record identities and versions and the bytes of each backup file. A record whose files are not found on this computer now is dropped only here, after the review listed it. |
 | `backup-record-with-file` | A backup record goes only together with its file. A record whose file is out of reach stays and is reported. | [Backups Outside Git](#backups-outside-git) | Built in W30 R0 P6 T21: cleanup, the workflow removal, and the scoped cleanup of a pruned project never delete a record without its file, except a record that the reviewed removal drops because its files are not found on this computer now, and no delete goes through a symbolic link below the checkout folder. |
 | `history-kept-until-removal` | Spent and expired grants, grant uses, and each plan revision that a retained assignment names stay until the workflow is removed. | [Grants](#grants), [Plan Record](#plan-record) | Built in W30 R0 P6 T22: the keep rule keeps a final assignment's revision, and no rule trims a grant or a use row. |
 

@@ -22,6 +22,7 @@ import {
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { createMcpConnection, isRedactedMcpNativeValue, MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../mcp-connection";
+import { MCP_SERVER_PROFILES, type McpServerProfile } from "../operations/mcp-metadata";
 import { assertManagedPathHasNoSymlinks } from "../utils";
 import { platform, type FileMutationGuard } from "../platform";
 import { applyHookEntry, inspectHookEntry, removeHookEntry } from "./hook-json";
@@ -190,6 +191,19 @@ function findExecutableOnPath(executableName: string, executablePath = process.e
   return platform.findExecutable(executableName, executablePath);
 }
 
+/**
+ * The command that replaces the Make Docs MCP entry of one agent tool. It must run as printed. `setup system`
+ * includes Codex and Claude Code unless a flag leaves them out, and it includes GitHub Copilot only with its
+ * method flag. So the command names the MCP method of its tool and leaves the other tools out of the run. A tool
+ * that is left out keeps its files and its saved method.
+ */
+export function replaceMcpEntryCommand(invocation: string, harness: string, rotate: boolean): string {
+  const others = ["codex", "claude-code"].filter(other => other !== harness).map(other => ` --no-${other}`).join("");
+  return `${invocation} setup system${others} --${harness}-method mcp${rotate ? " --rotate-mcp" : ""} --replace-mcp-entry ${harness}`;
+}
+/** `setup system` asks for the approval in a terminal. With no terminal, `--yes` is the approval. */
+const REPLACE_WITHOUT_TERMINAL = "With no terminal, add --yes.";
+
 function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): HarnessAccessPlan {
   const method = requireMethod(adapter, input.method, input.scope);
   validateExecutableIdentity(input.executable);
@@ -200,6 +214,16 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     ? input.mcpConnection ?? parseNativeMcpConnection(method.nativeFormat, beforeContent)
       ?? createMcpConnection(adapter.harnessId)
     : undefined;
+  // A person can add one known profile to the launch arguments by hand. Setup keeps it only when the key of the
+  // entry works with this Store, or when the receipt already holds the same profile. No other change is kept.
+  const nativeProfile = method.id === "mcp" ? readNativeMcpProfile(method.nativeFormat, beforeContent) : null;
+  // When a Codex entry has no launch arguments, setup restores them, and then the recorded profile comes back too.
+  // An explicit replacement writes the default launch.
+  const recordedProfile = method.id === "mcp" ? mcpProfileOfEntry(input.receipt?.entries[0]?.value) : null;
+  const restoreRecordedProfile = recordedProfile !== null && input.replaceMcpEntry !== true && codexMcpArgsMissing(method.nativeFormat, beforeContent);
+  const mcpProfile = restoreRecordedProfile ? recordedProfile
+    : nativeProfile !== null && (input.mcpKeyValid === true || recordedProfile === nativeProfile)
+      ? nativeProfile : null;
   const desired = desiredEntry(
     adapter,
     method,
@@ -210,10 +234,22 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     input.commandRuleAuthority,
     mcpConnection,
     input.hookNodePath,
+    mcpProfile,
   );
   assertNativePath(input.root, desired.path);
   if (method.nativeFormat === 'codex-mcp-toml') return planCodexAccess(adapter, input, desired, beforeContent);
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
+  let entryState: HarnessAccessPlan["entryState"];
+  // With a key that works with this Store, the profile is the one launch value that may differ from the receipt.
+  const profileOnlyChange = (inspected: InspectedEntry) => method.id === "mcp" && receiptEntry !== undefined &&
+    (mcpProfile !== null || input.mcpKeyValid === true) &&
+    sameMcpEntryExceptProfile(inspected.value, receiptEntry, input.mcpConnection !== undefined);
+
+  // Only an MCP entry has a replace command. With a key that works with this Store, the replace keeps the key.
+  // With any other key, the replace needs a new key (see `replaceMcpEntry` in buildAdapterPlans).
+  const replaceCommand = method.id === "mcp"
+    ? ` Setup did not change it. To let setup replace it${input.mcpKeyValid === true ? " and keep its key" : " and write a new key"}, run ${replaceMcpEntryCommand(codexSetupInvocation(input.executable), adapter.harnessId, input.mcpKeyValid !== true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
+    : "";
 
   let change: HarnessNativeChange;
   let state: HarnessAccessPlan["state"];
@@ -230,7 +266,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         desired,
         beforeContent,
         beforeEntryFingerprint,
-        "The matching native entry has no exact Make Docs ownership receipt.",
+        `The matching native entry has no exact Make Docs ownership receipt.${replaceCommand}`,
       );
       state = "blocked";
     } else if (
@@ -238,13 +274,14 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
       receiptEntry &&
       beforeEntryFingerprint !== receiptEntry.entryFingerprint &&
       !input.replaceMcpEntry &&
-      !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value))
+      !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value)) &&
+      !profileOnlyChange(inspected)
     ) {
       change = blockedChange(
         desired,
         beforeContent,
         beforeEntryFingerprint,
-        "The native entry changed after the last verified receipt. Preserve it and review the change.",
+        `The native entry changed after the last verified receipt. Preserve it and review the change.${replaceCommand}`,
       );
       state = "drifted";
     } else if (
@@ -264,6 +301,8 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         afterEntryValue: desired.value,
       };
       state = "current";
+      // The entry is as setup wants it, but its receipt is from before the profile. Setup saves a new receipt.
+      if (receiptEntry && beforeEntryFingerprint !== receiptEntry.entryFingerprint && profileOnlyChange(inspected)) entryState = "current";
     } else {
       if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(input.root, nativePath);
       const afterContent = applyEntry(method.nativeFormat, beforeContent, desired.value);
@@ -313,6 +352,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     executable: input.executable,
     state,
     changes: [change],
+    ...(entryState ? { entryState } : {}),
     reviewFingerprint: "",
     nextAction:
       state === "blocked" || (state === "drifted" && change.action === "none")
@@ -434,6 +474,8 @@ function verifyHarnessAccess(
     input.commandRuleAuthority,
     mcpConnection ?? undefined,
     input.hookNodePath,
+    // The receipt must still equal the entry exactly, so a profile passes here only when a receipt records it.
+    method.id === "mcp" ? readNativeMcpProfile(method.nativeFormat, nativeContent) : null,
   );
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
   const content = method.id === "mcp" ? nativeContent : readNativeContent(input.root, desired.path);
@@ -661,8 +703,10 @@ function desiredEntry(
   commandRuleAuthority: HarnessCommandRuleAuthority | undefined,
   mcpConnection?: { id: string; key: string },
   hookNodePath?: string,
+  mcpProfile?: McpServerProfile | null,
 ): DesiredEntry {
   const nativePath = method.nativeFile(scope);
+  const mcpArgs = mcpProfile ? ["mcp", "--profile", mcpProfile] : ["mcp"];
   switch (method.nativeFormat) {
     case "claude-hooks-json":
     case "codex-hooks-json": {
@@ -704,7 +748,7 @@ function desiredEntry(
         CODEX_MCP_BEGIN,
         "[mcp_servers.make_docs]",
         `command = ${command}`,
-        `args = [${tomlString("mcp")}]`,
+        `args = [${mcpArgs.map(tomlString).join(", ")}]`,
         "[mcp_servers.make_docs.env]",
         `${MCP_CONNECTION_ID_ENV} = ${tomlString(mcpConnection.id)}`,
         `${MCP_CONNECTION_KEY_ENV} = ${tomlString(mcpConnection.key)}`,
@@ -720,7 +764,7 @@ function desiredEntry(
         value: {
           type: "local",
           command: executable.path,
-          args: ["mcp"],
+          args: mcpArgs,
           env: {
             [MCP_CONNECTION_ID_ENV]: mcpConnection.id,
             [MCP_CONNECTION_KEY_ENV]: mcpConnection.key,
@@ -735,7 +779,7 @@ function desiredEntry(
         entryId: "mcpServers.make-docs",
         value: {
           command: executable.path,
-          args: ["mcp"],
+          args: mcpArgs,
           env: {
             [MCP_CONNECTION_ID_ENV]: mcpConnection.id,
             [MCP_CONNECTION_KEY_ENV]: mcpConnection.key,
@@ -2723,6 +2767,50 @@ function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * Read the profile that a person added to the launch arguments by hand. The arguments must be exactly
+ * `mcp --profile <name>` with a name that this version serves. Every other form gives null.
+ */
+function mcpProfileOfEntry(value: unknown): McpServerProfile | null {
+  let args: unknown;
+  try { args = typeof value === "string" ? semantic(value).args : isRecord(value) ? value.args : null; }
+  catch { return null; }
+  if (!Array.isArray(args) || args.length !== 3 || args[0] !== "mcp" || args[1] !== "--profile") return null;
+  return MCP_SERVER_PROFILES.find(profile => profile === args[2]) ?? null;
+}
+
+/** True when the Make Docs entry of Codex exists and its `args` statement is missing. */
+function codexMcpArgsMissing(format: HarnessNativeFormat, content: string | null): boolean {
+  if (format !== "codex-mcp-toml" || !content) return false;
+  try {
+    const entry = inspectCodex(content);
+    return entry.exists && entry.table.args === undefined;
+  } catch { return false; }
+}
+
+function readNativeMcpProfile(format: HarnessNativeFormat, content: string | null): McpServerProfile | null {
+  if (!content) return null;
+  try { return mcpProfileOfEntry(inspectEntry(format, content, {}).value); }
+  catch { return null; }
+}
+
+/**
+ * The profile is the only launch change that a person can make by hand: add one, change it, or take it away.
+ * With the recorded arguments put back, the entry must have the fingerprint of its receipt: command, env, and
+ * every other field are as recorded. A receipt holds no key, so the fingerprint is the proof. A reviewed key
+ * change may differ in the key only.
+ */
+function sameMcpEntryExceptProfile(inspected: NativeEntryValue | null, recorded: HarnessReceiptEntry, keyChangeReviewed: boolean): boolean {
+  if (!isRecord(inspected) || !isRecord(recorded.value)) return false;
+  const profileOrPlain = (value: unknown) => {
+    const args = isRecord(value) ? value.args : null;
+    return mcpProfileOfEntry(value) !== null || (Array.isArray(args) && args.length === 1 && args[0] === "mcp");
+  };
+  if (!profileOrPlain(inspected) || !profileOrPlain(recorded.value)) return false;
+  const asRecorded = { ...inspected, args: (recorded.value as Record<string, NativeEntryValue>).args } as NativeEntryValue;
+  return fingerprintEntry(asRecorded) === recorded.entryFingerprint || (keyChangeReviewed && sameMcpNonKeyFields(asRecorded, recorded.value));
+}
+
 /** Key repair never authorizes a change to the recorded launch or other settings. */
 function sameMcpNonKeyFields(left: unknown, right: unknown): boolean {
   function strip(value: unknown): unknown {
@@ -2801,6 +2889,8 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
     report = proof.report;
     if (input.receipt && !entry || input.receiptUnreadable) report = { ...report, receiptState: 'receipt-unreadable', ...(typeof input.receipt?.entries[0]?.value === 'string' || input.legacyReceiptUnreadable ? { legacyProof: 'unreadable' as const } : {}) };
     const trusted = report.receiptIdentity || input.mcpKeyValid === true;
+    // The field permission holds the profile rule: with no valid key, arguments that differ from the receipt
+    // are not permitted (see proveCodexOwnership).
     const protectedLaunch = !report.fieldPermission.command || !report.fieldPermission.args;
     const replace = input.replaceMcpEntry === true;
     if (current.exists && ((!trusted && !replace) || (trusted && protectedLaunch && !replace))) {
@@ -2808,10 +2898,10 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
       state = trusted ? 'drifted' : 'blocked';
       const location = `${file}${entryLine ? ` (line ${entryLine})` : ''}`;
       nextAction = entryState === 'untrusted'
-        ? `The Make Docs entry in ${location} was not made by this Make Docs Store. Setup did not change it. Run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex to replace it with a new key.`
+        ? `The Make Docs entry in ${location} was not made by this Make Docs Store. Setup did not change it. To replace it with a new key, run ${replaceMcpEntryCommand(invocation, 'codex', true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
         : input.mcpKeyValid
-          ? `The Make Docs entry in ${location} runs a different command than setup expects. Setup left it as is. To let setup replace that command, run ${invocation} setup system --replace-mcp-entry codex and approve the change.`
-          : `The Make Docs entry in ${location} runs a different command than setup expects, and its key does not work with this Make Docs Store (${({ "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool\'s entry", inactive: "it was turned off", unreadable: "it is missing or not readable" } as Record<string,string>)[input.mcpKeyReason ?? "unreadable"] ?? "it is missing or not readable"}). Setup did not write a key into a command it does not control, and changed nothing. To replace the command and get a new key, run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex and approve the change.`;
+          ? `The Make Docs entry in ${location} runs a different command than setup expects. Setup left it as is. To let setup replace that command, run ${replaceMcpEntryCommand(invocation, 'codex', false)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
+          : `The Make Docs entry in ${location} runs a different command than setup expects, and its key does not work with this Make Docs Store (${({ "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool\'s entry", inactive: "it was turned off", unreadable: "it is missing or not readable" } as Record<string,string>)[input.mcpKeyReason ?? "unreadable"] ?? "it is missing or not readable"}). Setup did not write a key into a command it does not control, and changed nothing. To replace the command and get a new key, run ${replaceMcpEntryCommand(invocation, 'codex', true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`;
       change = blockedChange(desired, before, current.exists ? fingerprintEntry(current.value) : null, nextAction);
     } else if (current.exists && report.receiptIdentity && report.fieldIntegrity.key === 'changed' && !input.mcpKeyValid && !input.mcpConnection) {
       state = 'drifted'; entryState = 'update'; nextAction = `The key in ${file} differs from its receipt. Run ${invocation} setup system to review its current Store key.`;
@@ -2822,7 +2912,15 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
       state = equal ? 'current' : current.exists ? 'drifted' : 'missing';
       entryState = equal ? 'current' : current.exists ? 'update' : 'missing';
       change = { path: desired.path, entryId: desired.entryId, action: equal ? 'none' : before === null ? 'create' : 'update', ownership: current.exists ? 'make-docs-owned' : 'missing', beforeFileFingerprint: fingerprintFile(before), afterFileFingerprint: fingerprintFile(after), beforeEntryValue: current.value, beforeEntryFingerprint: current.exists ? fingerprintEntry(current.value) : null, afterEntryValue: desired.value, afterEntryFingerprint: fingerprintEntry(desired.value) };
-      nextAction = equal ? `Codex rewrote the Make Docs entry in ${file}. It still works. No change is needed.` : 'Review and approve this exact native-file change.';
+      // An entry that equals the desired entry can still differ from its receipt: a person changed the profile by
+      // hand and setup keeps that, or Codex wrote the same entry in another form.
+      const recordedProfile = entry ? mcpProfileOfEntry(entry.value) : null, currentProfile = mcpProfileOfEntry(current.value);
+      nextAction = !equal ? 'Review and approve this exact native-file change.'
+        : entry && currentProfile !== recordedProfile
+          ? currentProfile
+            ? `The Make Docs entry in ${file} has the launch argument --profile ${currentProfile}, which a person added. Setup keeps it. It still works. No change is needed.`
+            : `A person removed the launch argument --profile ${recordedProfile} from the Make Docs entry in ${file}. Setup keeps the entry as it is. It still works. No change is needed.`
+          : `Codex rewrote the Make Docs entry in ${file}. It still works. No change is needed.`;
     }
   } catch (error) {
     const e = error as CodexInspectionError;

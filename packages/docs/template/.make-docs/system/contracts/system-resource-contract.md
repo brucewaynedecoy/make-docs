@@ -56,7 +56,7 @@ The catalog and path supply the fields known during authoring. Origin, provider,
 
 ## Native MCP Profiles
 
-The shipped catalog requires `mcpResources`, an array of explicit `{ uri, profiles }` entries. Each current system-resource URI occurs once. Its `profiles` array is nonempty and contains only `core`, `setup`, `workflow`, `quality`, or `backlog`. Do not infer a profile from a URI, path, filename, or resource type. `all` is the exact union of those five intent profiles; it is not an assignment value.
+The shipped catalog requires `mcpResources`, an array of explicit `{ uri, profiles }` entries. Each current system-resource URI occurs once. Its `profiles` array is nonempty and contains only `core`, `setup`, `workflow`, `quality`, `backlog`, or `factory`. Do not infer a profile from a URI, path, filename, or resource type. `all` is the exact union of those six intent profiles; it is not an assignment value.
 
 Before native MCP lists or reads resources, its strict metadata check must match the complete system-provider inventory. Reject missing metadata, missing or extra URIs, duplicate URIs, empty profile arrays, unknown profiles, and duplicate profiles. A legacy or custom fixture catalog without `mcpResources` may remain usable by CLI resource operations. It cannot supply native MCP resources without valid, complete profile metadata.
 
@@ -98,7 +98,7 @@ Validation must prove:
 - every current resource derives one unique URI;
 - every shipped `mcpResources` entry has a unique current URI and valid nonempty profiles;
 - native MCP metadata covers the exact system-provider URI inventory;
-- `all` is the exact union of the five intent profiles without duplicate URIs;
+- `all` is the exact union of the six intent profiles without duplicate URIs;
 - a hidden native resource read returns no resource bytes;
 - allowed native reads preserve bytes, media type, and provenance across profiles;
 - native filtering preserves canonical CLI resource results and the existing core resource tools;

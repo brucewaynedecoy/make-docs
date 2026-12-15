@@ -1438,6 +1438,8 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: The setup and adoption owner chooses the fix. A test on a clone with a saved project ID and no Store shows that one command, or at most two with the first naming the second, completes the adoption.
 
+**Update 2026-12-14**: The refusal of step 1 now names its next step ([PRD 05](./05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-SETUP-7): "There is no Make Docs Store on this computer. Nothing changed. Run `make-docs setup` in this clone. It makes the Store. The project ID stays." A test proves the text, that nothing is written, and that plain setup then completes with the same project ID. The item stays open: `setup --adopt` still does not make the Store itself, and steps 2 and 3 were not examined again.
+
 ### D-071 Factory Round Count After the Limit Carries Forward
 
 | Status | Decision | Follow-Up |

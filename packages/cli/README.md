@@ -24,7 +24,7 @@ The Store is the `.make-docs` folder in your home folder, unless you set `MAKE_D
 **What you wait for if you stay on 2.1.2:**
 
 - Work evidence with history, checkpoints, export, and import. Findings stay open until you resolve them.
-- Factory patterns, checks of the model and effort that a tool supports, and one-use grants.
+- Saved workflows (`factory pattern`) for the factory, checks of the model and effort that a tool supports, and one-use grants.
 - Decision scopes and the decision log.
 - `make-docs project release`, for a registered folder that now holds a different project.
 
@@ -157,7 +157,7 @@ Learn more: [Choosing Check-In or Decision Log](https://github.com/brucewaynedec
 
 ### `factory`
 
-The factory gives approved backlog work to worker agents, and a separate reviewer checks each result. `factory` saves the setup, shows the status, and records each assignment. Factory patterns need 2.2.0 or later.
+The factory gives approved backlog work to worker agents, and a separate reviewer checks each result. `factory` saves the setup, shows the status, and records each assignment. Saved workflows need 2.2.0 or later.
 
 ```bash
 make-docs factory status

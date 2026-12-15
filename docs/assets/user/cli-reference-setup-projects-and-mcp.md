@@ -134,8 +134,8 @@ A resource is a rule file or a template that Make Docs gives to agents. Each res
 
 | Command | What it does | Changes |
 | --- | --- | --- |
-| `make-docs resource list` | Lists the contracts, prompts, references, and templates. | No |
-| `make-docs resource read <uri>` | Prints one resource. | No |
+| `make-docs resource list` | Lists the contracts, prompts, references, and templates that came with the tool. | No |
+| `make-docs resource read <uri>` | Prints the copy of one resource that came with the tool. To read the copy of the project, open its file below `.make-docs/system/`. | No |
 | `make-docs resource ensure <uri>` | Copies one resource into this project. | Yes |
 
 ## MCP command
@@ -192,7 +192,7 @@ make-docs resource list --type template
 make-docs resource read make-docs://system/reference/lifecycle.md
 ```
 
-The first command prints a table of the templates. The second prints the file.
+The first command prints a table of the templates. The second prints the copy of the file that came with the tool.
 
 ## Common errors
 

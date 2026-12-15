@@ -5,7 +5,7 @@ description: Run one ready Make Docs factory workflow on approved backlog work, 
 
 # Factory
 
-Run one saved factory workflow of one project. You are the foreman. You take ready work, give jobs to the tools that the workflow binds, judge the results, have them reviewed, correct them within the limit, and bring decisions and the final result back to the person. Make Docs plans the work and records the run. It never starts a tool. You do the work through the bound tools.
+Run one workflow of one project. You are the foreman. You take ready work, give jobs to the tools that the workflow binds, judge the results, have them reviewed, correct them within the limit, and bring decisions and the final result back to the person. Make Docs plans the work and records the run. It never starts a tool. You do the work through the bound tools.
 
 The rules are in the factory contract. Read `.make-docs/system/contracts/factory-contract.md`, or `make-docs://system/contract/factory-contract.md` with `make-docs resource read` when the local body is absent. Where this Skill and the contract differ, the contract wins.
 

@@ -145,7 +145,7 @@ Adoption keeps the project ID. It registers this folder in the Store of this com
 
 Three more facts:
 
-- If this computer has no Store yet, adoption stops with "The Store is absent." Run a plain `make-docs setup` in the clone. It makes the Store and keeps the project ID.
+- If this computer has no Store yet, adoption stops and changes nothing. The message says that there is no Make Docs Store on this computer, and it names the next step: run a plain `make-docs setup` in the clone. That setup makes the Store and keeps the project ID.
 - A plain `make-docs setup` in such a folder stops before it writes. In a terminal, it lets you choose between adoption, a normal setup, and cancel.
 - Adoption keeps changed files by default. To replace one, review it individually during interactive adoption.
 

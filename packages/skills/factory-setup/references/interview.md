@@ -76,7 +76,7 @@ A known loss is something that the workflow runs without:
 - a human channel whose alert the proof could not show: the test message arrived only because the person opened the channel. For the person, this means that a person who is away gets no signal, so work that needs them waits until they open the channel;
 - a tool that reports no version, so the factory cannot see when it changes.
 
-Name each known loss in plain words, and say what it means for the person. Ask the person to accept it. When one proof has several "does not cover" lines, show them together, and let the person accept all of them or name the ones they do not accept. For a loss that the person does not accept, show two fixes: the one that you recommend and the one best other fix. The fixes are another tool, another proof, or a smaller workflow. When a third fix is possible, say so. Setup does not run the test task until each known loss is accepted or fixed. Save each accepted loss as one short line, at most 120 characters, in the binding's `knownLosses` list.
+Name each known loss in plain words, and say what it means for the person. Ask the person to accept it. When one proof has several "does not cover" lines, show them together, and let the person accept all of them or name the ones they do not accept. For a loss that the person does not accept, show two fixes: the one that you recommend and the one best other fix. The fixes are another tool, another proof, or a smaller workflow. When a third fix is possible, say so. Setup does not run the test task until each known loss is accepted or fixed. Save each accepted loss as one short line, at most 120 characters, in the `knownLosses` list of your setup (this computer's part, in the Store).
 
 ## Context Kinds
 
@@ -91,6 +91,6 @@ Do not ask about context kinds for the standard roles. Use the defaults from the
 > - **Tool C** (recommended): the factory messages you there, and you answer there.
 > - **Wait in session**: the factory asks in this chat and waits until you come back. Work that needs you stops until then.
 
-## Reusable patterns
+## Saved workflows
 
-Ask whether to use a saved pattern. List and show it before adoption. Review portable fields with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy source grants, proofs, bindings, or readiness.
+Ask whether to use one of the saved workflows (`factory pattern`). List and show it before adoption. Review its shared settings (the `factory:` block in `.make-docs/config.yaml`) with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy the source's grants, proofs, setup, or readiness.

@@ -420,6 +420,63 @@ describe("W33 R0 P5 notes moved into command help", () => {
     expect(help).toContain("MAKE_DOCS_HOME/backup/");
   });
 
+  test("resource read and list say that they give the shipped copy, and what each origin does", () => {
+    const read = renderOperationLeafHelp("resource.read");
+    expect(read).toContain("Print the copy of one Make Docs system resource that comes with this version");
+    expect(read).toContain("effective (the default) and installed both print the copy that comes with this version.");
+    expect(read).toContain("local fails: this command does not read the project's files.");
+    expect(read).toContain("It does not print the project's own copy.");
+    expect(read).toContain("open its file below .make-docs/system/ directly");
+    expect(read).not.toContain("the project copy (local)");
+    const list = renderOperationLeafHelp("resource.list");
+    expect(list).toContain("that come with this version");
+    expect(list).toContain("local lists nothing: this command does not read the project's files.");
+    expect(list).not.toContain("the project copy (local)");
+  });
+
+  test("the two decision commands that read show --request-json as optional", () => {
+    for (const id of ["decision.scope.show", "decision.log.list"]) {
+      const help = renderOperationLeafHelp(id);
+      expect(help, id).toContain("[--request-json <json>]");
+      expect(help.replaceAll("[--request-json <json>]", ""), id).not.toMatch(/Usage:.*--request-json/);
+      expect(help, id).toContain("Optional for this command.");
+    }
+    // A command that writes needs its fields, so its usage keeps the option as required.
+    expect(renderOperationLeafHelp("decision.scope.start")).not.toContain("[--request-json <json>]");
+  });
+
+  test("batch 9: of the decision commands that write, only scope end and scope revoke show --request-json as optional", () => {
+    // These two take their needed fields from flags. `w36-decisions.test.ts` runs each write command both ways.
+    for (const id of ["decision.scope.end", "decision.scope.revoke"]) {
+      const help = renderOperationLeafHelp(id);
+      expect(help, id).toContain("[--request-json <json>]");
+      expect(help.replaceAll("[--request-json <json>]", ""), id).not.toMatch(/Usage:.*--request-json/);
+      expect(help, id).toContain("Optional for this command when --expected-version and --reason are given.");
+      expect(help, id).toContain("Needed here or in --request-json.");
+    }
+    for (const id of ["decision.scope.start", "decision.scope.change", "decision.log.add", "decision.overrule"]) {
+      const help = renderOperationLeafHelp(id);
+      expect(help, id).not.toContain("[--request-json <json>]");
+      expect(help, id).toMatch(/Usage:\n.* --request-json <json>/);
+    }
+  });
+
+  test("batch 9: every option of the saved workflow commands has real text", () => {
+    for (const id of ["factory.pattern.save", "factory.pattern.list", "factory.pattern.show", "factory.pattern.export", "factory.pattern.import", "factory.pattern.remove"] as const) {
+      const entry = OPERATION_LEAF_HELP[id];
+      expect(renderOperationLeafHelp(id), id).not.toContain("<value>");
+      for (const option of entry.options) {
+        // A stub repeats the option name ("out.", "from workflow."). Real text is a sentence about what the option does.
+        expect(option.text.split(" ").length, `${id} ${option.name}`).toBeGreaterThanOrEqual(5);
+        expect(option.text.toLowerCase().replace(/\.$/, ""), `${id} ${option.name}`).not.toBe(option.name.replace(/^--/, "").replace(/ <.*$/, "").replaceAll("-", " "));
+      }
+    }
+    expect(renderOperationLeafHelp("factory.pattern.save")).toContain("This command does not use the current folder.");
+    expect(renderOperationLeafHelp("factory.pattern.export")).toContain("the command never replaces a file");
+    expect(renderOperationLeafHelp("factory.pattern.import")).toContain("Without it, the name in the file is used.");
+    expect(renderOperationLeafHelp("factory.pattern.remove")).toContain("The review digest that the command printed without this option.");
+  });
+
   test("setup store check, project list, and project state keep their notes", () => {
     expect(renderOperationLeafHelp("setup.store.check")).toContain("Check also reads a Store that was changed outside Make Docs.");
     expect(renderOperationLeafHelp("project.register.list")).toContain("--target-root does not limit the list.");
