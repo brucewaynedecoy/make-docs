@@ -1,5 +1,5 @@
 import path from "node:path";
-import { isPlainCommandWord } from "../../project-folder-next-action";
+import { npmFolderNextAction } from "../../project-folder-next-action";
 import { REMOTE_EXECUTION_MARKERS, SELF_PACKAGE_NAME } from "../install-manager";
 import { readAgentEntries, type AgentEntry, type UnreadableAgentFile } from "./agent-entries";
 import type { CopyManager, SearchScope } from "./search-scope";
@@ -51,8 +51,9 @@ export interface PlannedCopy extends ToolCopy {
 export interface AgentEntryProblem {
   agent: string;
   file: string;
-  launch: string;
-  problem: "runner-cache" | "missing";
+  /** Null: the entry has a form that Make Docs does not know, so its text is not shown. */
+  launch: string | null;
+  problem: "runner-cache" | "missing" | "unknown";
 }
 
 export interface CopySearchResult {
@@ -155,10 +156,17 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
   const runningRoot = running ? packageRootOf(scope, running) : null;
   if (running && runningRoot && ownerOf(scope, runningRoot).owner !== "link") addFromFile(running);
 
-  const { entries, unreadable } = readAgentEntries(scope);
+  const { entries, unreadable } = readAgentEntries(scope, (file) => {
+    const real = scope.realpath(file);
+    return real !== null && packageRootOf(scope, real) !== null;
+  });
   const entryProblems: AgentEntryProblem[] = [];
   const firstOnPath = () => [...found.values()].filter((copy) => copy.onPath !== null).sort((a, b) => a.onPath! - b.onPath!)[0] ?? null;
   for (const entry of entries) {
+    if (entry.launch === null) {
+      entryProblems.push({ agent: entry.agent, file: entry.file, launch: null, problem: "unknown" });
+      continue;
+    }
     const program = path.basename(entry.launch).replace(/\.(?:exe|cmd)$/i, "");
     let copy: ToolCopy | null = null;
     if (path.isAbsolute(entry.launch)) {
@@ -202,13 +210,10 @@ export function planToolCopies(copies: readonly ToolCopy[], target: string): Pla
   });
 }
 
-/** The folder goes into the command only when every shell reads it as one plain word. */
+/** The command takes the folder where it runs, so no folder text is in it (PRD 39 R-RENDER-6). */
 function adminStep(copy: ToolCopy, name: string): string {
-  const command = (prefix: string): string => copy.owner === "npm" ? `npm install --global --prefix ${prefix} ${name}` : `${copy.owner} add --global ${name}`;
-  if (copy.owner !== "npm" || copy.prefix === null) return `In a terminal with admin rights, run: ${command("")}`;
-  return isPlainCommandWord(copy.prefix)
-    ? `In a terminal with admin rights, run: ${command(copy.prefix)}`
-    : `In a terminal with admin rights, run: ${command("<folder>")} Folder: ${copy.prefix}`;
+  if (copy.owner === "npm" && copy.prefix !== null) return npmFolderNextAction(`npm install --global --prefix . ${name}`, "to update this copy.", copy.prefix);
+  return `In a terminal with admin rights, run: ${copy.owner === "npm" ? "npm install" : `${copy.owner} add`} --global ${name}`;
 }
 
 function modulesFolders(scope: SearchScope, folder: SearchScope["folders"][number]): string[] {

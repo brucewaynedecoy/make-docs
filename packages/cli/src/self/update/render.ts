@@ -25,7 +25,7 @@ export function renderDryRun(plan: UpdatePlan): string {
   } else {
     lines.push(...nothingLines(plan), "", ...copyLines(plan), ...projectLines(plan, { all: true }));
   }
-  lines.push("", `Projects that are not in this list: Make Docs does not search the disk. Go to the project folder and run \`${step(plan, "setup")}\` there.`);
+  lines.push("", "Projects that are not in this list: Make Docs does not search the disk.", ...stepLines(plan, "setup", "in the folder of such a project to add it.").map((line) => `  ${line}`));
   lines.push("This was a look only. Nothing changed.");
   return finish(lines);
 }
@@ -116,6 +116,10 @@ function copyLines(plan: UpdatePlan): string[] {
     if (copy.nextAction) lines.push(`    ${home(plan, copy.nextAction)}`);
   }
   for (const entry of plan.agentEntryProblems) {
+    if (entry.problem === "unknown") {
+      lines.push(`  ${entry.agent} starts Make Docs in a way that Make Docs does not know. This update cannot check that copy.`, "    Look at the Make Docs entry in the settings file.", `    Settings file: ${home(plan, entry.file)}`);
+      continue;
+    }
     lines.push(
       entry.problem === "runner-cache"
         ? `  ${entry.agent} starts Make Docs from a temporary npx folder. This update cannot change that copy.`
@@ -244,13 +248,9 @@ function fileCount(project: PlannedProject): string {
   return `${count(total, "file")}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
 }
 
-function step(plan: UpdatePlan, command: string): string {
-  return resolveStep(plan, { command, text: "" }).command!;
-}
-
 function stepLines(plan: UpdatePlan, command: string, purpose: string): string[] {
   const next = resolveStep(plan, { command, text: purpose });
-  return [...(next.first ? [next.first] : []), `Run \`${next.command}\` ${next.text}`];
+  return [...(next.first ? [next.first] : []), next.command ? `Run \`${next.command}\` ${next.text}` : next.text];
 }
 
 function count(number: number, one: string, many = `${one}s`): string {

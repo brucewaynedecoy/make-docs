@@ -14,12 +14,17 @@ export function projectFolderNextAction(command: string, purpose: string, target
   return `Go to the project folder and run \`${command}\` there ${purpose}${purpose.endsWith("\n") ? "" : " "}Project folder: ${targetRoot}`;
 }
 
+/** The same form for the folder of an npm install that needs admin rights. The command takes the current folder (`--prefix .`). */
+export function npmFolderNextAction(command: string, purpose: string, folder: string): string {
+  return `In a terminal with admin rights, go to the npm folder and run \`${command}\` there ${purpose} Npm folder: ${folder}`;
+}
+
 /**
  * Joins next actions into one text. A part that ends with a project folder path ends its line, so the path never
  * runs into the next sentence. Every other part joins with one space, as before.
  */
 export function joinNextActions(parts: readonly string[]): string {
-  return parts.reduce((text, part) => text === "" ? part : `${text}${/[ \n]Project folder: [^\n]*$/.test(text) ? "\n" : " "}${part}`, "");
+  return parts.reduce((text, part) => text === "" ? part : `${text}${/[ \n](?:Project|Npm) folder: [^\n]*$/.test(text) ? "\n" : " "}${part}`, "");
 }
 
 /**
