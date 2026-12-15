@@ -175,7 +175,9 @@ export async function planProjectAgain(facts: StoreReadFacts, checkoutId: string
   const checkout = facts.checkouts.find((entry) => entry.checkoutId === checkoutId);
   if (!checkout) return null;
   const git = new GitReader(options.privateFolder);
-  const { project, findings } = await planListedProject(facts, checkout, folderState(checkout.rootPath).state !== "here", git, options.packageMeta);
+  const folder = folderState(checkout.rootPath);
+  const { project, findings } = await planListedProject(facts, checkout, folder.state !== "here", git, options.packageMeta);
+  if (folder.state === "missing" || folder.state === "drive") project.reason = folder.state === "drive" ? `The drive ${folder.drive} is not connected any more.` : "The project folder is not there any more.";
   if (project.files.length === 0 || !findings?.installPlan || !findings.manifest) return { project, write: null };
   const state = git.read(project.root);
   const compatibility = scopeCompatibilityToInstallPlan({ classification: await classifyCompatibilityState({ targetDir: project.root }), plan: findings.installPlan, completedRemovalHandoff: false });
@@ -230,7 +232,7 @@ function stateProblem(facts: StoreReadFacts, checkout: StoreReadCheckout): { gro
   }
   const pending = "pendingOperation" in status ? status.pendingOperation as { operation_id: string; operation: string; mode?: string } | null : null;
   if (pending) return needsYou(unfinishedOperation(root, pending.operation_id, pending.operation, pending.mode));
-  if (lock) return needsYou({ code: "dead-lock", reason: "A setup stopped in this project and left its lock.", next: step("setup store clean", "to remove the old lock.") });
+  if (lock) return needsYou({ code: "dead-lock", reason: "A setup or an update stopped in this project and left its lock.", next: step("setup store clean", "to remove the old lock.") });
   if (status.status === "ready") return null;
   if (status.status === "unregistered" || status.status === "portable-unregistered") {
     return needsYou({ code: "no-record", reason: "Make Docs is not fully set up here. The Store has no record of its files.", next: SETUP });
@@ -243,7 +245,7 @@ function stateProblem(facts: StoreReadFacts, checkout: StoreReadCheckout): { gro
 
 /** The one step that ends an operation that stopped in the middle. */
 export function unfinishedOperation(root: string, operationId: string, operation: string, mode: string | undefined): Problem {
-  const reason = operation.startsWith("setup") ? "A setup did not finish in this project." : `A Make Docs change did not finish in this project (${operation}).`;
+  const reason = operation.startsWith("setup") ? "A setup or an update did not finish in this project." : `A Make Docs change did not finish in this project (${operation}).`;
   if (operation === "project.layout.prepare" && mode === "cli") {
     return { code: "unfinished-operation", reason, next: step(`project layout apply ${operationId}`, "to finish it.") };
   }
@@ -342,7 +344,9 @@ function itemProblem(items: ReadonlyMap<string, InstalledAssetClassification>, m
     ?? problem("missing-file", file((item) => item.trust === "trusted" && item.integrity === "missing"), (files, one) => `${files} ${one ? "is" : "are"} missing.`, step("setup reconfigure", "to review and make the missing files again."))
     ?? problem("unverified-record", file((item) => item.trust === "untrusted"), (files) => `Make Docs cannot prove who wrote ${files}.`, RECONFIGURE)
     ?? problem("no-file-record", file((item) => item.trust === "untracked" && item.integrity !== "missing" && (item.knownText ?? "none") === "none"), (files, one) => `${files} ${one ? "is" : "are"} already here, and Make Docs has no record of ${one ? "it" : "them"}.`, RECONFIGURE)
-    ?? problem("skill-files", skills, (_files, one) => `${skills.length} Skill ${one ? "file does" : "files do"} not match ${one ? "its" : "their"} record.`, step("setup skills", "to review the Skills of this project."));
+    ?? problem("skill-files", skills, (files, one) => `${skills.length} Skill ${one ? "file does" : "files do"} not match ${one ? "its" : "their"} record: ${files}.`,
+      // Setup keeps an edited Skill file, so the same step would stay. It makes a file that is not there.
+      step("setup skills", skills.every((item) => item.integrity === "edited") ? "after you move your own version of each of these files to another place. It puts the Make Docs version back." : "to review the Skills of this project."));
 }
 
 /**

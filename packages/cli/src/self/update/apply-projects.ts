@@ -3,6 +3,7 @@ import { applyProjectPlan } from "../../project-apply";
 import { prepareSetupProjectRecoveryReview } from "../../setup-project-recovery";
 import { readInstallationStatus, recoverInstallationOperation } from "../../store/installation-state";
 import { withStoreReadCopyRoot } from "../../store/paths";
+import { ProjectNameInvalidError, ProjectNameTakenError } from "../../store/project-register";
 import { withStoreReadCopy } from "../../store/store-read-copy";
 import type { InstallPlan } from "../../types";
 import { readPackageMeta } from "../../utils";
@@ -167,14 +168,13 @@ function commitOf(project: PlannedProject, write: ProjectWrite, written: readonl
 function afterFailure(storeRoot: string, project: PlannedProject, error: unknown): Applied {
   const reason = failureReason(error);
   const failed = (text: string, nextStep: NextStep): ProjectResult => outcome(project, "failed", text, nextStep);
-  const repair: NextStep = (error as { nextAction?: unknown }).nextAction && (error as Error).name.startsWith("ProjectName")
-    ? { command: null, text: String((error as { nextAction: string }).nextAction) }
-    : { command: null, text: "Repair the cause. Then run update again." };
+  const repair: NextStep = { command: null, text: repairText(error) };
   try {
     const status = readInstallationStatus(project.root, storeRoot);
     if (status.storeAvailable === false && ["store-unavailable", "store-unsafe", "unregistered"].includes(status.status)) {
-      const stop = storeLost(status.nextAction);
-      return { result: failed(`${reason} Make Docs lost the Store during this project, so the project can be half written.`, { command: null, text: "Make the Store available again. Then run update again. It shows the step that ends this project." }), stop };
+      // Its own advice can be "run setup", and that would make a new, empty Store.
+      const stop = storeLost(status.status === "unregistered" ? "it is not there." : status.nextAction);
+      return { result: failed("Make Docs lost the Store while it wrote this project. The project can be half written.", { command: null, text: "Make the Store available again. Then run update again. It shows the step that ends this project." }), stop };
     }
     const pending = "pendingOperation" in status ? status.pendingOperation as { operation_id: string; operation: string; mode?: string } | null : null;
     if (!pending) return { result: failed(`${reason} Nothing changed in this project.`, repair), stop: null };
@@ -187,6 +187,15 @@ function afterFailure(storeRoot: string, project: PlannedProject, error: unknown
   } catch (second) {
     return { result: failed(`${reason} Make Docs could not put the old files back: ${message(second)}`, { command: "project state status", text: "to see the step that ends this change." }), stop: null };
   }
+}
+
+function repairText(error: unknown): string {
+  // Its text also says that the command must run again.
+  if (error instanceof ProjectNameTakenError || error instanceof ProjectNameInvalidError) return error.nextAction;
+  const code = String((error as NodeJS.ErrnoException | null)?.code);
+  if (["EACCES", "EPERM", "EROFS"].includes(code)) return "Give your user the right to write in this folder and in that file. Then run update again.";
+  if (code === "ENOSPC") return "Make free space on the disk. Then run update again.";
+  return "Repair the cause. Then run update again.";
 }
 
 function message(error: unknown): string {

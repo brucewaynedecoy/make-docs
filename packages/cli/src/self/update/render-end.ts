@@ -115,7 +115,10 @@ function commitsByRepository(results: readonly ProjectResult[]): RepositoryCommi
 const commitMessage = (plan: UpdatePlan): string => `Update Make Docs to ${plan.version}`;
 
 function commitStep(plan: UpdatePlan, commits: readonly RepositoryCommit[]): string[] {
-  const lines = ["Save the change in Git. Make Docs does not commit. Each command names only the files that this run changed."];
+  const lines = [
+    "Save the change in Git. Make Docs does not commit. Each command names only the files that this run changed.",
+    "The old files are also in `.make-docs/backup` of each project. You do not have to commit that folder.",
+  ];
   // Repositories with the same command share one block. Each folder still gets its own command run.
   const blocks = new Map<string, { command: string[]; commits: RepositoryCommit[] }>();
   for (const commit of commits.filter((entry) => entry.files.length > 0)) {
@@ -138,10 +141,13 @@ function commitStep(plan: UpdatePlan, commits: readonly RepositoryCommit[]): str
 }
 
 function commitNotes(commit: RepositoryCommit): string[] {
+  const whole = commit.ownText.filter((file) => commit.add.includes(file));
+  const own = commit.ownText.filter((file) => !commit.add.includes(file));
   return [
     ...(commit.branch === null ? ["No branch is open here. Open a branch before you commit."] : []),
     ...(commit.behind ? [`Branch ${commit.branch} is ${count(commit.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
-    ...(commit.ownText.length > 0 ? [`Careful: ${list(commit.ownText)} also ${commit.ownText.length === 1 ? "has" : "have"} your own text that is not committed. This command commits it too.`] : []),
+    ...(own.length > 0 ? [`Careful: ${list(own)} also ${own.length === 1 ? "has" : "have"} your own text that is not committed. This command commits it too.`] : []),
+    ...(whole.length > 0 ? [`Careful: ${list(whole)} ${whole.length === 1 ? "was" : "were"} here before, but Git does not have ${whole.length === 1 ? "it" : "them"} yet. This command commits the whole file, also your own text.`] : []),
   ];
 }
 
