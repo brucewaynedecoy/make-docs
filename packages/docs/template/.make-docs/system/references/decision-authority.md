@@ -136,7 +136,17 @@ An existing explicit authorization that covers the exact action satisfies a stop
 
 ### Overrules
 
-`make-docs decision overrule <scope> DL-<n> --pick <text> --reason <text> --effect <effect> [--affects <unit> ...] [--documents <path> ...]` appends an `overrule` entry that supersedes DL-n.
+`make-docs decision overrule` appends an `overrule` entry that supersedes DL-n. The command needs the actor and an explicit stop set, and only `--request-json` can give these two fields. This command runs as written when the placeholders are replaced:
+
+```sh
+make-docs decision overrule <scope> DL-<n> --pick <text> --reason <text> --effect <effect> --expected-version <version> --request-id <id> --request-json '{"actor":{"kind":"owner","label":"<owner>"},"stopSet":{"mandatory":[],"levelOne":[]}}'
+```
+
+- `<version>` is the current version of the scope, from `make-docs decision scope show`. `<id>` is a new request ID.
+- `stopSet` lists the stops that apply to the choice. Give the two empty arrays when no stop applies.
+- `--source <reference>` names where the owner's words came from. Give it once. It is required when the actor kind is `agent`.
+- `--affects <unit>` and `--documents <path>` name the work that must change. Each can be given more than once.
+- A flag wins over the same field in `--request-json`.
 
 The effect is required and states what the overrule means for work:
 
@@ -180,7 +190,7 @@ The request digest is SHA-256 over canonical JSON of the request content: the sc
 
 ### Commands and Surfaces
 
-The command registry confirms these names. Each is also an MCP tool. Every write takes `--request-id` and, except `scope start`, the expected scope version.
+The command registry confirms these names. Each is also an MCP tool. Every write takes `--request-id` and, except `scope start`, the expected scope version (`--expected-version`). `scope start`, `scope change`, `log add`, and `overrule` also need `--request-json <json>`, because their flags cannot give every needed field. `scope end` and `scope revoke` run with `--expected-version`, `--reason`, and `--request-id` alone. `make-docs decision <command> --help` shows the usage line of each command.
 
 | Command | What it does |
 | --- | --- |

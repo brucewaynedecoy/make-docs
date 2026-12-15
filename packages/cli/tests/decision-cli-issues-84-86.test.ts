@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadSqliteDriver, registerStoreWriteGuard, STORE_MIGRATIONS, migrateStoreDatabaseAtCheckpoint9, type StoreDatabase } from '../src/store/database';
 import { addDecisionEntry, listDecisionEntries, startDecisionScope, type DecisionEntryRequest } from '../src/store/decisions';
 
-// GitHub issues #84 and #86: the real `decision` commands, run through
+// GitHub issues #84, #85, and #86: the real `decision` commands, run through
 // `runCli`, on a schema 10 Store in a temporary folder.
 
 let root: string;
@@ -161,4 +161,39 @@ it('#86: a reused request ID with other content in the same command keeps the di
   const scopeId = startScope();
   await cli(['decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'done', '--request-id', 'end-1']);
   await expect(cli(['decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'other', '--request-id', 'end-1'])).rejects.toMatchObject({ code: 'request-id-conflict', message: 'The request ID was already recorded with a different digest. Nothing was saved.' });
+});
+
+// Issue #85: the shipped guide shows one complete `decision overrule` command.
+
+const GUIDE = '.make-docs/system/references/decision-authority.md';
+
+function guideOverruleCommand(file: string): string {
+  const lines = readFileSync(file, 'utf8').split('\n').filter((line) => line.startsWith('make-docs decision overrule '));
+  expect(lines).toHaveLength(1);
+  return lines[0]!;
+}
+
+/** Splits a POSIX shell command line that uses only plain words and single quotes. */
+function shellWords(command: string): string[] {
+  return [...command.matchAll(/'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2]!);
+}
+
+it('#85: the guide names the fields that `decision overrule` requires, in the template and in the installed copy', () => {
+  const repo = path.resolve('../..');
+  const command = guideOverruleCommand(path.join(repo, 'packages/docs/template', GUIDE));
+  expect(guideOverruleCommand(path.join(repo, GUIDE))).toBe(command);
+  for (const flag of ['--pick', '--reason', '--effect', '--expected-version', '--request-id', '--request-json']) expect(command).toContain(`${flag} `);
+  const fields = JSON.parse(shellWords(command).at(-1)!);
+  expect(fields).toMatchObject({ actor: { kind: 'owner' }, stopSet: { mandatory: [], levelOne: [] } });
+});
+
+it('#85: the `decision overrule` command of the guide runs as written, with only its placeholders replaced', async () => {
+  const scopeId = startScope();
+  addDecisionEntry(db, logEntry(scopeId));
+  const command = guideOverruleCommand(path.join(path.resolve('../..'), 'packages/docs/template', GUIDE));
+  const values: Record<string, string> = { '<scope>': scopeId, '<n>': '2', '<text>': 'B', '<effect>': 'future-only', '<version>': '1', '<id>': 'guide-1', '<owner>': 'Owner' };
+  const argv = shellWords(command).slice(1).map((word) => word.replace(/<[a-z]+>/g, (name) => { expect(values).toHaveProperty([name]); return values[name]!; }));
+  expect(argv.join(' ')).not.toMatch(/[<>]/);
+  expect(JSON.parse(await cli(argv))).toMatchObject({ status: 'recorded' });
+  expect(overruleRow(scopeId)).toMatchObject({ pick: 'B', overrule_effect: 'future-only', supersedes: expect.stringMatching(/^de-/) });
 });
