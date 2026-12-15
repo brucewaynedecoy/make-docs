@@ -709,7 +709,7 @@ async function runResolvedCli(
         failedCondition: "This checkout has a project ID but no installed record in this Store. Choose adoption or normal setup before any write.",
         nextAction,
       });
-      else output.write(`Setup stopped before any write. ${nextAction}\n`);
+      else output.write(`Setup stopped. No project files changed. ${nextAction}\n`);
       return;
     }
     const choice = await select({

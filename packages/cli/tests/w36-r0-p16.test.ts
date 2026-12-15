@@ -488,6 +488,16 @@ it.each([
  expect(onSchema10.message).toBeNull();expect(stop(onSchema10.text)).toMatchObject({status:'blocked',failedCondition:'This checkout has a project ID but no installed record in this Store. Choose adoption or normal setup before any write.',nextAction:expect.stringMatching(nextAction),projectChanged:false});
  expect(onSchema9.message).toBeNull();expect(stop(onSchema9.text)).toEqual(stop(onSchema10.text));expectConvertedOnce();
 });
+it('#87 review: the adoption stop after a conversion says only that no project files changed',async()=>{
+ legacyStore(9);const clone=path.join(temp,'clone-text');mkdirSync(path.join(clone,'.make-docs'),{recursive:true});writeFileSync(path.join(clone,'.make-docs/config.yaml'),`projectId: ${randomUUID()}\n`);
+ // Setup prints text only when standard output is a terminal.
+ const before=Object.getOwnPropertyDescriptor(process.stdout,'isTTY');Object.defineProperty(process.stdout,'isTTY',{configurable:true,value:true});
+ let run:Awaited<ReturnType<typeof quietSetup>>;
+ try{run=await quietSetup(['setup','--target',clone,...QUIET.filter(flag=>flag!=='--json')]);}
+ finally{if(before)Object.defineProperty(process.stdout,'isTTY',before);else delete (process.stdout as {isTTY?:boolean}).isTTY;}
+ expect(run.error).toBeNull();expectConvertedOnce();
+ expect(run.text).toContain('Setup stopped. No project files changed. Run `');expect(run.text).not.toContain('before any write');
+});
 it('#87 review: finding 3 deferral: a legacy manifest that cannot be read is a state stop when the run has no --recover',async()=>{
  const {onSchema10,onSchema9}=await onBothSchemas('clone-bad-manifest',[]);
  expect(onSchema10.message).toMatch(/^Legacy installation state requires review before setup: Legacy manifest: /);
