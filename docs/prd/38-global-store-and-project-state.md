@@ -736,6 +736,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Rationale: The owner approved this correction on 2026-12-14. A `make-docs setup --yes` or `make-docs setup reconfigure --yes` run with an input error that setup can know from a read must not convert the Store.
 - Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-39 and [w36-r0-p16.test.ts](../../packages/cli/tests/w36-r0-p16.test.ts) (the `fix 1` and `batch 9` cases).
 
+### 2026-12-15 — Review of the Input Errors Before the Store Conversion
+
+- Date: 2026-12-15
+- Coordinate: Not assigned
+- Affected requirement or section: R-DB-8 (the order of the migration inside setup).
+- Previous contract: The read-only input check before the migration could give a machine input error where the real run first gives another error, and some input errors of a checkout row with no ledger came after the migration.
+- Replacement contract: The check follows the rule order of PRD 07 R-SETUP-CLI-39: never an error that differs from the first error of the real run on a schema version 10 Store, never a refusal of a valid run, then an input error before the migration when a read-only look proves the state. It also gives the project config refusal for a project ID that is not valid. When a rule needs a guess, the check decides nothing, and the migration comes first. The check still writes nothing.
+- Rationale: A wrong error is worse than a migration before an error in a rare state.
+- Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-39 and [w36-r0-p16.test.ts](../../packages/cli/tests/w36-r0-p16.test.ts) (the `#87 review` cases).
+
 ### 2026-12-15 — More Input Errors Before the Store Conversion
 
 - Date: 2026-12-15

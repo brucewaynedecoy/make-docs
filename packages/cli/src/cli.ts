@@ -94,6 +94,7 @@ import {
 } from "./store/project-register";
 import {
   readInstallationStatus,
+  readCheckoutPreviewProjectId,
   readDeclarativeProjectId,
   findProjectNameHolderForSetup,
   checkoutReleasedRefusal, previewInstallationCheckoutMove,
@@ -697,7 +698,7 @@ async function runResolvedCli(
   if(checkoutMove.candidates.length && checkoutMove.candidates.every(candidate=>candidate.source?.kind==='released')) throw checkoutReleasedRefusal(targetDir);
   if (parsed.command === "setup" && parsed.setupSubcommand === undefined &&
       !parsed.adopt && checkoutMove.status === "portable-unregistered" &&
-      !existsSync(path.join(targetDir, ".make-docs/manifest.json"))) {
+      !hasLegacyManifestFile(targetDir)) {
     const nextAction = checkoutMove.checkoutId ? `This checkout is registered but Make Docs is not installed in it yet. Run \`${makeDocsInvocation()} setup --adopt --yes\` to complete the install, or run interactive \`${makeDocsInvocation()} setup\` to choose a path.` : `Run \`${makeDocsInvocation()} setup --adopt --yes\` to register this checkout, or run interactive \`${makeDocsInvocation()} setup\` to choose a path.`;
     if (!interactive) {
       if (jsonOutput) writeCanonicalSetupResult({
@@ -1022,14 +1023,10 @@ async function runResolvedCli(
   }
 
   const resolvedSelections = resolveSelections({ parsed, existingManifest: planningManifest, config: makeDocsConfig });
-  if (parsed.adopt && parsed.projectResources === undefined && makeDocsConfig.resourceProjection === undefined) {
-    const localProjection = inferLocalResourceProjection(targetDir);
-    if (localProjection.status === "partial" && !interactive) {
-      throw new Error("Local resource copies are incomplete. Supply `--project-resources <csv|all|none>` or review setup interactively.");
-    }
-    if (localProjection.status === "complete") {
-      resolvedSelections.resourceProjection = [...localProjection.types];
-    }
+  const localProjection = adoptionLocalResourceProjection({ parsed, config: makeDocsConfig, targetDir });
+  if (localProjection?.status === "partial" && !interactive) throw incompleteLocalResourcesError();
+  if (localProjection?.status === "complete") {
+    resolvedSelections.resourceProjection = [...localProjection.types];
   }
   if (
     parsed.projectResources === undefined &&
@@ -2389,6 +2386,28 @@ function buildProjectSetupSystemOptions(input: {
  * `--adopt` in a folder with a ledger has its own first error in the real run: this Store already has the
  * checkout, so it needs no adoption. The check gives that error, not a machine input error.
  *
+ * The review of issue #87 added these rules. The order of importance is: never an error that differs from the
+ * first error of the real run on a schema 10 Store; never a refusal of a valid run; then an input error before the
+ * conversion, when a read-only look proves the state. When the last rule needs a guess, the check decides nothing.
+ * A conversion before an error in a rare state is allowed. A wrong error is not.
+ *
+ * - A project ID that the config file cannot give (an invalid `projectId`, a config file that is not valid YAML, or
+ *   a config path through a link). The real run reads the project ID first, from the folder alone, so this refusal
+ *   is the first error in every Store state. The check gives the same error object (`setupProjectIdentityError`).
+ *   An absent project ID is not an error here: it is a new folder, or the `--adopt` case above.
+ * - `--adopt` in a checkout that has a row in the Store and no ledger. The read-only checkout preview says
+ *   `portable-unregistered` only when the row has no path claim, no pending or failed operation, and no completed
+ *   removal as its last operation. So the check decides this state as it decides an unregistered clone. When the
+ *   last completed operation of the row is a removal, the preview says `bound`, and the real run says that the
+ *   checkout needs no adoption. The check gives that error.
+ * - `--recover` in an unregistered portable clone that holds a legacy manifest file (`.make-docs/manifest.json`).
+ *   The real run does not stop for the adoption choice when that file exists (`hasLegacyManifestFile`), so its
+ *   first error is the recovery error, before the legacy state stop.
+ * - `--adopt` with local resource copies that are incomplete, no `--project-resources` flag, and no saved resource
+ *   selection. The real run gives that error before the machine inputs, from the folder alone. The check gives it
+ *   at the same place, with the same rule (`adoptionLocalResourceProjection`), so it never gives a machine input
+ *   error in that state.
+ *
  * The check decides nothing when the real run stops on state before the input errors:
  *
  * - A folder with a ledger can also hold legacy installation state that needs review (for example, a manifest file
@@ -2396,10 +2415,20 @@ function buildProjectSetupSystemOptions(input: {
  * - The checkout row of the folder has a pending or failed operation: the real run gives the recovery stop.
  * - A folder with no ledger has a compatibility state that stops setup, or a pre-v2 installation.
  *
+ * The check also decides nothing in these states, on purpose (deferrals of the issue #87 review):
+ *
+ * - Plain `setup --yes` (no `--adopt`) in a folder with a project ID, no ledger, and no legacy manifest file: an
+ *   unregistered portable clone, or a checkout with a row and no ledger. The real run prints "Setup stopped before
+ *   any write" and ends with no error. The check gives errors only, so that stop comes after the conversion, also
+ *   with `--recover`.
+ * - Local resource copies that cannot be read safely (for example, a link in the path). That failure is not an
+ *   input error.
+ *
  * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
  * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
- * the guard, and the check resolves only the agent tool selection, never the resource selection. So a failure
- * that is not an input error cannot come before the conversion.
+ * the guard, except the project ID read that the real run makes first. The check resolves the agent tool selection,
+ * and for `--adopt` the local resource copies, never the resource selection of the plan. So a failure that is not
+ * an input error cannot come before the conversion.
  */
 async function assertSetupSystemInputsBeforeStoreMigration(input: {
   parsed: ParsedArgs;
@@ -2409,10 +2438,14 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
 }): Promise<void> {
   const { parsed, targetDir, storeRoot } = input;
   const installIntent = inferInstallIntent(parsed);
+  // The real run reads the project ID of the folder before every other check, so this refusal is its first error.
+  const identityError = setupProjectIdentityError(targetDir);
+  if (identityError) throw identityError;
   let makeDocsConfig: MakeDocsConfig | undefined;
   let harnesses: InstallSelections["harnesses"] | undefined;
   let reconfigureWithoutInstall = false;
   let freshInstallTarget = false;
+  let incompleteLocalResources = false;
   // An input error that the real run gives before it loads the project config.
   let first: Error | null = null;
   try {
@@ -2430,12 +2463,26 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
           }
           reconfigureWithoutInstall = true;
         } else if (adoption) {
-          if (adoption.status !== "portable-unregistered" || adoption.checkoutId || adoption.pathClaim || adoption.candidates.length) return;
+          // A checkout row with no ledger whose last completed operation is a removal: the preview says `bound`,
+          // and the real run says that the checkout needs no adoption, as for a checkout with a ledger.
+          if (adoption.status === "bound" && !adoption.pathClaim && !adoption.candidates.length) { first = adoptionNotNeededError(); break decide; }
+          // `portable-unregistered` also covers a checkout row with no ledger (`adoption.checkoutId`). The preview
+          // gives it only when the row has no path claim, no pending or failed operation, and no completed
+          // removal as its last operation.
+          if (adoption.status !== "portable-unregistered" || adoption.pathClaim || adoption.candidates.length) return;
         } else {
           if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
-          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) return;
+          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
+            // A portable clone with no `--adopt`. With no legacy manifest file, the real run prints the adoption
+            // choice stop and ends with no error, so the check decides nothing. With that file, the real run goes
+            // on, and its next stop is the recovery error. Only `--recover` is decided here: without it, the next
+            // stop depends on the legacy state.
+            if (!parsed.projectRecovery || !hasLegacyManifestFile(targetDir)) return;
+            const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+            if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+          }
         }
-        // The folder has no checkout row, so it has no unfinished operation.
+        // The folder has no checkout row, or its row has no pending or failed operation.
         if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
         if (existsSync(targetDir)) {
           const legacy = previewLegacyInstallationState(targetDir);
@@ -2470,6 +2517,8 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
         }
       }
       harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });
+      // The local resource copies of an adoption come from the folder alone. A read that fails decides nothing.
+      incompleteLocalResources = adoptionLocalResourceProjection({ parsed, config: makeDocsConfig, targetDir })?.status === "partial";
     }
   } catch {
     return;
@@ -2477,15 +2526,49 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   if (first) throw first;
   if (!makeDocsConfig || !harnesses) return;
   // The same order as the real run: no installed project, then the document types of a fresh setup, then no
-  // selection flag, then the machine inputs.
+  // selection flag, then the local resource copies of an adoption, then the machine inputs.
   if (reconfigureWithoutInstall) throw reconfigureWithoutInstallError();
   assertFreshSetupDocumentTypes({ parsed, freshInstallTarget });
   assertReconfigureSelectionFlags({ parsed, installIntent, interactive: false });
+  if (incompleteLocalResources) throw incompleteLocalResourcesError();
   const { assertSystemSetupInputs } = await import("./setup-system");
   assertSystemSetupInputs(buildProjectSetupSystemOptions({
     parsed, installIntent, makeDocsConfig, harnesses, storeRoot, targetDir,
     interactive: false, jsonOutput: input.jsonOutput, interactiveMethodSelections: {}, inlineGitHooksPreference: undefined,
   }));
+}
+
+/**
+ * The project ID refusal that the real run gives first: the checkout preview reads the project ID of the folder
+ * before it reads the Store. The check before a Store conversion makes the same read (`readCheckoutPreviewProjectId`)
+ * and gives the same error object. Every other failure of that read is not decided here.
+ */
+function setupProjectIdentityError(targetDir: string): unknown {
+  try {
+    readCheckoutPreviewProjectId(targetDir);
+    return null;
+  } catch (error) {
+    return (error as { code?: unknown } | null)?.code === "ownership-unverified" ? error : null;
+  }
+}
+
+/** The legacy manifest file of a folder. The real run and the check before a Store conversion share this rule. */
+function hasLegacyManifestFile(targetDir: string): boolean {
+  return existsSync(path.join(targetDir, ".make-docs/manifest.json"));
+}
+
+/**
+ * The local resource copies that `setup --adopt` reads when the run has no `--project-resources` flag and the
+ * project has no saved resource selection. `null`: the run does not read them. The real run and the check before a
+ * Store conversion share this rule and the error.
+ */
+function adoptionLocalResourceProjection(input: { parsed: ParsedArgs; config: MakeDocsConfig; targetDir: string }): ReturnType<typeof inferLocalResourceProjection> | null {
+  if (!input.parsed.adopt || input.parsed.projectResources !== undefined || input.config.resourceProjection !== undefined) return null;
+  return inferLocalResourceProjection(input.targetDir);
+}
+
+function incompleteLocalResourcesError(): Error {
+  return new Error("Local resource copies are incomplete. Supply `--project-resources <csv|all|none>` or review setup interactively.");
 }
 
 /**

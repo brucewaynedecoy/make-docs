@@ -1189,8 +1189,7 @@ function readStoreUserVersion(db: StoreDatabase): number {
  * Store as it is and never migrates it (W32 R0 P2 follow-up).
  */
 export function previewInstallationCheckoutMove(projectRoot: string, sourceCheckoutId?: string, storeRoot?: string): CheckoutMovePreview {
-    const root = canonicalInstallationPath(projectRoot);
-    const id = readDeclarativeProjectId(root);
+    const { root, id } = readCheckoutPreviewProjectId(projectRoot);
     const base = { schemaVersion: 1 as const, projectId: id, targetRoot: root, store: {databasePath: getStoreDatabasePath(storeRoot ?? resolveStoreRoot())} };
     if (!id) return { ...base, status: 'none', candidates: [], nextAction: 'A valid projectId in .make-docs/config.yaml is required before checkout move.' };
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
@@ -1198,6 +1197,15 @@ export function previewInstallationCheckoutMove(projectRoot: string, sourceCheck
     if (!usable.usable)
         return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}` };
     return withInstallationDatabase(root, db => ({...previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), store: {databasePath: getStoreDatabasePath(store)}}), {storeRoot: store, readOnly: true});
+}
+
+/**
+ * The first read of the checkout move preview: the project ID of the folder, with no Store read. Setup uses the
+ * same read before a Store conversion, so a config file that cannot give a project ID stops there with this error.
+ */
+export function readCheckoutPreviewProjectId(projectRoot: string): { root: string; id: string | null } {
+    const root = canonicalInstallationPath(projectRoot);
+    return { root, id: readDeclarativeProjectId(root) };
 }
 
 function hasCompletedRemoval(db: StoreDatabase, checkoutId: string): boolean {

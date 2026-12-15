@@ -414,6 +414,100 @@ it('#87: the foreign claim stop still comes after the schema 9 conversion for th
  expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/Fresh setup always installs|No unfinished project operation|cannot be adopted yet|does not need adoption/);
  expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
 });
+// Issue #87 review: each state runs on a schema 10 Store first, then the same state runs on a schema 9 Store. The
+// rule: the error on schema 9 is the first error of the real run on schema 10.
+const QUIET_NO_RESOURCES=[...QUIET_BASE,...NO_METHODS];
+/** A folder state for the review findings of issue #87. Call it after the Store has its final schema. */
+function issue87ReviewTarget(kind:string){
+ // The checkout row of `root`: a project ID, no ledger, and no pending or failed operation.
+ if(kind==='registered')return root;
+ // The same row after a completed removal: its last completed operation is `setup.remove`.
+ if(kind==='registered-removed'){withInstallationDatabase(root,db=>db.prepare("UPDATE installation_operations SET operation='setup.remove' WHERE checkout_id=?").run(checkoutId),{storeRoot:store});return root;}
+ // A portable clone with a link in the path of its local resource copies.
+ if(kind==='unsafe-resources'){const clone=portableClone(),elsewhere=path.join(temp,'elsewhere');mkdirSync(elsewhere,{recursive:true});symlinkSync(elsewhere,path.join(clone,'.make-docs/system'),'dir');return clone;}
+ // A config file behind a link.
+ if(kind==='linked-config'){const folder=path.join(temp,'linked'),elsewhere=path.join(temp,'linked-elsewhere');mkdirSync(folder,{recursive:true});mkdirSync(elsewhere,{recursive:true});writeFileSync(path.join(elsewhere,'config.yaml'),`projectId: ${randomUUID()}\n`);symlinkSync(elsewhere,path.join(folder,'.make-docs'),'dir');return folder;}
+ // A portable clone that holds one system reference only, so its local resource copies are incomplete.
+ if(kind==='partial-resources'){const clone=portableClone();mkdirSync(path.join(clone,'.make-docs/system/references'),{recursive:true});writeFileSync(path.join(clone,'.make-docs/system/references/lifecycle.md'),readFileSync(path.join(__dirname,'../template/.make-docs/system/references/lifecycle.md')));return clone;}
+ // An unregistered portable clone with a legacy manifest file that cannot be read.
+ if(kind==='clone-bad-manifest'){const clone=portableClone();writeFileSync(path.join(clone,'.make-docs/manifest.json'),'{ not a manifest');return clone;}
+ if(kind==='clone')return portableClone();
+ // A project ID that is present and not valid.
+ if(kind==='invalid-project-id'){const folder=path.join(temp,'bad-id');mkdirSync(path.join(folder,'.make-docs'),{recursive:true});writeFileSync(path.join(folder,'.make-docs/config.yaml'),'projectId: []\n');return folder;}
+ // A config file that is not valid YAML.
+ if(kind==='malformed-config'){const folder=path.join(temp,'bad-yaml');mkdirSync(path.join(folder,'.make-docs'),{recursive:true});writeFileSync(path.join(folder,'.make-docs/config.yaml'),'projectId: [\n');return folder;}
+ throw new Error(kind);
+}
+/** Runs one setup on a schema 10 Store and on a schema 9 Store, each in a new folder state of the same kind. */
+async function onBothSchemas(kind:string,flags:readonly string[],base:readonly string[]=QUIET){
+ const report=(run:Awaited<ReturnType<typeof quietSetup>>,target:string)=>({message:run.error?.message??null,code:run.error?.code??null,text:run.text.split(target).join('<target>')});
+ const first=issue87ReviewTarget(kind),onSchema10=report(await quietSetup(['setup','--target',first,...base,...flags]),first);
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ // A new Store and a new folder for the schema 9 run: the schema 10 run must leave nothing behind.
+ if(first!==root)rmSync(first,{recursive:true,force:true});
+ rmSync(store,{recursive:true,force:true});withInstallationOperation(root,'test.seed',()=>{},{storeRoot:store});checkoutId=withInstallationDatabase(root,db=>(db.prepare('SELECT checkout_id FROM installation_checkouts').get() as {checkout_id:string}).checkout_id,{storeRoot:store,readOnly:true});
+ // A fixture that changes Store rows does it on the schema 10 Store, before the copy to schema 9.
+ const storeFixture=kind==='registered-removed'?issue87ReviewTarget(kind):null;legacyStore(9);
+ const target=storeFixture??issue87ReviewTarget(kind),before=storeFacts(),onSchema9=report(await quietSetup(['setup','--target',target,...base,...flags]),target);
+ return {onSchema10,onSchema9,before};
+}
+it.each([
+ ['finding 1: incomplete local resource copies come before a method error','partial-resources',['--adopt'],QUIET_BASE,/^Local resource copies are incomplete\. Supply `--project-resources <csv\|all\|none>` or review setup interactively\.$/],
+ ['finding 1: incomplete local resource copies, with usable methods','partial-resources',['--adopt'],QUIET_NO_RESOURCES,/^Local resource copies are incomplete\./],
+ ['finding 2: --adopt --recover restore in a registered checkout with no ledger','registered',['--adopt','--recover','restore'],QUIET,/^No unfinished project operation is available for setup recovery\.$/],
+ ['finding 2: --adopt --recover resume in a registered checkout with no ledger','registered',['--adopt','--recover','resume'],QUIET,/^No unfinished project operation is available for setup recovery\.$/],
+ ['finding 2: --adopt --no-plans in a registered checkout with no ledger','registered',['--adopt','--no-plans'],QUIET,/^Fresh setup always installs Designs, Plans, PRD, and Work\./],
+ ['finding 2: --adopt with no method in a registered checkout with no ledger','registered',['--adopt'],QUIET,/^Codex is included but has no explicit method/],
+ ['finding 2: --adopt in a registered checkout after a completed removal','registered-removed',['--adopt'],QUIET,/^This checkout does not need adoption\. This Store already has it at this path\. No project files changed\./],
+ ['finding 2: --adopt --recover after a completed removal','registered-removed',['--adopt','--recover','resume'],QUIET,/^This checkout does not need adoption\./],
+ ['finding 3: --recover resume in a clone with a legacy manifest that cannot be read','clone-bad-manifest',['--recover','resume'],QUIET,/^No unfinished project operation is available for setup recovery\.$/],
+ ['finding 3: --recover restore in a clone with a legacy manifest that cannot be read','clone-bad-manifest',['--recover','restore'],QUIET,/^No unfinished project operation is available for setup recovery\.$/],
+ ['finding 4: a project ID that is not valid','invalid-project-id',[],QUIET,/^Project config has an invalid projectId\.$/],
+ ['finding 4: a project ID that is not valid, with --adopt','invalid-project-id',['--adopt'],QUIET,/^Project config has an invalid projectId\.$/],
+ ['finding 4: a project ID that is not valid, with --recover and a document-type flag','invalid-project-id',['--recover','resume','--no-designs'],QUIET,/^Project config has an invalid projectId\.$/],
+ ['finding 4: a config file that is not valid YAML','malformed-config',['--adopt'],QUIET,/^Project config is malformed; preserve it and correct it before setup\.$/],
+ ['finding 4: a config file behind a link','linked-config',[],QUIET,/^Symbolic-link parent: /],
+] as const)('#87 review: %s gives the first error of the schema 10 run on schema 9, before any Store change',async(_name,kind,flags,base,message)=>{
+ const {onSchema10,onSchema9,before}=await onBothSchemas(kind,flags,base);
+ expect(onSchema10.message).toMatch(message);
+ expect(onSchema9).toEqual(onSchema10);
+ expectStoreUnchanged(before);
+});
+it('#87 review: finding 4: setup reconfigure --yes with a project ID that is not valid stops before any Store change',async()=>{
+ legacyStore(9);const target=issue87ReviewTarget('invalid-project-id'),before=storeFacts();
+ const run=await quietSetup(['setup','reconfigure','--target',target,...QUIET]);
+ expect(run.error).toMatchObject({code:'ownership-unverified',message:'Project config has an invalid projectId.'});expectStoreUnchanged(before);
+});
+it.each([
+ // The real run prints a stop that is not an error. The check gives errors only, so it decides nothing.
+ ['finding 2 deferral: plain setup --recover in a registered checkout with no ledger','registered',['--recover','restore'],/^This checkout is registered but Make Docs is not installed in it yet\. Run `.*make-docs setup --adopt --yes` to complete the install/],
+ ['finding 2 deferral: plain setup in a registered checkout with no ledger','registered',[],/^This checkout is registered but Make Docs is not installed in it yet\./],
+ ['finding 3 deferral: --recover in a clone with no manifest file','clone',['--recover','resume'],/^Run `.*make-docs setup --adopt --yes` to register this checkout/],
+] as const)('#87 review: %s is not decided: the same stop comes after the conversion',async(_name,kind,flags,nextAction)=>{
+ const {onSchema10,onSchema9}=await onBothSchemas(kind,flags),stop=(text:string)=>{const result=JSON.parse(text);return {status:result.status,failedCondition:result.failedCondition,nextAction:result.nextAction,projectChanged:result.project.changed};};
+ expect(onSchema10.message).toBeNull();expect(stop(onSchema10.text)).toMatchObject({status:'blocked',failedCondition:'This checkout has a project ID but no installed record in this Store. Choose adoption or normal setup before any write.',nextAction:expect.stringMatching(nextAction),projectChanged:false});
+ expect(onSchema9.message).toBeNull();expect(stop(onSchema9.text)).toEqual(stop(onSchema10.text));expectConvertedOnce();
+});
+it('#87 review: finding 3 deferral: a legacy manifest that cannot be read is a state stop when the run has no --recover',async()=>{
+ const {onSchema10,onSchema9}=await onBothSchemas('clone-bad-manifest',[]);
+ expect(onSchema10.message).toMatch(/^Legacy installation state requires review before setup: Legacy manifest: /);
+ expect(onSchema9.message).toBe(onSchema10.message);expectConvertedOnce();
+});
+it('#87 review: finding 1 deferral: local resource copies that cannot be read safely are not decided',async()=>{
+ // A link in the resource path makes the read fail. That is not an input error, so the check decides nothing.
+ const {onSchema10,onSchema9}=await onBothSchemas('unsafe-resources',['--adopt'],QUIET_BASE);
+ expect(onSchema10.message).not.toBeNull();expect(onSchema10.message).not.toMatch(/has no explicit method|Local resource copies are incomplete/);
+ expect(onSchema9).toEqual(onSchema10);expectConvertedOnce();
+});
+it.each([
+ ['--adopt of a registered checkout with no ledger','registered',['--adopt',...NO_METHODS],QUIET],
+ ['--adopt of a clone with incomplete local resource copies and --project-resources','partial-resources',['--adopt',...NO_METHODS],QUIET],
+] as const)('#87 review: a valid run (%s) still converts once with one backup',async(_name,kind,flags,base)=>{
+ legacyStore(9);const target=issue87ReviewTarget(kind);
+ // Only the conversion is under test. A later setup step may still stop this fixture.
+ const run=await quietSetup(['setup','--target',target,...base,...flags]);
+ expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/No unfinished project operation|Fresh setup always installs|Local resource copies are incomplete|has no explicit method|invalid projectId/);expectConvertedOnce();
+});
 // Issue #88 item 3: `setup --adopt` in a folder with no project ID has its own text. It does not talk about a checkout move.
 it.each([true,false])('#88: setup --adopt with no project ID gives the adoption text and a next step (schema 9 Store: %s)',async schema9=>{
  const target=issue87Target('fresh',schema9);
