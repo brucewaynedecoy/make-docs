@@ -3,6 +3,7 @@ import path from "node:path";
 import "../../store/layout-state";
 import { classifyCompatibilityState } from "../../compatibility";
 import { planInstall, validatePlannedInstallationLedger } from "../../install";
+import { parseManagedBlock } from "../../managed-block";
 import { getManifestFileHash, loadManifest } from "../../manifest";
 import { classifyInstalledAssets, type InstalledAssetClassification } from "../../operations/installed-assets";
 import { platform } from "../../platform";
@@ -55,6 +56,8 @@ export interface ProjectFileChange {
   currentHash: string | null;
   /** The published version that first shipped the older text. Only for `replace`. */
   olderTextVersion?: string;
+  /** The Make Docs text that replaces the older text. Only for `replace`, because the person reviews it. */
+  newText?: string;
   /** The file also holds text that the person changed and did not commit. */
   ownUncommittedText?: boolean;
 }
@@ -229,6 +232,7 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
       findings.changes.push({
         path: action.relativePath, change: kind, currentHash: currentHash(root, action.relativePath),
         ...(kind === "replace" && item?.knownTextVersion ? { olderTextVersion: item.knownTextVersion } : {}),
+        ...(kind === "replace" && typeof action.content === "string" ? { newText: parseManagedBlock(action.content).body ?? action.content } : {}),
       });
     };
     const intact = item?.trust === "trusted" && item.integrity === "intact";

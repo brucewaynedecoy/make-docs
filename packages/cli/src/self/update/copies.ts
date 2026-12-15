@@ -165,7 +165,7 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
       copy = addFromFile(entry.launch);
       if (!copy) {
         if (isRunnerCache(entry.launch) || ["npx", "bunx", "pnpx"].includes(program)) entryProblems.push({ agent: entry.agent, file: entry.file, launch: entry.launch, problem: "runner-cache" });
-        else if (!scope.lstat(entry.launch)) entryProblems.push({ agent: entry.agent, file: entry.file, launch: entry.launch, problem: "missing" });
+        else if (scope.covers(entry.launch) && !scope.lstat(entry.launch)) entryProblems.push({ agent: entry.agent, file: entry.file, launch: entry.launch, problem: "missing" });
       }
     } else if (program === "make-docs") {
       copy = firstOnPath();
@@ -197,7 +197,7 @@ export function planToolCopies(copies: readonly ToolCopy[], target: string): Pla
     if (copy.owner === "homebrew") return result("named-only", "A Homebrew formula owns this copy.", "Run: brew upgrade make-docs");
     const major = copy.nodeVersion === null ? null : Number.parseInt(copy.nodeVersion, 10);
     if (major !== null && major < MINIMUM_NODE_MAJOR) return result("named-only", `This copy belongs to Node.js ${copy.nodeVersion}. Make Docs needs Node.js ${MINIMUM_NODE_MAJOR} or newer.`, `Use Node.js ${MINIMUM_NODE_MAJOR} or newer, and install Make Docs there: npm install --global ${name}`);
-    if (!copy.writable) return result("named-only", "This person cannot write in the folder of this copy. It needs admin rights.", adminStep(copy, name));
+    if (!copy.writable) return result("named-only", "You cannot write in the folder of this copy. It needs admin rights.", adminStep(copy, name));
     return result("update");
   });
 }

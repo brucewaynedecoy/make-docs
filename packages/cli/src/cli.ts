@@ -508,6 +508,17 @@ async function runResolvedCli(
     return;
   }
 
+  if (parsed.command === "update" && (parsed.dryRun || parsed.json)) {
+    const { runUpdatePlanCommand } = await import("./self/update/command");
+    process.exitCode = await runUpdatePlanCommand({
+      dryRun: parsed.dryRun,
+      json: parsed.json,
+      write: (text) => { output.write(text); },
+      ...(parsed.targetDir ? { currentFolder: path.resolve(parsed.targetDir) } : {}),
+    });
+    return;
+  }
+
   if (parsed.command === "update") {
     const { runToolUpdateCommand } = await import("./self");
     await runToolUpdateCommand({
@@ -2968,6 +2979,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         case "--yes":
           parsed.yes = true;
           break;
+        case "--dry-run":
+        case "--json":
+          if (parsed.command !== "update") throw new Error(`Unknown argument: ${arg}`);
+          parsed[arg === "--json" ? "json" : "dryRun"] = true;
+          break;
         case "--remove-store":
           if (parsed.command !== "uninstall") throw new Error("--remove-store is valid only with make-docs uninstall.");
           parsed.removeStore = true;
@@ -4606,11 +4622,20 @@ With npx, pnpm dlx, or bunx, nothing is installed, so there is nothing to
 update. Each run also updates the Make Docs Store format when needed. When this
 folder has an install from before version 2, it first asks how to move it.
 
+With --dry-run or --json, it only looks, and it changes nothing. It shows every
+copy of make-docs on this computer, the Store, and every project in the Store,
+with what an update of the whole computer would do and the next step for each
+project that needs you.
+
 Usage:
-  make-docs update [--target <dir>] [--yes] [--help]
+  make-docs update [--target <dir>] [--dry-run] [--json] [--yes] [--help]
 
 Options:
   --target <dir>                   Check this project folder for an install from before version 2.
+                                   With --dry-run or --json: also look at this folder.
+  --dry-run                        Show the plan for the whole computer. Change nothing.
+  --json                           Print the plan as one JSON object. Change nothing and ask nothing.
+                                   Exit code: 0 no work or --dry-run, 1 blocked, 2 a person must approve.
   --yes                            Skip questions that are not about safety.
   --help, -h                       Show help for this command.
 

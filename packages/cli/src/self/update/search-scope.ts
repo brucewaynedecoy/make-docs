@@ -142,6 +142,13 @@ export class SearchScope {
     try { return this.limit === null ? realpathSync.native(followed) : followed; } catch { return null; }
   }
 
+  /** True when the limit allows a look at this path. A file that is not covered is not "missing". */
+  covers(target: string): boolean {
+    if (this.limit === null || this.#spelledLimit === null) return true;
+    const absolute = path.resolve(target);
+    return inside(this.limit, absolute) || inside(this.#spelledLimit, absolute);
+  }
+
   /** Facts about the path itself. It does not follow a link at the end of the path. */
   lstat(target: string): Stats | null {
     const place = this.#follow(target, false);
