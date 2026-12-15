@@ -179,6 +179,15 @@ export function assertSafeEnvironment(root, env) {
   }
 }
 
+/** Git follows a link at each level, for example in `refs/heads`. So no level can have one. */
+function assertNoLinks(folder) {
+  for (const item of readdirSync(folder, { withFileTypes: true })) {
+    const place = path.join(folder, item.name);
+    if (item.isSymbolicLink()) throw new Error(`The real Git folder has a link: ${place}`);
+    if (item.isDirectory()) assertNoLinks(place);
+  }
+}
+
 /**
  * The real Git folders of a checkout. `ask` runs one read-only Git command in the folder. A
  * `.git` file, a config value, or a link can send a Git write to another repository.
@@ -194,8 +203,7 @@ export function assertGitFolders(root, folder, ask, { bare = false } = {}) {
   if (folders.length !== 2) throw new Error(`Git did not name its folders: ${place}`);
   for (const name of new Set(folders)) {
     const real = assertFolder(root, path.resolve(name), 'real Git folder');
-    const linked = readdirSync(real, { withFileTypes: true }).find(item => item.isSymbolicLink());
-    if (linked) throw new Error(`The real Git folder has a link: ${path.join(real, linked.name)}`);
+    assertNoLinks(real);
   }
   if (!bare) {
     const [top] = answer('rev-parse', '--path-format=absolute', '--show-toplevel');

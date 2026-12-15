@@ -204,6 +204,11 @@ escapeTest('a redirected Git directory', 'git', ({ fleet, computer, outside, rep
   rmSync(path.join(own('refs'), 'refs'), { recursive: true });
   symlinkSync(path.join(repository, '.git', 'refs'), path.join(own('refs'), 'refs'), 'junction');
   writes('refs', /real Git folder has a link/);
+  // A link deeper in the Git folder, where Git writes a branch.
+  computer.initGit('heads');
+  rmSync(path.join(own('heads'), 'refs', 'heads'), { recursive: true });
+  symlinkSync(path.join(repository, '.git', 'refs', 'heads'), path.join(own('heads'), 'refs', 'heads'), 'junction');
+  writes('heads', /real Git folder has a link/);
   // The config names other work files.
   computer.initGit('files');
   computer.git('files', 'config', 'core.worktree', repository);
