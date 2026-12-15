@@ -95,8 +95,51 @@ The requirements below are the normative authority. Their stable identifiers pre
 ### Tool Self-Management (R-SELF)
 
 - R-SELF-1 (MUST): `uninstall` removes the installed CLI when one is present and preserves the global Store by default. Store removal requires the separate explicit `--remove-store` choice, reviewed scope, and the safeguards in [PRD 38 R-LIFE-1](38-global-store-and-project-state.md#backup-uninstall-and-upgrade-r-life). `--yes` alone never authorizes Store removal. A remote-execution user with no global install receives a clear no-binary result; the same separate Store choice applies. Removal requires confirmation unless already authorized through explicit flags. Project removal remains only `setup remove`; tool uninstall must not remove repository content.
-- R-SELF-2 (MUST): `update` updates a persistent global install where one exists as a detect-and-delegate wrapper over the install manager that prints the exact command when detection is ambiguous; for remote execution it reports that there is nothing persistent to update, since the runner fetches the requested version, and it applies any global-store schema migration.
-- R-SELF-3 (MUST NOT): neither command may guess and then execute a destructive global change; when the install method or intent is ambiguous it prints the exact command and the affected store path rather than acting.
+- R-SELF-2 (MUST): `update` updates the whole computer under [R-UPDATE](#whole-computer-update-r-update): every copy of the tool that it can prove, the Store format, and every safe project. A package runner such as `npx` runs the same flow, and it updates the installed copies too. With no installed copy, it says so, installs none, and continues with the Store and the projects. `update` stays a delegating command: the install manager that owns a copy changes it.
+- R-SELF-3 (MUST NOT): neither command may guess and then execute a destructive global change; when the install method or intent is ambiguous it prints the exact command and the affected store path rather than acting. For `update`, a copy is not a guess when its path, owner, and new version are on the approved screen.
+
+### Whole-Computer Update (R-UPDATE)
+
+These requirements define `make-docs update` from version 2.2.2. They are target requirements. [PRD 07](07-cli-command-surface-and-lifecycle.md) owns the screens, [PRD 38](38-global-store-and-project-state.md) the Store, [PRD 18](18-compatibility-classification-and-migration-safety.md) the project classes, and [PRD 05](05-installation-profile-and-manifest-lifecycle.md) the file changes. The cases are in the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases).
+
+- R-UPDATE-1 (MUST): one command upgrades one computer. The command for the first time is `npx -y @brucewaynedecoy/make-docs@latest update`, because an older installed version cannot do this work. From version 2.2.2 on, the command is `make-docs update`. The order is: read everything, stop when the Store must change and cannot change now, show one screen and ask one question, update the copies of the tool, change the Store, update the projects, show the result.
+- R-UPDATE-2 (MUST): before the person answers Yes, the run changes no copy of the tool, no Store row or Store file, no project file, and no agent file. The run asks at most one question. It asks none when nothing is left to do, when only projects that need the person are left, or when it must stop. It never asks about a finished project. No, Ctrl+C, and a closed input change nothing.
+- R-UPDATE-3 (MUST): the command reads the real state on each run and does only what is left. It saves no update session. It works from every starting point of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases), also after it stopped at any step. A repeat after a complete run asks nothing and changes nothing. A newest tool never ends the run early when the Store or a project is left.
+- R-UPDATE-4 (MUST): when npm has a newer stable version, the running version starts that exact version from npm's temporary folder before the question, and the newest code does all steps. This handover happens one time in a run and never goes to a lower version. With no answer from npm, the command says so and continues with its own version. The version on the screen is the version that it installs. After the question, nothing reads `latest` again.
+- R-UPDATE-5 (MUST): the command looks for copies in PATH, nvm versions, both Homebrew folders, `/usr/local`, pnpm, Bun, Volta, fnm, asdf, mise, and the launch path of each Make Docs agent entry. On Windows it looks in the npm global folder and nvm-windows. It lists each physical copy one time. A runner cache is never a copy. It runs no file only because it found the file, and it reads no key from an agent entry. The fixed folders come from one list that a test can replace.
+- R-UPDATE-6 (MUST): the command updates each npm copy with the npm of that copy, in the folder of that copy, to the exact version, one copy at a time. A copy is done only when that copy runs and prints the new version. pnpm and Bun copies use their manager when it can install the exact version. The command only names a source link, a folder that needs admin rights, a copy under a Node version below 24, a project dependency, and each copy that it cannot prove, and it gives the exact command or step for it. It never replaces a newer copy. A locked file on Windows gives "close your agent apps, then run again".
+- R-UPDATE-7 (MUST): the Store does not change while one of these copies would stay too old to open it: the first copy on PATH, a copy that an agent entry uses, or a copy that the plan should update. When such a copy cannot be updated, the command stops before the question and prints the exact command for it. When the update of such a copy fails after the Yes, the Store and the projects stay as they are. When the Store needs no change, a failed copy is named and the projects continue.
+- R-UPDATE-8 (MUST): each project is in exactly one of these groups.
+
+| Found | Result |
+| --- | --- |
+| In the Store, folder here, and safe ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-16) | Updated |
+| The new files are already there, for example after `git pull` | Only the record of this computer is updated, as a named group that the person approves path by path |
+| Older Make Docs text with a newer record | A named group with every path and the new text, under [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-17 |
+| Already done | Listed as done |
+| Other uncommitted work | Updated. The screen says that the work stays |
+| An unfinished merge, or a managed file in conflict | Needs the person |
+| The known remote branch changed the same managed files | Needs the person: "Run `git pull`, then run update again" |
+| Behind its remote, and the managed files did not change there | Updated when it is safe, with the last known count and "Run `git pull` before you commit" |
+| Several branches | Updated on the branch that is open now. The screen names that branch |
+| Nested project with its own ID | Its own row |
+| Linked Git worktree | Its files are never written. Not in the Store: one line with the count. In the Store with the new files: the same record update as after a pull. Else: "merge the updated branch, then run update again" |
+| An agent works in it now | Skipped, when the Store needs no change |
+| Edited block, unverified record, foreign path claim, no evidence, unfinished operation, or a recorded file that is missing | Needs the person |
+| Folder gone | One line with the count |
+| Drive not connected | Its own line |
+| On disk, not in the Store | Not searched. The current folder or `--target` is checked, and the end screen says how to add other folders |
+
+- R-UPDATE-9 (MUST): the command reads the Git state of a project from what the clone already knows. It uses no network for Git and never says that a project is up to date with its remote. Every count of commits says "last known".
+- R-UPDATE-10 (MUST): one project that fails does not stop the others. Each project is planned again right before its write. A project that changed after the screen is skipped and listed, with no second question. A lost Store or a failed Store change stops everything after it. The result says what is done, what failed, and what did not run.
+- R-UPDATE-11 (MUST NOT): `update` never commits, pushes, pulls, fetches, or changes a branch. It never deletes a checkout record, removes a copy of the tool, changes PATH, or stops a process. It never changes agent settings, MCP entries, keys, hooks, project config, or agent tool choices ([PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-24). It does not update Skill files. It counts old ones and names `make-docs setup skills`.
+- R-UPDATE-12 (MUST): only a person in a terminal can approve. `--yes` stays accepted and does not approve this upgrade. With no terminal, with `--json`, or in a known agent context, the command gives the plan only. No access rule, MCP tool, or alias can run `update`, also with `--dry-run`. The guides say openly that a terminal alone cannot prove that a person typed the answer.
+- R-UPDATE-13 (MUST): each printed command has the form that the person uses. A person with no installed copy gets `npx -y @brucewaynedecoy/make-docs@latest ...`. A next step for such a person never saves a temporary path. R-RENDER-6 owns the folder text.
+- R-UPDATE-14 (MUST): `update` accepts `--dry-run` and `--json` as new options. `--dry-run` shows the whole plan and every next step, and changes nothing. [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-45 owns the result and the exit codes.
+- R-UPDATE-15 (MUST): the project list comes from the bound checkouts of the Store and the current folder. The command never searches a disk.
+- R-UPDATE-16 (MUST): when a person runs bare `make-docs` in a terminal, the command asks npm at most once in 24 hours for the newest stable version. When it is newer, one line after the normal output names the version and the update command. The request names only the package, so it holds no project data. The check never runs in an agent, MCP, script, or CI run, or with no terminal. The environment value `MAKE_DOCS_UPDATE_CHECK=off` turns it off. The check waits at most one second, and a failure shows nothing and changes no exit code. [PRD 38](38-global-store-and-project-state.md) R-LIFE-13 owns the saved time.
+- R-UPDATE-17 (MUST): an old `make-docs update` that can still run installs the new tool. The next Make Docs message then says to run `make-docs update` one more time. Make Docs does not claim that it can repair an older version.
+- R-UPDATE-18 (MUST): the proof is cases A1 to A71 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases), with the real published packages and the fleet of [PRD 10](10-packaging-validation-and-release-reference.md) R-FLEET-1. A case counts the commands and the questions in a real terminal.
 
 ### The Operation Registry and Shared Core (R-REG, R-CORE, R-SURF)
 
@@ -179,7 +222,7 @@ The requirements below are the normative authority. Their stable identifiers pre
 ### Command Compatibility and Upgrade Safety (R-MIG)
 
 - R-MIG-1 (MUST): when a command or MCP tool is renamed, its old name stays a hidden alias for two minor releases. The alias runs the same operation, prints one line that names the new command, and adds `renamedTo` to JSON results. For one more minor release, the old name returns a typed `command-renamed` result that names the new one. Then it is removed. Any other noncurrent spelling fails with guidance naming the accepted command.
-- R-MIG-2 (MUST): `update`, `setup`, and `setup reconfigure` detect a pre-v2 configuration by its fingerprints and, when found, present a warning that itemizes the changes that could break on upgrade, followed by a choice between backing up and installing the latest version, which is recommended, and cancelling.
+- R-MIG-2 (MUST): `update`, `setup`, and `setup reconfigure` detect a pre-v2 configuration by its fingerprints and, when found, present a warning that itemizes the changes that could break on upgrade, followed by a choice between backing up and installing the latest version, which is recommended, and cancelling. `setup` and `setup reconfigure` ask that choice. `update` does not ask it, because it has one question: it lists such a project as one that needs the person, with `make-docs setup` as the next step, and it changes nothing there.
 - R-MIG-3 (MUST): every admitted registry operation has one unique MCP tool name, derived from its CLI path under R-NAME-3. The registry remains the authority for operation identity, behavior, and CLI routing. Old MCP tool names are aliases only under R-MIG-1 and never appear in `tools/list`. A missing, extra, or duplicate name fails validation.
 - R-MIG-4 (MUST): setup classifies and bootstraps the external Store before project mutation. Schema changes and their journal commit in one transaction. All project-operation receipts and recovery progress remain in the Store. A required Store failure stops the affected operation and returns a typed result with safe next steps. There is no local receipt projection or retry path. Recovery never replaces the whole Store after commit.
 - R-MIG-5 (MUST): fresh, v1, early-v2, partial, invalid-option, interrupted, and repeated setup each returns a reachable status and one safe next action. Input failure before mutation creates no blocking operation. Repeat setup preserves independent completed subplans and resumes only incomplete work.
@@ -1065,8 +1108,20 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Rationale: JSON quotes are not shell quotes, and single quotes do not work in Windows Command Prompt, so a path with `$`, a backtick, a space, or a backslash can fail or mean something else inside a command.
 - Source: [w36-r0-p3.test.ts](../../packages/cli/tests/w36-r0-p3.test.ts) (the `#88` cases) and [project-folder-next-action.ts](../../packages/cli/src/project-folder-next-action.ts).
 
+### 2026-12-15 — W38 R0
+
+- Date: 2026-12-15
+- Coordinate: W38 R0
+- Affected requirement or section: R-SELF-2; R-SELF-3; R-MIG-2; new `Whole-Computer Update` (R-UPDATE-1 to R-UPDATE-18).
+- Previous contract: `update` was "a detect-and-delegate wrapper over the install manager". It changed one copy to `latest`, and it reported "nothing persistent to update" for a package runner. It also asked the pre-v2 choice. Not specified: other copies, projects, approval, a result format, and how a person learns about a new version.
+- Replacement contract: `update` upgrades every proved copy, the Store, and every safe project of one computer after one screen and one answer. It works from every starting point, only a person can approve it, and a pre-v2 project is listed with its next step.
+- Rationale: A person with many projects had to repeat setup in each one. The owner approved one command on 2026-12-15 and chose the once-a-day check. These are target requirements.
+- Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
 ## Source Anchors
 
+- [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md)
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [W18 R16 PRD authority source-scope plan](../plans/2026-09-26-w18-r16-prd-authority-scan-scope/00-overview.md)
 - [W24 R0 MCP tool profiles design](../designs/2026-09-24-mcp-tool-profiles.md)

@@ -1871,6 +1871,64 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **To close**: The MD10-S cases pass in P14.
 
+### D-098 An Upgrade Needs One Setup Run for Each Project
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The owner decided on 2026-12-15: `make-docs update` upgrades the whole computer with one question. | W38 R0 P1 to P5. |
+
+**Issue**: Make Docs 2.2.1 tells a person to run setup in each project. A person with two copies and eight projects needs about 10 commands and 9 to 17 answers on each computer. With two copies, the old `update` can also change the other copy and still say "completed".
+
+**Why it matters**: A person with many projects gives up halfway. Then some projects refuse guarded commands.
+
+**Recommendation**: Build [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-1 to R-UPDATE-18.
+
+**To close**: Cases A1 to A71 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases) pass, and the version is public.
+
+### D-099 A Pulled Project Is Called Edited
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The owner approved on 2026-12-15 that the one Yes of `update` refreshes the records of named paths. R-ROUTER-KEEP-1 stays. | W38 R0 P1, P3, and P4. |
+
+**Issue**: After `git pull` of a project that another computer updated, 2.2.1 says "You edited the Make Docs block", although nobody did. A change to an older branch gives the same text. The fleet states `pulled`, `schema-9-pulled`, and `branch-changed` show it with the published packages.
+
+**Why it matters**: The text is false, and the second computer needs a conflict choice for each file in each project.
+
+**Recommendation**: Build [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-15 to R-UPGRADE-CLASS-17 and [PRD 15](15-agent-instruction-ownership-and-managed-blocks.md) R-ROUTER-KEEP-5.
+
+**To close**: Cases A9, A11, A14, A24, A25, and A61 pass.
+
+### D-100 One Unfinished Setup Stops Every Other Project
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The owner approved on 2026-12-15 that one old failure must not block the other projects, when the proof of [PRD 38](38-global-store-and-project-state.md) R-LIFE-11 holds. | W38 R0 P1 and P2. |
+
+**Issue**: A pending or failed setup in any project stops the tool update. A setup that ended in the middle also leaves a lock. That lock stops setup in every other project, also when the Store is at schema version 10. The message names a conversion that is not needed. The fleet state `stopped-setup` shows it with 2.2.1.
+
+**Why it matters**: One old failure blocks the whole computer.
+
+**Recommendation**: Build R-LIFE-11, and prove the named way out first.
+
+**To close**: Cases A8, A10, A17, and A58 pass.
+
+### D-101 An Agent Must Never Approve an Update of Make Docs
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Closed | The owner confirmed the rule for the whole-computer update on 2026-12-15. | W38 R0 P2 adds the checks and P4 adds the text. |
+
+**Question**: Can an agent or an access rule approve `make-docs update` when the command now also changes the Store and projects?
+
+**Why it matters**: The command has a larger effect than before. [D-076](#d-076-native-command-rule-for-the-assignment-command) already keeps the word `update` out of every command rule.
+
+**Recommendation**: Keep the rule for the whole command, also with `--dry-run`. Do not accept `--yes` as an approval.
+
+**To close**: The owner decides.
+
+**Resolution**: Closed on 2026-12-15. No agent, access rule, MCP tool, or `--yes` can approve the update. The limit is open in the guides: a terminal alone cannot prove that a person typed the answer. [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-12 has the rule.
+
 ## Open Questions
 
 **P14 acceptance update (2026-12-09)**: Installed local check/clean transport, home denial and explicit grant behavior pass; the source alias containment regression passes. Windows/Linux S13 remains T8. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).
@@ -3546,6 +3604,48 @@ Three more facts belong here. First, the cost: a session start always runs the c
 
 **To close**: MD-9 provides and proves a non-looping recovery command for tampered layouts and deleted managed files, without overwriting unreviewed content.
 
+### R-055 An Older `make-docs update` Can Still Fail for Some People
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | Accepted on 2026-12-15 with the plan. Make Docs cannot change a version that is already installed. | W38 R0 P4 and P5. |
+
+**Issue**: 2.1.2 `update` installs the new tool and stops. 2.2.1 `update` refuses on a schema version 9 Store. 2.1.2 `update` refuses on a schema version 10 Store.
+
+**Why it matters**: A person who knows only the old command can stop there.
+
+**Recommendation**: Put `npx -y @brucewaynedecoy/make-docs@latest update` first in the README files, the release notes, the upgrade guide, and the deprecation text of 2.2.1.
+
+**To close**: Cases A18, A65, and A69 pass.
+
+### R-056 A Search for Copies Can Leave a Test Folder
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The fixed search folders come from one list that a test can replace. | W38 R0 P1 T1, before any finder code runs in a fleet. |
+
+**Issue**: The search for copies of the tool looks in fixed system folders, such as both Homebrew folders. An isolated home and PATH do not change those folders. A test run of `update` could then find and change a real copy on the computer of a maintainer.
+
+**Why it matters**: A test must never change a real install.
+
+**Recommendation**: Build the replaceable list first. A fleet run with no list stops.
+
+**To close**: Case A70 passes.
+
+### R-057 One Yes Changes Many Projects
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The allowed changes are a short list, and each project is checked again right before its write. | W38 R0 P3 and the owner gate OG-1. |
+
+**Issue**: One wrong rule can now change every project on a computer.
+
+**Why it matters**: The person sees one screen and cannot open every file first.
+
+**Recommendation**: Keep [PRD 05](05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-PLAN-8 narrow. The owner looks at the real read-only lists before any write code runs.
+
+**To close**: Cases A23 to A38 and A50 pass, and the owner did gate OG-1.
+
 ## W37 CI timing risk and owner decision
 
 **Waiver expired • major • reproduced.** The repository owner must renew the bounded waiver for `ffd57de0` and the current PR #82 head before merge. That decision is pending.
@@ -3566,6 +3666,7 @@ GitHub Free allows 20 simultaneous jobs including five macOS jobs. Each package 
 
 ## Source Anchors
 
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - `docs/designs/2026-09-18-store-architecture-recovery-and-platform-neutral-foundation.md`
 - `docs/plans/2026-09-18-w22-r0-store-architecture-recovery-and-platform-neutral-foundation/00-overview.md`

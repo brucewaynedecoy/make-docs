@@ -69,6 +69,9 @@ These requirements apply to every supported installation, platform, harness, and
 - R-CODEX-ENTRY-6 (MUST): machine output carries one `entryState` per harness: `current`, `update`, `missing`, `owned-user-changed`, `untrusted`, `malformed`, `unsupported`, or `changed-since-plan`. Each blocked state carries `file`, `line` (or null), and `nextAction`. [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-27 owns the message for each state.
 - R-CODEX-ENTRY-7 (MUST): the shipped text that tells an agent how to handle harness access without the CLI says: never write or copy an MCP key; never add a `make_docs` table when one exists in any form; report the entry state and next step in the person's words; and ask the person to run the CLI command. CLI `setup`, `setup system`, `setup remove`, and the MCP setup tools share one plan builder and give the same `keyDecision`, `keyReason`, `entryState`, and `nextAction`. A change to the key rules, entry states, or messages triggers review of that agentic text, and the reverse.
 
+- R-HARNESS-24 (MUST): `make-docs update` writes no native agent file and runs no machine step of setup. An update of a copy in its own folder keeps the launch path, so each entry stays right with the same bytes. Machine and project method records also stay. This is a target requirement ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE-11).
+- R-HARNESS-25 (MUST): when an agent entry names a runner cache or a file that is gone, `update` says so before the question and gives the repair step. It does not repair the entry. A repair step for a person with no installed copy never saves a temporary runner path. This is a target requirement.
+
 ### Current Caller Trust
 
 - R-HARNESS-16 (MUST): machine approval and project approval are separate facts. Approval for one scope never grants the other scope. The effective method is the most restrictive valid result across static adapter admission, machine intent, project intent, live native configuration, and current executable proof.
@@ -375,8 +378,20 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Rationale: Review of the hand-added profile change found that a recorded profile could be removed with no key proof. A new key must go only into a launch that the receipt records or that a person approved explicitly.
 - Source: `packages/cli/tests/w36-r0-p2-transport.test.ts` and `packages/cli/tests/w19-r6-harness-adapters.test.ts` (the recorded profile cases with a key that the Store does not know).
 
+### 2026-12-15 — W38 R0
+
+- Date: 2026-12-15
+- Coordinate: W38 R0
+- Affected requirement or section: new R-HARNESS-24 and R-HARNESS-25.
+- Previous contract: Not specified for `update`. Setup that runs from a package runner can save the temporary runner path in an agent entry.
+- Replacement contract: `update` never changes an agent file. It names an entry that points to a temporary or missing file, with a repair step that works.
+- Rationale: A real test showed that entries stay right after an update in place, and that setup from `npx` saves a path that goes away. These are target requirements.
+- Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
 ## Source Anchors
 
+- [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md)
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [MCP Entry Ownership and Key Lifecycle design](../designs/2026-12-08-mcp-entry-ownership-and-key-lifecycle.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [W19 R8 Store Access Bootstrap and Remediation](../designs/2026-09-16-store-access-bootstrap-and-remediation.md)
