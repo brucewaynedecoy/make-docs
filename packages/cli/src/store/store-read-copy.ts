@@ -1,6 +1,7 @@
 import { constants, copyFileSync, lstatSync, mkdtempSync, realpathSync, rmSync, type BigIntStats } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { platform, type ProcessLiveness } from "../platform";
 import {
   applyStoreMigrations,
@@ -66,6 +67,13 @@ const COPIED_SIDE_FILES = ["-wal", "-journal"];
 export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts) => Promise<T> | T): Promise<T> {
   const databasePath = getStoreDatabasePath(storeRoot);
   const copyRoot = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "make-docs-store-read-")));
+  const remove = (): void => rmSync(copyRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  // Ctrl+C ends a process without its `finally` blocks. The copy holds private records, so it goes first.
+  const stop = (signal: NodeJS.Signals): void => {
+    try { remove(); } finally { process.exit(signal === "SIGINT" ? 130 : 143); }
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
   try {
     const real = readStat(databasePath);
     // For a missing file, a link, or a folder, this check returns before it opens anything.
@@ -81,7 +89,11 @@ export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreR
     const facts = prepareCopy(storeRoot, copyRoot);
     return await withStoreReadCopyRoot(copyRoot, () => fn(facts));
   } finally {
-    rmSync(copyRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    // A signal that came during the work is handled here, and is not lost with its handler.
+    await yieldToEventLoop();
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
+    remove();
   }
 }
 
@@ -129,7 +141,7 @@ function prepareCopy(storeRoot: string, copyRoot: string): StoreReadFacts {
   const databasePath = getStoreDatabasePath(storeRoot);
   const real = (text: string): string => text.replaceAll(copyRoot, storeRoot);
   const classification = classifyStoreCheckpoint9State(copyRoot);
-  if (classification.state === "newer-unknown") throw new StoreSchemaNewerError(classification.schemaVersion, CURRENT_STORE_SCHEMA_VERSION, databasePath);
+  if (classification.state === "newer-unknown") throw new StoreSchemaNewerError(classification.schemaVersion, CURRENT_STORE_SCHEMA_VERSION, databasePath, classification.databasePath);
   if (classification.state === "absent") throw new StoreUnavailableError(makeStoreIssue("io-error", databasePath, "read the Store", new Error("The private copy of the Store is missing.")));
   if (classification.state !== "supported-current" && classification.state !== "supported-legacy") {
     const { issue } = classification;

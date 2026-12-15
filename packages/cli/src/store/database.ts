@@ -897,8 +897,9 @@ export class StoreSchemaNewerError extends Error {
   readonly cliSchemaVersion: number;
   readonly issue: StoreIssue;
 
-  constructor(databaseSchemaVersion: number, cliSchemaVersion: number, databasePath: string) {
-    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.${newestStoreMinimumVersion(databasePath)} Install a release that explicitly supports schema ${databaseSchemaVersion}.` };
+  /** `readFrom` is the file that this error opens for its text. A read-only review gives its private copy. */
+  constructor(databaseSchemaVersion: number, cliSchemaVersion: number, databasePath: string, readFrom = databasePath) {
+    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.${newestStoreMinimumVersion(readFrom)} Install a release that explicitly supports schema ${databaseSchemaVersion}.` };
     super(formatStoreIssue(issue));
     this.name = "StoreSchemaNewerError";
     this.databaseSchemaVersion = databaseSchemaVersion;

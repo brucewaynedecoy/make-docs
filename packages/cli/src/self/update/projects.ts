@@ -1,5 +1,6 @@
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import "../../store/layout-state";
 import { classifyCompatibilityState } from "../../compatibility";
 import { planInstall, validatePlannedInstallationLedger } from "../../install";
@@ -124,6 +125,8 @@ export async function surveyProjects(facts: StoreReadFacts, options: { currentFo
   const git = new GitReader();
   const survey: ProjectSurvey = { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
   for (const checkout of facts.checkouts) {
+    // Each project is one step, so Ctrl+C works between two projects.
+    await yieldToEventLoop();
     const folder = folderState(checkout.rootPath);
     if (folder.state === "missing") survey.missingFolders.push(checkout.rootPath);
     else if (folder.state === "drive") {
