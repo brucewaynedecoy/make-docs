@@ -339,7 +339,7 @@ export const resourceListOperation: OperationDefinition<
 > = {
   id: "resource.list",
   mcp: { profiles: ["core"], defaultExposure: "eager" },
-  summary: "List the stable system-resource URI inventory with resolution provenance.",
+  summary: "List the stable system-resource URI inventory of the shipped copies (the copies that come with this Make Docs version), with resolution provenance. origin effective (the default) and installed give that inventory. origin local gives an empty list: this tool does not read project files.",
   mutates: "read",
   access: PROJECT_READ_ACCESS,
   status: "active",
@@ -353,7 +353,7 @@ export const resourceReadOperation: OperationDefinition<
 > = {
   id: "resource.read",
   mcp: { profiles: ["core"], defaultExposure: "eager" },
-  summary: "Read one system resource with exact bytes, media type, and provenance. A make-docs://project/<project>/ URI reads the work store in its own read-only Store session.",
+  summary: "Read the shipped copy of one system resource (the copy that comes with this Make Docs version) with exact bytes, media type, and provenance. origin effective (the default) and installed both give the shipped copy. origin local fails: this tool does not read project files. To read the project's own copy, open its file below .make-docs/system/ directly. A make-docs://project/<project>/ URI reads the work store in its own read-only Store session.",
   mutates: "read",
   // The runner opens no Store session (PRD 25 R-ACCESS-2): a system-resource
   // read uses no Store. Only a project URI read opens one read-only Store

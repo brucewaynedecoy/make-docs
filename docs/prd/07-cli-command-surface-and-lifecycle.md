@@ -159,6 +159,7 @@ Project setup admission is plan-aware. It offers resume only for a complete veri
 
 - `make-docs resource list [--type <contract|prompt|reference|template>] [--prefix <path>] [--origin <effective|local|installed>] [--format table|json]` lists resources sorted by stable URI. The default effective view applies project overrides first, then verified managed snapshots, then the installed-machine provider, and reports origin as `project-override`, `managed-snapshot`, or `installed-machine`.
 - `make-docs resource read <make-docs://system/...> [--origin <effective|local|installed>] [--format raw|json]` reads exactly one resource. Raw format emits only resource bytes; JSON includes the content plus stable URI, type, origin, provider/package identity, version or immutable ref, digest, local path when applicable, and provenance state.
+- Resource list and read take no project evidence: the proof of a local projection is in the Store-owned installation record, and these commands are Store-free. So for a system resource, `effective` (the default) and `installed` both give the installed-machine provider copy, which is the copy that ships with the installed Make Docs version, also when the project holds a local copy. `--origin local` makes read fail with `resource-not-found` and makes list return no resource. The project override and managed snapshot tiers apply only to an operation that has that evidence, such as resource ensure. The help of both commands and the description of the `resource_list` and `resource_read` MCP tools say this in plain words. The help of resource read and the `resource_read` description also say how to read the project's own copy: open its file below `.make-docs/system/` directly.
 - `make-docs resource ensure <make-docs://system/...>` creates or refreshes the selected local projection for exactly one resource through the reviewed managed-file path. It never broadens the saved projection selection.
 - Resource list and read are read-only, deterministic, and Store-free. They require no command rule, MCP server, extension, or Store permission. Resource ensure is a reviewed Store-backed mutation. Invalid URIs, unknown types, not-found resources, unavailable installed providers, and incomplete, ambiguous, or contradictory local provenance have distinct nonzero diagnostics and machine-readable error kinds; there is no network fallback.
 - Resource URI and prefix paths use normalized POSIX separators. Local resolution stays beneath the explicit project or installed-provider root, rejects traversal, absolute substitution, Windows drive/UNC ambiguity, platform case collision, and symlink escape, treats bytes as data, and never executes a resource or referenced script.
@@ -486,6 +487,16 @@ Code and documentation anchors:
 - Replacement contract: With `--yes`, setup checks the machine inputs before the conversion, with the same rules as the machine step and without a write. An input error stops setup before the Store changes. The check decides for a target with a ledger, for a fresh target, and for a clear `--adopt` run of an unregistered portable checkout. When the check cannot know the agent tool selections of the run, or one of its reads fails, it decides nothing, and the conversion still comes before the checkout identity check.
 - Rationale: The owner approved this correction on 2026-12-14. A run that cannot succeed must not convert the Store, because version 2.1.2 and older cannot open a schema version 10 Store.
 - Source: [w36-r0-p16.test.ts](../../packages/cli/tests/w36-r0-p16.test.ts) (the `fix 1` cases).
+
+### 2026-12-14 — Resource Read Prints the Shipped Copy
+
+- Date: 2026-12-14
+- Coordinate: Not assigned
+- Affected requirement or section: System Resource Discovery.
+- Previous contract: The section said that the default effective view applies project overrides first, then verified managed snapshots, then the installed-machine provider. It did not say that resource list and read take no project evidence. The help described `--origin local` as "the project copy".
+- Replacement contract: The section states the behavior of resource list and read: `effective` and `installed` give the shipped copy, `--origin local` makes read fail and makes list empty, and the help and MCP descriptions say this and name the `.make-docs/system/` file as the way to read the project's own copy. The behavior did not change.
+- Rationale: The owner confirmed on 2026-12-14 that the shipped view is by design, because a Store-free read cannot prove a local copy. The help must not promise a project copy that the command does not read.
+- Source: [w33-r0-p5-leaf-help.test.ts](../../packages/cli/tests/w33-r0-p5-leaf-help.test.ts) (the resource help case) and [resource-provider-integration.test.ts](../../packages/cli/tests/resource-provider-integration.test.ts) (the origin cases of the commands).
 
 ## Source Anchors
 

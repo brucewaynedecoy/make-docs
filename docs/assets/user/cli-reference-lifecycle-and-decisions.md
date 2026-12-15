@@ -86,7 +86,7 @@ Three rules apply to the commands that write:
 
 - `<scope>` is the scope ID from `make-docs decision scope show`. It starts with `ds-`.
 - `--request-id <id>` is a name that you choose for this one write. If you must retry, use the same name, so the write is not recorded twice.
-- `--request-json <json>` holds the other fields as one JSON object. The help text shows it as required, but the two commands that read work with no `--request-json`.
+- `--request-json <json>` holds the other fields as one JSON object. The two commands that read, `scope show` and `log list`, work with no `--request-json`.
 
 A scope that ended or was revoked never opens again. Start a new scope.
 

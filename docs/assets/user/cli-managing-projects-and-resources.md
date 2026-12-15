@@ -269,7 +269,7 @@ make-docs resource list --type reference
 make-docs resource read make-docs://system/reference/lifecycle.md
 ```
 
-`make-docs resource read` prints the copy that came with the tool.
+`make-docs resource read` prints the copy that came with the tool, also when the project has its own copy. `--origin effective` (the default) and `--origin installed` both print that copy. `--origin local` fails, because the command does not read the files of the project. To read the copy of the project, open its file below `.make-docs/system/` directly.
 
 To copy whole types into the project, below `.make-docs/system/`:
 

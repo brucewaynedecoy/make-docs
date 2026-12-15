@@ -420,6 +420,31 @@ describe("W33 R0 P5 notes moved into command help", () => {
     expect(help).toContain("MAKE_DOCS_HOME/backup/");
   });
 
+  test("resource read and list say that they give the shipped copy, and what each origin does", () => {
+    const read = renderOperationLeafHelp("resource.read");
+    expect(read).toContain("Print the copy of one Make Docs system resource that comes with this version");
+    expect(read).toContain("effective (the default) and installed both print the copy that comes with this version.");
+    expect(read).toContain("local fails: this command does not read the project's files.");
+    expect(read).toContain("It does not print the project's own copy.");
+    expect(read).toContain("open its file below .make-docs/system/ directly");
+    expect(read).not.toContain("the project copy (local)");
+    const list = renderOperationLeafHelp("resource.list");
+    expect(list).toContain("that come with this version");
+    expect(list).toContain("local lists nothing: this command does not read the project's files.");
+    expect(list).not.toContain("the project copy (local)");
+  });
+
+  test("the two decision commands that read show --request-json as optional", () => {
+    for (const id of ["decision.scope.show", "decision.log.list"]) {
+      const help = renderOperationLeafHelp(id);
+      expect(help, id).toContain("[--request-json <json>]");
+      expect(help.replaceAll("[--request-json <json>]", ""), id).not.toMatch(/Usage:.*--request-json/);
+      expect(help, id).toContain("Optional for this command.");
+    }
+    // A command that writes needs its fields, so its usage keeps the option as required.
+    expect(renderOperationLeafHelp("decision.scope.start")).not.toContain("[--request-json <json>]");
+  });
+
   test("setup store check, project list, and project state keep their notes", () => {
     expect(renderOperationLeafHelp("setup.store.check")).toContain("Check also reads a Store that was changed outside Make Docs.");
     expect(renderOperationLeafHelp("project.register.list")).toContain("--target-root does not limit the list.");

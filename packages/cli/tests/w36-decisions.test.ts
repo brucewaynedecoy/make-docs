@@ -162,3 +162,23 @@ it('keeps overrule effects and the current reversal target in resume and end tex
  expect(report?.join(' ')).toMatch(/Needs your decision.*Done, reversible.*Superseded by DL-3.*overrule of DL-3.*guide.md/);
  expect(report?.join(' ')).not.toContain('overrule of DL-2');
 });
+it('the two decision commands that read run with no --request-json, and scope-changed names a command that runs', async () => {
+ vi.stubEnv('MAKE_DOCS_HOME', root); const { writeFileSync } = await import('node:fs');
+ const project = path.join(root, 'reads'); mkdirSync(path.join(project, '.make-docs'), { recursive: true }); writeFileSync(path.join(project, '.make-docs/config.yaml'), 'projectId: p\n');
+ const harness = await import('../src/operations/harness-policy');
+ vi.spyOn(harness, 'assertHarnessOperationAllowed').mockReturnValue({ verified: true, harnesses: [], methods: [], configured: true, access: { store: 'write', project: 'read', hostConfig: 'none' }, reason: 'adapter fixture' });
+ const { runCli } = await import('../src/cli');
+ const id = start(); addDecisionEntry(db, entry(id));
+ const stdout = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+ const printed = async (args: string[]) => { stdout.mockClear(); await runCli([...args, '--target-root', project, '--store-root', root, '--json']); return stdout.mock.calls.map(call => String(call[0])).join(''); };
+ try {
+  expect(await printed(['decision', 'scope', 'show'])).toContain(id);
+  expect(await printed(['decision', 'scope', 'show', '--active'])).toContain(id);
+  expect(await printed(['decision', 'log', 'list', id])).toContain('Pick design');
+ } finally { stdout.mockRestore(); }
+ // The refusal names the command without the option, so a person can copy it as it is.
+ let message = '';
+ try { addDecisionEntry(db, { ...entry(id, 'stale'), expectedVersion: 99 }); } catch (error) { message = String((error as Error).message); }
+ expect(message).toContain('Run make-docs decision scope show and check the current authority before retrying.');
+ expect(message).not.toContain('--request-json');
+});

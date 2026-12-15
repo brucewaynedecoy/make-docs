@@ -47,7 +47,7 @@ Resource tiers and identity:
 
 Resolution and materialization:
 
-- One canonical resolver serves CLI and MCP. It accepts stable resource URIs, normalizes POSIX paths, rejects traversal and invalid type segments, and resolves a trustworthy selected local projection before the installed provider. It also accepts `make-docs://project/` URIs under [PRD 52](52-work-store-and-work-queue.md) R-WORK-URI-1 to R-WORK-URI-5. Those read the work store and never use a local projection or the provider.
+- One canonical resolver serves CLI and MCP. It accepts stable resource URIs, normalizes POSIX paths, rejects traversal and invalid type segments, and resolves a trustworthy selected local projection before the installed provider. It also accepts `make-docs://project/` URIs under [PRD 52](52-work-store-and-work-queue.md) R-WORK-URI-1 to R-WORK-URI-5. Those read the work store and never use a local projection or the provider. The Store-free surfaces, resource list and read, give the resolver no project evidence, so they always resolve a system resource to the installed provider copy ([PRD 07](07-cli-command-surface-and-lifecycle.md) System Resource Discovery). An agent or a person reads the project's own copy from its file below `.make-docs/system/`, as the routers say.
 - CLI `make-docs resource list`, `make-docs resource read <uri>`, and `make-docs resource ensure <uri>` are canonical resource surfaces. Resource ensure creates or refreshes exactly one selected local projection through the managed-file conflict and approval path. Each operation projects to an MCP tool. Native MCP resources expose the same URI set and bytes as resource list/read where supported.
 - Local resource-body projection is explicit and selection-scoped. Empty typed directories are normal and do not reduce runtime resource availability. The router skeleton remains present.
 - Divergent, stale, unowned, or provenance-free local files never silently shadow the provider. Refresh and overwrite use the managed-file conflict and approval path.
@@ -170,6 +170,16 @@ R-ASSET-PATH-2 (MUST): `project persona list` resolves the two shipped defaults 
 - Replacement contract: `make-docs factory restore` writes them again.
 - Rationale: [PRD 39](39-cli-command-model-and-operation-registry.md) R-TOP-1 retired `run` as a root, and the factory commands live in the `factory` group.
 - Source: [W33 R0 P4](../work/2026-11-22-w33-r0-command-tree-and-tool-names/04-shipped-text-and-skills.md).
+
+### 2026-12-14 — Store-Free Reads Resolve to the Provider
+
+- Date: 2026-12-14
+- Coordinate: Not assigned
+- Affected requirement or section: Resolution and materialization.
+- Previous contract: The section said that the resolver resolves a trustworthy selected local projection before the installed provider, with no statement about the Store-free surfaces.
+- Replacement contract: The section adds that resource list and read give the resolver no project evidence and so resolve to the installed provider copy, and that the project's own copy is read from its file below `.make-docs/system/`. The behavior did not change.
+- Rationale: The owner confirmed on 2026-12-14 that this is by design. The text must match what the commands do.
+- Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) System Resource Discovery and its history entry of the same date.
 
 ## Source Anchors
 
