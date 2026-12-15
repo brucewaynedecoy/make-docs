@@ -114,7 +114,7 @@ Never fix a sign-in, a permission, a payment, or an install yourself.
 
 ## Bind the Requested Selection
 
-Take each role's `selection: {provider, model, effort}` from the person's choices or the shared settings of the adopted saved workflow. Saved workflows (`factory pattern`) hold only shared settings (the `factory:` block in `.make-docs/config.yaml`). Each part is a value or `tool-default`; omitted parts mean `tool-default`. Keep the saved workflow's preferences through adoption, then bind a destination tool separately. A saved workflow carries no permission and no part of your setup (this computer's part, in the Store).
+Saved workflows (`factory pattern`) hold only shared settings (the `factory:` block in `.make-docs/config.yaml`). Take each role's `selection: {provider, model, effort}` from the person's choices or the shared settings of the adopted saved workflow. Each part is a value or `tool-default`; omitted parts mean `tool-default`. Keep the saved workflow's preferences through adoption, then bind a destination tool separately. A saved workflow carries no permission and no part of your setup (this computer's part, in the Store).
 
 Check the tool's own recorded selection catalog before saving the workflow. A plan digest includes selection. On `model-not-in-catalog` or `effort-not-supported`, use the named part and listed entries to correct the configuration or refresh the catalog from the tool's own listing. Never substitute another provider, model or effort.
 

@@ -445,8 +445,11 @@ describe("P10 correction attempt 1", () => {
  * a shipped workflow type goes into the plan digest and into the digest of a
  * saved workflow (`factory pattern`). So a change to a shipped type file, or
  * to how a digest is made, ends the `ready` state of each workflow that was
- * ready on 2.2.0. The fixture file is a 2.2.0 export of the workflow in
- * WORKFLOW_YAML. Change a value here only together with a type version bump.
+ * ready on 2.2.0. The saved-workflow fixture is a 2.2.0 export of the workflow
+ * in WORKFLOW_YAML. The ready-store fixture holds the factory rows that the
+ * 2.2.0 code (tag v2.2.0) wrote for that workflow: the tools, their proofs,
+ * the saved choices, the `ready` plan revision, and the passing test task.
+ * Change a value here only together with a type version bump.
  */
 describe("2.2.0 compatibility of ready workflows and saved workflows", () => {
   const TYPE_DIGESTS_2_2_0: Record<string, string> = {
@@ -459,6 +462,20 @@ describe("2.2.0 compatibility of ready workflows and saved workflows", () => {
   const SAVED_WORKFLOW_ID = "fp-3a7e82a9-6ab7-4908-a2de-b6579bc10506";
   const SAVED_WORKFLOW_DIGEST_2_2_0 = "ffe9fbf5dcc5df8be8d81b5494cd277dad7687ca171663c4e28713236bc74782";
   const PINNED_PLAN_DIGEST_2_2_0 = "9c5bb66e0cd5d7d02eacce49a36d45e59a8bdb4c1c4f335b9383c244834b4811";
+  const READY_STORE_FILE = path.join(import.meta.dirname, "fixtures/factory-ready-store-2-2-0.json");
+  /** Put the factory rows of a 2.2.0 Store into the test Store, as 2.2.0 wrote them. No operation of this version runs. */
+  const seedFactoryRows = (tables: Record<string, Array<Record<string, string | number | null>>>): void => {
+    withStoreDatabase(store, (db) => {
+      db.exec("BEGIN IMMEDIATE");
+      for (const [table, rows] of Object.entries(tables)) {
+        for (const row of rows) {
+          const columns = Object.keys(row);
+          db.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`).run(...columns.map((column) => row[column]!));
+        }
+      }
+      db.exec("COMMIT");
+    });
+  };
   const readiness = async (root: string) => (await call("factory.workflow.show", { targetRoot: root, workflow: "ship" })).live.readiness;
 
   it("ships each workflow type file with its 2.2.0 bytes", () => {
@@ -470,7 +487,22 @@ describe("2.2.0 compatibility of ready workflows and saved workflows", () => {
     }
   });
 
-  it("keeps a workflow that was ready on 2.2.0 ready, with the same plan digest", async () => {
+  it("keeps the ready revision that 2.2.0 saved: ready, same revision, same plan digest, with no new save or proof", async () => {
+    const seed = JSON.parse(readFileSync(READY_STORE_FILE, "utf8"));
+    expect(seed.producer).toEqual({ name: "make-docs", version: "2.2.0" });
+    expect(seed.planDigest).toBe(READY_PLAN_DIGEST_2_2_0);
+    const root = project(seed.projectId, WORKFLOW_YAML(), seed.projectId);
+    seedFactoryRows(seed.tables);
+    const before = dump();
+    expect(JSON.parse(before).find(([table]: [string]) => table === "factory_workflow_bindings")[1]).toMatchObject([{ readiness: "ready", ready_revision: seed.readyRevision }]);
+    const shown = await call("factory.workflow.show", { targetRoot: root, workflow: seed.workflow });
+    expect(shown.live).toMatchObject({ readiness: "ready", readyRevision: seed.readyRevision, matchedRevision: seed.readyRevision, latestRevision: seed.readyRevision, currentPlanDigest: READY_PLAN_DIGEST_2_2_0, drift: [] });
+    expect(shown.revision).toMatchObject({ number: seed.readyRevision, planDigest: READY_PLAN_DIGEST_2_2_0, isReady: true });
+    expect(shown.revision.createdAt).toBe(seed.tables.factory_workflow_plans[0].created_at);
+    expect(dump()).toBe(before);
+  });
+
+  it("makes the 2.2.0 plan digest again from a new save and proof", async () => {
     const root = project("compat-source", WORKFLOW_YAML(), "compat-source");
     expect(await readyWorkflow(root)).toBe(READY_PLAN_DIGEST_2_2_0);
     expect(await readiness(root)).toBe("ready");

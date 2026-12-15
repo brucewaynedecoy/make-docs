@@ -93,4 +93,4 @@ Do not ask about context kinds for the standard roles. Use the defaults from the
 
 ## Saved workflows
 
-Ask whether to use one of the saved workflows (`factory pattern`). List and show it before adoption. Review its shared settings with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy the source's grants, proofs, setup, or readiness.
+Ask whether to use one of the saved workflows (`factory pattern`). List and show it before adoption. Review its shared settings (the `factory:` block in `.make-docs/config.yaml`) with `make-docs factory workflow save <workflow> --target-root <checkout> --pattern <id>@<revision>` and apply with its `--review <digest>`. Bind and prove destination tools and run a fresh test task; no imported preference grants permission. Export a selected revision to a new file and import it at the destination. Never copy the source's grants, proofs, setup, or readiness.
