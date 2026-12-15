@@ -1,3 +1,4 @@
+import { commandPathValues, projectFolderNextAction } from '../project-folder-next-action';
 import { OperationError } from "../operations/types";
 import { assertInstalledAssetsCompatible } from "../operations/installed-assets";
 import { layoutPlanDigest, previewProjectLayout, verifyProjectLayout, type LayoutPlan } from '../layout-plan';
@@ -13,8 +14,16 @@ import {
 import { projectLayoutLedger } from './layout-ledger';
 
 const OPERATION = 'project.layout.prepare';
+/** The folder path is text after the command, never inside it (`projectFolderNextAction`). */
 function nextAction(root: string, id: string, mode: 'cli' | 'manual'): string {
-    return `make-docs project layout ${mode === 'manual' ? 'verify' : 'apply'} ${id} --target-root ${JSON.stringify(root)}`;
+    return mode === 'manual'
+        ? projectFolderNextAction(`make-docs project layout verify ${id}`, 'to verify the layout.', root)
+        : projectFolderNextAction(`make-docs project layout apply ${id}`, 'to apply the layout.', root);
+}
+/** The `prepare` step of a ready preview. A mapping is a relative path pair, so it stays in the command only as a plain word. */
+function prepareNextAction(plan: LayoutPlan): string {
+    const maps = commandPathValues('--map', '<mapping>', plan.mappings);
+    return projectFolderNextAction(`make-docs project layout prepare --review ${plan.digest} --mode cli${maps.args}`, `to prepare the layout.${maps.note}`, plan.projectRoot);
 }
 registerDetachedInstallationOperation(OPERATION, {
     validate(root, metadata, phase, temporaryFiles) {
@@ -47,7 +56,7 @@ export function presentProjectLayout(plan: LayoutPlan) {
             ? 'Resolve the listed choices, then preview again.'
             : !plan.changes.length
                 ? 'No layout migration is required. No operation needs to be prepared.'
-                : `make-docs project layout prepare --review ${plan.digest} --mode cli --target-root ${JSON.stringify(plan.projectRoot)}${plan.mappings.map(mapping => ` --map ${JSON.stringify(mapping)}`).join('')}`,
+                : prepareNextAction(plan),
     };
 }
 
@@ -82,7 +91,7 @@ export function applyProjectLayout(projectRoot: string, operationId: string, act
         throw new InstallationStateError('recovery-required', 'This operation was rolled back. Preview and prepare a new operation.');
     }
     const requiredMode = action === 'verify' ? 'manual' : 'cli';
-    if (saved.plan.mode !== requiredMode) throw new InstallationStateError('recovery-required', `This plan uses ${saved.plan.mode} mode. Run ${nextAction(root, operationId, saved.plan.mode)}.`);
+    if (saved.plan.mode !== requiredMode) throw new InstallationStateError('recovery-required', `This plan uses ${saved.plan.mode} mode. ${nextAction(root, operationId, saved.plan.mode)}`);
     if (saved.status === 'completed') return {schemaVersion: 1 as const, targetRoot: root, operationId, mode: saved.plan.mode, status: 'already-complete', nextAction: 'This operation is already complete. Preview again to review later changes.'};
     if (saved.status === 'rolled-back') {
         const proof = verifyProjectLayout(root, saved.plan.metadata as LayoutPlan, 'before');

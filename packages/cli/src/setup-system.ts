@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "./project-folder-next-action";
 import { inspectCodex } from './harness-access/codex-mcp';
 import { confirm, isCancel, select } from "@clack/prompts";
 import path from "node:path";
@@ -706,7 +707,7 @@ async function resumePendingSystemSetup(
   if (isHarnessHookMethod(pending.connectionMethod)) {
     const settled = settlePendingHookOperation(options, pending, machineRoot, targetRoot, storeRoot);
     if (settled.blocked) {
-      const nextAction = `Follow the next step of the reported line, or correct the reported Store state. Then run \`make-docs setup system --target ${JSON.stringify(targetRoot)}\` again.`;
+      const nextAction = `Follow the next step of the reported line, or correct the reported Store state. ${projectFolderNextAction("make-docs setup system", "again.", targetRoot)}`;
       return makeResult("recovery", selections, [], [{ harness: pending.harnessId, reason: settled.line, nextAction }], nextAction);
     }
     const key = hookNoticeKey(storeRoot, targetRoot);
@@ -767,7 +768,8 @@ function settlePendingConnectionOperation(options: RunSystemSetupOptions, pendin
   const method = pending.connectionMethod;
   const file = path.resolve(pending.plan.root, pending.plan.changes[0]?.path ?? "");
   const asked = options.harnesses[pending.harnessId] === true && options.methods?.[pending.harnessId] === method;
-  const rerun = `make-docs setup system --target ${JSON.stringify(targetRoot)}`;
+  // The folder path is text after the command, never inside it (`projectFolderNextAction`).
+  const rerun = (purpose: string): string => projectFolderNextAction("make-docs setup system", purpose, targetRoot);
   let adapter: HarnessAdapter | null = null;
   let state: "none" | "applied" | "absent" | "unknown" = "unknown";
   // Why this run cannot read the file of the record, or null. Then the record stays, and no file is read or changed.
@@ -779,20 +781,20 @@ function settlePendingConnectionOperation(options: RunSystemSetupOptions, pendin
   } catch { /* The state stays unknown. */ }
   const start = `${tool} ${method}: an earlier run started this machine change and did not finish it.`;
   const where = platform.samePath(pending.targetRoot, targetRoot) ? "" : ` That run was in ${pending.targetRoot}.`;
-  const handLine = `Next: review the Make Docs entry in ${file}. No receipt covers it. Take it out by hand, then run \`${rerun}\` with the method that you want.`;
+  const handLine = `Next: review the Make Docs entry in ${file}. No receipt covers it. Take it out by hand. ${rerun("with the method that you want.")}`;
   const recovery = (reason: string, nextAction: string): { line: string; result: SystemSetupResult } => ({
     line: reason,
     result: makeResult("recovery", { ...selections, ...(state === "applied" ? { [pending.harnessId]: method } : {}) }, [], [{ harness: pending.harnessId, reason, nextAction }], nextAction),
   });
   if (mismatch !== null) {
-    return recovery(`${start}${where} ${mismatch} Setup kept that record, read no file, and changed no file.`, `Run \`${rerun}\` again ${mismatchNext(pending, machineRoot)}. That run settles the unfinished change.`);
+    return recovery(`${start}${where} ${mismatch} Setup kept that record, read no file, and changed no file.`, rerun(`again ${mismatchNext(pending, machineRoot)}. That run settles the unfinished change.`));
   }
   if (options.dryRun) {
     const real = state === "none" ? "closes the record and writes nothing from it, because the entry of that change is not in the file"
       : state === "absent" ? `closes the record and changes no file, because ${file} holds no Make Docs entry now`
       : state === "applied" ? (asked ? `finishes the change in ${file}, because the run has the same method for this tool` : `takes the entry of that change out of ${file} again, because no completed run confirmed it and the run does not select the same method for this tool`)
         : `closes the record and changes no file, because the entry in ${file} is not the reviewed one`;
-    return recovery(`${start}${where} Machine setup ${pending.operationId} is pending. This dry run changes nothing. A run that is not a dry run settles it first: it ${real}.`, `Run \`${rerun}\` again, with no dry run, to settle machine setup ${pending.operationId}.`);
+    return recovery(`${start}${where} Machine setup ${pending.operationId} is pending. This dry run changes nothing. A run that is not a dry run settles it first: it ${real}.`, rerun(`again, with no dry run, to settle machine setup ${pending.operationId}.`));
   }
   try {
     if (state === "none") {
@@ -815,7 +817,7 @@ function settlePendingConnectionOperation(options: RunSystemSetupOptions, pendin
           try {
             if (options.persistIntent !== false) persistRecoveredHarnessIntent(storeRoot, pending, machineRoot);
           } catch (error) {
-            return recovery(error instanceof Error ? error.message : String(error), `Run \`${rerun}\` again to review the current machine state.`);
+            return recovery(error instanceof Error ? error.message : String(error), rerun("again to review the current machine state."));
           }
           return { line: "", result: makeResult("configured", { ...selections, [pending.harnessId]: method }, [pending.harnessId], [], null) };
         }
@@ -863,7 +865,7 @@ function settlePendingConnectionOperation(options: RunSystemSetupOptions, pendin
     return { result: null, line: `${start}${where} The entry in ${file} is not the reviewed one, so setup closed that record and changed no file. ${handLine}` };
   } catch (error) {
     const reason = `${start}${where} Setup could not close its record, and it changed no file: ${error instanceof Error ? error.message : String(error)}`;
-    return recovery(reason, `Correct the reported Store state, then run \`${rerun}\` again.`);
+    return recovery(reason, `Correct the reported Store state. ${rerun("again.")}`);
   }
 }
 

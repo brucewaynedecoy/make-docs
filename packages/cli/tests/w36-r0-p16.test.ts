@@ -54,7 +54,7 @@ function reclaimTarget(){const target=path.join(temp,'reclaimed');mkdirSync(path
 
 it('MD10-K1/K2/K3: preview is read-only, release changes only the claim and two records, follow-up reaches adoption',()=>{
  const occupant=foreign('occupant'),before=snapshot(),config=readFileSync(path.join(root,'.make-docs/config.yaml')),mtime=statSync(path.join(root,'.make-docs/config.yaml')).mtimeMs;
- const p=previewInstallationCheckoutRelease(root,store);expect(p).toMatchObject({status:'ready',eligible:true,callerAdmitted:true,admittedRoute:'direct-cli',occupant:{projectId:occupant},reclaim:{prerequisitesSaved:false},claim:{claimGeneration:0,evidenceDigest:null}});expect(p.nextAction).toContain('If you changed projectId');expect(p.nextAction).toContain("If the person's current instruction asks to release this claim, run in a terminal:");expect(p.nextAction).toContain('Otherwise ask them.');expect(snapshot()).toEqual(before);
+ const p=previewInstallationCheckoutRelease(root,store);expect(p).toMatchObject({status:'ready',eligible:true,callerAdmitted:true,admittedRoute:'direct-cli',occupant:{projectId:occupant},reclaim:{prerequisitesSaved:false},claim:{claimGeneration:0,evidenceDigest:null}});expect(p.nextAction).toContain('If you changed projectId');expect(p.nextAction).toContain("If the person's current instruction does not ask to release this claim, ask them. If it does, do this in a terminal: Go to the project folder and run `");expect(p.nextAction).toMatch(/make-docs project release apply --checkout "[^"]+" --review [a-f0-9]{64}` there to release the claim\. Project folder: [^\n]+$/);expect(p.nextAction).not.toMatch(/--target-root/);expect(snapshot()).toEqual(before);
  const dry=applyReview(p,{route:'direct-cli',dryRun:true});expect(dry).toMatchObject({dryRun:true});expect(snapshot()).toEqual(before);
  const result=applyReview(p);expect(result).toMatchObject({release:{status:'completed',receiptIsCurrent:true},current:{claimState:'released',generation:1},followUp:{status:'ok',preview:{status:'portable-unregistered'}},projectFilesChanged:false,nextAction:expect.stringContaining('setup --adopt')});
  const after=snapshot();for(const key of Object.keys(before))if(!['installation_checkouts','installation_checkout_releases','store_request_receipts'].includes(key))expect(after[key]).toEqual(before[key]);
@@ -242,7 +242,7 @@ it.each([[[]],[['--adopt']]] as const)('fix 1: the foreign claim stop still come
  expect(report).not.toMatch(/has no explicit method/);
  expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
  expect(report).toContain(`Project ${occupant} is in this folder, but this Store binds it to project ${holder}`);
- expect(report).toMatch(/Run .*make-docs project release preview --target-root /);expect(report).toContain('Nothing was changed.');
+ expect(report).toMatch(/Go to the project folder and run `.*make-docs project release preview` there to review the release\. /);expect(report).not.toMatch(/--target-root/);expect(report).toContain('Nothing was changed.');
  expect(previewInstallationCheckoutRelease(root,store)).toMatchObject({status:'ready',pathClaim:{holder:{projectId:holder}}});
 });
 it('fix 1: an adoption that the check cannot decide still converts first (another checkout of the same project)',async()=>{
@@ -402,7 +402,7 @@ it('#87: unfinished work is a state stop, so the check gives no method error and
 });
 it('#87: --adopt with unfinished work is not decided: the real run gives its state stop after the conversion',async()=>{
  const onSchema10=await quietSetup(['setup','--target',issue87Target('installed-unfinished',false),...QUIET,'--adopt']);
- expect(onSchema10.error?.message).toMatch(/^This checkout cannot be adopted yet\. Run make-docs project state status /);
+ expect(onSchema10.error?.message).toMatch(/^This checkout cannot be adopted yet\. Go to the project folder and run `make-docs project state status` there before recovery\. Project folder: /);
  legacyStore(9,LEDGER_TABLES);
  const onSchema9=await quietSetup(['setup','--target',root,...QUIET,'--adopt']);
  expect(onSchema9.error?.message).toBe(onSchema10.error?.message);expectConvertedOnce();

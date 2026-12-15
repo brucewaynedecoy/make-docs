@@ -89,11 +89,11 @@ test("a full setup sync names Skill changes it leaves to setup skills instead of
 
   const dry = await inStore(store, ["setup", "--target", project, "--dry-run", ...harness, "--json"]);
   expect(dry.project?.actions?.find(action => action.path === skillPath)?.action).toBe("skip");
-  expect(dry.nextAction).toContain(`\`make-docs setup skills --target ${JSON.stringify(project)}\``);
+  expect(dry.nextAction).toContain(`Go to the project folder and run \`make-docs setup skills\` there to apply that change. Project folder: ${project}`);
 
   const sync = await inStore(store, ["setup", "--target", project, "--yes", ...harness, "--json"]);
   expect(sync.status, JSON.stringify(sync)).toBe("complete");
-  expect(sync.nextAction).toContain(`\`make-docs setup skills --target ${JSON.stringify(project)}\``);
+  expect(sync.nextAction).toContain(`Go to the project folder and run \`make-docs setup skills\` there to apply that change. Project folder: ${project}`);
   expect(readFileSync(path.join(project, skillPath), "utf8")).toBe(olderBytes);
 });
 
@@ -104,7 +104,7 @@ test("the applied setup result names both a blocked platform and the Skill route
   expect(setupFollowUpAction("Add the MCP entry, then run setup again.", 0)).toBe("Add the MCP entry, then run setup again.");
   expect(setupFollowUpAction(undefined, 1)).toBe("Full setup leaves 1 Skill file change to `make-docs setup skills`. Run it to apply that change.");
   expect(setupFollowUpAction(null, 0)).toBeNull();
-  // The target is quoted the way other make-docs next actions quote it, which also works in Windows shells.
-  expect(setupFollowUpAction(undefined, 2, "/work/my project")).toContain('`make-docs setup skills --target "/work/my project"`');
-  expect(setupFollowUpAction(undefined, 2, "C:\\My Project")).toContain('`make-docs setup skills --target "C:\\\\My Project"`');
+  // The target is text after the command, never inside it: no quoting of a path is safe in every shell.
+  expect(setupFollowUpAction(undefined, 2, "/work/my project")).toBe("Full setup leaves 2 Skill file changes to `make-docs setup skills`. Go to the project folder and run `make-docs setup skills` there to apply them. Project folder: /work/my project");
+  expect(setupFollowUpAction(undefined, 2, "C:\\My Project")).toBe("Full setup leaves 2 Skill file changes to `make-docs setup skills`. Go to the project folder and run `make-docs setup skills` there to apply them. Project folder: C:\\My Project");
 });

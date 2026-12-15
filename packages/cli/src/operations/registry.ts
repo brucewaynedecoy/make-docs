@@ -796,9 +796,9 @@ export async function invokeOperation(
         });
       } catch (error) {
         if (refuseAgentRelease && error instanceof StoreAccessStateError) {
-          const {checkoutReleaseApplyCommand}=await import('../store/installation-state');
+          const {checkoutReleaseApplyNextAction}=await import('../store/installation-state');
           const fields=parsed.data as {checkoutId:string;reviewDigest:string};
-          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyCommand(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
+          throw makeStoreAccessStateError({code:'store-denied',operation:id,reason:'This caller is not admitted to release the holder checkout.',nextAction:`Run this in a terminal: ${checkoutReleaseApplyNextAction(targetRoot,fields.checkoutId,fields.reviewDigest)}`,details:{reason:'claim-holder-not-admitted',priorCode:error.code}});
         }
         if (explainDenial && error instanceof StoreAccessStateError) throw explainDenial(error);
         throw error;

@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "../project-folder-next-action";
 import { makeDocsInvocation } from "../self/invocation";
 import path from "node:path";
 import {
@@ -50,17 +51,8 @@ export interface HarnessOperationPolicyResult extends ProjectHarnessAccessProjec
   methods: readonly HarnessConnectionMethod[];
 }
 
-/**
- * A next action that names a command to run in the project folder (issue #88).
- *
- * The folder path is never part of the command. A path can hold spaces, quotes, `$(...)`, backticks, or the
- * backslashes of a Windows path, and no one quoting is safe in every shell. JSON quotes are not shell quotes. So
- * the text tells the person to run the command in the folder, and it gives the path after the command, as text.
- * This is the form of `absentStoreNextAction` in `store/installation-state.ts`.
- */
-export function projectFolderNextAction(command: string, purpose: string, targetRoot: string): string {
-  return `Go to the project folder and run \`${command}\` there ${purpose} Project folder: ${targetRoot}`;
-}
+// The shared form of a next action that names a command to run in the project folder (issue #88).
+export { projectFolderNextAction };
 
 export class HarnessOperationAccessDeniedError extends StoreAccessStateError {
   constructor(

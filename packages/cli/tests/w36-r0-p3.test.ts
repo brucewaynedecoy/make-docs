@@ -295,10 +295,52 @@ it('#88: an access refusal names the command to run in the project folder, with 
  }
  expect(projectFolderNextAction('make-docs project state status','and use its exact recovery action.',plain)).toBe('Go to the project folder and run `make-docs project state status` there and use its exact recovery action. Project folder: /fixture/project');
 });
-it('#88: no message in harness-policy.ts or registry.ts puts a folder path inside a command',async()=>{
- const {readFileSync}=await import('node:fs');
- for(const file of ['src/operations/harness-policy.ts','src/operations/registry.ts']){
-  const source=readFileSync(file,'utf8');
-  expect(source).not.toMatch(/--target(-root)? \$\{/);expect(source).not.toMatch(/JSON\.stringify\((input\.)?targetRoot\)/);
+it('#88: no message in packages/cli/src puts a folder path inside a command',async()=>{
+ const {readFileSync,readdirSync}=await import('node:fs'),{join}=await import('node:path');
+ const files:string[]=[],walk=(folder:string):void=>{for(const entry of readdirSync(folder,{withFileTypes:true})){const file=join(folder,entry.name);if(entry.isDirectory()){if(file!==join('src','mcp','assets'))walk(file);}else if(/\.(ts|tsx|mjs)$/.test(entry.name))files.push(file);}};
+ walk('src');expect(files.length).toBeGreaterThan(200);
+ // A target flag never takes a value that the code puts into the text: no template value, no JSON quotes, no shell quotes.
+ const banned=[/--target(-root)?[ =]['"\\]*\$\{/,/--target(-root)?[ =]['"\\]*['"`]\s*\+/,/JSON\.stringify\((input\.)?(targetRoot|targetDir|projectRoot|root|rootPath)\)\}/];
+ const found:string[]=[];
+ for(const file of files){const lines=readFileSync(file,'utf8').split('\n');lines.forEach((line,index)=>{if(banned.some(pattern=>pattern.test(line)))found.push(`${file}:${index+1}`);});}
+ expect(found).toEqual([]);
+});
+it('#88: each next action that names a command for a folder gives the path as text after the command',async()=>{
+ const {projectFolderNextAction,isPlainCommandWord,commandPathValues}=await import('../src/project-folder-next-action');
+ const {skillChangesNextAction}=await import('../src/migration'),{skillAdoptionRecoveryAction}=await import('../src/skills-adoption'),{settleChoices}=await import('../src/operations/work/work-store/conflict-report');
+ const {checkoutReleaseApplyNextAction,canonicalInstallationPath}=await import('../src/store/installation-state');
+ const folder='/fixture/my project/$(x) `y` "z" C:\\Users\\me',digest='a'.repeat(64);
+ const commands=(text:string)=>[...text.matchAll(/`([^`]*)`/g)].map(match=>match[1]);
+ // A plain folder shows that no command holds the path. The unsafe folder shows the exact text.
+ const plain='/fixture/project',texts=(root:string)=>[skillChangesNextAction(2,root),skillAdoptionRecoveryAction(root,'op-1'),checkoutReleaseApplyNextAction(root,'checkout-1',digest)];
+ for(const text of texts(plain)){
+  expect(commands(text).length).toBeGreaterThan(0);
+  for(const command of commands(text)){expect(command).not.toContain(plain);expect(command).not.toMatch(/--target/);}
+  expect(text.endsWith(` Project folder: ${plain}`)).toBe(true);
  }
+ expect(skillChangesNextAction(2,folder)).toBe(`Full setup leaves 2 Skill file changes to \`make-docs setup skills\`. Go to the project folder and run \`make-docs setup skills\` there to apply them. Project folder: ${folder}`);
+ expect(skillChangesNextAction(1)).toBe('Full setup leaves 1 Skill file change to `make-docs setup skills`. Run it to apply that change.');
+ expect(skillAdoptionRecoveryAction(folder,'op-1')).toBe(`Go to the project folder and run \`make-docs project state recover op-1 --resume --dry-run\` there to inspect the recovery. Project folder: ${folder}`);
+ expect(checkoutReleaseApplyNextAction(folder,'checkout-1',digest)).toMatch(new RegExp(`^Go to the project folder and run \`.*make-docs project release apply --checkout "checkout-1" --review ${digest}\` there to release the claim\\. Project folder: `));
+ expect(checkoutReleaseApplyNextAction(folder,'checkout-1',digest).endsWith(` Project folder: ${folder}`)).toBe(true);
+ expect(canonicalInstallationPath).toBeTypeOf('function');
+ // A relative path value stays in a command only when it is a plain word in every shell.
+ for(const word of ['docs/work/2026-01-01-x/01-phase.md','docs/a=docs/b','a_b.c:d@e+f'])expect(isPlainCommandWord(word)).toBe(true);
+ for(const word of ['docs/my work','a$b','a`b','a"b',"a'b",'C:\\Users\\me','a%PATH%','--flag','a;b','a&b','a|b','a(b)','','a*b'])expect(isPlainCommandWord(word)).toBe(false);
+ expect(commandPathValues('--exclude','<path>',[])).toEqual({args:'',note:''});
+ expect(commandPathValues('--exclude','<path>',['docs/a','docs/b'])).toEqual({args:' --exclude docs/a --exclude docs/b',note:''});
+ expect(commandPathValues('--exclude','<path>',['docs/a','docs/my work'])).toEqual({args:' --exclude <path>',note:' Give `--exclude <path>` once for each of these values: docs/a, docs/my work.'});
+ const safe=settleChoices('both-changed','docs/work/x/01-phase.md'),unsafe=settleChoices('both-changed',"docs/work/it's spaced/01-phase.md");
+ for(const choice of safe){expect(choice.command).toContain(' docs/work/x/01-phase.md');expect(choice.effect).not.toContain('<path>');}
+ for(const choice of unsafe){expect(choice.command).toContain('<path>');expect(choice.command).not.toContain('spaced');expect(choice.effect.endsWith(" Put the path of this file in place of `<path>`: docs/work/it's spaced/01-phase.md")).toBe(true);}
+ // A path ends its line: the next action after it starts on a new line. Other parts join with one space, as before.
+ const {joinNextActions}=await import('../src/project-folder-next-action'),{setupFollowUpAction}=await import('../src/migration');
+ expect(joinNextActions(['Add the entry.','Run setup again.'])).toBe('Add the entry. Run setup again.');
+ expect(joinNextActions([projectFolderNextAction('make-docs setup system','again.',folder),'docs/a.md is kept unchanged.'])).toBe(`Go to the project folder and run \`make-docs setup system\` there again. Project folder: ${folder}\ndocs/a.md is kept unchanged.`);
+ expect(joinNextActions([])).toBe('');
+ expect(setupFollowUpAction(projectFolderNextAction('make-docs setup system','again.',plain),1,plain)).toBe('Go to the project folder and run `make-docs setup system` there again. Project folder: /fixture/project\nFull setup leaves 1 Skill file change to `make-docs setup skills`. Go to the project folder and run `make-docs setup skills` there to apply that change. Project folder: /fixture/project');
+ // A saved next action is cut at 1024 characters. The command comes first, so the cut never reaches it.
+ const long=projectFolderNextAction('make-docs project state status','before recovery.',`/${'long-folder/'.repeat(120)}`).slice(0,1024);
+ expect(long.startsWith('Go to the project folder and run `make-docs project state status` there before recovery. Project folder: /long-folder/')).toBe(true);expect(long).toHaveLength(1024);
+ expect(projectFolderNextAction('make-docs setup','again.',folder)).toBe(`Go to the project folder and run \`make-docs setup\` there again. Project folder: ${folder}`);
 });

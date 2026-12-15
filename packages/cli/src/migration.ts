@@ -1,3 +1,4 @@
+import { joinNextActions, projectFolderNextAction } from "./project-folder-next-action";
 import { withStoreSchemaMigrationCoordination } from './store/installation-state';
 import { validateUatCheckpoint10 } from "./operations/uat/ops";
 import { createHash, randomUUID } from "node:crypto";
@@ -1805,23 +1806,24 @@ export function skillChangesLeftForSkillsSetup(installPlan: InstallPlan): Planne
 export const SKILL_CHANGES_ROUTE = "make-docs setup skills";
 
 /**
- * The exact `setup skills` command, with the reviewed target when setup ran on another directory.
- * The target uses the double-quoted form that other make-docs next actions use, so a path with spaces also works in Command Prompt and PowerShell.
+ * Where to run `setup skills` when setup ran on another directory: the reviewed target, as text after the command.
+ * The folder path is never part of the command (`projectFolderNextAction`).
  */
-export function skillChangesRoute(targetDir?: string): string {
-  if (!targetDir) return SKILL_CHANGES_ROUTE;
-  return `${SKILL_CHANGES_ROUTE} --target ${JSON.stringify(targetDir)}`;
+function skillChangesFolderStep(targetDir: string | undefined, purpose: string): string {
+  return targetDir
+    ? projectFolderNextAction(SKILL_CHANGES_ROUTE, purpose, targetDir)
+    : `Run it ${purpose}`;
 }
 
 export function skillChangesNextAction(count: number, targetDir?: string): string {
-  return `Full setup leaves ${count} Skill file ${count === 1 ? "change" : "changes"} to \`${skillChangesRoute(targetDir)}\`. Run it to apply ${count === 1 ? "that change" : "them"}.`;
+  return `Full setup leaves ${count} Skill file ${count === 1 ? "change" : "changes"} to \`${SKILL_CHANGES_ROUTE}\`. ${skillChangesFolderStep(targetDir, `to apply ${count === 1 ? "that change" : "them"}.`)}`;
 }
 
 /** Names every follow-up that remains after setup: a blocked platform action and any Skill changes left to `setup skills`. */
 export function setupFollowUpAction(blockedPlatformAction: string | null | undefined, skillChangesLeft: number, targetDir?: string): string | null {
   const actions = [blockedPlatformAction, skillChangesLeft > 0 ? skillChangesNextAction(skillChangesLeft, targetDir) : undefined]
     .filter((action): action is string => Boolean(action));
-  return actions.length ? actions.join(" ") : null;
+  return actions.length ? joinNextActions(actions) : null;
 }
 
 function mustPreserveOutsideP5(action: PlannedAction): boolean {

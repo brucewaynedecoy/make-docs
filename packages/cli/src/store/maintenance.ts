@@ -1,3 +1,4 @@
+import { projectFolderNextAction } from "../project-folder-next-action";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, unlinkSync } from "node:fs";
@@ -570,10 +571,6 @@ export function evaluateStoreDecisions(db: StoreDatabase, env: StoreMaintenanceE
 
 const leftoverById = new Map(STORE_BLOCKING_LEFTOVERS.map((leftover) => [leftover.id, leftover]));
 
-function shellQuote(value: string): string {
-  return /^[A-Za-z0-9_./:=@%+-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
-}
-
 /**
  * The crash leftovers that block this computer now (table-catalog.ts
  * STORE_BLOCKING_LEFTOVERS), each with why it blocks and what clears it.
@@ -644,8 +641,8 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
     add("STORE-LEFTOVER-007", id, false,
       `The ${text(operation.status)} operation ${text(operation.operation)} in ${rootPath} has no lock and no running owner. No fixed rule applies.`,
       detached && text(operation.operation).startsWith("project.layout")
-        ? `Run make-docs project layout verify ${shellQuote(id)} --target-root ${shellQuote(rootPath)}.`
-        : `Run make-docs project state status --target-root ${shellQuote(rootPath)} and use its recovery action.`);
+        ? projectFolderNextAction(`make-docs project layout verify ${id}`, "to verify the layout.", rootPath)
+        : projectFolderNextAction("make-docs project state status", "and use its recovery action.", rootPath));
   }
   return leftovers;
 }

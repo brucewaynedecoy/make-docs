@@ -1,3 +1,4 @@
+import { joinNextActions, projectFolderNextAction } from "./project-folder-next-action";
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
 import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
@@ -1543,7 +1544,8 @@ async function runResolvedCli(
   // Recomputed from the current plan, because a later review reload can replace the plan.
   const skillChangesLeftNow = () => !parsed.adopt && !freshInstallTarget && hasInstallMutation &&
     completedRemovalHandoff.status !== "ready" ? skillChangesLeftForSkillsSetup(plan) : [];
-  const skillRouteTarget = parsed.targetDir;
+  // The folder is text after the command, so it is the full path, not the path as typed.
+  const skillRouteTarget = parsed.targetDir ? targetDir : undefined;
   const skillChangesLeft = skillChangesLeftNow();
   const shownProjectActions: PlannedAction[] = skillChangesLeft.length === 0 ? plan.actions : plan.actions.map((action) =>
     skillChangesLeft.includes(action)
@@ -2112,7 +2114,7 @@ async function runResolvedCli(
   const retiredLayoutNextAction = retiredLayoutOperationIds.length ? "Preview and prepare a new layout." : null;
   if (retiredLayoutNextAction && !jsonOutput) output.write(`Retired prepared layout operations: ${retiredLayoutOperationIds.join(", ")}.\n${retiredLayoutNextAction}\n`);
   const keptPaths = [...new Set([...(plan.ownershipItems?.filter(item => item.disposition === "keep" || (item.classification === "project-owned" && item.disposition !== "overwrite")).map(item => item.path) ?? []), ...plan.actions.filter(action => action.reviewedConflictResolution === "skip").map(action => action.relativePath)])];
-  const keptNextAction = keptPaths.length ? `${keptPaths.map(file => `${file} is kept unchanged.`).join(" ")} Guarded commands still refuse these paths. To return a path to management, run ${makeDocsInvocation()} setup reconfigure --target ${JSON.stringify(targetDir)} --conflict-resolution <path>=overwrite and review the plan.` : null;
+  const keptNextAction = keptPaths.length ? `${keptPaths.map(file => `${file} is kept unchanged.`).join(" ")} Guarded commands still refuse these paths. To return a path to management: ${projectFolderNextAction(`${makeDocsInvocation()} setup reconfigure --conflict-resolution <path>=overwrite`, "and review the plan.", targetDir)}` : null;
   if (keptNextAction && !jsonOutput) output.write(`${keptNextAction}\n`);
   const appliedSkillChangesLeft = skillChangesLeftNow();
   if (appliedSkillChangesLeft.length > 0 && !jsonOutput) {
@@ -2146,7 +2148,7 @@ async function runResolvedCli(
       retiredLayoutOperationIds,
       projectActions: applied.appliedActions, ownershipItems: plan.ownershipItems, installedAssets: plan.installedAssets, resourcesSource: plan.resourcesSource, resourcesPending: plan.resourcesPending, resourceProposal: plan.resourceProposal,
       failedCondition: null,
-      nextAction: [setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget), keptNextAction, retiredLayoutNextAction].filter(Boolean).join(" ") || null,
+      nextAction: joinNextActions([setupFollowUpAction(systemSetup.blocked[0]?.nextAction, appliedSkillChangesLeft.length, skillRouteTarget), keptNextAction, retiredLayoutNextAction].filter((action): action is string => Boolean(action))) || null,
     });
   } else if (systemSetup.status === "partial") {
     output.write("Project setup: ready. MCP setup still needs manual work for these platforms:\n");

@@ -1039,7 +1039,8 @@ describe("W30 R0 P3 MCP grants and CLI parity", () => {
       expect(error, name).toBeInstanceOf(StoreAccessStateError);
       expect(error.code, name).toBe("store-denied");
       expect(error.reason, name).toContain(`This call acts on project aurora (${PROJECT_ID})`);
-      expect(error.nextAction, name).toContain(`make-docs setup --target ${JSON.stringify(aurora)}`);
+      expect(error.nextAction, name).toMatch(/^Allow .+ for this agent in project aurora \([^)]+\)\. Go to the project folder and run `make-docs setup` there and grant .+ to this harness, then retry\. Project folder: /);
+      expect(error.nextAction.endsWith(` Project folder: ${aurora}`), name).toBe(true);
     }
     // A project with its own grant: the same calls work from the agent's other folder.
     const boreal = grantedProject("boreal");

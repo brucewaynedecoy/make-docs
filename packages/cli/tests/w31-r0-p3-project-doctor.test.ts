@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callMakeDocsMcpTool, listMakeDocsMcpTools } from "../src/mcp/tools";
 import { createExecutionContext, OperationWriteDeniedError } from "../src/operations/context";
 import { getOperation, invokeOperation, operationCliCommand } from "../src/operations/registry";
-import { checkProjectDoctor, fixProjectDoctor, shellQuote, type DoctorCheckResult, type DoctorFixResult } from "../src/operations/project/doctor";
+import { checkProjectDoctor, fixProjectDoctor, type DoctorCheckResult, type DoctorFixResult } from "../src/operations/project/doctor";
 import { applyTaskIdCase, scanTaskIdCase } from "../src/operations/project/doctor/task-id-case";
 import { runProjectCommand } from "../src/run/root-operations";
 import { getInstallationCheckoutId, readInstallationStatus } from "../src/store/installation-state";
@@ -211,7 +211,7 @@ describe("W31 R0 P3 project doctor check (A7, A9, A10, A11)", () => {
     expect(text).toContain("Skipped: docs/work/2026-01-01-w1-r0-sample/03-history.md (history record)");
     expect(text).toContain("Note: A prose finding is a lower-case t and a number");
     expect(text.indexOf("Project doctor:")).toBeLessThan(text.indexOf(`${SAMPLE}/01-phase.md`));
-    expect(text).toMatch(/Review digest: [a-f0-9]{64}\nNext: Review each finding\. Then run: make-docs project doctor fix --review /);
+    expect(text).toMatch(/Review digest: [a-f0-9]{64}\nNext: Review each finding\. Go to the project folder and run `make-docs project doctor fix --review [a-f0-9]{64}` there to apply the fix\. Project folder: /);
   });
 });
 
@@ -331,9 +331,8 @@ describe("W31 R0 P3 project doctor fix (A8)", () => {
     const result = fixProjectDoctor({ projectRoot: root, review: check.reviewDigest, exclusions: [EXCLUDED], storeRoot: store });
     expect(result.undo).toMatchObject({ method: "backup", command: null });
     expect(result.undo.instructions).toBe("Git does not track these files. To undo the fix, copy each backup file back over its changed file.");
-    expect(shellQuote("a b'c")).toBe("'a b'\\''c'");
-    expect(shellQuote("docs/work/x.md")).toBe("docs/work/x.md");
-    expect(result.nextAction).toBe(`Run make-docs project doctor check --exclude ${EXCLUDED} --target-root ${shellQuote(result.targetRoot)} to confirm that it finds nothing.`);
+    // The folder path is text after the command, never inside it. A plain excluded path stays in the command.
+    expect(result.nextAction).toBe(`Go to the project folder and run \`make-docs project doctor check --exclude ${EXCLUDED}\` there to confirm that it finds nothing. Project folder: ${result.targetRoot}`);
   });
 
   it("refuses a file that changed after the check, names it, and changes nothing", () => {
