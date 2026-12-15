@@ -1,248 +1,276 @@
 // The long check of the fleet: each state is what its name says. It runs the real published
 // packages. Normal pull request checks do not run it. Use: npm run test:fleet
 import assert from 'node:assert/strict';
-import { accessSync, constants, existsSync, lstatSync, readFileSync } from 'node:fs';
+import { accessSync, constants, existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { Fleet } from '../fleet/fleet.mjs';
-import { FLEET_MARKER, isInside, removeFleetRoot } from '../fleet/guard.mjs';
-import { buildState, LAST_OLD, STATES, unpluggedFolder } from '../fleet/states.mjs';
+import { Fleet, STAND_IN } from '../fleet/fleet.mjs';
+import { FLEET_MARKER, isInside, removeFleetRoot, writeFile } from '../fleet/guard.mjs';
+import { buildState, STATES, unpluggedFolder } from '../fleet/states.mjs';
+import { assertCancelled, assertComputer, assertCopies, assertOldUpdate, beforeUpdate, done, edited, half, newText, old, olderText, ROUTERS } from './fleet-proof.mjs';
 
 const WINDOWS = process.platform === 'win32';
 // One fixed folder. A folder that a fleet did not make is never removed.
 const root = process.env.MAKE_DOCS_FLEET_ROOT ?? path.join(os.tmpdir(), 'make-docs-fleet-states');
 const only = process.env.MAKE_DOCS_FLEET_STATES?.split(',');
 let fleet;
+let NEWEST;
 test.before(() => {
   if (existsSync(path.join(root, FLEET_MARKER))) removeFleetRoot(root);
-  fleet = new Fleet({ root, candidate: process.env.MAKE_DOCS_FLEET_CANDIDATE });
+  const candidate = process.env.MAKE_DOCS_FLEET_CANDIDATE;
+  // Without a candidate, a stand-in with another version number shows which states have the newest copy.
+  fleet = new Fleet({ root, candidate, standIn: !candidate });
+  NEWEST = candidate ? fleet.packages.at(-1).version : STAND_IN;
 });
 test.after(() => {
   if (process.env.MAKE_DOCS_FLEET_KEEP === '1') fleet?.stop();
   else fleet?.remove();
 });
 
-const ROUTERS = ['AGENTS.md', 'CLAUDE.md'];
 const both = version => ({ nvm: version, homebrew: version });
-/** The real version that reads the status. It must be able to open the Store. */
-const reader = computer => ({ copy: computer.copies.find(copy => existsSync(copy.script))?.name });
+const four = (...rows) => Object.fromEntries(['alpha', 'beta', 'gamma', 'delta'].map((name, index) => [name, rows[index] ?? old()]));
+/** Use this copy to read the status. It must be able to open the Store. */
+const NVM = { copy: 'nvm' };
+const oldStore = (copies, projects, more) => ({ schema: 9, copies, projects, ...more });
+const newStore = (copies, projects, more) => ({ schema: 10, copies, projects, read: NVM, ...more });
 
-/** Compare what a real version says with the name of the state. */
-function assertProject(computer, project, kind, options = reader(computer)) {
-  const status = computer.status(project, options);
-  const expected = {
-    old: { status: 'ready', assets: 'upgrade-required', stale: ROUTERS, edited: [], pending: null },
-    done: { status: 'ready', assets: 'compatible', stale: [], edited: [], pending: null },
-    // Today a real version says "edited" here, although nobody edited the file.
-    changedTogether: { status: 'ready', assets: 'conflict', stale: [], edited: ROUTERS, pending: null },
-    edited: { status: 'ready', assets: 'conflict', stale: ['CLAUDE.md'], edited: ['AGENTS.md'], pending: null },
-    failed: { status: 'recovery-required', assets: 'conflict', stale: ['CLAUDE.md'], edited: ['AGENTS.md'], pending: 'failed' },
-    stopped: { status: 'recovery-required', assets: 'conflict', stale: ['CLAUDE.md'], edited: ['AGENTS.md'], pending: 'pending' },
-  }[kind];
-  for (const [key, value] of Object.entries(expected)) assert.deepEqual(status[key], value, `${project} must be "${kind}": ${key} is ${JSON.stringify(status[key])}`);
-  return status;
-}
+const NESTED = ['crates/ursa-core', 'crates/ursa-host'];
+const NESTED_FILES = NESTED.flatMap(name => ROUTERS.map(file => `${name}/${file}`));
+const remoteWork = count => Array.from({ length: count }, (_, index) => `Remote work ${count - index}`);
 
-/** Schema 9 and older: read the record itself. A new version would have to change the Store. */
-function assertOldRecords(built, version, schema) {
-  const { computer, projects } = built;
-  assert.equal(computer.storeFacts().schema, schema);
-  for (const project of projects) {
-    assert.equal(computer.record(project).manifest.packageVersion, version);
-    assert.equal(computer.git(project, 'status', '--short'), '');
-  }
-}
-
-function assertPartlyDone(built, kinds = {}) {
-  const { computer, projects, done } = built;
-  assert.equal(computer.storeFacts().schema, 10);
-  for (const project of projects) assertProject(computer, project, kinds[project] ?? (done.includes(project) ? 'done' : 'old'));
-}
-
-function assertStoppedByPerson(cancel) {
-  assert.equal(cancel.timedOut, false);
-  assert.match(cancel.text, /Project setup was not approved/);
-}
-
-const behind = (computer, project) => Number(computer.git(project, 'rev-list', '--count', 'HEAD..@{upstream}'));
-const remoteChanged = (computer, project) => computer.git(project, 'diff', '--name-only', 'HEAD...@{upstream}').split('\n').filter(Boolean);
-
-function assertUrsa(built, { nestedKind = 'old', stillBehind = built.behind, branch = 'main' } = {}) {
-  const { computer, nested } = built;
-  assert.equal(computer.storeFacts().schema, 10);
-  assert.deepEqual(computer.installedVersions(), both(LAST_OLD));
-  assertProject(computer, 'lanyard', 'done');
-  assertProject(computer, 'ursa', 'edited');
-  for (const project of nested) assertProject(computer, project, nestedKind);
-  assert.equal(new Set(['ursa', ...nested].map(project => computer.record(project).checkout.project_id)).size, 3);
-  assert.equal(computer.git('ursa', 'branch', '--show-current'), branch);
-  if (branch === 'main') assert.equal(behind(computer, 'ursa'), stillBehind);
-  assert(computer.git('ursa', 'branch', '--format=%(refname:short)').split('\n').length >= 4 + built.worktrees);
-  assert.equal(computer.git('ursa', 'worktree', 'list', '--porcelain').match(/^worktree /gm).length, built.worktrees + 1);
-  assert.match(computer.git('ursa', 'status', '--short'), /^ ?M AGENTS\.md$/m);
-  assert.match(computer.git('ursa', 'status', '--short'), /^A {2}src\/draft\.rs$/m);
+/** The ursa shape: the root needs the person, and the nested projects have the given row. */
+function assertUrsa(computer, { copies = both('2.2.1'), nested = old(), worktrees = 2, remote, after }) {
+  const first = { commits: ['Set up the nested projects', 'Set up Make Docs'], text: { '': '2.1.2', [`${NESTED[0]}/`]: '2.1.2', [`${NESTED[1]}/`]: '2.1.2' } };
+  const updated = { commits: ['Update Make Docs', ...remoteWork(12), ...first.commits], text: { '': '2.1.2', [`${NESTED[0]}/`]: '2.2.1', [`${NESTED[1]}/`]: '2.2.1' } };
+  const branches = { main: after ? updated : first, 'feature/a': first, 'feature/b': first, 'release/old': first };
+  for (let index = 1; index <= worktrees; index += 1) branches[`worktree/${index}`] = { commits: first.commits };
+  const branch = after ?? 'main';
+  const { commits } = branches[branch];
+  delete branches[branch];
+  const root = edited('title "Agent Instructions of Ursa"', { branch, commits, branches, nested: NESTED, remote, files: branch === 'main' && after ? ['notes/remote.md'] : [], status: [' M AGENTS.md', ' M README.md', 'A  src/draft.rs'] });
+  assertComputer(computer, newStore(copies, { lanyard: done(), ursa: root, [`ursa/${NESTED[0]}`]: nested, [`ursa/${NESTED[1]}`]: nested }, { others: ['ursa-worktrees'] }));
+  const work = realpathSync.native(computer.work);
+  const trees = [...computer.git('ursa', 'worktree', 'list', '--porcelain').matchAll(/^worktree (.+)$/gm)].map(match => path.resolve(match[1]));
+  assert.deepEqual(trees.sort(), [path.join(work, 'ursa'), ...Array.from({ length: worktrees }, (_, index) => path.join(work, 'ursa-worktrees', `wt-${index + 1}`))].sort());
 }
 
 const PROVE = {
-  'old-2.0.9'(built) { assert.deepEqual(built.computer.installedVersions(), both('2.0.9')); assertOldRecords(built, '2.0.9', 6); },
-  'old-2.1.1'(built) { assert.deepEqual(built.computer.installedVersions(), both('2.1.1')); assertOldRecords(built, '2.1.1', 9); },
-  'old-2.1.2'(built) { assert.deepEqual(built.computer.installedVersions(), both('2.1.2')); assertOldRecords(built, '2.1.2', 9); },
-  'new-tool-2.2.0-schema-9'(built) { assert.deepEqual(built.computer.installedVersions(), both('2.2.0')); assertOldRecords(built, '2.1.2', 9); },
-  'new-tool-2.2.1-schema-9'(built) {
-    const { computer } = built;
-    assert.deepEqual(computer.installedVersions(), both('2.2.1'));
-    assertOldRecords(built, '2.1.2', 9);
+  'old-2.0.9': ({ computer }) => assertComputer(computer, { ...oldStore(both('2.0.9'), four(old('2.0.9'), old('2.0.9'), old('2.0.9'), old('2.0.9'))), schema: 6 }),
+  'old-2.1.1': ({ computer }) => assertComputer(computer, oldStore(both('2.1.1'), four(old('2.1.1'), old('2.1.1'), old('2.1.1'), old('2.1.1')))),
+  'old-2.1.2': ({ computer }) => assertComputer(computer, oldStore(both('2.1.2'), four())),
+  'new-tool-2.2.0-schema-9': ({ computer }) => assertComputer(computer, oldStore(both('2.2.0'), four())),
+  'new-tool-2.2.1-schema-9'({ computer }) {
+    assertComputer(computer, oldStore(both('2.2.1'), four()));
     const update = computer.makeDocs(['update'], { check: false });
     assert.notEqual(update.status, 0, 'The old update refuses here.');
-    assert.equal(computer.storeFacts().schema, 9);
+    assertComputer(computer, oldStore(both('2.2.1'), four()));
   },
-  'gave-up-2.2.0'(built) { assert.deepEqual(built.computer.installedVersions(), both('2.2.0')); assertPartlyDone(built); },
-  'mini'(built) {
-    const { computer } = built;
-    assert.deepEqual(computer.installedVersions(), both('2.2.1'));
-    assertStoppedByPerson(built.cancel);
-    assertPartlyDone(built);
-    assert.equal(computer.git('ursa', 'status', '--short'), '');
-    assert.deepEqual(computer.storeFacts().operations.filter(row => row.status !== 'completed'), []);
+  'gave-up-2.2.0': ({ computer }) => assertComputer(computer, newStore(both('2.2.0'), four(done('2.2.0')))),
+  'mini'({ computer }) {
+    assertComputer(computer, newStore(both('2.2.1'), { lanyard: done(), ursa: old(), alpha: old(), beta: old(), gamma: old(), delta: old() }));
+    assertCancelled(computer, 'ursa');
     // Both agent tools start the copy that is first on PATH.
     for (const file of [path.join(computer.env.CODEX_HOME, 'config.toml'), path.join(computer.home, '.claude.json')]) assert(readFileSync(file, 'utf8').includes(WINDOWS ? 'make-docs' : computer.copy('nvm').script), file);
   },
-  'one-copy-behind'(built) { assert.deepEqual(built.computer.installedVersions(), { nvm: LAST_OLD, homebrew: '2.1.2' }); assertPartlyDone(built); },
-  'tool-newest'(built) { assert.deepEqual(built.computer.installedVersions(), both(fleet.newest)); assertPartlyDone(built); },
-  'setup-cancelled'(built) { assertStoppedByPerson(built.cancel); assertPartlyDone(built); assert.equal(built.computer.git('beta', 'status', '--short'), ''); },
-  'setup-failed'(built) { assertPartlyDone(built, { beta: 'failed' }); assert.deepEqual(built.computer.storeFacts().locks, []); assert.equal(built.computer.git('beta', 'status', '--short'), 'M AGENTS.md'); },
-  'pulled'(built) {
-    assertPartlyDone(built, { alpha: 'changedTogether', beta: 'changedTogether' });
-    for (const project of built.pulled) for (const file of ROUTERS) assert.equal(built.computer.read(project, file), built.first.read(project, file));
-    for (const project of built.pulled) assertProject(built.first, project, 'done');
-  },
-  'stopped-setup'(built) {
-    const { computer } = built;
-    const facts = computer.storeFacts();
-    assert.equal(facts.locks.length, 1);
-    assert.throws(() => process.kill(Number(facts.locks[0].pid), 0), { code: 'ESRCH' }, 'The process of the lock must be gone.');
-    assertPartlyDone(built, { beta: 'stopped' });
+  'one-copy-behind': ({ computer }) => assertComputer(computer, newStore({ nvm: '2.2.1', homebrew: '2.1.2' }, four(done()))),
+  'tool-newest': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), four(done()))),
+  'setup-cancelled'({ computer }) { assertComputer(computer, newStore(both('2.2.1'), four(done()))); assertCancelled(computer, 'beta'); },
+  'setup-failed': ({ computer }) => assertComputer(computer, newStore(both('2.2.1'), four(done(), half('failed')), { open: { beta: 'failed' } })),
+  'pulled': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), { local: done(), alpha: newText({ remote: { behind: 0 } }), beta: newText({ remote: { behind: 0 } }) })),
+  'stopped-setup'({ computer }) {
+    assertComputer(computer, newStore(both('2.2.1'), four(done(), half('stopped')), { open: { beta: 'pending' }, lock: 'beta' }));
     // This one dead lock stops setup in every other project today.
     const other = computer.json(['setup', '--yes', '--target', computer.project('gamma')], { cwd: computer.project('gamma') });
     assert.match(other.value.message, /active installation lock/);
   },
-  'schema-9-pulled'(built) {
-    const { computer } = built;
-    assert.equal(computer.storeFacts().schema, 9);
-    assert.deepEqual(computer.installedVersions(), both('2.1.2'));
-    for (const project of built.pulled) {
-      assert.equal(computer.record(project).manifest.packageVersion, '2.1.2');
-      for (const file of ROUTERS) assert.equal(computer.read(project, file), built.first.read(project, file));
-      assertProject(computer, project, 'changedTogether');
-    }
+  'schema-9-pulled': ({ computer }) => assertComputer(computer, oldStore(both('2.1.2'), { local: old('2.1.2', { says: 'done' }), alpha: newText({ remote: { behind: 0 } }), beta: newText({ remote: { behind: 0 } }) }, { read: NVM })),
+  'mixed-copies-new-first'({ computer }) {
+    assertComputer(computer, newStore({ nvm: NEWEST, homebrew: '2.1.2' }, four(done())));
+    assert.equal(computer.env.PATH.split(path.delimiter)[0], computer.copy('nvm').bin);
   },
-  'mixed-copies-new-first'(built) { assert.deepEqual(built.computer.installedVersions(), { nvm: fleet.newest, homebrew: '2.1.2' }); assert.equal(built.computer.pathOrder[0], 'nvm'); assertPartlyDone(built); },
-  'mixed-copies-old-first'(built) {
-    const { computer } = built;
-    assert.deepEqual(computer.installedVersions(), { nvm: fleet.newest, homebrew: '2.1.2' });
-    assertPartlyDone(built);
+  'mixed-copies-old-first'({ computer }) {
+    assertComputer(computer, newStore({ nvm: NEWEST, homebrew: '2.1.2' }, four(done())));
     assert.equal(computer.env.PATH.split(path.delimiter)[0], computer.copy('homebrew').bin);
     assert.notEqual(computer.json(['project', 'state', 'status', '--json'], { copy: 'homebrew', cwd: computer.project('beta') }).value?.status, 'ready', 'The old copy cannot use the new Store.');
   },
-  'npx-only'(built) {
-    const { computer, projects } = built;
-    assert.deepEqual(computer.installedVersions(), { nvm: null });
-    assertOldRecords(built, '2.1.2', 9);
-    for (const project of projects) assertProject(computer, project, 'done', { npx: '2.1.2' });
+  'npx-only'({ computer }) {
+    // The record and the text are the same version, so 2.1.2 calls the project done.
+    const project = old('2.1.2', { says: 'done' });
+    assertComputer(computer, oldStore({ nvm: null }, { alpha: project, beta: project }, { read: { npx: '2.1.2' } }));
     assert.match(readFileSync(path.join(computer.env.CODEX_HOME, 'config.toml'), 'utf8'), /_npx/, 'The agent entry names the temporary npx folder.');
   },
-  'branch-changed'(built) {
-    const { computer } = built;
-    assertPartlyDone(built, { beta: 'changedTogether' });
-    assert.equal(computer.git('beta', 'branch', '--show-current'), 'before-update');
-    assert.equal(computer.git('beta', 'status', '--short'), '');
-    assert.equal(computer.record('beta').manifest.packageVersion, LAST_OLD);
-  },
-  'ursa'(built) { assert.equal(built.behind, 485); assert(built.worktrees > 60); assertUrsa(built); assert.deepEqual(remoteChanged(built.computer, 'ursa'), ['notes/remote.md']); },
-  'ursa-remote-changed'(built) {
-    assertUrsa(built, { stillBehind: built.behind + 1 });
-    assert.deepEqual(remoteChanged(built.computer, 'ursa'), [...built.nested.flatMap(project => ROUTERS.map(file => `${project.slice('ursa/'.length)}/${file}`)), 'notes/remote.md']);
-  },
-  'ursa-after-pull'(built) { assertUrsa(built, { nestedKind: 'done', stillBehind: 0 }); },
-  'ursa-after-branch-change'(built) { assertUrsa(built, { nestedKind: 'changedTogether', branch: 'feature/a' }); },
-  'stopped-after-tool'(built) { assert.deepEqual(built.computer.installedVersions(), { nvm: fleet.newest, homebrew: '2.1.2' }); assertOldRecords(built, '2.1.2', 9); },
-  'stopped-after-store'(built) { assert.deepEqual(built.computer.installedVersions(), both(fleet.newest)); assertPartlyDone(built); assert.equal(built.computer.storeFacts().checkouts.length, built.projects.length); },
-  'stopped-in-project'(built) { assertPartlyDone(built, { gamma: 'stopped' }); },
-  'stopped-after-project-3'(built) { assert.equal(built.done.length, 3); assertPartlyDone(built); },
-  'old-update-first'(built) {
-    assert.equal(built.update.status, 0);
-    assert.match(built.update.stdout, /completed/);
-    assert.deepEqual(built.computer.installedVersions(), { nvm: fleet.newest, homebrew: '2.1.2' });
-    assertOldRecords(built, '2.1.2', 9);
-  },
-  'old-update-wrong-copy'(built) {
-    assert.match(built.update.stdout, /completed/);
-    assert.deepEqual(built.computer.installedVersions(), { nvm: fleet.newest, homebrew: '2.1.2' }, 'The homebrew copy ran, and the nvm copy changed.');
-  },
-  'only-problems'(built) { assert.deepEqual(built.computer.installedVersions(), both(fleet.newest)); assertPartlyDone(built, { beta: 'edited' }); },
-  'all-done'(built) { assert.deepEqual(built.computer.installedVersions(), both(fleet.newest)); assert.deepEqual(built.done, built.projects); assertPartlyDone(built); },
-  'live-work-schema-9'(built) {
-    const { computer } = built;
-    assertOldRecords(built, '2.1.2', 9);
-    const [claim] = computer.storeFacts().claims;
-    assert(new Date(claim.expires_at) > new Date());
-    computer.install('nvm', LAST_OLD);
+  'branch-changed': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), { alpha: done(), beta: beforeUpdate() })),
+  'ursa': ({ computer }) => assertUrsa(computer, { worktrees: 61, remote: { behind: 485, files: ['notes/remote.md'] } }),
+  'ursa-remote-changed': ({ computer }) => assertUrsa(computer, { remote: { behind: 13, files: [...NESTED_FILES, 'notes/remote.md'] } }),
+  'ursa-after-pull': ({ computer }) => assertUrsa(computer, { copies: both(NEWEST), nested: done(), remote: { behind: 0 }, after: 'main' }),
+  'ursa-after-branch-change': ({ computer }) => assertUrsa(computer, { copies: both(NEWEST), nested: olderText(), after: 'feature/a' }),
+  'stopped-after-tool': ({ computer }) => assertComputer(computer, oldStore({ nvm: NEWEST, homebrew: '2.1.2' }, four())),
+  'stopped-after-store': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), four())),
+  'stopped-in-project': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), four(done(), done(), half('stopped')), { open: { gamma: 'pending' }, lock: 'gamma' })),
+  'stopped-after-project-3': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), four(done(), done(), done()))),
+  'old-update-first'({ computer }) { assertComputer(computer, oldStore({ nvm: NEWEST, homebrew: '2.1.2' }, four(), { toolUpdates: 1 })); assertOldUpdate(computer, 'nvm'); },
+  // The homebrew copy ran, and the nvm copy changed.
+  'old-update-wrong-copy'({ computer }) { assertComputer(computer, oldStore({ nvm: NEWEST, homebrew: '2.1.2' }, { alpha: old() }, { toolUpdates: 1 })); assertOldUpdate(computer, 'homebrew'); },
+  'only-problems': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), { alpha: done(), beta: edited() })),
+  'all-done': ({ computer }) => assertComputer(computer, newStore(both(NEWEST), { alpha: done(), beta: done() })),
+  'live-work-schema-9'({ computer }) {
+    const state = oldStore(both('2.1.2'), { alpha: old(), beta: old() }, { claims: ['alpha'] });
+    assertComputer(computer, state);
+    computer.install('nvm', '2.2.1');
     const refused = computer.json(['setup', '--yes', '--target', computer.project('beta'), '--github-copilot-method', 'none'], { cwd: computer.project('beta') });
     assert.match(refused.value.message, /live claims/);
-    assert.equal(computer.storeFacts().schema, 9);
     computer.install('nvm', '2.1.2');
+    assertComputer(computer, state);
   },
-  'live-work-schema-10'(built) { assertPartlyDone(built); assert.equal(built.computer.storeFacts().claims.length, 1); },
-  'every-project-row'(built) {
-    const { computer } = built;
-    assert.equal(computer.storeFacts().schema, 10);
-    for (const project of ['safe', 'other-work', 'behind', 'same-files', 'branches', 'family', 'family/packages/child', 'tree', 'tree-listed', 'busy', 'merge', 'file-conflict']) assertProject(computer, project, 'old');
-    assertProject(computer, 'done', 'done');
-    for (const project of ['pulled', 'older-text', 'restored-text']) assertProject(computer, project, 'changedTogether');
-    assert.equal(computer.record('pulled').manifest.packageVersion, '2.1.2');
-    for (const project of ['older-text', 'restored-text']) assert.equal(computer.record(project).manifest.packageVersion, LAST_OLD);
-    assertProject(computer, 'edited', 'edited');
-    assertProject(computer, 'failed', 'failed');
-    assert.match(computer.git('other-work', 'status', '--short'), /\?\? notes\.md/);
-    for (const [project, file] of [['merge', 'README.md'], ['file-conflict', 'AGENTS.md']]) assert.equal(computer.git(project, 'diff', '--name-only', '--diff-filter=U'), file);
-    assert.equal(behind(computer, 'behind'), 7);
-    assert.deepEqual(remoteChanged(computer, 'behind'), ['notes/remote.md']);
-    assert.deepEqual(remoteChanged(computer, 'same-files'), ROUTERS);
-    assert.equal(computer.git('branches', 'branch', '--format=%(refname:short)').split('\n').length, 4);
-    assert.notEqual(computer.record('family').checkout.project_id, computer.record('family/packages/child').checkout.project_id);
+  'live-work-schema-10': ({ computer }) => assertComputer(computer, newStore(both('2.2.1'), { alpha: done(), beta: old(), gamma: old() }, { claims: ['beta'] })),
+  'every-project-row'({ computer }) {
+    const conflict = { commits: ['Main change', 'Set up Make Docs'], branches: { side: { commits: ['Side change', 'Set up Make Docs'] } } };
+    const same = { commits: ['Set up Make Docs'], text: '2.1.2' };
+    const managed = ['.make-docs', '.make-docs/system', '.make-docs/system/contracts', '.make-docs/system/prompts', '.make-docs/system/references', '.make-docs/system/templates', '', 'docs', 'docs/designs', 'docs/plans', 'docs/prd', 'docs/work'].flatMap(folder => ROUTERS.map(file => ` D ${folder && `${folder}/`}${file}`));
+    assertComputer(computer, newStore(both('2.2.1'), {
+      safe: old(),
+      done: done(),
+      pulled: newText({ remote: { behind: 0 } }),
+      'older-text': beforeUpdate(),
+      'restored-text': olderText(),
+      'other-work': old('2.1.2', { status: [' M README.md', '?? notes.md'] }),
+      merge: old('2.1.2', { ...conflict, status: ['UU README.md'], readme: 'Main text.\n# merge\n' }),
+      'file-conflict': { ...old('2.1.2', { ...conflict, status: ['UU AGENTS.md'] }), text: ['conflict above the block', '2.1.2'] },
+      behind: old('2.1.2', { remote: { behind: 7, files: ['notes/remote.md'] } }),
+      'same-files': old('2.1.2', { remote: { behind: 1, files: ROUTERS } }),
+      branches: old('2.1.2', { branches: { one: same, two: same, three: same } }),
+      family: old('2.1.2', { nested: ['packages/child'], commits: ['Set up the nested project', 'Set up Make Docs'] }),
+      'family/packages/child': old(),
+      tree: old('2.1.2', { branches: { 'tree-listed': same, 'tree-unlisted': same } }),
+      // A linked worktree is one more checkout of the same project.
+      'tree-listed': old('2.1.2', { title: 'tree', sameProject: true, branch: 'tree-listed', branches: { main: same, 'tree-unlisted': same } }),
+      busy: old(),
+      edited: edited(),
+      unverified: old('2.1.2', { says: 'unverified' }),
+      foreign: old('2.1.2', { says: 'foreign', title: 'occupant', remote: { behind: 0 } }),
+      'no-evidence': { ...old('2.1.2', { says: 'no-evidence', status: managed }), text: [null, null], record: null },
+      'missing-file': { ...old('2.1.2', { says: 'missing', status: [' D CLAUDE.md'] }), text: ['2.1.2', null] },
+      failed: half('failed'),
+    }, { others: ['tree-unlisted', 'unlisted'], gone: ['gone', unpluggedFolder()], open: { failed: 'failed' }, claims: ['busy'] }));
     for (const tree of ['tree-listed', 'tree-unlisted']) assert(lstatSync(path.join(computer.project(tree), '.git')).isFile(), 'A linked worktree has a .git file.');
-    assert(computer.record('tree-listed').manifest);
-    assert.equal(computer.record('tree-unlisted').checkout, null);
-    assert.equal(computer.storeFacts().claims.length, 1);
     assert(computer.status('unverified').untrusted.length > 0);
     assert.deepEqual(computer.status('missing-file').missing, ['CLAUDE.md']);
     assert.equal(computer.status('foreign').foreignClaim, true);
-    assert(computer.record('no-evidence').checkout && !computer.record('no-evidence').manifest);
     assert.equal(computer.status('unlisted').status, 'portable-unregistered');
-    for (const project of ['gone', 'unplugged']) assert.equal(existsSync(computer.project(project)), false);
-    const roots = computer.storeFacts().checkouts.map(row => row.root_path);
-    assert.equal(roots.filter(folder => path.basename(folder) === 'gone').length, 1);
-    assert(roots.includes(unpluggedFolder()));
     assert.equal(existsSync(path.dirname(unpluggedFolder())), false);
   },
-  'other-copies'({ computer, source }) {
-    assert.deepEqual(computer.installedVersions(), { nvm: LAST_OLD, linked: '2.1.2', locked: '2.1.2' });
+  'other-copies'({ computer }) {
+    assertCopies(computer, { nvm: '2.2.1', linked: '2.1.2', locked: '2.1.2' });
+    assert.equal(computer.storeFacts(), null);
     assert(lstatSync(path.dirname(path.dirname(computer.copy('linked').script))).isSymbolicLink());
-    assert(existsSync(path.join(source, 'package.json')));
-    assert(existsSync(path.join(computer.project('app'), 'node_modules', '@brucewaynedecoy', 'make-docs', 'package.json')));
+    assert(lstatSync(path.join(computer.work, 'source-checkout')).isSymbolicLink());
+    assert.equal(JSON.parse(readFileSync(path.join(computer.project('app'), 'node_modules', '@brucewaynedecoy', 'make-docs', 'package.json'), 'utf8')).version, '2.1.2');
     if (!WINDOWS && process.getuid() !== 0) assert.throws(() => accessSync(computer.copy('locked').modules, constants.W_OK));
   },
 };
 
-test('each state has a proof', () => assert.deepEqual(Object.keys(PROVE).sort(), Object.keys(STATES).sort()));
+/** Commit a personal edit. The result puts the branch back. */
+function commitEdit(computer, project, file, text, ...options) {
+  const before = computer.git(project, 'rev-parse', 'HEAD');
+  computer.write(project, file, text);
+  computer.git(project, 'commit', '--quiet', ...options, '--', file);
+  return () => {
+    computer.git(project, 'reset', '--quiet', '--soft', before);
+    computer.git(project, 'restore', '--staged', '--worktree', '--', file);
+  };
+}
+const installed = (copy, version) => ({ computer }) => {
+  const before = computer.installedVersions()[copy];
+  computer.install(copy, version);
+  return () => computer.install(copy, before);
+};
+const removeLock = ({ computer }) => {
+  let rows;
+  computer.editStore(database => { rows = database.prepare('SELECT * FROM installation_locks').all(); database.exec('DELETE FROM installation_locks'); });
+  assert.equal(rows.length, 1);
+  return () => computer.editStore(database => { for (const row of rows) database.prepare('INSERT INTO installation_locks (root_path, token, pid, hostname, acquired_at) VALUES (?,?,?,?,?)').run(row.root_path, row.token, row.pid, row.hostname, row.acquired_at); });
+};
+const lockOf = (column, choose) => ({ computer }) => {
+  const [before] = computer.storeFacts().locks;
+  const value = choose(computer);
+  computer.editStore(database => database.prepare(`UPDATE installation_locks SET ${column}=?`).run(value));
+  return () => computer.editStore(database => database.prepare(`UPDATE installation_locks SET ${column}=?`).run(before[column]));
+};
+
+/**
+ * Break a state on purpose. The proof must then fail with this message. Each break gives a
+ * function that repairs the state. A break without one is the last of its state.
+ */
+const BREAK = {
+  'mini': [
+    ['an old second copy', installed('homebrew', '2.1.2'), /The version that each copy prints/],
+    ['a staged change in ursa', ({ computer }) => { computer.write('ursa', 'README.md', 'Mine.\n'); computer.git('ursa', 'add', '--', 'README.md'); return () => computer.git('ursa', 'restore', '--staged', '--worktree', '--', 'README.md'); }, /ursa: the staged and unstaged changes/],
+    ['another version in the Store record', ({ computer }) => {
+      const { checkout, manifest } = computer.record('gamma');
+      const save = value => computer.editStore(database => database.prepare('UPDATE installation_ledgers SET manifest_json=? WHERE checkout_id=?').run(JSON.stringify(value), checkout.checkout_id));
+      save({ ...manifest, packageVersion: '2.2.1' });
+      return () => save(manifest);
+    }, /gamma: the version in the Store record/],
+    // The builder left one project out and also says so in its own list.
+    ['a missing project', built => {
+      const { checkout } = built.computer.record('gamma');
+      built.computer.editStore(database => {
+        database.exec('PRAGMA foreign_keys=OFF');
+        for (const table of ['installation_ledgers', 'installation_operations', 'installation_checkouts']) database.prepare(`DELETE FROM ${table} WHERE checkout_id=?`).run(checkout.checkout_id);
+      });
+      built.computer.removeProject('gamma');
+      built.projects = built.projects.filter(project => project !== 'gamma');
+    }, /The projects in the work folder/],
+  ],
+  'pulled': [
+    ['copies without the new command', installed('nvm', '2.2.1'), /The version that each copy prints/],
+    ['a second copy without the new command', installed('homebrew', '2.2.1'), /The version that each copy prints/],
+  ],
+  'branch-changed': [
+    ['a copy without the new command', installed('nvm', '2.2.1'), /The version that each copy prints/],
+    ['a committed personal edit', ({ computer }) => commitEdit(computer, 'beta', 'AGENTS.md', `${computer.read('beta', 'AGENTS.md')}\nMy rule.\n`, '-m', 'My rule'), /beta: AGENTS\.md is not the text of 2\.1\.2/],
+    ['a committed personal edit with the old commit text', ({ computer }) => commitEdit(computer, 'beta', 'README.md', '# beta\n\nMine.\n', '--amend', '--no-edit'), /beta: the committed README\.md/],
+    ['a personal commit with no managed file', ({ computer }) => commitEdit(computer, 'beta', 'README.md', '# beta\n\nMine.\n', '-m', 'Mine'), /beta: the commits/],
+  ],
+  'ursa-after-pull': [['a copy without the new command', installed('homebrew', '2.2.1'), /The version that each copy prints/]],
+  'ursa-after-branch-change': [
+    ['a copy without the new command', installed('nvm', '2.2.1'), /The version that each copy prints/],
+    ['a committed personal edit', ({ computer }) => commitEdit(computer, 'ursa', `${NESTED[0]}/AGENTS.md`, `${computer.read('ursa', `${NESTED[0]}/AGENTS.md`)}\nMy rule.\n`, '-m', 'My rule'), /ursa: the commits|ursa-core: AGENTS\.md is not the text/],
+  ],
+  'stopped-setup': [
+    ['a removed lock', removeLock, /The project that holds the setup lock/],
+    ['a lock of another project', lockOf('root_path', computer => realpathSync.native(computer.project('gamma'))), /The project that holds the setup lock/],
+    ['a lock of a live process', lockOf('pid', () => process.pid), /The process of the lock must be gone/],
+  ],
+  'stopped-in-project': [['a removed lock', removeLock, /The project that holds the setup lock/]],
+  'all-done': [['a changed file in an installed copy', ({ computer }) => {
+    const { script } = computer.copy('homebrew');
+    writeFile(fleet.root, script, `${readFileSync(script, 'utf8')}\n// changed\n`);
+    return () => computer.install('homebrew', NEWEST);
+  }, /The files of the copy homebrew are not the files of/]],
+};
+
+test('each state has a proof', () => {
+  assert.deepEqual(Object.keys(PROVE).sort(), Object.keys(STATES).sort());
+  for (const id of Object.keys(BREAK)) assert(STATES[id], id);
+});
 
 for (const [id, state] of Object.entries(STATES)) {
   const skip = (only && !only.includes(id)) ? 'not selected' : (WINDOWS && state.terminal ? 'the fleet terminal needs macOS or Linux' : false);
-  test(`W38-${state.acceptance} ${id}: ${state.title}`, { skip }, () => {
+  test(`W38-${state.acceptance} ${id}: ${state.title}`, { skip }, async context => {
     const built = buildState(fleet, id);
     PROVE[id](built);
     const folders = built.computer.storeFacts()?.checkouts.map(row => row.root_path) ?? [];
     for (const folder of folders) assert(folder === unpluggedFolder() || isInside(fleet.root, folder), `The Store names a folder outside the fleet: ${folder}`);
+    for (const [name, act, message] of BREAK[id] ?? []) {
+      await context.test(`the proof fails with ${name}`, () => {
+        const repair = act(built);
+        assert.throws(() => PROVE[id](built), message);
+        if (!repair) return;
+        repair();
+        PROVE[id](built);
+      });
+    }
   });
 }

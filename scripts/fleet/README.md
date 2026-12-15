@@ -13,9 +13,13 @@ These tools make small test computers for the W38 R0 work. Each computer has its
 | Prove every state (about 7 minutes) | `npm run test:fleet` |
 | Prove some states | `MAKE_DOCS_FLEET_STATES=mini,pulled npm run test:fleet` |
 
-Add `--candidate <package file>` to `build`, or set `MAKE_DOCS_FLEET_CANDIDATE` for the tests, to serve a new package as `latest`. The candidate needs a version that is not published. Without it, 2.2.1 is `latest`.
+Add `--candidate <package file>` to `build`, or set `MAKE_DOCS_FLEET_CANDIDATE` for the tests, to serve a new package as `latest`. The candidate needs a version that is not published. Without it, `build` serves 2.2.1 as `latest`. The long test then makes a stand-in: the files of 2.2.1 with the version 2.2.2-fleet.1. So a test can see which states have the newest copy and which still have 2.2.1.
 
 The first run gets the published packages from npm and checks each one against its pinned integrity. The tools need Git, Node 24 or newer, and a free local port. States that use a real terminal also need Python 3 on macOS or Linux. `fleet-tools.test.mjs` is part of `npm run test:smoke-harness`. The long test is not part of a pull request check.
+
+## What the long test proves
+
+[fleet-proof.mjs](../tests/fleet-proof.mjs) looks at each state from outside. It uses fixed facts and never a fact that the builder gives about itself: the full list of projects, the files of each installed copy against the published package, the SHA-256 of the managed files, the Git state (branch, staged and unstaged changes, commits, and branches), the version in each Store record, and who holds the setup lock. Some tests break a state on purpose and show that the proof then fails.
 
 ## Use in a test
 
@@ -40,8 +44,11 @@ fleet.remove();
 ## Folder safety
 
 - A fleet works only in a folder with a name that starts with `make-docs-fleet`, inside the system temporary folder, outside every Git repository. It refuses a folder with files that no fleet made.
-- Each command gets its environment from a short list. The home, the Store, npm, Git, and agent folders must all be inside the fleet. An empty value stops the command.
-- Each Git command uses `git -C` with a full path that was checked.
+- `assertInside` in [guard.mjs](guard.mjs) is the one check. Every write, removal, and work folder goes through it right before the use. It resolves the real path, and it refuses a path outside the fleet, a link in the path, and a `..`. Only the functions of that file change files.
+- Names are simple names, and versions are real version numbers.
+- A fleet removes only a folder with its own marker file that names this folder.
+- Each command gets its environment from a short list. The home, the Store, npm, Git, and agent folders must all be inside the fleet. An empty value stops the command before any file is made, also for a run in a terminal.
+- Each Git command uses `git -C` with a full path that was checked. Before it, the fleet asks Git for the real Git folder, the common folder, the work folder, and each remote. All of them must be inside the fleet.
 - Each install folder has its own copy of Node and npm, so `npm install -g` can change only that folder.
 
 A fleet cannot hide fixed system folders from a command that looks for them by their full path, such as `/opt/homebrew` or `/usr/local`. A command that searches those folders needs a test input that limits the search to the fleet. Do not run such a command in a fleet before it has that input.

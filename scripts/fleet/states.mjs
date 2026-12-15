@@ -1,8 +1,8 @@
 // The starting states of the W38 whole-computer update. Each builder runs the real published
 // packages. `acceptance` names the case in docs/work/2026-12-15-w38-r0-one-command-update/.
-import { chmodSync, existsSync, mkdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { assertInside } from './guard.mjs';
+import { assertInside, makeFolder, makeLink, setMode } from './guard.mjs';
 import { PACKAGE_NAME } from './packages.mjs';
 
 /** The newest published version without the whole-computer update. */
@@ -65,7 +65,7 @@ function claimWork(computer, project) {
 }
 
 function removeFolder(computer, project) {
-  rmSync(assertInside(computer.fleet.root, computer.project(project)), { recursive: true, force: true });
+  computer.removeProject(project);
 }
 
 const replaceText = (computer, project, from, to) => {
@@ -108,8 +108,7 @@ function pushCommits(computer, project, count) {
     const body = `line ${index}\n`;
     stream += `commit refs/heads/main\ncommitter Other Person <other@example.invalid> ${1_790_000_000 + index} +0000\ndata ${Buffer.byteLength(message)}\n${message}${index === 1 ? `from ${tip}\n` : ''}M 100644 inline notes/remote.md\ndata ${Buffer.byteLength(body)}\n${body}\n`;
   }
-  const folder = computer.project(project);
-  computer.fleet.run(computer.fleet.git, ['-C', folder, 'fast-import', '--quiet'], { cwd: folder, env: computer.env, input: stream });
+  computer.gitWithInput(project, stream, 'fast-import', '--quiet');
   computer.git(project, 'reset', '--quiet', '--hard', 'main');
   computer.git(project, 'push', '--quiet', 'origin', 'main');
 }
@@ -209,7 +208,7 @@ function everyProjectRow(fleet, name) {
   for (const project of ['behind', 'same-files']) computer.git(project, 'fetch', '--quiet');
 
   replaceText(computer, 'edited', '# Agent Instructions', '# My Agent Instructions');
-  rmSync(assertInside(fleet.root, path.join(computer.project('missing-file'), 'CLAUDE.md')));
+  computer.removeFile('missing-file', 'CLAUDE.md');
   removeFolder(computer, 'foreign');
   computer.clone(first.remote('occupant'), 'foreign');
   computer.clone(first.remote('unlisted'), 'unlisted');
@@ -269,6 +268,7 @@ export const STATES = {
       installAll(computer, LAST_OLD);
       updateOne(computer, 'local');
       for (const project of projects) computer.git(project, 'pull', '--quiet');
+      installAll(computer, fleet.newest);
       return { computer, projects: ['local', ...projects], done: ['local'], pulled: projects, first: first.computer };
     },
   },
@@ -295,10 +295,10 @@ export const STATES = {
       return { computer, projects };
     },
   },
-  'branch-changed': { acceptance: 'A14', title: 'A project changed to an older branch after its update', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'], done: [] }); const { computer } = built; computer.git('beta', 'branch', 'before-update'); updateOne(computer, 'alpha'); updateOne(computer, 'beta'); computer.git('beta', 'switch', '--quiet', 'before-update'); return { ...built, done: ['alpha'], olderText: ['beta'] }; } },
+  'branch-changed': { acceptance: 'A14', title: 'A project changed to an older branch after its update', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'], done: [] }); const { computer } = built; computer.git('beta', 'branch', 'before-update'); updateOne(computer, 'alpha'); updateOne(computer, 'beta'); computer.git('beta', 'switch', '--quiet', 'before-update'); installAll(computer, fleet.newest); return { ...built, done: ['alpha'], olderText: ['beta'] }; } },
   'ursa': { acceptance: 'A15', title: 'The ursa shape. The remote did not change the managed files', build: (fleet, name) => ursa(fleet, name) },
   'ursa-remote-changed': { acceptance: 'A15', title: 'The ursa shape. The remote changed the managed files of the nested projects', build: (fleet, name) => ursa(fleet, name, { behind: 12, worktrees: 2, remoteChangesManagedFiles: true }) },
-  'ursa-after-pull': { acceptance: 'A16', title: 'The ursa shape after the update, a pull, and a commit', build: (fleet, name) => { const built = ursaUpdated(fleet, name); built.computer.git('ursa', 'pull', '--quiet'); built.computer.git('ursa', 'commit', '--quiet', '-m', 'Update Make Docs', '--', ...built.nested.flatMap(project => ['AGENTS.md', 'CLAUDE.md'].map(file => path.posix.join(project.slice('ursa/'.length), file)))); return built; } },
+  'ursa-after-pull': { acceptance: 'A16', title: 'The ursa shape after the update, a pull, and a commit', build: (fleet, name) => { const built = ursaUpdated(fleet, name); built.computer.git('ursa', 'pull', '--quiet'); built.computer.git('ursa', 'commit', '--quiet', '-m', 'Update Make Docs', '--', ...built.nested.flatMap(project => ['AGENTS.md', 'CLAUDE.md'].map(file => path.posix.join(project.slice('ursa/'.length), file)))); installAll(built.computer, fleet.newest); return built; } },
   'ursa-after-branch-change': { acceptance: 'A16', title: 'The ursa shape after the update, a pull, a commit, and a change to an older branch', build: (fleet, name) => { const built = STATES['ursa-after-pull'].build(fleet, name); built.computer.git('ursa', 'switch', '--quiet', 'feature/a'); return { ...built, done: ['lanyard'], olderText: built.nested }; } },
   'stopped-after-tool': { acceptance: 'A17', title: 'A run stopped after the first copy', build: (fleet, name) => { const built = oldComputer(fleet, name, '2.1.2'); built.computer.install('nvm', fleet.newest); return built; } },
   'stopped-after-store': { acceptance: 'A17', title: 'A run stopped after the Store change, before the first project', build: (fleet, name) => { const built = oldComputer(fleet, name, '2.1.2'); installAll(built.computer, LAST_OLD); convertOnly(built.computer); installAll(built.computer, fleet.newest); return { ...built, done: [] }; } },
@@ -317,18 +317,18 @@ export const STATES = {
       const computer = fleet.computer(name, [{ name: 'nvm', version: LAST_OLD }, { name: 'linked', version: null }, { name: 'locked', version: '2.1.2' }]);
       const source = computer.project('source-checkout');
       const template = path.join(fleet.template('2.1.2'), ...(process.platform === 'win32' ? [] : ['lib']), 'node_modules', ...PACKAGE_NAME.split('/'));
-      mkdirSync(path.dirname(source), { recursive: true });
-      symlinkSync(template, source, 'junction');
+      makeFolder(fleet.root, path.dirname(source));
+      makeLink(fleet.root, template, source, { type: 'junction' });
       const linked = computer.copy('linked');
-      mkdirSync(path.dirname(path.dirname(path.dirname(linked.script))), { recursive: true });
-      symlinkSync(source, path.dirname(path.dirname(linked.script)), 'junction');
-      symlinkSync(path.join('..', path.relative(linked.prefix, linked.script)), linked.command);
+      makeFolder(fleet.root, path.dirname(path.dirname(path.dirname(linked.script))));
+      makeLink(fleet.root, source, path.dirname(path.dirname(linked.script)), { type: 'junction' });
+      makeLink(fleet.root, path.join('..', path.relative(linked.prefix, linked.script)), linked.command);
       computer.initGit('app');
       computer.write('app', 'package.json', '{"name":"app","private":true}\n');
       const copy = computer.copy('nvm');
       fleet.run(copy.node, [copy.npm, 'install', '--ignore-scripts', `${PACKAGE_NAME}@2.1.2`], { cwd: computer.project('app'), env: computer.env });
       const locked = computer.copy('locked');
-      for (const folder of [locked.modules, path.dirname(path.dirname(path.dirname(locked.script))), locked.bin]) chmodSync(assertInside(fleet.root, folder), 0o555);
+      for (const folder of [locked.modules, path.dirname(path.dirname(path.dirname(locked.script))), locked.bin]) setMode(fleet.root, folder, 0o555);
       return { computer, projects: [], source };
     },
   },

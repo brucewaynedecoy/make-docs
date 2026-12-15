@@ -1,10 +1,9 @@
 // The real published Make Docs packages, with the integrity that npm recorded for each one.
 import { createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { assertInside } from './guard.mjs';
+import { makeFolder, moveFile, removePlace } from './guard.mjs';
 
 export const PACKAGE_NAME = '@brucewaynedecoy/make-docs';
 export const PUBLISHED = {
@@ -40,25 +39,24 @@ export function describeTarball(file, expectedIntegrity) {
   return { file, version: manifest.version, manifest, integrity, shasum: digest('sha1', bytes, 'hex') };
 }
 
-/** Get each published package once from npm, and check its bytes on each use. */
-export function publishedPackages({ root, npm, env, versions = Object.keys(PUBLISHED) }) {
-  const folder = assertInside(root, path.join(root, 'packages'));
-  mkdirSync(folder, { recursive: true });
+/** Get each published package once from npm, and check its bytes on each use. `npm` runs npm in the fleet. */
+export function publishedPackages({ root, npm, versions = Object.keys(PUBLISHED) }) {
+  const folder = makeFolder(root, path.join(root, 'packages'));
   return versions.map(version => {
     const pin = PUBLISHED[version];
     if (!pin) throw new Error(`No pinned integrity for ${version}.`);
     const file = path.join(folder, `make-docs-${version}.tgz`);
     if (!existsSync(file)) {
       const incoming = path.join(folder, `incoming-${version}`);
-      rmSync(incoming, { recursive: true, force: true });
-      mkdirSync(incoming);
+      removePlace(root, incoming);
+      makeFolder(root, incoming);
       // Only this step talks to the public registry for Make Docs itself.
-      const result = spawnSync(npm.file, [...npm.args, 'pack', `${PACKAGE_NAME}@${version}`, '--ignore-scripts', '--registry=https://registry.npmjs.org/', '--pack-destination', incoming], { cwd: incoming, env, encoding: 'utf8', timeout: 180_000 });
-      if (result.status !== 0) throw new Error(`npm could not get ${PACKAGE_NAME}@${version}: ${result.stderr || result.error}`);
+      const result = npm(['pack', `${PACKAGE_NAME}@${version}`, '--ignore-scripts', '--registry=https://registry.npmjs.org/', '--pack-destination', incoming], incoming);
+      if (result.status !== 0) throw new Error(`npm could not get ${PACKAGE_NAME}@${version}: ${result.stderr}`);
       const [name] = readdirSync(incoming).filter(entry => entry.endsWith('.tgz'));
       describeTarball(path.join(incoming, name), pin.integrity);
-      renameSync(path.join(incoming, name), file);
-      rmSync(incoming, { recursive: true, force: true });
+      moveFile(root, path.join(incoming, name), file);
+      removePlace(root, incoming);
     }
     return { ...describeTarball(file, pin.integrity), time: pin.time };
   });
