@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { runCli } from "../src/cli";
 import { runCliEntry } from "../src/run/entry";
-import { readInstallationManifest, readInstallationStatus, previewInstallationCheckoutMove, withInstallationDatabase } from "../src/store/installation-state";
+import { applyInstallationCheckoutMove, readInstallationManifest, readInstallationStatus, previewInstallationCheckoutMove, registerSeparateInstallationCheckout, withInstallationDatabase } from "../src/store/installation-state";
 import { applyInstallPlan, planInstall } from "../src/install";
 import { defaultSelections, resolveInstallProfile } from "../src/profile";
 import { createAuditReport } from "../src/audit";
@@ -177,10 +177,44 @@ test("adoption on a computer with no Store stops, names plain setup, and writes 
   expect(git("-C", projectB, "status", "--porcelain")).toBe("");
   // The project ID in the clone is the one that the first computer saved.
   expect(readFileSync(path.join(projectB, ".make-docs", "config.yaml"), "utf8")).toContain(projectId!);
+  // Batch 9 item 6: the checkout commands also name plain setup when there is no Store, and they write nothing.
+  const noStoreStep = /There is no Make Docs Store on this computer, so it has no saved checkout\. Run `.*make-docs setup --target ".*project-b"`\. It makes the Store\. The project ID stays\.$/;
+  const movePreview = previewInstallationCheckoutMove(projectB, undefined, storeB);
+  expect(movePreview).toMatchObject({ status: "blocked", candidates: [] });
+  expect(movePreview.nextAction).toMatch(/^The Store is absent\. Checkout move needs a usable Store\. /);
+  expect(movePreview.nextAction).toMatch(noStoreStep);
+  for (const write of [
+    () => registerSeparateInstallationCheckout(projectB, "a".repeat(64), storeB),
+    () => applyInstallationCheckoutMove(projectB, "checkout", projectA, "a".repeat(64), storeB),
+  ]) {
+    let refusal: (Error & { code?: string; nextAction?: string }) | null = null;
+    try { write(); } catch (error) { refusal = error as Error; }
+    expect(refusal).toMatchObject({ code: "store-unavailable" });
+    expect(refusal!.message).toMatch(/^The Store is absent\. .* needs a usable Store\. No Store state changed\. /);
+    expect(refusal!.message).toMatch(noStoreStep);
+    expect(refusal!.nextAction).toMatch(noStoreStep);
+  }
+  expect(existsSync(storeB)).toBe(false);
+  expect(git("-C", projectB, "status", "--porcelain")).toBe("");
   // The next step that the refusal names works: plain setup makes the Store, and the project ID stays.
   expect((await inStore(storeB, ["setup", "--target", projectB, ...setupFlags])).status).toBe("complete");
   expect(existsSync(path.join(storeB, "store.db"))).toBe(true);
   expect(readInstallationStatus(projectB, storeB)).toMatchObject({ projectId });
+  // Batch 9 item 5: adoption of a checkout that this Store already has names plain setup as the next step.
+  const storeBytes = readFileSync(path.join(storeB, "store.db"));
+  for (const args of [
+    ["setup", "--adopt", "--target", projectB, "--yes", "--json"],
+    ["setup", "--adopt", "--target", projectB, ...setupFlags],
+  ]) {
+    const bound = JSON.parse(await refused(args, true)) as { ok: boolean; code: string; message: string; nextAction?: string };
+    expect(bound).toMatchObject({ ok: false, code: "operation-error" });
+    expect(bound.message).toContain("This checkout does not need adoption. This Store already has it at this path. Nothing changed.");
+    expect(bound.nextAction).toMatch(/^Run `.*make-docs setup` in this checkout without `--adopt`\.$/);
+    expect(bound.message.endsWith(bound.nextAction!)).toBe(true);
+  }
+  expect(readFileSync(path.join(storeB, "store.db")).equals(storeBytes)).toBe(true);
+  // The named next step works.
+  expect((await inStore(storeB, ["setup", "--target", projectB, ...setupFlags])).status).toBe("complete");
 });
 
 test("a kept two-Store adoption has a clean first saved-choice sync", async () => {

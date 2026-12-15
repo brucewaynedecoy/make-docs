@@ -143,7 +143,7 @@ Six facts about profiles:
 - A profile changes only which tools and resources the agent sees. It gives no access to the Store or to a project.
 - A new entry from setup always has all tools. You add a profile by hand.
 - After you add a profile, setup continues to report that entry as `current`. Setup keeps your profile, also when it writes the entry again for a new path of Make Docs or for a new key.
-- For this, the `args` must be exactly `"mcp"`, `"--profile"`, and one profile name from the table. The `command` must be as setup wrote it, and the connection key must be valid for this Store and for this agent tool. After any other change of the `command` or the `args`, setup reports the entry as `blocked` and leaves it as it is.
+- For this, the `args` must be exactly `"mcp"`, `"--profile"`, and one profile name from the table. The `command` must be as setup wrote it, and the connection key must be valid for this Store and for this agent tool. After any other change of the `command` or the `args`, setup reports the entry as `blocked` and leaves it as it is. The message names the command that lets setup replace the entry: `make-docs setup system --replace-mcp-entry <tool>`, with `--rotate-mcp` when the key is not valid.
 - With a key that is not valid, you cannot remove or change a profile that setup recorded. Setup reports that entry as `blocked` and does not write a new key into it. To replace the entry with the default arguments and a new key, run `make-docs setup system --rotate-mcp --replace-mcp-entry <tool>` and approve the change. `<tool>` is `codex`, `claude-code`, or `github-copilot`. Then add your profile again.
 - A smaller set saves text only when your agent tool connects to one profile at a time.
 

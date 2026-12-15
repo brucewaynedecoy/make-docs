@@ -972,6 +972,41 @@ for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
     expect(f.snapshot()).toEqual(snap);
   }, 180000);
 
+  // Batch 9 items 2 and 3: the detail of an accepted profile is true, and a blocked entry names its replace command.
+  it(`batch 9: ${harness} gives true text for a hand-added profile and names the replace command of a blocked entry`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    const original = readFileSync(f.file, "utf8");
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    const accepted = f.row(f.run(["--dry-run"]));
+    expect(accepted).toMatchObject({ state: "current" });
+    expect(accepted.detail).not.toMatch(/rewrote/);
+    expect(accepted.detail).toContain("No change is needed.");
+    if (harness === "codex") expect(accepted.detail).toContain("has the launch argument --profile backlog, which a person added. Setup keeps it.");
+    // A changed launch with a key that works: the replace command keeps the key, and it does what it says.
+    writeFileSync(f.file, original);
+    setNativeArgs(f, ["mcp", "--extra"]);
+    const key = f.connection().key;
+    const blocked = f.row(f.run(["--dry-run"]));
+    expect(blocked).toMatchObject({ state: "blocked" });
+    expect(blocked.detail).toMatch(new RegExp(` setup system --replace-mcp-entry ${harness} and approve the change\\.$`));
+    expect(blocked.detail).not.toContain("--rotate-mcp");
+    f.run(["--replace-mcp-entry", harness]);
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).toBe(key);
+    expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });
+    // A changed launch with a key that this Store did not make: the replace command also asks for a new key.
+    writeFileSync(f.file, readFileSync(f.file, "utf8").replace(key, createMcpConnection(harness).key));
+    setNativeArgs(f, ["mcp", "--extra"]);
+    const unknownKey = f.row(f.run(["--dry-run"]));
+    expect(unknownKey).toMatchObject({ state: "blocked", keyDecision: "none" });
+    expect(unknownKey.detail).toMatch(new RegExp(` setup system --rotate-mcp --replace-mcp-entry ${harness} and approve the change\\.$`));
+    f.run(["--rotate-mcp", "--replace-mcp-entry", harness]);
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).not.toBe(key);
+    expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });
+  }, 180000);
+
   it(`a recorded profile cannot be removed or changed for ${harness} with a key that this Store does not know`, async () => {
     const f = fixture(harness);
     expect(f.run([], CLI, true).status).toBe("complete");

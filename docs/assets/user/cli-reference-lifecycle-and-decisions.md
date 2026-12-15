@@ -86,7 +86,7 @@ Three rules apply to the commands that write:
 
 - `<scope>` is the scope ID from `make-docs decision scope show`. It starts with `ds-`.
 - `--request-id <id>` is a name that you choose for this one write. If you must retry, use the same name, so the write is not recorded twice.
-- `--request-json <json>` holds the other fields as one JSON object. The two commands that read, `scope show` and `log list`, work with no `--request-json`.
+- `--request-json <json>` holds the other fields as one JSON object. Four commands work with no `--request-json`: the two commands that read, `scope show` and `log list`, and `scope end` and `scope revoke` when you give `--expected-version` and `--reason`. The other commands that write need it.
 
 A scope that ended or was revoked never opens again. Start a new scope.
 
@@ -141,7 +141,7 @@ The result shows the new version and the full log of the scope.
 | `scope-end-missing` | A new scope has no end that Make Docs can check. | Give the scope an end, such as a time when it expires. |
 | `scope-exists` | An active scope already covers the same work. | Change that scope with `make-docs decision scope change`. |
 | `scope-ended` or `scope-revoked` | The scope is closed. | Start a new scope. |
-| "Invalid input for operation …" | A needed field is missing from the command or from `--request-json`. | Read the field name in the message and add it. |
+| "Invalid input for operation …" | A needed field is missing from the command or from `--request-json`. With `--json`, this error is one JSON line on standard error with `ok`, `code`, and `message`. Standard output stays empty, and the exit code is 1. | Read the field name in the message and add it. |
 
 ## Related resources
 

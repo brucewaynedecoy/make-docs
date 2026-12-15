@@ -228,6 +228,12 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     (mcpProfile !== null || input.mcpKeyValid === true) &&
     sameMcpEntryExceptProfile(inspected.value, receiptEntry, input.mcpConnection !== undefined);
 
+  // Only an MCP entry has a replace command. With a key that works with this Store, the replace keeps the key.
+  // With any other key, the replace needs a new key (see `replaceMcpEntry` in buildAdapterPlans).
+  const replaceCommand = method.id === "mcp"
+    ? ` Setup did not change it. To let setup replace it${input.mcpKeyValid === true ? " and keep its key" : " and write a new key"}, run ${codexSetupInvocation(input.executable)} setup system${input.mcpKeyValid === true ? "" : " --rotate-mcp"} --replace-mcp-entry ${adapter.harnessId} and approve the change.`
+    : "";
+
   let change: HarnessNativeChange;
   let state: HarnessAccessPlan["state"];
   if (method.nativeFormat === "claude-permission-json") {
@@ -243,7 +249,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         desired,
         beforeContent,
         beforeEntryFingerprint,
-        "The matching native entry has no exact Make Docs ownership receipt.",
+        `The matching native entry has no exact Make Docs ownership receipt.${replaceCommand}`,
       );
       state = "blocked";
     } else if (
@@ -258,7 +264,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         desired,
         beforeContent,
         beforeEntryFingerprint,
-        "The native entry changed after the last verified receipt. Preserve it and review the change.",
+        `The native entry changed after the last verified receipt. Preserve it and review the change.${replaceCommand}`,
       );
       state = "drifted";
     } else if (
@@ -2880,7 +2886,15 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
       state = equal ? 'current' : current.exists ? 'drifted' : 'missing';
       entryState = equal ? 'current' : current.exists ? 'update' : 'missing';
       change = { path: desired.path, entryId: desired.entryId, action: equal ? 'none' : before === null ? 'create' : 'update', ownership: current.exists ? 'make-docs-owned' : 'missing', beforeFileFingerprint: fingerprintFile(before), afterFileFingerprint: fingerprintFile(after), beforeEntryValue: current.value, beforeEntryFingerprint: current.exists ? fingerprintEntry(current.value) : null, afterEntryValue: desired.value, afterEntryFingerprint: fingerprintEntry(desired.value) };
-      nextAction = equal ? `Codex rewrote the Make Docs entry in ${file}. It still works. No change is needed.` : 'Review and approve this exact native-file change.';
+      // An entry that equals the desired entry can still differ from its receipt: a person changed the profile by
+      // hand and setup keeps that, or Codex wrote the same entry in another form.
+      const recordedProfile = entry ? mcpProfileOfEntry(entry.value) : null, currentProfile = mcpProfileOfEntry(current.value);
+      nextAction = !equal ? 'Review and approve this exact native-file change.'
+        : entry && currentProfile !== recordedProfile
+          ? currentProfile
+            ? `The Make Docs entry in ${file} has the launch argument --profile ${currentProfile}, which a person added. Setup keeps it. It still works. No change is needed.`
+            : `A person removed the launch argument --profile ${recordedProfile} from the Make Docs entry in ${file}. Setup keeps the entry as it is. It still works. No change is needed.`
+          : `Codex rewrote the Make Docs entry in ${file}. It still works. No change is needed.`;
     }
   } catch (error) {
     const e = error as CodexInspectionError;

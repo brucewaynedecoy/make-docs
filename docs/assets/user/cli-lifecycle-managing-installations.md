@@ -239,7 +239,8 @@ A project can also have a `.backup/` folder at its top, from an old version of M
 | "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 | "This checkout has no registered installation." | Make Docs was removed from this project. | Run `make-docs setup` to install it again. |
-| "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. |
+| "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. A checkout move or checkout registration command prints the exact setup command. |
+| "This checkout does not need adoption." | You ran `make-docs setup --adopt` in a project that this computer already knows at this path. | Run `make-docs setup` without `--adopt`. |
 | An install from before version 2 | `setup` and `update` find it and ask how to move it. They never upgrade it without your answer. | Choose the backup and upgrade, or cancel. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 
 ## Related resources

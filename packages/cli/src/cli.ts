@@ -741,8 +741,16 @@ async function runResolvedCli(
       { nextAction },
     );
   }
+  if (parsed.adopt && checkoutMove.status === "bound") {
+    // This Store already has this checkout at this path. Adoption has nothing to do: plain setup is the next step.
+    const nextAction = `Run \`${makeDocsInvocation()} setup\` in this checkout without \`--adopt\`.`;
+    throw Object.assign(
+      new Error(`This checkout does not need adoption. This Store already has it at this path. Nothing changed. ${nextAction}`),
+      { nextAction },
+    );
+  }
   if (parsed.adopt && checkoutMove.status !== "portable-unregistered") {
-    throw new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`);
+    throw Object.assign(new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`), { nextAction: checkoutMove.nextAction });
   }
   if (checkoutMove.candidates.length && !parsed.adopt) {
     if (!jsonOutput) {

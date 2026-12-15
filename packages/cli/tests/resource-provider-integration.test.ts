@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -200,6 +200,13 @@ describe("installed system-resource provider integration", () => {
       }
       await expect(runCli(["resource", "read", uri, "--origin", "local", "--target", fixtureRoot, "--format", "json"]))
         .rejects.toThrow("is not available from the Store-free project view");
+      // Batch 9 item 4: the error names the project's own file below `.make-docs/system/`.
+      const localError = await runCli(["resource", "read", uri, "--origin", "local", "--target", fixtureRoot, "--format", "json"]).catch((error: unknown) => error) as Error & { recovery?: string };
+      const localRelativePath = projectionPath(entry);
+      const localStep = `Open the project's own file ${localRelativePath} below .make-docs/system/ directly, or use the installed origin for the shipped copy.`;
+      expect(localError.message).toBe(`System resource ${uri} is not available from the Store-free project view. This view does not read project files. ${localStep}`);
+      expect(localError.recovery).toBe(localStep);
+      expect(existsSync(path.join(fixtureRoot, ...localRelativePath.split("/")))).toBe(true);
       stdout.mockClear();
       await runCli(["resource", "list", "--origin", "local", "--target", fixtureRoot, "--format", "json"]);
       expect(JSON.parse(stdout.mock.calls.map((call) => String(call[0])).join("")).resources).toEqual([]);

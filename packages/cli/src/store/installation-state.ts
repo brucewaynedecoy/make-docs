@@ -1137,13 +1137,20 @@ interface CheckoutMoveReceipt {
  */
 const CHECKOUT_BINDING_MIN_STORE_SCHEMA = 6;
 /** Classify the Store for checkout binding actions. Unsafe Stores, including a Store whose write guard changed or whose version was set back, stay refused. */
-function checkoutBindingStore(store: string): { usable: true; schemaVersion: number } | { usable: false; reason: string } {
+function checkoutBindingStore(store: string): { usable: true; schemaVersion: number } | { usable: false; reason: string; absent?: true } {
     const c = classifyStoreCheckpoint9State(store);
     if (c.state === 'supported-current') return { usable: true, schemaVersion: c.schemaVersion };
     if (c.state === 'supported-legacy' && c.schemaVersion >= CHECKOUT_BINDING_MIN_STORE_SCHEMA) return { usable: true, schemaVersion: c.schemaVersion };
     if (c.state === 'supported-legacy') return { usable: false, reason: `The Store uses schema ${c.schemaVersion}. Run make-docs setup to review the Store conversion first.` };
-    if (c.state === 'absent') return { usable: false, reason: 'The Store is absent.' };
+    if (c.state === 'absent') return { usable: false, reason: 'The Store is absent.', absent: true };
     return { usable: false, reason: `The Store is ${c.state}: ${c.reason}` };
+}
+/**
+ * The next step of a checkout command that finds no Store on this computer. With no Store there is no saved
+ * checkout to move or to register beside. Plain setup makes the Store and keeps the project ID of the folder.
+ */
+function absentStoreNextAction(root: string): string {
+    return `There is no Make Docs Store on this computer, so it has no saved checkout. Run \`${makeDocsInvocation()} setup --target ${JSON.stringify(root)}\`. It makes the Store. The project ID stays.`;
 }
 /** Write the project register only when this Store schema has it (schema 7 and later). */
 function recordProjectInRegisterWhenPresent(db: StoreDatabase, input: { projectId: string; projectRoot: string }): void {
@@ -1165,7 +1172,7 @@ export function previewInstallationCheckoutMove(projectRoot: string, sourceCheck
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.` };
+        return { ...base, status: 'blocked', candidates: [], nextAction: `${usable.reason} Checkout move needs a usable Store.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}` };
     return withInstallationDatabase(root, db => ({...previewInstallationCheckoutMoveInDatabase(db, root, id, sourceCheckoutId), store: {databasePath: getStoreDatabasePath(store)}}), {storeRoot: store, readOnly: true});
 }
 
@@ -1402,7 +1409,7 @@ export function registerSeparateInstallationCheckout(projectRoot: string, review
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        fail('store-unavailable', `${usable.reason} Separate checkout registration needs a usable Store. No Store state changed.`);
+        fail('store-unavailable', `${usable.reason} Separate checkout registration needs a usable Store. No Store state changed.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}`, undefined, usable.absent ? absentStoreNextAction(root) : undefined);
     return withInstallationDatabase(root, db => transaction(db, () => {
         const id = readDeclarativeProjectId(root);
         if (!id) fail('ownership-unverified', 'A valid config projectId is required.');
@@ -1428,7 +1435,7 @@ export function applyInstallationCheckoutMove(projectRoot: string, sourceCheckou
     // Apply never migrates the Store schema (R-CHECKOUT-8). A schema 6 Store is changed as it is.
     const usable = checkoutBindingStore(store);
     if (!usable.usable)
-        fail('store-unavailable', `${usable.reason} Checkout move needs a usable Store. No Store state changed.`);
+        fail('store-unavailable', `${usable.reason} Checkout move needs a usable Store. No Store state changed.${usable.absent ? ` ${absentStoreNextAction(root)}` : ''}`, undefined, usable.absent ? absentStoreNextAction(root) : undefined);
     return withInstallationDatabase(root, db => transaction(db, () => {
         const alreadyBound = checkout(db, root);
         if (alreadyBound?.checkout_id === sourceCheckoutId && canonicalInstallationPath(sourceRoot) !== root) {
