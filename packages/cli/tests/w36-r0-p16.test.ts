@@ -278,6 +278,46 @@ it.each([
  const run=await quietSetup(['setup','reconfigure','--target',target,...QUIET,...flags]);
  expect(run.error?.message??'').not.toMatch(/has no explicit method|Recorded methods disagree/);expectConvertedOnce();
 });
+// Batch 9 item 1: the other input errors of `setup reconfigure --yes` also stop before the schema 9 conversion.
+const RECONFIGURE_YES=['--yes','--json'];
+it.each([
+ ['a folder with no install','fresh',QUIET,/No make-docs manifest was found in the target directory/],
+ ['a clone with a project ID and no install','adopt',QUIET,/No make-docs manifest was found in the target directory/],
+ ['an installed project and no selection flag','installed',RECONFIGURE_YES,/requires at least one selection flag/],
+ ['no selection flag, before a method error','installed-codex',RECONFIGURE_YES,/requires at least one selection flag/],
+] as const)('batch 9: setup reconfigure --yes on schema 9 (%s) stops on the input error before any Store change',async(_name,kind,flags,message)=>{
+ const target=schema9Target(kind),before=storeFacts(),targetConfig=path.join(target,'.make-docs/config.yaml'),targetBefore=existsSync(targetConfig)?readFileSync(targetConfig):null;
+ const run=await quietSetup(['setup','reconfigure','--target',target,...flags]);expect(run.error?.message).toMatch(message);
+ expectStoreUnchanged(before);
+ if(targetBefore)expect(readFileSync(targetConfig).equals(targetBefore)).toBe(true);else expect(readdirSync(target)).toEqual([]);
+});
+it('batch 9: the selection flag error comes before the "methods disagree" error, as in the real run',async()=>{
+ const target=schema9Target('installed-saved-method');machineCodexMethod('command-rules');const before=storeFacts();
+ const run=await quietSetup(['setup','reconfigure','--target',target,...RECONFIGURE_YES]);
+ expect(run.error?.message).toMatch(/requires at least one selection flag/);expectStoreUnchanged(before);
+});
+it.each([
+ ['fresh',QUIET,/No make-docs manifest was found in the target directory/],
+ ['installed',RECONFIGURE_YES,/requires at least one selection flag/],
+] as const)('batch 9: the error before the conversion is the error of the real run on a schema 10 Store (%s)',async(kind,flags,message)=>{
+ // The same fixture with no schema 9 step: the real run gives the same first error.
+ let target=root;if(kind==='fresh'){target=path.join(temp,'fresh');mkdirSync(target);}else seedLedger({codex:true,'claude-code':true});
+ const run=await quietSetup(['setup','reconfigure','--target',target,...flags]);expect(run.error?.message).toMatch(message);
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+});
+it('batch 9: a reconfigure that the check cannot decide still converts first (another checkout of the same project)',async()=>{
+ legacyStore(9);const portable=path.join(temp,'portable');mkdirSync(path.join(portable,'.make-docs'),{recursive:true});writeFileSync(path.join(portable,'.make-docs/config.yaml'),`projectId: ${holder}\n`);
+ await quietSetup(['setup','reconfigure','--target',portable,...QUIET]);
+ expectConvertedOnce();
+});
+it('batch 9: the foreign claim stop of setup reconfigure still comes after the schema 9 conversion (MD10-K16 order)',async()=>{
+ seedLedger({codex:true,'claude-code':true});foreign('occupant');legacyStore(9,LEDGER_TABLES);
+ // No selection flag and no method flag: the check must decide nothing, so the stop is the foreign claim stop.
+ const run=await quietSetup(['setup','reconfigure','--target',root,...RECONFIGURE_YES]);
+ expectConvertedOnce();
+ expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/requires at least one selection flag|has no explicit method/);
+ expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
+});
 function cli(args:string[], selectedStore=store, home=temp){return spawnSync(process.execPath,[binary,...args],{cwd:temp,env:{...process.env,HOME:home,MAKE_DOCS_HOME:selectedStore,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),XDG_CONFIG_HOME:path.join(home,'copilot'),npm_config_prefix:path.join(home,'npm')},encoding:'utf8',timeout:60000});}
 it.each([false,true])('MD10-K1/K3/K4/K24: real CLI adopts B after release; held name=%s',sameName=>{
  const portable=path.join(temp,'occupant'),otherStore=path.join(temp,'other-store'),home=path.join(temp,'other-home');mkdirSync(portable);mkdirSync(home);const setup=cli(['setup','--target',portable,'--yes','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json'],otherStore,home);expect(setup.status,setup.stderr||setup.stdout).toBe(0);

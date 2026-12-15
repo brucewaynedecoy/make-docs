@@ -973,9 +973,7 @@ async function runResolvedCli(
     !existingManifest &&
     !compatibilityClassification.evidence.manifestTrust.present
   ) {
-    throw new Error(
-      "No make-docs manifest was found in the target directory. Run `make-docs setup` first.",
-    );
+    throw reconfigureWithoutInstallError();
   }
 
   if (
@@ -1021,11 +1019,7 @@ async function runResolvedCli(
     }
   }
 
-  if (!interactive && installIntent === "reconfigure" && !hasSelectionOverrides(parsed)) {
-    throw new Error(
-      "`make-docs setup reconfigure --yes` requires at least one selection flag. Provide selection flags or run `make-docs setup reconfigure` interactively.",
-    );
-  }
+  assertReconfigureSelectionFlags({ parsed, installIntent, interactive });
 
   if (
     completedRemovalResourceProjection === null &&
@@ -2385,10 +2379,17 @@ function buildProjectSetupSystemOptions(input: {
  * - the run is `--adopt` and the read-only checkout preview says `portable-unregistered` with no checkout row:
  *   a valid project ID, no claim on the path, no other checkout of the project, and no legacy installation state.
  *
+ * `setup reconfigure --yes` has two more input errors, and the real run gives them before the machine input
+ * errors. The check gives them in the same order, with the same shared functions:
+ *
+ * - no installed project: the folder has no ledger, no checkout row, no claim on the path, no other checkout of
+ *   its project, and no legacy installation state;
+ * - no selection flag: the folder has a ledger in the schema 9 Store.
+ *
  * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
  * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
  * the guard, and the check resolves only the agent tool selection, never the resource selection. So a failure
- * that is not a machine input error cannot come before the conversion.
+ * that is not an input error cannot come before the conversion.
  */
 async function assertSetupSystemInputsBeforeStoreMigration(input: {
   parsed: ParsedArgs;
@@ -2400,11 +2401,18 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   const installIntent = inferInstallIntent(parsed);
   let makeDocsConfig: MakeDocsConfig;
   let harnesses: InstallSelections["harnesses"];
+  let reconfigureWithoutInstall = false;
   try {
     const manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
     if (!manifest) {
-      if (installIntent === "reconfigure") return;
-      if (parsed.adopt) {
+      if (installIntent === "reconfigure") {
+        if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+        if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
+          const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+          if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+        }
+        reconfigureWithoutInstall = true;
+      } else if (parsed.adopt) {
         const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
         if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
       } else {
@@ -2421,11 +2429,28 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   } catch {
     return;
   }
+  // The same order as the real run: no installed project, then no selection flag, then the machine inputs.
+  if (reconfigureWithoutInstall) throw reconfigureWithoutInstallError();
+  assertReconfigureSelectionFlags({ parsed, installIntent, interactive: false });
   const { assertSystemSetupInputs } = await import("./setup-system");
   assertSystemSetupInputs(buildProjectSetupSystemOptions({
     parsed, installIntent, makeDocsConfig, harnesses, storeRoot, targetDir,
     interactive: false, jsonOutput: input.jsonOutput, interactiveMethodSelections: {}, inlineGitHooksPreference: undefined,
   }));
+}
+
+/** `setup reconfigure` changes an installed project. The real run and the check before a Store conversion share this error. */
+function reconfigureWithoutInstallError(): Error {
+  return new Error("No make-docs manifest was found in the target directory. Run `make-docs setup` first.");
+}
+
+/** `setup reconfigure --yes` asks no question, so it needs a selection flag. The real run and the check before a Store conversion share this rule. */
+function assertReconfigureSelectionFlags(input: { parsed: ParsedArgs; installIntent: InstallIntent; interactive: boolean }): void {
+  if (!input.interactive && input.installIntent === "reconfigure" && !hasSelectionOverrides(input.parsed)) {
+    throw new Error(
+      "`make-docs setup reconfigure --yes` requires at least one selection flag. Provide selection flags or run `make-docs setup reconfigure` interactively.",
+    );
+  }
 }
 
 function inferInstallIntent(parsed: ParsedArgs): InstallIntent {
