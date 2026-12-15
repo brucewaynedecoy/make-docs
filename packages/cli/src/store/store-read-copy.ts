@@ -1,0 +1,192 @@
+import { constants, copyFileSync, lstatSync, mkdtempSync, realpathSync, rmSync, type BigIntStats } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { platform, type ProcessLiveness } from "../platform";
+import {
+  applyStoreMigrations,
+  classifyStoreCheckpoint9State,
+  CURRENT_STORE_SCHEMA_VERSION,
+  makeStoreIssue,
+  openStoreSqliteConnection,
+  storeBusyTimeoutMs,
+  StoreCheckpoint9StateError,
+  StoreSchemaNewerError,
+  StoreUnavailableError,
+  waitForStoreRetry,
+  type StoreDatabase,
+} from "./database";
+import { getStoreDatabasePath, GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE, STORE_DATABASE_FILE, withStoreReadCopyRoot } from "./paths";
+
+/**
+ * Read a Store and write nothing in it (W38 R0 P1; PRD 38 R-LIFE-9).
+ *
+ * SQLite itself can write beside a database that uses a write-ahead log: a read-only
+ * connection makes `store.db-shm` and `store.db-wal`, and the last one that closes can remove
+ * them. The read path of today also writes one session file for each read. So no connection
+ * opens the real Store here. This module reads the bytes of the database and of its log,
+ * copies them to a private temporary folder, and opens only the copy.
+ *
+ * The copy is one moment of the Store. The name, size, and times of each file are read before
+ * and after the copy. When another process wrote between them, the copy is thrown away and
+ * made again. SQLite then reads the log of the copy, so a change that is committed and not yet
+ * in the main file is also there.
+ *
+ * An older Store is changed to the current format, but only in the copy. All later code then
+ * reads one format, and the plan knows before the question that the change works. The copy is
+ * removed at the end, also after an error.
+ */
+export interface StoreReadFacts {
+  state: "absent" | "ready";
+  storeRoot: string;
+  databasePath: string;
+  /** The format of the real Store. Null: there is no Store. */
+  schemaVersion: number | null;
+  targetSchemaVersion: number;
+  needsChange: boolean;
+  /** Why the change of the copy failed. Null: it worked, or no change is needed. */
+  changeProblem: string | null;
+  /** Bound checkouts. Schema 6 has no project names, so the name is null there. */
+  checkouts: StoreReadCheckout[];
+  liveClaims: { projectId: string; claimant: string; expiresAt: string }[];
+  runningAssignments: { projectId: string; checkoutId: string; workflow: string }[];
+  locks: { rootPath: string; pid: number; liveness: ProcessLiveness }[];
+  pendingToolOperations: { operationId: string; operation: string; startedAt: string }[];
+}
+
+export interface StoreReadCheckout {
+  checkoutId: string;
+  projectId: string;
+  name: string | null;
+  rootPath: string;
+}
+
+const COPIED_SIDE_FILES = ["-wal", "-journal"];
+
+/** Make the copy, read the facts, and run `fn` with the copy as the default Store. */
+export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts) => Promise<T> | T): Promise<T> {
+  const databasePath = getStoreDatabasePath(storeRoot);
+  const copyRoot = realpathSync.native(mkdtempSync(path.join(os.tmpdir(), "make-docs-store-read-")));
+  try {
+    const real = readStat(databasePath);
+    // For a missing file, a link, or a folder, this check returns before it opens anything.
+    if (!real?.isFile()) {
+      const unsafe = classifyStoreCheckpoint9State(storeRoot);
+      if (unsafe.state !== "absent") throw new StoreCheckpoint9StateError(unsafe as ConstructorParameters<typeof StoreCheckpoint9StateError>[0]);
+      return await withStoreReadCopyRoot(copyRoot, () => fn(emptyFacts(storeRoot, databasePath)));
+    }
+    copyDatabase(databasePath, path.join(copyRoot, STORE_DATABASE_FILE));
+    for (const name of [GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE]) {
+      if (readStat(path.join(storeRoot, name))?.isFile()) copyFileSync(path.join(storeRoot, name), path.join(copyRoot, name), constants.COPYFILE_FICLONE);
+    }
+    const facts = prepareCopy(storeRoot, copyRoot);
+    return await withStoreReadCopyRoot(copyRoot, () => fn(facts));
+  } finally {
+    rmSync(copyRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  }
+}
+
+function emptyFacts(storeRoot: string, databasePath: string): StoreReadFacts {
+  return {
+    state: "absent", storeRoot, databasePath, schemaVersion: null, targetSchemaVersion: CURRENT_STORE_SCHEMA_VERSION,
+    needsChange: false, changeProblem: null, checkouts: [], liveClaims: [], runningAssignments: [], locks: [], pendingToolOperations: [],
+  };
+}
+
+function readStat(file: string): BigIntStats | null {
+  return lstatSync(file, { bigint: true, throwIfNoEntry: false }) ?? null;
+}
+
+/** The files of one moment: the copy counts only when no file changed while it was made. */
+function copyDatabase(from: string, to: string): void {
+  const started = Date.now();
+  const deadline = started + storeBusyTimeoutMs();
+  const mark = (): string => JSON.stringify(["", ...COPIED_SIDE_FILES].map((suffix) => {
+    const stat = readStat(`${from}${suffix}`);
+    return stat ? [stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].map(String) : null;
+  }));
+  for (let attempt = 0; ; attempt += 1) {
+    let cause: unknown = new Error("Another Make Docs process writes the Store now.");
+    try {
+      const before = mark();
+      for (const suffix of ["", ...COPIED_SIDE_FILES]) {
+        rmSync(`${to}${suffix}`, { force: true });
+        if (suffix === "" || readStat(`${from}${suffix}`)?.isFile()) copyFileSync(`${from}${suffix}`, `${to}${suffix}`, constants.COPYFILE_FICLONE);
+      }
+      if (mark() === before) return;
+    } catch (error) {
+      // A log can go away between two steps, and Windows can refuse a file that is in use.
+      if (!["ENOENT", "EBUSY", "EPERM", "EACCES"].includes(String((error as NodeJS.ErrnoException).code))) throw error;
+      cause = error;
+    }
+    if (Date.now() >= deadline) {
+      throw new StoreUnavailableError(makeStoreIssue("contention-timeout", from, "read the Store", cause, { retryable: true, attempts: attempt + 1, waitedMs: Date.now() - started }));
+    }
+    waitForStoreRetry(attempt, deadline);
+  }
+}
+
+function prepareCopy(storeRoot: string, copyRoot: string): StoreReadFacts {
+  const databasePath = getStoreDatabasePath(storeRoot);
+  const real = (text: string): string => text.replaceAll(copyRoot, storeRoot);
+  const classification = classifyStoreCheckpoint9State(copyRoot);
+  if (classification.state === "newer-unknown") throw new StoreSchemaNewerError(classification.schemaVersion, CURRENT_STORE_SCHEMA_VERSION, databasePath);
+  if (classification.state === "absent") throw new StoreUnavailableError(makeStoreIssue("io-error", databasePath, "read the Store", new Error("The private copy of the Store is missing.")));
+  if (classification.state !== "supported-current" && classification.state !== "supported-legacy") {
+    const { issue } = classification;
+    throw new StoreCheckpoint9StateError({
+      ...classification, databasePath, reason: real(classification.reason),
+      ...(issue ? { issue: { ...issue, path: real(issue.path), cause: real(issue.cause) } } : {}),
+    } as ConstructorParameters<typeof StoreCheckpoint9StateError>[0]);
+  }
+  const facts: StoreReadFacts = {
+    ...emptyFacts(storeRoot, databasePath), state: "ready", schemaVersion: classification.schemaVersion,
+    needsChange: classification.state === "supported-legacy",
+  };
+  const db = openStoreSqliteConnection(classification.databasePath, {}, "read the Store copy");
+  try {
+    readFacts(db, facts);
+    // These rows are facts now. In the copy they would only stop the next steps.
+    db.exec("PRAGMA foreign_keys = OFF");
+    if (tableExists(db, "tool_operations")) db.exec("DELETE FROM tool_operations WHERE status='pending'");
+    if (facts.needsChange) {
+      for (const [table, rows] of [["work_claims", "1=1"], ["factory_assignments", "status='running'"], ["installation_locks", "1=1"]] as const) {
+        if (tableExists(db, table)) db.exec(`DELETE FROM ${table} WHERE ${rows}`);
+      }
+    }
+    db.exec("PRAGMA foreign_keys = ON");
+    if (facts.needsChange) {
+      try {
+        applyStoreMigrations(db, classification.schemaVersion);
+      } catch (error) {
+        facts.changeProblem = real(error instanceof Error ? error.message : String(error));
+      }
+    }
+  } finally {
+    db.close();
+  }
+  return facts;
+}
+
+function tableExists(db: StoreDatabase, table: string): boolean {
+  return db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?").get(table) !== undefined;
+}
+
+function readFacts(db: StoreDatabase, facts: StoreReadFacts): void {
+  const rows = <T>(table: string, sql: string, ...values: string[]): T[] => tableExists(db, table) ? db.prepare(sql).all(...values) as unknown as T[] : [];
+  const names = new Map(rows<{ project_id: string; project_name: string | null }>("project_register", "SELECT project_id, project_name FROM project_register").map((row) => [row.project_id, row.project_name]));
+  facts.checkouts = rows<{ checkout_id: string; project_id: string; root_path: string }>(
+    "installation_checkouts", "SELECT checkout_id, project_id, root_path FROM installation_checkouts WHERE root_path IS NOT NULL ORDER BY root_path, checkout_id",
+  ).map((row) => ({ checkoutId: row.checkout_id, projectId: row.project_id, name: names.get(row.project_id) ?? null, rootPath: row.root_path }));
+  facts.liveClaims = rows<{ project_id: string; claimant: string; expires_at: string }>(
+    "work_claims", "SELECT project_id, claimant, expires_at FROM work_claims WHERE expires_at > ? ORDER BY expires_at", new Date().toISOString(),
+  ).map((row) => ({ projectId: row.project_id, claimant: row.claimant, expiresAt: row.expires_at }));
+  facts.runningAssignments = rows<{ project_id: string; checkout_id: string; workflow_name: string }>(
+    "factory_assignments", "SELECT project_id, checkout_id, workflow_name FROM factory_assignments WHERE status='running'",
+  ).map((row) => ({ projectId: row.project_id, checkoutId: row.checkout_id, workflow: row.workflow_name }));
+  facts.locks = rows<{ root_path: string; pid: number; hostname: string }>(
+    "installation_locks", "SELECT root_path, pid, hostname FROM installation_locks ORDER BY root_path",
+  ).map((row) => ({ rootPath: row.root_path, pid: Number(row.pid), liveness: platform.processLiveness(Number(row.pid), row.hostname) }));
+  facts.pendingToolOperations = rows<{ operation_id: string; operation: string; started_at: string }>(
+    "tool_operations", "SELECT operation_id, operation, started_at FROM tool_operations WHERE status='pending' ORDER BY started_at",
+  ).map((row) => ({ operationId: row.operation_id, operation: row.operation, startedAt: row.started_at }));
+}
