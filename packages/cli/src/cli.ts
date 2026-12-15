@@ -1,5 +1,5 @@
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
-import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered } from "./store/installation-state";
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -741,18 +741,8 @@ async function runResolvedCli(
       { nextAction },
     );
   }
-  if (parsed.adopt && checkoutMove.status === "bound") {
-    // This Store already has this checkout at this path. Adoption has nothing to do: plain setup is the next step.
-    // The text does not say "Nothing changed": this run can have converted a schema 9 Store before this stop.
-    const nextAction = `Run \`${makeDocsInvocation()} setup\` in this checkout without \`--adopt\`.`;
-    throw Object.assign(
-      new Error(`This checkout does not need adoption. This Store already has it at this path. No project files changed. ${nextAction}`),
-      { nextAction },
-    );
-  }
-  if (parsed.adopt && checkoutMove.status !== "portable-unregistered") {
-    throw Object.assign(new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`), { nextAction: checkoutMove.nextAction });
-  }
+  if (parsed.adopt && checkoutMove.status === "bound") throw adoptionNotNeededError();
+  if (parsed.adopt && checkoutMove.status !== "portable-unregistered") throw adoptionUnavailableError(checkoutMove);
   if (checkoutMove.candidates.length && !parsed.adopt) {
     if (!jsonOutput) {
       output.write(`Project ID: ${checkoutMove.projectId}\nCurrent path: ${checkoutMove.targetRoot}\n`);
@@ -932,9 +922,7 @@ async function runResolvedCli(
       return;
     }
   }
-  if (parsed.projectRecovery && !priorProjectRecovery) {
-    throw new Error("No unfinished project operation is available for setup recovery.");
-  }
+  if (parsed.projectRecovery && !priorProjectRecovery) throw noSetupRecoveryError();
   let legacyState = previewLegacyInstallationState(targetDir);
   if (legacyState.blockers.length) {
     throw new Error(`Legacy installation state requires review before setup: ${legacyState.blockers.join("; ")}`);
@@ -985,14 +973,7 @@ async function runResolvedCli(
     throw reconfigureWithoutInstallError();
   }
 
-  if (
-    freshInstallTarget &&
-    (parsed.noDesigns || parsed.noPlans || parsed.noPrd || parsed.noWork)
-  ) {
-    throw new Error(
-      "Fresh setup always installs Designs, Plans, PRD, and Work. Remove the document-type flags. You can review a later change with `make-docs setup reconfigure`.",
-    );
-  }
+  assertFreshSetupDocumentTypes({ parsed, freshInstallTarget });
 
   if (!predictedPostBridgeManifest && completedRemovalHandoff.status !== "ready") {
     guardCompatibilityDisposition({
@@ -2395,8 +2376,25 @@ function buildProjectSetupSystemOptions(input: {
  *   its project, and no legacy installation state;
  * - no selection flag: the folder has a ledger in the schema 9 Store.
  *
- * A folder with a ledger can also hold legacy installation state that needs review (for example, a manifest file
- * that cannot be read). The real run gives that stop before the input errors, so the check decides nothing then.
+ * Three more input errors of `setup --yes` stop here, each with the function that the real run uses (issue #87).
+ * The check gives each one only at the place that it has in the real run:
+ *
+ * - `--adopt` in a folder with no project ID. The real run gives this error from the folder alone, before it
+ *   reads the Store, so it is the first error in every Store state.
+ * - `--recover resume` or `--recover restore` with no unfinished work: the folder has no checkout row, or its
+ *   checkout row has no pending or failed operation. The real run gives this error before the legacy state stop.
+ * - a document-type flag (`--no-designs`, `--no-plans`, `--no-prd`, `--no-work`) on a fresh target. Only a folder
+ *   with no ledger and no checkout row can be a fresh target, and the rule is `isFreshInstallTarget`.
+ *
+ * `--adopt` in a folder with a ledger has its own first error in the real run: this Store already has the
+ * checkout, so it needs no adoption. The check gives that error, not a machine input error.
+ *
+ * The check decides nothing when the real run stops on state before the input errors:
+ *
+ * - A folder with a ledger can also hold legacy installation state that needs review (for example, a manifest file
+ *   that cannot be read).
+ * - The checkout row of the folder has a pending or failed operation: the real run gives the recovery stop.
+ * - A folder with no ledger has a compatibility state that stops setup, or a pre-v2 installation.
  *
  * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
  * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
@@ -2411,48 +2409,120 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
 }): Promise<void> {
   const { parsed, targetDir, storeRoot } = input;
   const installIntent = inferInstallIntent(parsed);
-  let makeDocsConfig: MakeDocsConfig;
-  let harnesses: InstallSelections["harnesses"];
+  let makeDocsConfig: MakeDocsConfig | undefined;
+  let harnesses: InstallSelections["harnesses"] | undefined;
   let reconfigureWithoutInstall = false;
+  let freshInstallTarget = false;
+  // An input error that the real run gives before it loads the project config.
+  let first: Error | null = null;
   try {
-    const manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
-    if (!manifest) {
-      if (installIntent === "reconfigure") {
-        if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
-        if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
-          const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
-          if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+    decide: {
+      const adoption = parsed.adopt ? previewInstallationCheckoutMove(targetDir, undefined, storeRoot) : null;
+      // No project ID: the preview reads the folder only, and the real run stops on it before every other check.
+      if (adoption?.status === "none") { first = adoptionUnavailableError(adoption); break decide; }
+      const manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
+      if (!manifest) {
+        if (installIntent === "reconfigure") {
+          if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
+            const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+            if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+          }
+          reconfigureWithoutInstall = true;
+        } else if (adoption) {
+          if (adoption.status !== "portable-unregistered" || adoption.checkoutId || adoption.pathClaim || adoption.candidates.length) return;
+        } else {
+          if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) return;
         }
-        reconfigureWithoutInstall = true;
-      } else if (parsed.adopt) {
-        const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
-        if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+        // The folder has no checkout row, so it has no unfinished operation.
+        if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
+        if (existsSync(targetDir)) {
+          const legacy = previewLegacyInstallationState(targetDir);
+          if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
+        }
       } else {
-        if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
-        if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) return;
+        // A pending or failed operation: the real run gives the recovery stop, or does the recovery.
+        if (reviewSchema9UnfinishedOperation(targetDir, storeRoot) !== false) return;
+        if (adoption) {
+          if (adoption.status !== "bound" || adoption.pathClaim || adoption.candidates.length) return;
+          first = adoptionNotNeededError();
+          break decide;
+        }
+        if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
+        // An installed project can also hold legacy state that needs review. The real run gives that stop before
+        // the input errors, so the check decides nothing here.
+        if (previewLegacyInstallationState(targetDir).blockers.length) return;
       }
-      if (existsSync(targetDir)) {
-        const legacy = previewLegacyInstallationState(targetDir);
-        if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
+      makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
+      if (!manifest && !reconfigureWithoutInstall) {
+        // With no ledger and no checkout row, the compatibility state comes from the folder alone, so it is the
+        // same before and after the conversion.
+        const classification = await classifyCompatibilityState({ targetDir });
+        freshInstallTarget = isFreshInstallTarget({ targetDir, existingManifest: null, installIntent, classification });
+        if (!freshSetupDocumentTypeError({ parsed, freshInstallTarget })) {
+          // The state stops of the real run that come before the machine inputs. A throw here decides nothing.
+          guardCompatibilityDisposition({ classification, interactive: false, freshInstallTarget });
+          if (!freshInstallTarget) {
+            const { detectPreV2Install } = await import("./self");
+            if (detectPreV2Install({ targetDir, classification }).preV2) return;
+          }
+        }
       }
-    } else if (previewLegacyInstallationState(targetDir).blockers.length) {
-      // An installed project can also hold legacy state that needs review. The real run gives that stop before
-      // the input errors, so the check decides nothing here.
-      return;
+      harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });
     }
-    makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
-    harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });
   } catch {
     return;
   }
-  // The same order as the real run: no installed project, then no selection flag, then the machine inputs.
+  if (first) throw first;
+  if (!makeDocsConfig || !harnesses) return;
+  // The same order as the real run: no installed project, then the document types of a fresh setup, then no
+  // selection flag, then the machine inputs.
   if (reconfigureWithoutInstall) throw reconfigureWithoutInstallError();
+  assertFreshSetupDocumentTypes({ parsed, freshInstallTarget });
   assertReconfigureSelectionFlags({ parsed, installIntent, interactive: false });
   const { assertSystemSetupInputs } = await import("./setup-system");
   assertSystemSetupInputs(buildProjectSetupSystemOptions({
     parsed, installIntent, makeDocsConfig, harnesses, storeRoot, targetDir,
     interactive: false, jsonOutput: input.jsonOutput, interactiveMethodSelections: {}, inlineGitHooksPreference: undefined,
   }));
+}
+
+/** `setup --adopt` in a folder that cannot be adopted. The real run and the check before a Store conversion share this error. */
+function adoptionUnavailableError(checkoutMove: { nextAction: string }): Error {
+  return Object.assign(new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`), { nextAction: checkoutMove.nextAction });
+}
+
+/**
+ * `setup --adopt` in a checkout that this Store already has at this path. Adoption has nothing to do: plain setup
+ * is the next step. The text does not say "Nothing changed": the real run can have converted a schema 9 Store
+ * before this stop. The real run and the check before a Store conversion share this error.
+ */
+function adoptionNotNeededError(): Error {
+  const nextAction = `Run \`${makeDocsInvocation()} setup\` in this checkout without \`--adopt\`.`;
+  return Object.assign(
+    new Error(`This checkout does not need adoption. This Store already has it at this path. No project files changed. ${nextAction}`),
+    { nextAction },
+  );
+}
+
+/** `setup --recover` with no unfinished work. The real run and the check before a Store conversion share this error. */
+function noSetupRecoveryError(): Error {
+  return new Error("No unfinished project operation is available for setup recovery.");
+}
+
+/** A fresh setup installs every document type. The real run and the check before a Store conversion share this rule. */
+function freshSetupDocumentTypeError(input: { parsed: ParsedArgs; freshInstallTarget: boolean }): Error | null {
+  const { parsed } = input;
+  if (!input.freshInstallTarget || !(parsed.noDesigns || parsed.noPlans || parsed.noPrd || parsed.noWork)) return null;
+  return new Error(
+    "Fresh setup always installs Designs, Plans, PRD, and Work. Remove the document-type flags. You can review a later change with `make-docs setup reconfigure`.",
+  );
+}
+
+function assertFreshSetupDocumentTypes(input: { parsed: ParsedArgs; freshInstallTarget: boolean }): void {
+  const error = freshSetupDocumentTypeError(input);
+  if (error) throw error;
 }
 
 /** `setup reconfigure` changes an installed project. The real run and the check before a Store conversion share this error. */

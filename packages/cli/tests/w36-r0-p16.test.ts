@@ -338,6 +338,82 @@ it('batch 9: the foreign claim stop of setup reconfigure still comes after the s
  expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/requires at least one selection flag|has no explicit method/);
  expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
 });
+// Issue #87: three more input errors of `setup --yes` stop before the schema 9 conversion.
+const NO_METHODS=['--codex-method','none','--claude-code-method','none'];
+/** A folder state for issue #87. With `schema9`, the Store is a schema 9 Store; without it, the same state on schema 10. */
+function issue87Target(kind:string,schema9:boolean){
+ if(kind==='fresh'){if(schema9)legacyStore(9);const fresh=path.join(temp,'fresh');mkdirSync(fresh);return fresh;}
+ // A folder with a config file that has no project ID.
+ if(kind==='no-project-id'){if(schema9)legacyStore(9);const folder=path.join(temp,'no-id');mkdirSync(path.join(folder,'.make-docs'),{recursive:true});writeFileSync(path.join(folder,'.make-docs/config.yaml'),'projectName: no-id\n');return folder;}
+ if(kind==='adopt'){if(schema9)legacyStore(9);return portableClone();}
+ seedLedger({codex:true,'claude-code':true});
+ // An installed project with unfinished work: its operation is pending.
+ if(kind==='installed-unfinished')withInstallationDatabase(root,db=>db.prepare("UPDATE installation_operations SET status='pending' WHERE checkout_id=? AND operation='test.ledger'").run(checkoutId),{storeRoot:store});
+ if(schema9)legacyStore(9,LEDGER_TABLES);return root;
+}
+const ISSUE_87_CASES=[
+ ['a document-type flag on a fresh target','fresh',['--no-designs'],/^Fresh setup always installs Designs, Plans, PRD, and Work\. Remove the document-type flags\./],
+ ['a document-type flag on a fresh target','fresh',['--no-plans'],/^Fresh setup always installs Designs, Plans, PRD, and Work\./],
+ ['a document-type flag on a fresh target','fresh',['--no-prd'],/^Fresh setup always installs Designs, Plans, PRD, and Work\./],
+ ['a document-type flag on a fresh target','fresh',['--no-work'],/^Fresh setup always installs Designs, Plans, PRD, and Work\./],
+ ['a document-type flag, before a method error','fresh',['--no-designs',...NO_METHODS,'--rotate-mcp'],/^Fresh setup always installs Designs, Plans, PRD, and Work\./],
+ ['--adopt in a new folder with no project ID','fresh',['--adopt'],/^This checkout cannot be adopted yet\. /],
+ ['--adopt with a config file that has no project ID','no-project-id',['--adopt'],/^This checkout cannot be adopted yet\. /],
+ ['--adopt with no project ID, before a recovery error','fresh',['--adopt','--recover','resume'],/^This checkout cannot be adopted yet\. /],
+ ['--recover resume in a new folder','fresh',['--recover','resume'],/^No unfinished project operation is available for setup recovery\.$/],
+ ['--recover restore in a new folder','fresh',['--recover','restore'],/^No unfinished project operation is available for setup recovery\.$/],
+ ['--recover resume in an installed project with no unfinished work','installed',['--recover','resume'],/^No unfinished project operation is available for setup recovery\.$/],
+ ['--recover restore in an installed project with no unfinished work','installed',['--recover','restore'],/^No unfinished project operation is available for setup recovery\.$/],
+ ['--recover, before a document-type error','fresh',['--recover','resume','--no-designs'],/^No unfinished project operation is available for setup recovery\.$/],
+ ['--recover with --adopt of an unregistered clone','adopt',['--adopt','--recover','resume'],/^No unfinished project operation is available for setup recovery\.$/],
+ // The known gap: the check gave a method error, but the real run first says that the checkout needs no adoption.
+ ['--adopt in an installed project','installed',['--adopt'],/^This checkout does not need adoption\. This Store already has it at this path\. No project files changed\./],
+] as const;
+it.each(ISSUE_87_CASES)('#87: setup --yes on schema 9 (%s: %s, %j) stops on the input error before any Store change',async(_name,kind,flags,message)=>{
+ const target=issue87Target(kind,true),before=storeFacts(),files=()=>existsSync(path.join(target,'.make-docs'))?readdirSync(path.join(target,'.make-docs')).sort().map(name=>[name,readFileSync(path.join(target,'.make-docs',name),'utf8')]):null,folder=files();
+ const run=await quietSetup(['setup','--target',target,...QUIET,...flags]);expect(run.error?.message).toMatch(message);
+ expectStoreUnchanged(before);
+ expect(files()).toEqual(folder);expect(readdirSync(target).filter(name=>name!=='.make-docs')).toEqual([]);
+});
+it.each(ISSUE_87_CASES)('#87: the error before the conversion is the first error of the real run on a schema 10 Store (%s: %s, %j)',async(_name,kind,flags,message)=>{
+ const onSchema10=await quietSetup(['setup','--target',issue87Target(kind,false),...QUIET,...flags]);
+ expect(onSchema10.error?.message).toMatch(message);
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+});
+it.each([
+ ['a document-type flag on an installed project','installed',['--no-designs',...NO_METHODS],/Fresh setup always installs/],
+ ['--adopt of a clone with a project ID','adopt',['--adopt',...NO_METHODS],/This checkout cannot be adopted yet|does not need adoption/],
+ ['--recover resume with unfinished work','installed-unfinished',['--recover','resume',...NO_METHODS],/No unfinished project operation is available/],
+ ['--recover restore with unfinished work','installed-unfinished',['--recover','restore',...NO_METHODS],/No unfinished project operation is available/],
+] as const)('#87: a valid run (%s) still converts once with one backup',async(_name,kind,flags,inputError)=>{
+ const target=issue87Target(kind,true);
+ // Only the conversion is under test. A later setup step may still stop this fixture.
+ const run=await quietSetup(['setup','--target',target,...QUIET,...flags]);
+ expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(inputError);expectConvertedOnce();
+});
+it('#87: unfinished work is a state stop, so the check gives no method error and the conversion comes first',async()=>{
+ // No method flag. Before issue #87 the check stopped this run with a method error, but the real run gives the recovery stop first.
+ const onSchema10=await quietSetup(['setup','--target',issue87Target('installed-unfinished',false),...QUIET]);
+ expect(onSchema10.error).toBeNull();expect(onSchema10.text).toContain('Unfinished project work requires a recovery choice.');
+ legacyStore(9,LEDGER_TABLES);
+ const onSchema9=await quietSetup(['setup','--target',root,...QUIET]);
+ expect(onSchema9.error).toBeNull();expect(onSchema9.text).toContain('Unfinished project work requires a recovery choice.');
+ expect(onSchema9.text).not.toMatch(/has no explicit method/);expectConvertedOnce();
+});
+it('#87: --adopt with unfinished work is not decided: the real run gives its state stop after the conversion',async()=>{
+ const onSchema10=await quietSetup(['setup','--target',issue87Target('installed-unfinished',false),...QUIET,'--adopt']);
+ expect(onSchema10.error?.message).toMatch(/^This checkout cannot be adopted yet\. Run make-docs project state status /);
+ legacyStore(9,LEDGER_TABLES);
+ const onSchema9=await quietSetup(['setup','--target',root,...QUIET,'--adopt']);
+ expect(onSchema9.error?.message).toBe(onSchema10.error?.message);expectConvertedOnce();
+});
+it('#87: the foreign claim stop still comes after the schema 9 conversion for the new cases (MD10-K16 order)',async()=>{
+ seedLedger({codex:true,'claude-code':true});foreign('occupant');legacyStore(9,LEDGER_TABLES);
+ const run=await quietSetup(['setup','--target',root,...QUIET,'--adopt','--recover','resume','--no-designs']);
+ expectConvertedOnce();
+ expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/Fresh setup always installs|No unfinished project operation|cannot be adopted yet|does not need adoption/);
+ expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
+});
 function cli(args:string[], selectedStore=store, home=temp){return spawnSync(process.execPath,[binary,...args],{cwd:temp,env:{...process.env,HOME:home,MAKE_DOCS_HOME:selectedStore,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),XDG_CONFIG_HOME:path.join(home,'copilot'),npm_config_prefix:path.join(home,'npm')},encoding:'utf8',timeout:60000});}
 it.each([false,true])('MD10-K1/K3/K4/K24: real CLI adopts B after release; held name=%s',sameName=>{
  const portable=path.join(temp,'occupant'),otherStore=path.join(temp,'other-store'),home=path.join(temp,'other-home');mkdirSync(portable);mkdirSync(home);const setup=cli(['setup','--target',portable,'--yes','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json'],otherStore,home);expect(setup.status,setup.stderr||setup.stdout).toBe(0);

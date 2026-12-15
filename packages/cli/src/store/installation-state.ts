@@ -1684,6 +1684,22 @@ export function reviewSchema9CheckoutRegistered(projectRoot: string, storeRoot?:
     if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
     return withInstallationDatabase(root, db => checkout(db, root) !== null, { storeRoot: store, readOnly: true });
 }
+/** The pending or failed operation of one checkout. The status read and the schema 9 review share this rule. */
+function unfinishedInstallationOperation(db: StoreDatabase, checkoutId: string): Operation | undefined {
+    return db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(checkoutId) as unknown as Operation | undefined;
+}
+/**
+ * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
+ * `true`: the checkout row of this folder has a pending or failed operation. `false`: the folder has no checkout
+ * row, or its row has no such operation. `null`: the Store is not a schema 9 Store.
+ */
+export function reviewSchema9UnfinishedOperation(projectRoot: string, storeRoot?: string): boolean | null {
+    const root = canonicalInstallationPath(projectRoot);
+    const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
+    const c = classifyStoreCheckpoint9State(store);
+    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    return withInstallationDatabase(root, db => { const row = checkout(db, root); return row ? unfinishedInstallationOperation(db, row.checkout_id) !== undefined : false; }, { storeRoot: store, readOnly: true });
+}
 export function getInstallationProjectId(projectRoot: string): string { const root = canonicalInstallationPath(projectRoot); const op = active.get(root); if (op)
     return op.projectId; return withInstallationDatabase(root, db => { const row = checkout(db, root); if (!row)
     return fail('ownership-unverified', 'No checkout identity.'); return row.project_id; }, { readOnly: true }); }
@@ -2261,7 +2277,7 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
                 return { ...base, status: prior ? 'ownership-unverified' : id ? 'portable-unregistered' : 'unregistered', projectId: id, storeAvailable: true, storeSchema, storeIntegrity, nextAction: prior ? 'Review checkout move or separate checkout registration before setup.' : id ? 'Run make-docs setup --adopt to register this checkout.' : 'Run make-docs setup and review this checkout.' };
             }
             const lock = findInstallationLocks(db, root)[0];
-            const pending = db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(row.checkout_id) as unknown as Operation | undefined;
+            const pending = unfinishedInstallationOperation(db, row.checkout_id);
             const prepared = pending ? detachedSnapshot(db, pending) : null;
             const manifest = (db.prepare('SELECT manifest_json FROM installation_ledgers WHERE checkout_id=?').get(row.checkout_id) as {
                 manifest_json: string;
