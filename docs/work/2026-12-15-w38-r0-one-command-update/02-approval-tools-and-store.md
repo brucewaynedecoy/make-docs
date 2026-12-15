@@ -39,7 +39,7 @@ Follow the [phase plan](../../plans/2026-12-15-w38-r0-one-command-update/02-appr
 ## Source PRD Docs
 
 - [PRD 39](../../prd/39-cli-command-model-and-operation-registry.md): R-SELF-2, R-SELF-3, R-UPDATE-2, R-UPDATE-4, R-UPDATE-6, R-UPDATE-7, R-UPDATE-12
-- [PRD 38](../../prd/38-global-store-and-project-state.md): R-LIFE-3, R-LIFE-10 to R-LIFE-12
+- [PRD 38](../../prd/38-global-store-and-project-state.md): R-LIFE-3, R-LIFE-10 to R-LIFE-12, R-LIFE-14, R-LIFE-15
 - [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md): R-SETUP-CLI-39 to R-SETUP-CLI-42
 - [PRD 10](../../prd/10-packaging-validation-and-release-reference.md): R-FLEET-3
 
@@ -51,7 +51,7 @@ None.
 
 ### Tasks
 
-- [ ] T1: Add the question with "Yes" as the first choice. Refuse approval from `--yes`, from no terminal, and from a known agent context. Make sure that Ctrl+C stops the run at once. In 2.2.1 setup, Ctrl+C in an early question goes to the next question.
+- [ ] T1: Add the question with "Yes" as the first choice. Refuse approval from `--yes`, from no terminal, and from a known agent context. Make sure that Ctrl+C stops the run at once. [P4](04-words-and-docs.md) T6 fixes the same fault in setup.
 - [ ] T2: Add the handover to an exact newer version, one time only, before the question.
 - [ ] T3: Add a test that no access rule and no MCP tool can run `update`, also with `--dry-run`.
 
@@ -68,7 +68,7 @@ None.
 - [ ] T4: Update each npm copy with its own npm, its own folder, and the exact version. Check it with `--version`.
 - [ ] T5: Keep the pnpm and Bun delegation where the exact version works. Name every other copy with its exact command.
 - [ ] T6: Stop before the question when a copy that R-UPDATE-7 protects cannot be updated.
-- [ ] T7: Save the tool results with no schema change. Compare the saved target, the manager, and the real version after a stop.
+- [ ] T7: Save the intent before npm starts and the result after it, with no schema change, also at schema 9. After a stop, compare the saved target, the manager, and the real version first.
 
 ### Acceptance criteria
 
@@ -78,7 +78,7 @@ None.
 - A43: A copy that is newer than the target stays as it is.
 - A44: On Windows, a locked file gives "close your agent apps, then run again".
 - A48: When a copy that the rule protects cannot be updated, the run stops before the question and prints the exact command for it.
-- A59: Tool results are saved with no schema change. A stop after npm finished and before the save is found on the next run, also on schema 9. npm does not run again when its result is not known.
+- A59: Each npm run has a saved intent before it and a saved result after it, with no schema change, also on schema 9. The test ends the process at this exact stop: npm finished, and the result is not saved. The row then is `pending` and names the target version, the manager, the folder, and the process. The next run finds the target version in the copy, does not start npm for it, closes the row after the one Yes, and continues. Two more stops: before npm changed a file, the copy is planned again; with a copy that prints no version, npm does not run, and the run stops before the question with the exact command. With schema 6 or no Store, no row and no Store are made, and the real version of the copy decides.
 
 ## Stage 3 - Store
 

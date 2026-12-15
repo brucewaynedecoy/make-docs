@@ -18,6 +18,7 @@ Tell people about the one command in every place where they meet an old version.
 
 - `upgrade-required`, the message for an older Store, `project state status`, and bare `make-docs` name `make-docs update`, but only where update fixes that folder. A linked worktree says "merge the updated branch". Other cases keep their own next step.
 - The text for a pulled file: "This file has the new text, but this computer's record is older. Run make-docs update."
+- Ctrl+C in setup stops setup and says what changed.
 - The version check, at most once a day.
 - The README files, the user guides, the help, and the draft release notes. The `npx` command comes first.
 
@@ -27,4 +28,4 @@ No shipped instruction text changes, so a project that is done on 2.2.1 stays do
 
 ## Done
 
-A53, A54, A60, A61, and A65 pass.
+A53, A54, A60, A61, A65, and A72 pass.

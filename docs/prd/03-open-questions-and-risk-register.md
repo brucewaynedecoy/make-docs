@@ -1883,7 +1883,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **Recommendation**: Build [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-1 to R-UPDATE-18.
 
-**To close**: Cases A1 to A71 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases) pass, and the version is public.
+**To close**: Cases A1 to A72 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases) pass, and the version is public.
 
 ### D-099 A Pulled Project Is Called Edited
 

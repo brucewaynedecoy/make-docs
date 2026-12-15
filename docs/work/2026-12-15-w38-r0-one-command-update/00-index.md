@@ -150,9 +150,9 @@ The fleet state `other-copies` has the copies of A41.
 | A54 | P4 | R-SETUP-CLI-40, R-SETUP-CLI-41, R-SETUP-CLI-42 | The screens for the plan, the Store change, a pulled project, work in progress, the end, nothing to do, a Store that cannot change now, and a failed step say the right thing with real counts |
 | A55 | P1 | R-SETUP-CLI-45 | `--json` gives one object on standard output and never asks. Exit codes are 0, 1, and 2 as the requirement says |
 | A56 | P3 | R-SETUP-CLI-46 | The commit command names only the changed files, for each Git repository. New files get `git add` first. A file with the person's own uncommitted text gets a warning |
-| A57 | P3 | R-UPDATE-11 | No commit, push, pull, fetch, or branch change happens. No record, copy, PATH value, or process is removed or changed |
+| A57 | P3 | R-UPDATE-11 | No commit, push, pull, fetch, or branch change happens. No record is deleted, and no copy of the tool is removed. PATH stays the same, and no process is stopped. The approved updates of copies, records, and project files are allowed |
 | A58 | P2 | R-LIFE-11, R-LIFE-12 | The Store change makes and checks a backup. Live claims, running factory work, and a live setup stop it before the question and are named. The named way out of a dead lock works |
-| A59 | P2 | R-LIFE-10 | Tool results are saved with no schema change. A stop after npm finished and before the save is found on the next run, also on schema 9. npm does not run again when its result is not known |
+| A59 | P2 | R-LIFE-10, R-LIFE-14, R-LIFE-15 | Each npm run has a saved intent before it and a saved result after it, with no schema change, also on schema 9. The test ends the process at this exact stop: npm finished, and the result is not saved. The row then is `pending` and names the target version, the manager, the folder, and the process. The next run finds the target version in the copy, does not start npm for it, closes the row after the one Yes, and continues. Two more stops: before npm changed a file, the copy is planned again; with a copy that prints no version, npm does not run, and the run stops before the question with the exact command. With schema 6 or no Store, no row and no Store are made, and the real version of the copy decides |
 | A60 | P4 | R-UPDATE-16 | Bare `make-docs` in a terminal asks npm at most once a day and shows one line for a newer version. It never asks in agent, MCP, script, or CI runs, or when the person turned it off. A failed check shows nothing |
 | A61 | P4 | R-UPGRADE-CLASS-15, R-SETUP-CLI-30 | A pulled file is never called edited. The text says that the record of this computer is older, and it names `make-docs update` |
 | A62 | P3 | R-MIG-2 | A project from before version 2 is listed with its next step. It adds no second question |
@@ -165,6 +165,7 @@ The fleet state `other-copies` has the copies of A41.
 | A69 | P5 | R-FLEET-5 | Public `@latest` works after the publication. The deprecation of 2.2.1 comes after that, with the `npx` command in its text |
 | A70 | P1 | R-UPDATE-5, R-FLEET-2 | A test input limits the fixed search folders. In a fleet, the search lists and changes no folder outside the fleet |
 | A71 | P1 | R-UPDATE-3, R-UPDATE-8 | The read-only plan names the right work for each starting point and the right group for each project row |
+| A72 | P4 | R-SETUP-CLI-47 | Ctrl+C at each question of setup stops setup at once. No later question follows. The text says what changed and what did not change, and the files and the Store agree with it |
 
 ## Usage Notes
 

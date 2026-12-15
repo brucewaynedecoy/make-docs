@@ -38,10 +38,10 @@ Follow the [phase plan](../../plans/2026-12-15-w38-r0-one-command-update/04-word
 
 ## Source PRD Docs
 
-- [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md): R-SETUP-CLI-30, R-SETUP-CLI-31, R-SETUP-CLI-40 to R-SETUP-CLI-44
+- [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md): R-SETUP-CLI-30, R-SETUP-CLI-31, R-SETUP-CLI-40 to R-SETUP-CLI-44, R-SETUP-CLI-47
 - [PRD 39](../../prd/39-cli-command-model-and-operation-registry.md): R-BARE-1, R-UPDATE-1, R-UPDATE-13, R-UPDATE-16
 - [PRD 18](../../prd/18-compatibility-classification-and-migration-safety.md): R-UPGRADE-CLASS-15
-- [PRD 38](../../prd/38-global-store-and-project-state.md): R-LIFE-13
+- [PRD 38](../../prd/38-global-store-and-project-state.md): R-MIN-6, R-LIFE-13
 
 ## Source Obligations, Scenarios, And Findings
 
@@ -54,18 +54,20 @@ None.
 - [ ] T1: Name `make-docs update` in `upgrade-required`, the message for an older Store, `project state status`, and bare `make-docs`, but only where update fixes that folder. Keep the own next step of every other case.
 - [ ] T2: Fix the false "you edited" text for a pulled file and for older text.
 - [ ] T3: Check every screen against real states, with real counts.
+- [ ] T6: Make Ctrl+C stop setup at every question. In 2.2.1 setup, Ctrl+C at an early question goes to the next question and does not stop setup. Setup must stop and say what changed and what did not.
 
 ### Acceptance criteria
 
 - A53: Each printed next step runs against its state and gives the result that it names. It has the form that the person uses, and no folder path is inside the command.
 - A54: The screens for the plan, the Store change, a pulled project, work in progress, the end, nothing to do, a Store that cannot change now, and a failed step say the right thing with real counts.
 - A61: A pulled file is never called edited. The text says that the record of this computer is older, and it names `make-docs update`.
+- A72: Ctrl+C at each question of setup stops setup at once. No later question follows. The text says what changed and what did not change, and the files and the Store agree with it.
 
 ## Stage 2 - Version check
 
 ### Tasks
 
-- [ ] T4: Add the check at most once a day for a person who runs bare `make-docs` in a terminal. Add the switch that turns it off.
+- [ ] T4: Add the check at most once a day for a person who runs bare `make-docs` in a terminal. Add the switch that turns it off. Move the entry of R-MIN-6 into the register table of PRD 38, and add its line to the Store table catalog in the same commit.
 
 ### Acceptance criteria
 

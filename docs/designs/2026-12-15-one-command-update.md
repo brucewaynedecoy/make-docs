@@ -102,13 +102,16 @@ The first-time command is `npx -y @brucewaynedecoy/make-docs@latest update`. It 
 - The one Yes also approves two named groups, path by path: files that are already new after a pull, and older Make Docs text that Git has committed.
 - `update` changes no agent setting, MCP entry, key, hook, project config, or agent tool choice. It never commits, pushes, pulls, fetches, deletes a record, removes a copy, changes PATH, or stops a process.
 - Only a person in a terminal can approve. `--yes` stays accepted and does not approve this upgrade. A terminal alone cannot prove that a person typed the answer, and the guides say so.
-- When a person runs `make-docs` in a terminal, it asks npm at most once a day for a new version and shows one line. This is the owner's choice A of 2026-12-15.
+- When a person runs `make-docs` in a terminal, it asks npm at most once a day for a new version and shows one line. This is the owner's choice A of 2026-12-15. Three parts of it are NEW details that the owner's choice does not name: the switch `MAKE_DOCS_UPDATE_CHECK=off`, the time limit of one second, and the cache file `update-check.json` in the Store folder. The file holds no project data, and a person can delete it at any time.
+- Before npm starts, the command saves what it will do, and it saves the result after that. A run that stopped can then be compared with the real version of the copy. npm never runs again while the result of the old run is not known.
 
 The [plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md) gives the phases. The PRDs give the exact requirements. [PRD 39](../prd/39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) owns the command, and [PRD 07](../prd/07-cli-command-surface-and-lifecycle.md#whole-computer-update-screens) owns the screens.
 
 ### New ideas
 
 The owner approved these parts with the plan. None of them was in a PRD, a design, or the owner's first list: the handover to the newest version, the update of installed copies from `npx`, the group for older text, the "behind its remote" note and the "pull first" row, the line for a drive that is not connected, the commit command and the text for an agent, the version check, and the walk as a release step.
+
+These details came after that approval, so they are also marked NEW: the switch, the time limit, and the cache of the version check.
 
 ## Alternatives Considered
 

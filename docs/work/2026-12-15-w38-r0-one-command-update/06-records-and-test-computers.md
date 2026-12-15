@@ -76,10 +76,11 @@ None.
 
 The records and the fleet are written. The review of this phase is pending, so its status stays `active`.
 
-- A66: `npm run test:fleet` proves each of the 34 states on macOS with the real published packages. `scripts/tests/fleet-tools.test.mjs` proves the folder safety, the npm server, and the stop hook.
+- A66: `npm run test:fleet` proves each of the 34 states on macOS with the real published packages. `scripts/tests/fleet-tools.test.mjs` proves the folder safety, the npm server, and the stop hook. After the first review, each proof uses fixed facts from outside the builder, and the test breaks eight states on purpose to show that the proof then fails. One shared check guards every write, with one test for each way out of the fleet folder.
+- Cases A9, A14, and A16 have the newest copy installed, because their command is the new one. A stand-in version shows the difference from 2.2.1 until a real candidate exists.
 - Limits: Linux and Windows did not run the long proof yet. Windows has no real terminal in the fleet, so the two cancelled states are skipped there.
 - Two facts in `every-project-row` come from a direct change of the test Store: the folder on a drive that is not connected, and the unverified records. No published command makes them.
 - Finding for P1: one dead setup lock stops setup in every other project, also at schema 10 ([D-100](../../prd/03-open-questions-and-risk-register.md#d-100-one-unfinished-setup-stops-every-other-project)).
 - Finding for P1: the classifier says `upgrade-required` for a project with an unfinished merge, also when `AGENTS.md` itself is in conflict outside the block.
-- Finding for P2: in 2.2.1 setup, Ctrl+C in an early question goes to the next question. It does not stop the run.
+- Finding for P4 T6: in 2.2.1 setup, Ctrl+C at an early question goes to the next question. It does not stop setup.
 - Finding for P3: a 2.0.9 project with no local resource copies needs 10 changed files and no new file. With all local resource copies, it needs 24 changed files and 8 new files.

@@ -90,7 +90,7 @@ None.
 - A38: On disk, not in the Store: not searched. The current folder is checked. The end screen says how to add others.
 - A49: One project that fails does not stop the others. A lost Store or a failed Store change stops everything after it.
 - A51: Agent files have the same bytes before and after. No run from npx saves a temporary path. An entry that names an npx folder is shown before the question with its repair step.
-- A57: No commit, push, pull, fetch, or branch change happens. No record, copy, PATH value, or process is removed or changed.
+- A57: No commit, push, pull, fetch, or branch change happens. No record is deleted, and no copy of the tool is removed. PATH stays the same, and no process is stopped. The approved updates of copies, records, and project files are allowed.
 - A62: A project from before version 2 is listed with its next step. It adds no second question.
 
 ## Stage 3 - Starting points and the end screen

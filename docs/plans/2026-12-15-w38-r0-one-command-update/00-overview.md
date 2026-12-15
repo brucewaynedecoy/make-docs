@@ -65,11 +65,11 @@ Every change has the decision `update-existing`. There is no new PRD.
 
 | Owner | Change | Requirements |
 | --- | --- | --- |
-| [PRD 39](../../prd/39-cli-command-model-and-operation-registry.md) | The command, its order, approval, copies, project groups, handover, and the version check | R-SELF-2, R-SELF-3, R-MIG-2, R-UPDATE-1 to R-UPDATE-18 |
-| [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md) | The screens, the next steps, the JSON result, and the refusal text | R-SETUP-CLI-30, R-SETUP-CLI-31, R-SETUP-CLI-39, R-SETUP-CLI-40 to R-SETUP-CLI-46 |
+| [PRD 39](../../prd/39-cli-command-model-and-operation-registry.md) | The command, its order, approval, copies, project groups, handover, and the version check | R-SELF-2, R-SELF-3, R-MIG-2, R-TEST-4, R-UPDATE-1 to R-UPDATE-18 |
+| [PRD 07](../../prd/07-cli-command-surface-and-lifecycle.md) | The screens, the next steps, the JSON result, the refusal text, and Ctrl+C in setup | R-SETUP-CLI-30, R-SETUP-CLI-31, R-SETUP-CLI-39, R-SETUP-CLI-40 to R-SETUP-CLI-47 |
 | [PRD 15](../../prd/15-agent-instruction-ownership-and-managed-blocks.md) | A Yes to a named group is the person's reviewed choice | R-ROUTER-KEEP-1, R-ROUTER-KEEP-5 |
 | [PRD 18](../../prd/18-compatibility-classification-and-migration-safety.md) | `update` is more than a machine command, and the two named groups | R-UPGRADE-CLASS-4, R-UPGRADE-CLASS-5, R-UPGRADE-CLASS-15 to R-UPGRADE-CLASS-18 |
-| [PRD 38](../../prd/38-global-store-and-project-state.md) | The read-only reader, late tool records, and an unfinished setup in one project | R-LIFE-3, R-LIFE-9 to R-LIFE-13 |
+| [PRD 38](../../prd/38-global-store-and-project-state.md) | The read-only reader, tool records from before npm starts, an unfinished setup in one project, and the cache of the version check | R-MIN-6, R-LIFE-3, R-LIFE-9 to R-LIFE-15 |
 | [PRD 05](../../prd/05-installation-profile-and-manifest-lifecycle.md) | One apply function for setup and update | R-INSTALL-PLAN-7, R-INSTALL-PLAN-8 |
 | [PRD 28](../../prd/28-shared-agentics-installation-and-harness-exposure.md) | Agent entries stay the same | R-HARNESS-24, R-HARNESS-25 |
 | [PRD 10](../../prd/10-packaging-validation-and-release-reference.md) | The fleet proof, the walk, and the deprecation order | R-FLEET-1 to R-FLEET-6 |
