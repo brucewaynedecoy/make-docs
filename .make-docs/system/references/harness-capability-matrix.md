@@ -23,6 +23,10 @@ Use this matrix to translate environment signals into safe defaults. The capabil
 
 Never write or copy an MCP key without the CLI. Never add a `make_docs` table or definition or Make Docs server entry when one exists in any form. Report the entry state and one safe next step in plain words, naming the native file and line when known, then ask the person to run `make-docs setup system`. A normal path update keeps a valid key for this Store and harness. A key change must say why and say to restart the client. Review this guidance whenever the shared CLI/MCP key rules, entry states, or messages change, and review the deterministic rules when this guidance changes.
 
+A person can add one profile to the launch arguments of the Make Docs entry by hand. The arguments are then exactly `mcp --profile <name>`, and `<name>` is a profile that `make-docs mcp --help` lists. When the command and the key of that entry are unchanged, the entry is correct: setup reports it as `current` and keeps the profile each time it writes the entry again. Do not report it as a problem, and do not ask the person to remove the profile. Never add, change, or remove a profile yourself. Every other change of the command or of the arguments stays blocked: report it with its next step.
+
+When a clone holds a project ID in `.make-docs/config.yaml` and this computer has no Store, do not ask the person to run `make-docs setup --adopt`. Adoption stops there, because there is no Store to adopt into. Ask the person to run `make-docs setup` in the clone. It makes the Store, and the project ID stays. Never change or remove the project ID.
+
 ## Planning Default
 
 Regardless of harness, default to planning mode first unless the user explicitly approves direct execution.

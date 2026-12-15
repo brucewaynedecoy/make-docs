@@ -44,6 +44,7 @@ Installation records live in the global Store under [PRD 38](38-global-store-and
 - R-INSTALL-SETUP-4 (MUST): a project-operation failure does not roll back a valid machine-level setup. The Store records the two outcomes separately. A repeat run reads those records, shows current and incomplete work, and resumes without repeating verified changes.
 - R-INSTALL-SETUP-5 (MUST): machine intent, live harness configuration, Store receipts, and project intent remain separate. The more restrictive valid state controls effective access. Project configuration can inherit, narrow, or disable machine-approved support, but it cannot grant new machine trust.
 - R-INSTALL-SETUP-6 (MUST): plain setup with a valid project ID, no installed Store record, and no local legacy manifest stops before machine or project writes. Interactive setup offers adopt, normal setup, and cancel and shows the selected plan. Non-interactive and dry-run paths report the same blocked choice until adoption is explicit; `setup --yes` names `make-docs setup --adopt --yes` as its next action. A local legacy manifest keeps its reviewed migration route.
+- R-INSTALL-SETUP-7 (MUST): explicit adoption (`setup --adopt`) on a computer with no Store stops before any write. It makes no Store and changes no project file, in a dry run and in a real run. The refusal says that there is no Make Docs Store on this computer and that nothing changed. Its next action, in the human text and in the machine `nextAction` value, is to run plain `make-docs setup` in the clone, and it says that this setup makes the Store and that the project ID stays. The refusal keeps its error code. Plain setup in that clone then makes the Store and keeps the project ID of `.make-docs/config.yaml`.
 
 - Contracts, prompts, references, and templates are resolved from the machine-installed provider by default through stable `make-docs://system/<type>/<posix-relative-path>` identities. Setup does not eagerly copy the full resource snapshot into a project.
 - Interactive setup and `setup reconfigure` offer explicit local projection selection as none, individual resource types, or all, show the resulting file plan, and persist the reviewed choice. Non-interactive operation uses explicit selection input or valid saved project config intent and never silently broadens it. The Store ledger records applied state, not desired selection.
@@ -208,6 +209,16 @@ R-ASSET-INSTALL-2 (MUST): layout preparation binds the exact source inventory, d
 - Replacement contract: Ownership items have explicit per-path dispositions with precedence over the batch policy; each disposition publishes one coherent record pair; record-only changes are exactly RC1 to RC5; the `--adopt` keep makes a path `project-owned` only within the row 4 limit, and `--conflicts keep` outside adoption carries the earlier records and changes no ownership; carried records never gain trust; a candidate that carries records is published only when every item is resolved; every planned ledger passes the loader before any write; an absent selection stays unset.
 - Rationale: The accepted subset of the MD-7 ownership amendment under the owner-approved scope split of 2026-12-08 (plan decision record PD-27). PRD 07 delegates the planner and apply contract to this PRD.
 - Source: [Upgrade Compatibility Classification design](../designs/2026-12-08-upgrade-compatibility-classification.md) D3.2 and D3.3, and the [W36 R0 Track A plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/01-track-a-setup-and-upgrade.md#p4-upgrade-compatibility-classifier-and-recovery).
+
+### 2026-12-14 — Adoption With No Store
+
+- Date: 2026-12-14
+- Coordinate: Not assigned
+- Affected requirement or section: new R-INSTALL-SETUP-7.
+- Previous contract: `make-docs setup --adopt` on a computer with no Store stopped with "This checkout cannot be adopted yet. The Store is absent. Checkout move needs a usable Store." It gave no next step, and its machine output had no `nextAction` value.
+- Replacement contract: The refusal stays, with the same error code and no write. Its message says that there is no Make Docs Store on this computer, and its next action names plain `make-docs setup` in the clone, which makes the Store and keeps the project ID.
+- Rationale: The owner approved this correction on 2026-12-14. The first command that a person tries in a clone must name the command that works.
+- Source: `packages/cli/tests/w22-r2-portable-adoption.test.ts` (the no-Store adoption case).
 
 ## Source Anchors
 

@@ -138,11 +138,12 @@ To use a profile, change only the `args` list of the `make-docs` entry in the se
 
 Keep the `command` and the `env` of the entry as they are. The `env` holds `MAKE_DOCS_MCP_CONNECTION_ID` and `MAKE_DOCS_MCP_CONNECTION_KEY`. An entry that lacks them can list the tools, but each tool that needs the Store answers `store-denied`.
 
-Four facts about profiles:
+Five facts about profiles:
 
 - A profile changes only which tools and resources the agent sees. It gives no access to the Store or to a project.
-- Setup always writes the entry with all tools. You add a profile by hand.
-- After you add a profile, setup reports that entry as `blocked`, because the entry differs from the one that setup wrote. Setup keeps your change, and the connection continues to work.
+- A new entry from setup always has all tools. You add a profile by hand.
+- After you add a profile, setup continues to report that entry as `current`. Setup keeps your profile, also when it writes the entry again for a new path of Make Docs or for a new key.
+- For this, the `args` must be exactly `"mcp"`, `"--profile"`, and one profile name from the table. The `command` and the connection key must be as setup wrote them. After any other change of the `command` or the `args`, setup reports the entry as `blocked` and leaves it as it is.
 - A smaller set saves text only when your agent tool connects to one profile at a time.
 
 Run `make-docs mcp --help` to see the profiles of your version.

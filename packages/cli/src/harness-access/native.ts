@@ -22,6 +22,7 @@ import {
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { createMcpConnection, isRedactedMcpNativeValue, MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../mcp-connection";
+import { MCP_SERVER_PROFILES, type McpServerProfile } from "../operations/mcp-metadata";
 import { assertManagedPathHasNoSymlinks } from "../utils";
 import { platform, type FileMutationGuard } from "../platform";
 import { applyHookEntry, inspectHookEntry, removeHookEntry } from "./hook-json";
@@ -200,6 +201,12 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     ? input.mcpConnection ?? parseNativeMcpConnection(method.nativeFormat, beforeContent)
       ?? createMcpConnection(adapter.harnessId)
     : undefined;
+  // A person can add one known profile to the launch arguments by hand. Setup keeps it only when the key of the
+  // entry works with this Store, or when the receipt already holds the same profile. No other change is kept.
+  const nativeProfile = method.id === "mcp" ? readNativeMcpProfile(method.nativeFormat, beforeContent) : null;
+  const mcpProfile = nativeProfile !== null &&
+    (input.mcpKeyValid === true || mcpProfileOfEntry(input.receipt?.entries[0]?.value) === nativeProfile)
+    ? nativeProfile : null;
   const desired = desiredEntry(
     adapter,
     method,
@@ -210,10 +217,16 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     input.commandRuleAuthority,
     mcpConnection,
     input.hookNodePath,
+    mcpProfile,
   );
   assertNativePath(input.root, desired.path);
   if (method.nativeFormat === 'codex-mcp-toml') return planCodexAccess(adapter, input, desired, beforeContent);
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
+  let entryState: HarnessAccessPlan["entryState"];
+  // With a key that works with this Store, the profile is the one launch value that may differ from the receipt.
+  const profileOnlyChange = (inspected: InspectedEntry) => method.id === "mcp" && receiptEntry !== undefined &&
+    (mcpProfile !== null || input.mcpKeyValid === true) &&
+    sameMcpEntryExceptProfile(inspected.value, receiptEntry, input.mcpConnection !== undefined);
 
   let change: HarnessNativeChange;
   let state: HarnessAccessPlan["state"];
@@ -238,7 +251,8 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
       receiptEntry &&
       beforeEntryFingerprint !== receiptEntry.entryFingerprint &&
       !input.replaceMcpEntry &&
-      !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value))
+      !(method.id === "mcp" && input.mcpConnection && sameMcpNonKeyFields(inspected.value, receiptEntry.value)) &&
+      !profileOnlyChange(inspected)
     ) {
       change = blockedChange(
         desired,
@@ -264,6 +278,8 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
         afterEntryValue: desired.value,
       };
       state = "current";
+      // The entry is as setup wants it, but its receipt is from before the profile. Setup saves a new receipt.
+      if (receiptEntry && beforeEntryFingerprint !== receiptEntry.entryFingerprint && profileOnlyChange(inspected)) entryState = "current";
     } else {
       if (isHookFormat(method.nativeFormat)) assertHookFileCanChange(input.root, nativePath);
       const afterContent = applyEntry(method.nativeFormat, beforeContent, desired.value);
@@ -313,6 +329,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
     executable: input.executable,
     state,
     changes: [change],
+    ...(entryState ? { entryState } : {}),
     reviewFingerprint: "",
     nextAction:
       state === "blocked" || (state === "drifted" && change.action === "none")
@@ -434,6 +451,8 @@ function verifyHarnessAccess(
     input.commandRuleAuthority,
     mcpConnection ?? undefined,
     input.hookNodePath,
+    // The receipt must still equal the entry exactly, so a profile passes here only when a receipt records it.
+    method.id === "mcp" ? readNativeMcpProfile(method.nativeFormat, nativeContent) : null,
   );
   const receiptEntry = receiptEntryFor(adapter, input, desired.path, desired.entryId);
   const content = method.id === "mcp" ? nativeContent : readNativeContent(input.root, desired.path);
@@ -661,8 +680,10 @@ function desiredEntry(
   commandRuleAuthority: HarnessCommandRuleAuthority | undefined,
   mcpConnection?: { id: string; key: string },
   hookNodePath?: string,
+  mcpProfile?: McpServerProfile | null,
 ): DesiredEntry {
   const nativePath = method.nativeFile(scope);
+  const mcpArgs = mcpProfile ? ["mcp", "--profile", mcpProfile] : ["mcp"];
   switch (method.nativeFormat) {
     case "claude-hooks-json":
     case "codex-hooks-json": {
@@ -704,7 +725,7 @@ function desiredEntry(
         CODEX_MCP_BEGIN,
         "[mcp_servers.make_docs]",
         `command = ${command}`,
-        `args = [${tomlString("mcp")}]`,
+        `args = [${mcpArgs.map(tomlString).join(", ")}]`,
         "[mcp_servers.make_docs.env]",
         `${MCP_CONNECTION_ID_ENV} = ${tomlString(mcpConnection.id)}`,
         `${MCP_CONNECTION_KEY_ENV} = ${tomlString(mcpConnection.key)}`,
@@ -720,7 +741,7 @@ function desiredEntry(
         value: {
           type: "local",
           command: executable.path,
-          args: ["mcp"],
+          args: mcpArgs,
           env: {
             [MCP_CONNECTION_ID_ENV]: mcpConnection.id,
             [MCP_CONNECTION_KEY_ENV]: mcpConnection.key,
@@ -735,7 +756,7 @@ function desiredEntry(
         entryId: "mcpServers.make-docs",
         value: {
           command: executable.path,
-          args: ["mcp"],
+          args: mcpArgs,
           env: {
             [MCP_CONNECTION_ID_ENV]: mcpConnection.id,
             [MCP_CONNECTION_KEY_ENV]: mcpConnection.key,
@@ -2721,6 +2742,41 @@ function tomlString(value: string): string {
 
 function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Read the profile that a person added to the launch arguments by hand. The arguments must be exactly
+ * `mcp --profile <name>` with a name that this version serves. Every other form gives null.
+ */
+function mcpProfileOfEntry(value: unknown): McpServerProfile | null {
+  let args: unknown;
+  try { args = typeof value === "string" ? semantic(value).args : isRecord(value) ? value.args : null; }
+  catch { return null; }
+  if (!Array.isArray(args) || args.length !== 3 || args[0] !== "mcp" || args[1] !== "--profile") return null;
+  return MCP_SERVER_PROFILES.find(profile => profile === args[2]) ?? null;
+}
+
+function readNativeMcpProfile(format: HarnessNativeFormat, content: string | null): McpServerProfile | null {
+  if (!content) return null;
+  try { return mcpProfileOfEntry(inspectEntry(format, content, {}).value); }
+  catch { return null; }
+}
+
+/**
+ * The profile is the only launch change that a person can make by hand: add one, change it, or take it away.
+ * With the recorded arguments put back, the entry must have the fingerprint of its receipt: command, env, and
+ * every other field are as recorded. A receipt holds no key, so the fingerprint is the proof. A reviewed key
+ * change may differ in the key only.
+ */
+function sameMcpEntryExceptProfile(inspected: NativeEntryValue | null, recorded: HarnessReceiptEntry, keyChangeReviewed: boolean): boolean {
+  if (!isRecord(inspected) || !isRecord(recorded.value)) return false;
+  const profileOrPlain = (value: unknown) => {
+    const args = isRecord(value) ? value.args : null;
+    return mcpProfileOfEntry(value) !== null || (Array.isArray(args) && args.length === 1 && args[0] === "mcp");
+  };
+  if (!profileOrPlain(inspected) || !profileOrPlain(recorded.value)) return false;
+  const asRecorded = { ...inspected, args: (recorded.value as Record<string, NativeEntryValue>).args } as NativeEntryValue;
+  return fingerprintEntry(asRecorded) === recorded.entryFingerprint || (keyChangeReviewed && sameMcpNonKeyFields(asRecorded, recorded.value));
 }
 
 /** Key repair never authorizes a change to the recorded launch or other settings. */

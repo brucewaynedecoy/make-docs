@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { runCli } from "../src/cli";
+import { runCliEntry } from "../src/run/entry";
 import { readInstallationManifest, readInstallationStatus, previewInstallationCheckoutMove, withInstallationDatabase } from "../src/store/installation-state";
 import { applyInstallPlan, planInstall } from "../src/install";
 import { defaultSelections, resolveInstallProfile } from "../src/profile";
@@ -118,6 +119,68 @@ test("a configured second Store adopts a clone and keeps tracked project files",
   expect((await inStore(storeB, ["setup", "--target", projectB, "--yes", "--json"])).status).toBe("complete");
   expect(count()).toBe(1);
   expect(git("-C", projectB, "status", "--porcelain")).toBe("");
+});
+
+test("adoption on a computer with no Store stops, names plain setup, and writes nothing", async () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "make-docs-w22-r2-no-store-"));
+  roots.push(root);
+  const projectA = path.join(root, "project-a");
+  const projectB = path.join(root, "project-b");
+  const storeA = path.join(root, "store-a");
+  const storeB = path.join(root, "store-b");
+  mkdirSync(projectA);
+  expect((await inStore(storeA, ["setup", "--target", projectA, ...setupFlags])).status).toBe("complete");
+  git("init", "-q", projectA);
+  git("-C", projectA, "add", "-A");
+  git("-C", projectA, "-c", "user.name=Make Docs Proof", "-c", "user.email=proof@example.invalid", "commit", "-qm", "fixture");
+  git("clone", "-q", projectA, projectB);
+  const installedA = readInstallationStatus(projectA, storeA);
+  const projectId = "projectId" in installedA ? installedA.projectId : null;
+  expect(projectId).toBeTruthy();
+
+  async function refused(args: string[], machineReadable: boolean) {
+    const prior = process.env.MAKE_DOCS_HOME;
+    process.env.MAKE_DOCS_HOME = storeB;
+    const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    let text = "";
+    try {
+      const exitCode = await runCliEntry(runCli, args, { machineReadable, writeError: value => { text += value; } });
+      expect(exitCode).toBe(1);
+      expect(output.mock.calls.map(call => String(call[0])).join("")).toBe("");
+      return text;
+    } finally {
+      output.mockRestore();
+      if (prior === undefined) delete process.env.MAKE_DOCS_HOME;
+      else process.env.MAKE_DOCS_HOME = prior;
+    }
+  }
+  for (const args of [
+    ["setup", "--adopt", "--target", projectB, "--yes", "--json"],
+    ["setup", "--adopt", "--target", projectB, "--dry-run", "--yes", "--json"],
+    ["setup", "--adopt", "--target", projectB, ...setupFlags],
+  ]) {
+    const error = JSON.parse(await refused(args, true)) as { ok: boolean; code: string; message: string; nextAction?: string };
+    // The refusal keeps its code. Only the message and the next step changed.
+    expect(Object.keys(error).sort()).toEqual(["code", "message", "nextAction", "ok"]);
+    expect(error).toMatchObject({ ok: false, code: "operation-error" });
+    expect(error.message).toContain("There is no Make Docs Store on this computer.");
+    expect(error.message).toContain("Nothing changed.");
+    expect(error.message).not.toContain("The Store is absent");
+    expect(error.nextAction).toMatch(/^Run `.*make-docs setup` in this clone\. It makes the Store\. The project ID stays\.$/);
+    expect(error.message.endsWith(error.nextAction!)).toBe(true);
+    expect(existsSync(storeB)).toBe(false);
+    expect(git("-C", projectB, "status", "--porcelain")).toBe("");
+  }
+  const human = await refused(["setup", "--adopt", "--target", projectB, "--yes"], false);
+  expect(human).toMatch(/^This checkout cannot be adopted yet\. There is no Make Docs Store on this computer\. Nothing changed\. Run `.*make-docs setup` in this clone\. It makes the Store\. The project ID stays\.\n$/);
+  expect(existsSync(storeB)).toBe(false);
+  expect(git("-C", projectB, "status", "--porcelain")).toBe("");
+  // The project ID in the clone is the one that the first computer saved.
+  expect(readFileSync(path.join(projectB, ".make-docs", "config.yaml"), "utf8")).toContain(projectId!);
+  // The next step that the refusal names works: plain setup makes the Store, and the project ID stays.
+  expect((await inStore(storeB, ["setup", "--target", projectB, ...setupFlags])).status).toBe("complete");
+  expect(existsSync(path.join(storeB, "store.db"))).toBe(true);
+  expect(readInstallationStatus(projectB, storeB)).toMatchObject({ projectId });
 });
 
 test("a kept two-Store adoption has a clean first saved-choice sync", async () => {

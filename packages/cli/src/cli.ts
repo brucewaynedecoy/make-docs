@@ -733,6 +733,14 @@ async function runResolvedCli(
   if (parsed.adopt && checkoutMove.candidates.length > 0) {
     throw new Error("This Store already has this project ID. Review checkout move or separate checkout registration before setup.");
   }
+  if (parsed.adopt && checkoutMove.status === "blocked" && classifyStoreCheckpoint9State(storeRoot).state === "absent") {
+    // Adoption needs a Store to adopt into. The refusal stays, and it names the command that makes the Store.
+    const nextAction = `Run \`${makeDocsInvocation()} setup\` in this clone. It makes the Store. The project ID stays.`;
+    throw Object.assign(
+      new Error(`This checkout cannot be adopted yet. There is no Make Docs Store on this computer. Nothing changed. ${nextAction}`),
+      { nextAction },
+    );
+  }
   if (parsed.adopt && checkoutMove.status !== "portable-unregistered") {
     throw new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`);
   }
