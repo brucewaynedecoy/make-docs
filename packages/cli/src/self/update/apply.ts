@@ -1,6 +1,6 @@
 import type { ApplyCopies, ApplyProjects, ApplyStore, ApprovedPlan, CopyResult, ProjectResult, StoreResult, UpdateOutcome } from "./apply-types";
 import { applyCopies, type ApplyCopiesOptions } from "./apply-copies";
-import { applyProjects } from "./stand-in";
+import { applyProjects } from "./apply-projects";
 import { applyStore } from "./apply-store";
 import { WORK_GROUPS } from "./plan";
 import type { PlannedProject } from "./projects";

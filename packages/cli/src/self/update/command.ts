@@ -9,7 +9,7 @@ import { applyUpdate, outcomeExitCode, type ApplyParts } from "./apply";
 import { handOverToNewerVersion, type HandoverOptions } from "./handover";
 import { buildUpdatePlan, hasWork, planExitCode, planStatus, planToJson, readBlockersAgain, type BuildUpdatePlanOptions } from "./plan";
 import { renderBlocked, renderDryRun, renderNothingToDo, renderPlan, renderQuestion } from "./render";
-import { renderEnd } from "./stand-in";
+import { renderEnd } from "./render-end";
 import { renderDeclined, renderNeedsPerson } from "./render-run";
 import { createSearchScope } from "./search-scope";
 
