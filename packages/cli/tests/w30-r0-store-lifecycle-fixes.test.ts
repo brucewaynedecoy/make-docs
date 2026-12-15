@@ -337,7 +337,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
       counts: { factory_backups: 1, factory_assignments: 1, factory_grant_uses: 1, factory_grants: 2, factory_proof_results: 1, factory_workflow_plans: 1, factory_workflow_bindings: 1 },
       backupFilesRemoved: 1,
     });
-    expect(removed.lines[0]).toBe(`Removed saved workflow ship from project aurora (${PROJECT_ID}). Deleted, in this order:`);
+    expect(removed.lines[0]).toBe(`Removed workflow ship from project aurora (${PROJECT_ID}). Deleted, in this order:`);
     expect(removed.lines.slice(1, 8)).toEqual([
       "- 1 backup record, each with its backup file.",
       "- 1 final assignment.",
@@ -345,7 +345,7 @@ describe("W30 R0 Store lifecycle fixes: factory workflow clean (finding 1)", () 
       "- 2 grants.",
       "- 1 test task result.",
       "- 1 plan revision.",
-      "- 1 saved binding.",
+      "- 1 saved setup record.",
     ]);
     expect(removed.otherCheckouts).toBe(0);
     expect(removed.lines.join("\n")).not.toContain("Only the copies of this checkout");
@@ -952,7 +952,7 @@ describe("W30 R0 Store lifecycle fixes: the removal deletes nothing through a li
     expect(stopped.reason).toBe(`Make Docs could not delete the backup file ${rel("b.md")}. The delete did not work. The file or its folder can be locked or protected.`);
     expect(stopped.reason).not.toContain("cannot delete in that folder");
     expect(stopped.nextAction).toContain("Check that this account can delete the file: its folder must be writable, and the file must not be locked or protected.");
-    expect(stopped.lines[0]).toContain(`Stopped: the removal of saved workflow ship from project aurora (${PROJECT_ID}) is not complete.`);
+    expect(stopped.lines[0]).toContain(`Stopped: the removal of workflow ship from project aurora (${PROJECT_ID}) is not complete.`);
     expect(stopped.lines.join("\n")).toContain(`Removed 1 backup file with its record: ${rel("a.md")}.`);
     expect(stopped.lines.join("\n")).toContain(`Kept 2 backup files with their records: ${rel("b.md")}, ${rel("c.md")}.`);
     expect(stopped.lines.join("\n")).toContain("Then review again with make-docs factory workflow clean ship");

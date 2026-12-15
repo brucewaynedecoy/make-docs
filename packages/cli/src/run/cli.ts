@@ -406,7 +406,7 @@ function patternSelector(options:OperationOptions,id:string,required=false):{sel
  const value=factoryPositional(options,id);
  const match=/^(.+)@([1-9]\d*)$/.exec(value);
  if(match && Number.isSafeInteger(Number(match[2])))return {selector:match[1]!,revision:Number(match[2])};
- if(required || value.includes('@'))throw new OperationError('Name an explicit pattern as <id>@<revision>.');
+ if(required || value.includes('@'))throw new OperationError('Name the saved workflow (`factory pattern`) as <id>@<revision>.');
  return {selector:value};
 }
 

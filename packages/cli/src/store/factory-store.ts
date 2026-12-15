@@ -660,7 +660,7 @@ export function saveFactoryPlanRevision(
   const planDigest = factoryDigest(planJson);
   const createdAt = (options.now ?? new Date()).toISOString();
   return atomic(db, () => {
-    if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Save the workflow binding in the same write.");
+    if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved choices in your setup.`, "Save your setup for the workflow in the same write.");
     const definition = plan.definition as { roles?: Record<string, { selection?: Record<string, string> }>; finalEscalation?:{enabled:boolean;selection:Record<string,string>} };
     const binding = plan.binding as { roles?: Record<string, string> };
     for (const [role, entry] of Object.entries(definition.roles ?? {})) {
@@ -803,13 +803,13 @@ export function checkFactoryGrant(db:StoreDatabase,input:FactoryGrantInput,optio
   const expiresAt = input.expiresAt === null ? null : checkTime("expiresAt", input.expiresAt);
   if (expiresAt !== null && expiresAt <= now.toISOString()) refuse("invalid-record", "The expiry time is not after the grant time.", "Give an expiry time in the future.", { field: "expiresAt" });
   const selection=input.permittedSelection ? Object.fromEntries(["provider","model","effort"].map(k=>[k,checkText(`permittedSelection.${k}`,input.permittedSelection![k]??"tool-default")])) : null;
-  if(!bindingRow(db,projectId,workflowName))refuse("record-not-found",`Workflow ${workflowName} has no saved binding.`,"Save the workflow before its grants.");
+  if(!bindingRow(db,projectId,workflowName))refuse("record-not-found",`Workflow ${workflowName} has no saved choices in your setup.`,"Save the workflow before its grants.");
   return {projectId,workflowName,action,scope,runId,grantedBy,now,expiresAt,selection};
 }
 export function saveFactoryGrant(db: StoreDatabase, input: FactoryGrantInput, options: { now?: Date } = {}): FactoryGrantRecord {
   const {projectId,workflowName,action,scope,runId,grantedBy,now,expiresAt,selection}=checkFactoryGrant(db,input,options);
   return atomic(db, () => {
-    if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Save the workflow before its grants.");
+    if (!bindingRow(db, projectId, workflowName)) refuse("record-not-found", `Workflow ${workflowName} has no saved choices in your setup.`, "Save the workflow before its grants.");
     const grantId = newStoreId("fg-");
     db.prepare(
       `INSERT INTO factory_grants (grant_id, project_id, workflow_name, action, scope, run_id, expires_at, spent_at, granted_by, granted_at, entry_version)
@@ -1179,7 +1179,7 @@ export function startFactoryAssignment(
     if (!unit || unit.project_id !== projectId) refuse("record-not-found", "The work unit does not exist in this project.", "Sync the work store, then read the unit again.", { unitStoreId: input.unitStoreId });
     assertClaimHeld(db, input.unitStoreId, options.claimId, now);
     const binding = bindingRow(db, projectId, workflowName);
-    if (!binding) refuse("record-not-found", `Workflow ${workflowName} has no saved binding.`, "Run factory setup for this workflow first.");
+    if (!binding) refuse("record-not-found", `Workflow ${workflowName} has no saved choices in your setup.`, "Run factory setup for this workflow first.");
     const ready = binding.ready_revision === null ? null : readFactoryPlanRevision(db, projectId, workflowName, Number(binding.ready_revision));
     // Live readiness (R-FACTORY-12): the current plan must have the `ready` revision's digest. The saved readiness is a note, not the gate.
     if (!ready || ready.planDigest !== input.currentPlanDigest) {
@@ -1288,7 +1288,7 @@ export function updateFactoryAssignment(
       if (mismatch) refuse("model-mismatch", `Observed ${mismatch} differs from the requested selection.`, "Stop and escalate floor event 4.", { part: mismatch });
       for (const part of Object.keys(comparison).filter(part => comparison[part] === "unattested")) {
         const code = part === "effort" ? "effort-unattested" : "model-unattested";
-        if (!saved.binding?.knownLosses?.includes(`${row.role}:${code}`)) refuse(code, `The ${part} is not attested.`, `Accept the known loss ${row.role}:${code} in this workflow binding and save a new plan revision.`, { part });
+        if (!saved.binding?.knownLosses?.includes(`${row.role}:${code}`)) refuse(code, `The ${part} is not attested.`, `Accept the known loss ${row.role}:${code} in your setup for this workflow and save a new plan revision.`, { part });
       }
     }
     db.prepare("UPDATE factory_assignments SET requested_selection_json = ?, observed_selection_json = ? WHERE assignment_id = ?").run(JSON.stringify(requested), JSON.stringify({ ...observed, comparison }), assignmentId);

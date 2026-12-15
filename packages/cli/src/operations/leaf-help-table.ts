@@ -646,7 +646,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   // W30 R0 P3 factory commands (PRD 53). A write names its project; a read may use the current folder's.
   "factory.status": {
-    summary: "Show one project's factory: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks. Changes nothing.",
+    summary: "Show one project's workflows: one group for each checkout that runs one, then each lifecycle run, with readiness, claimed units, tools, states, and last checks. Changes nothing.",
     usage: "[--run <run-id>] [--target-root <path>] [--project <name>] [--json]",
     options: [{ name: "--run <run-id>", text: "Show only this lifecycle run." }, FACTORY_READ_TARGET, FACTORY_READ_PROJECT, JSON_OPTION],
     notes: [FACTORY_READ_NOTE],
@@ -660,24 +660,24 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     ],
     notes: ["This command acts on this machine. Every project on this machine uses the same tool list."],
   },
-  "factory.pattern.save": {summary:"Save a portable factory pattern.",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <value>",text:"from workflow."},{name:"--name <value>",text:"name."},{name:"--target-root <value>",text:"target root."},JSON_OPTION]},
-  "factory.pattern.list": {summary:"List a portable factory pattern. Changes nothing.",usage:" [--json]",options:[JSON_OPTION]},
-  "factory.pattern.show": {summary:"Show a portable factory pattern. Changes nothing.",usage:"<selector> [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[JSON_OPTION]},
-  "factory.pattern.export": {summary:"Export a portable factory pattern.",usage:"<selector> --out <new-file> [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[{name:"--out <value>",text:"out."},JSON_OPTION]},
-  "factory.pattern.import": {summary:"Import a portable factory pattern.",usage:"<file> [--name <name>] [--json]",arguments:[{name:"<file>",text:"Pattern file."}],options:[{name:"--name <value>",text:"name."},JSON_OPTION]},
-  "factory.pattern.remove": {summary:"Remove a portable factory pattern.",usage:"<selector> [--review <digest>] [--json]",arguments:[{name:"<selector>",text:"Pattern selector."}],options:[{name:"--review <value>",text:"review."},JSON_OPTION]},
+  "factory.pattern.save": {summary:"Save one workflow's shared settings as a saved workflow (`factory pattern`).",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <value>",text:"from workflow."},{name:"--name <value>",text:"name."},{name:"--target-root <value>",text:"target root."},JSON_OPTION]},
+  "factory.pattern.list": {summary:"List the saved workflows (`factory pattern`). Changes nothing.",usage:" [--json]",options:[JSON_OPTION]},
+  "factory.pattern.show": {summary:"Show one saved workflow (`factory pattern`). Changes nothing.",usage:"<selector> [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[JSON_OPTION]},
+  "factory.pattern.export": {summary:"Export one revision of a saved workflow (`factory pattern`) to a new file.",usage:"<selector> --out <new-file> [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[{name:"--out <value>",text:"out."},JSON_OPTION]},
+  "factory.pattern.import": {summary:"Import a saved workflow (`factory pattern`) from an export file.",usage:"<file> [--name <name>] [--json]",arguments:[{name:"<file>",text:"The export file of a saved workflow."}],options:[{name:"--name <value>",text:"name."},JSON_OPTION]},
+  "factory.pattern.remove": {summary:"Remove a saved workflow (`factory pattern`).",usage:"<selector> [--review <digest>] [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[{name:"--review <value>",text:"review."},JSON_OPTION]},
   "factory.workflow.save": {
-    summary: "Check and save one workflow's choices and tool bindings, and save a new plan revision when the plan changed; or write or revoke grants only.",
+    summary: "Check and save your setup (this computer's part, in the Store) for one workflow, with the tool for each role, and save a new plan revision when the plan changed; or write or revoke grants only.",
     usage: "<workflow> [--pattern <id>@<revision>] [--review <digest>] [--expected-version <n>] [--binding-json <file>] [--grants-json <file>] [--ready] [--target-root <path>] [--project <name>] [--json] [--request-id <id>] [--owner-answer-json <json>]",
-    arguments: [{ name: "<workflow>", text: "The workflow name, as the factory block of the config names it." }],
+    arguments: [{ name: "<workflow>", text: "The workflow name, as the shared settings (the `factory:` block in `.make-docs/config.yaml`) name it." }],
     options: [
       { name: "--request-id <id>", text: "Replay-safe identifier for a grant-only write." },
       { name: "--owner-answer-json <json>", text: "Owner answer with scope, version, source, work, actor and required stopSet; saved with one grant." },
 
-      {name:"--pattern <id>@<revision>",text:"Review a saved pattern pin."},
-      {name:"--review <digest>",text:"Apply the reviewed pattern pin."},
+      {name:"--pattern <id>@<revision>",text:"Review a pin to one revision of a saved workflow (`factory pattern`)."},
+      {name:"--review <digest>",text:"Apply the reviewed pin."},
       { name: "--expected-version <n>", text: "The workflow version that you read. Leave it out for a new workflow or a grant-only save." },
-      { name: "--binding-json <file>", text: "A JSON file, or inline JSON, with roles, worktreeMethod, channelRef, wakeMethod, wakeRef, and knownLosses. Leave it out for a grant-only save." },
+      { name: "--binding-json <file>", text: "Your setup for the workflow: a JSON file, or inline JSON, with roles, worktreeMethod, channelRef, wakeMethod, wakeRef, and knownLosses. Leave it out for a grant-only save." },
       { name: "--grants-json <file>", text: "A JSON file, or inline JSON, with grants to add and grants to revoke. Grants are never part of the plan." },
       { name: "--ready", text: "Ask for ready. It is refused unless a passed test task ran under the plan that this save gives." },
       FACTORY_WRITE_TARGET,
@@ -830,9 +830,9 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   // W30 R0 Store lifecycle fixes (owner decision 2026-11-24, PRD 53 R-FACTORY-73).
   "factory.workflow.clean": {
-    summary: "Review, then remove, one saved workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and binding. Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
+    summary: "Review, then remove, one workflow's Store records: its backups with their files, final assignments, grant uses, grants, test task results, plan revisions, and its saved choices in your setup (this computer's part, in the Store). Without a review digest it only reviews. It is refused while an assignment of the workflow is open.",
     usage: "<workflow> [--review <digest>] [--target-root <path>] [--project <name>] [--json]",
-    arguments: [{ name: "<workflow>", text: "The saved workflow to remove." }],
+    arguments: [{ name: "<workflow>", text: "The workflow to remove." }],
     options: [
       { name: "--review <digest>", text: "The review digest from the review you approved. Without it, the command only reviews." },
       FACTORY_WRITE_TARGET,

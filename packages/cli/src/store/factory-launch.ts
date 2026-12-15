@@ -13,7 +13,7 @@ export const normalizeSelection = (s: Record<string, string> = {}): Record<strin
 /** The listing is observed by the foreman outside the lock; this checks its exact selection and saved plan under the lock. */
 export function checkLaunchSnapshot(db: StoreDatabase, plan: FactoryPlanRevisionRecord, toolId: string, role: string, attempt: string, snapshot: LaunchSnapshot): void {
   const saved = JSON.parse(plan.planJson);
-  if (plan.revision !== snapshot.planRevision || plan.planDigest !== snapshot.planDigest || factoryCanonicalDigest(saved.binding) !== snapshot.bindingDigest) fail('plan-digest-mismatch', 'The observed plan or binding changed. Observe the live plan again before reserving.');
+  if (plan.revision !== snapshot.planRevision || plan.planDigest !== snapshot.planDigest || factoryCanonicalDigest(saved.binding) !== snapshot.bindingDigest) fail('plan-digest-mismatch', 'The observed plan or your setup changed. Observe the current plan again before reserving.');
   const expected = normalizeSelection(attempt === 'final-escalation' ? saved.definition.finalEscalation?.selection : saved.definition.roles[role]?.selection);
   const selection = normalizeSelection(snapshot.selection);
   if (canonicalEvidenceJson(expected) !== canonicalEvidenceJson(selection)) fail('grant-out-of-scope', 'The observed selection is not the exact selection of this attempt. Never substitute.');

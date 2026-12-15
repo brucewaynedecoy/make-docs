@@ -389,7 +389,7 @@ function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string, sto
   if (!config.ok) refuse("invalid-record", config.reason, "Fix the config file of the checkout, then save again.");
   const definition = config.workflows[workflow];
   if (!definition) {
-    refuse("invalid-record", `The config of this checkout has no factory.workflows.${workflow} entry.`, "Add the workflow's portable choices to the factory block of .make-docs/config.yaml first.", { field: "workflow" });
+    refuse("invalid-record", `The config of this checkout has no factory.workflows.${workflow} entry.`, "Add the workflow's choices to the shared settings (the `factory:` block in `.make-docs/config.yaml`) first.", { field: "workflow" });
   }
   // T16: every capability ID that a role needs is in the catalog (R-FACTORY-53).
   const unknown = unknownFactoryCapabilities(Object.values(definition.roles).flatMap((role) => role.capabilities));
@@ -404,7 +404,7 @@ function checkoutPlanSources(checkout: FactoryCheckoutRef, workflow: string, sto
   // T3: the config has each standard role that the type's Roles table names.
   const missingRoles = factoryTypeRequiredRoles(type.roles).filter((role) => !Object.hasOwn(definition.roles, role));
   if (missingRoles.length > 0) {
-    refuse("invalid-record", `Workflow type ${definition.type} needs the roles ${missingRoles.join(", ")}, which the config entry of workflow ${workflow} does not have.`, "Add each role to the workflow's entry in the factory block of .make-docs/config.yaml, with its job, capabilities, and returns, then save again.", { roles: missingRoles });
+    refuse("invalid-record", `Workflow type ${definition.type} needs the roles ${missingRoles.join(", ")}, which the config entry of workflow ${workflow} does not have.`, "Add each role to the workflow's shared settings (its entry in the `factory:` block in `.make-docs/config.yaml`), with its job, capabilities, and returns, then save again.", { roles: missingRoles });
   }
   // T18: the config names the type version that the type file states (R-FACTORY-61).
   if (definition.typeVersion !== type.facts.version) {
@@ -427,7 +427,7 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
   if((input.ownerAnswer || input.grants?.add.some(g=>['final-escalation','reset-correction-rounds'].includes(g.action))) && (input.binding || input.pattern))return factoryRefusalResult(operation,actedOn,'invalid-record','Save final or reset permission through a grant-only write.','Leave binding and pattern out, and give a request ID.');
   if(input.pattern!==undefined){
     const match=/^(.+)@([1-9]\d*)$/.exec(input.pattern);
-    if(!match || !Number.isSafeInteger(Number(match[2])))throw new PatternError('pattern-format-invalid','pattern','Name an explicit pattern as <id>@<revision>.');
+    if(!match || !Number.isSafeInteger(Number(match[2])))throw new PatternError('pattern-format-invalid','pattern','Name the saved workflow (--pattern) as <id>@<revision>.');
     const [,id,rev]=match;
     const saved=withStoreReadOnlyDatabase(env.storeRoot,db=>readPattern(db,id!,Number(rev)));
     const file=path.join(project.checkout!.root,'.make-docs/config.yaml');
@@ -441,14 +441,14 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
       const names = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
       const fields = [...names].map(field => ({field, before:before?.[field] ?? null, after:(after as any)[field] ?? null}));
       const lines = fields.map(item => `${item.field}: ${JSON.stringify(item.before)} -> ${JSON.stringify(item.after)}`);
-      lines.push('Review each portable field, then repeat with --review ' + reviewDigest);
+      lines.push('Review each field of the shared settings, then repeat with --review ' + reviewDigest);
       return {operation,result:'review',reviewDigest,fields,lines,summary:lines.join('\n')};
     }
     if(input.review!==reviewDigest)throw new PatternError('review-mismatch','review','Review adoption again.');
     doc.setIn(['factory','workflows',input.workflow],after);
     if(!input.binding){const old=withStoreReadOnlyDatabase(env.storeRoot,db=>readFactoryWorkflowBinding(db,project.projectId,input.workflow));
     if(old){input={...input,binding:{roles:old.roles,worktreeMethod:old.worktreeMethod,channelRef:old.channelRef,wakeMethod:old.wakeMethod,wakeRef:old.wakeRef,knownLosses:old.knownLosses},expectedVersion:old.version};}}
-    if(!input.binding)throw new PatternError('binding-required','binding','Provide destination bindings to adopt this pattern.');
+    if(!input.binding)throw new PatternError('binding-required','binding','Give your setup for this computer (--binding-json) to adopt this saved workflow.');
     if (readFileSync(file,'utf8') !== original) throw new PatternError('review-mismatch','review','Review adoption again.');
     writeFileSync(file,doc.toString());
     try {const result=factoryWorkflowSave(env,project,{...input,pattern:undefined,review:undefined});if(result.result==='refused')writeFileSync(file,original);return result;}catch(e){writeFileSync(file,original);throw e;}
@@ -502,7 +502,7 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
     const { definition, type } = checkoutPlanSources(checkout, input.workflow, env.storeRoot);
     const unknownRoles = Object.keys(binding.roles).filter((role) => !(role in definition.roles));
     if (unknownRoles.length > 0) {
-      refuse("invalid-record", `The binding names the roles ${unknownRoles.join(", ")}, which the config entry of workflow ${input.workflow} does not have.`, "Bind only the roles that the config entry lists.", { roles: unknownRoles });
+      refuse("invalid-record", `Your setup names the roles ${unknownRoles.join(", ")}, which the config entry of workflow ${input.workflow} does not have.`, "Bind only the roles that the config entry lists.", { roles: unknownRoles });
     }
     const outcome = withStoreWriteDatabase(env.storeRoot, (db) => {
       const tools = listFactoryMachineTools(db);
@@ -547,7 +547,7 @@ export function factoryWorkflowSave(env: FactoryEnv, project: FactoryProjectReso
         ? `Run the test task under plan revision ${revision.revision.revision} and record it with make-docs factory proof save --plan-digest ${plan.planDigest}.`
         : "Bind a tool to each role and prove each capability it needs, then save again.";
     const lines = [
-      `Saved workflow ${input.workflow} for ${words}.`,
+      `Workflow ${input.workflow} is saved for ${words}.`,
       `Plan revision ${revision.revision.revision}${revision.created ? " (new)" : " (unchanged: a kept revision has this plan)"}. Readiness: ${factoryReadinessWords(state)}.`,
       ...(revision.removed.length ? [`Removed older plan revisions ${revision.removed.join(", ")} under the keep rule.`] : []),
       ...(grants.added.length || grants.revoked.length ? [`Grants: ${count(grants.added.length, "grant")} added, ${count(grants.revoked.length, "grant")} revoked.`] : []),
@@ -1149,7 +1149,7 @@ export function factoryWorkflowShow(env: FactoryEnv, project: FactoryProjectReso
     const config = checkout ? readFactoryCheckoutConfig(checkout.root) : null;
     return withStoreReadOnlyDatabase(env.storeRoot, (db) => {
       const binding = readFactoryWorkflowBinding(db, project.projectId, input.workflow);
-      if (!binding) refuse("record-not-found", `${factoryProjectWords(project)} has no saved workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the saved workflows.", { workflow: input.workflow });
+      if (!binding) refuse("record-not-found", `${factoryProjectWords(project)} has no workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the workflows.", { workflow: input.workflow });
       const revisions = listFactoryPlanRevisions(db, project.projectId, input.workflow);
       const shown = input.revision === undefined ? revisions.at(-1) ?? null : revisions.find((revision) => revision.revision === input.revision) ?? null;
       if (input.revision !== undefined && !shown) {
@@ -1271,7 +1271,7 @@ const FACTORY_REMOVAL_WORDS: Readonly<Record<(typeof FACTORY_REMOVAL_ORDER)[numb
   factory_grants: "grant",
   factory_proof_results: "test task result",
   factory_workflow_plans: "plan revision",
-  factory_workflow_bindings: "saved binding",
+  factory_workflow_bindings: "saved setup record",
 });
 
 /**
@@ -1309,7 +1309,7 @@ export function factoryWorkflowClean(env: FactoryEnv, project: FactoryProjectRes
     const inConfig = config.ok && Object.hasOwn(config.workflows, input.workflow);
     const read = (db: StoreDatabase) => {
       const facts = readFactoryWorkflowRemovalFacts(db, project.projectId, input.workflow);
-      if (!facts) refuse("record-not-found", `${words} has no saved workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the saved workflows.", { workflow: input.workflow });
+      if (!facts) refuse("record-not-found", `${words} has no workflow named ${input.workflow}.`, "Run make-docs factory workflow list to see the workflows.", { workflow: input.workflow });
       const backups = planFactoryWorkflowBackupRemoval(db, { projectId: project.projectId, workflowName: input.workflow, checkouts: project.checkouts });
       // The digest binds the review to the exact records that the person approved, not only to their counts: each
       // record's identity and version, each plan digest, and each backup record with its file's recorded hash. It
@@ -1390,7 +1390,7 @@ export function factoryWorkflowClean(env: FactoryEnv, project: FactoryProjectRes
       const state = withStoreReadOnlyDatabase(env.storeRoot, read);
       const blocked = blockers(state);
       const lines = [
-        `Review: removing saved workflow ${input.workflow} from ${words} would delete these Store records, in this order:`,
+        `Review: removing workflow ${input.workflow} from ${words} would delete these Store records, in this order:`,
         ...countLines(state.facts.counts, state.backups.dropped.length, state.facts.openAssignments),
         ...backupLines(state),
         ...(blocked.length ? ["The removal is refused now:", ...blocked.map((line) => `- ${line}`)] : []),
@@ -1464,10 +1464,10 @@ export function factoryWorkflowClean(env: FactoryEnv, project: FactoryProjectRes
       const reason = `Make Docs could not delete the backup file ${stoppedAt!.backup}. ${FACTORY_BACKUP_BLOCK_WORDS[stoppedAt!.why]}`;
       const nextAction = `${FACTORY_BACKUP_BLOCK_FIXES[stoppedAt!.why]} Then review again with make-docs factory workflow clean ${input.workflow}, name the project the same way, and use the new digest.`;
       const lines = [
-        `Stopped: the removal of saved workflow ${input.workflow} from ${words} is not complete. ${reason}`,
+        `Stopped: the removal of workflow ${input.workflow} from ${words} is not complete. ${reason}`,
         went.length ? `Removed ${count(went.length, "backup file")} with ${went.length === 1 ? "its record" : "their records"}: ${list(went)}.` : "Removed no backup file.",
         `Kept ${count(kept.length, "backup file")} with ${kept.length === 1 ? "its record" : "their records"}: ${list(kept)}.`,
-        "Every other record of the workflow stays: its assignments, grant uses, grants, test task results, plan revisions, and binding. The Store matches the files on the disk.",
+        "Every other record of the workflow stays: its assignments, grant uses, grants, test task results, plan revisions, and its saved choices in your setup. The Store matches the files on the disk.",
         `Next: ${nextAction}`,
         `Reason code: ${refusal}.`,
       ];
@@ -1490,7 +1490,7 @@ export function factoryWorkflowClean(env: FactoryEnv, project: FactoryProjectRes
     }
     const copies = writeCopies(env, project, checkout);
     const lines = [
-      `Removed saved workflow ${input.workflow} from ${words}. Deleted, in this order:`,
+      `Removed workflow ${input.workflow} from ${words}. Deleted, in this order:`,
       ...countLines(removed.counts!, removed.dropped!.length),
       ...(removed.byCheckout!.length ? ["Backup files deleted, by checkout:", ...removed.byCheckout!.map((entry) => `- ${count(entry.files, "backup file")} in checkout ${entry.root}.`)] : []),
       ...(removed.dropped!.length ? [`Backup records dropped with no file. ${FACTORY_BACKUP_NOT_FOUND_WORDS}`, ...removed.dropped!.map((backup) => `- ${backup}: record dropped, files not reachable.`)] : []),
@@ -1655,7 +1655,7 @@ export function factoryStatus(env: FactoryEnv, project: FactoryProjectResolution
     const lines = [`Factory status for ${factoryProjectWords(project)}${project.chosenBy === "named" ? ", as named" : ", taken from the current folder"}.`];
     if (input.run !== undefined) lines.push(`Only lifecycle run ${input.run}.`);
     if (shown.length === 0) {
-      lines.push(input.run === undefined ? "No factory runs here, and no checkout of this project was named or is the current folder." : `No open assignment runs under lifecycle run ${input.run}.`);
+      lines.push(input.run === undefined ? "No workflow runs here, and no checkout of this project was named or is the current folder." : `No open assignment runs under lifecycle run ${input.run}.`);
     }
     for (const group of shown) {
       lines.push(`Checkout ${group.root ?? group.checkoutId}${group.thisCheckout ? " (the checkout of this call)" : ""}:`);
