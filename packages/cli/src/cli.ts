@@ -706,7 +706,9 @@ async function runResolvedCli(
         status: "blocked", dryRun: parsed.dryRun, targetRoot: targetDir,
         storeBridge: storeBridgePreview, checkoutMove, storeMutationState: "none",
         projectChanged: false, projectMutationState: "none", projectActions: [],
-        failedCondition: "This checkout has a project ID but no installed record in this Store. Choose adoption or normal setup before any write.",
+        // The same run can have converted a schema 9 Store before this stop, and `storeMigration` then names it. So the
+        // text speaks only of project files.
+        failedCondition: "This checkout has a project ID but no installed record in this Store. No project files changed. Choose adoption or normal setup.",
         nextAction,
       });
       else output.write(`Setup stopped. No project files changed. ${nextAction}\n`);
@@ -716,12 +718,12 @@ async function runResolvedCli(
       message: "This checkout has a project ID but no installed record in this Store. How should setup continue?",
       options: [
         { value: "adopt", label: "Adopt this checkout", hint: "Keep its project ID and review file ownership." },
-        { value: "normal", label: "Continue with normal setup", hint: "Review the normal setup plan before any write." },
-        { value: "cancel", label: "Cancel", hint: "Keep project files and Store unchanged." },
+        { value: "normal", label: "Continue with normal setup", hint: "Review the normal setup plan before any project file changes." },
+        { value: "cancel", label: "Cancel", hint: "Keep project files as they are." },
       ],
     });
     if (isCancel(choice) || choice === "cancel") {
-      output.write("Setup cancelled. No project or Store file changed.\n");
+      output.write("Setup cancelled. No project files changed.\n");
       return;
     }
     if (choice === "adopt") parsed.adopt = true;
@@ -2358,79 +2360,35 @@ function buildProjectSetupSystemOptions(input: {
 }
 
 /**
- * `setup --yes` on a schema 9 Store: check the machine inputs before the Store conversion. The check only reads.
- * It uses the same input builder and the same `assertSystemSetupInputs` as the real run, and the same agent tool
- * selection rules (`resolveHarnessSelections`), so it holds no second copy of the method rules. It decides only
- * when it can know the selections that the real run will use:
+ * `setup --yes` on a schema 9 Store: check the inputs of the run before the Store conversion. The check only reads.
  *
- * - the folder has a ledger in the schema 9 Store, or
- * - the folder is a fresh target: no checkout row, no project ID, and no legacy installation state, or
- * - the run is `--adopt` and the read-only checkout preview says `portable-unregistered` with no checkout row:
- *   a valid project ID, no claim on the path, no other checkout of the project, and no legacy installation state.
+ * The rules, in their order (issue #87): never an error that differs from the first error of the real run on a
+ * schema 10 Store; never a refusal of a valid run; then an input error before the conversion, when a read-only look
+ * proves the state. When the last rule needs a guess, the check decides nothing. A conversion before an error in a
+ * rare state is allowed. A wrong error is not.
  *
- * `setup reconfigure --yes` has two more input errors, and the real run gives them before the machine input
- * errors. The check gives them in the same order, with the same shared functions:
+ * The body follows the stops of the real run (`runResolvedCli`) one by one, with the same functions. Each stop is
+ * an input error, which the check gives, or a state stop, where the check decides nothing:
  *
- * - no installed project: the folder has no ledger, no checkout row, no claim on the path, no other checkout of
- *   its project, and no legacy installation state;
- * - no selection flag: the folder has a ledger in the schema 9 Store.
+ *  1. The project config cannot give a project ID: the check gives that refusal (`setupProjectIdentityError`).
+ *  2. A Store that cannot be read, a path claim of another project, another checkout of the project, or unfinished
+ *     work of this checkout: nothing. So the foreign claim stop stays after the conversion (W36 MD10-K16).
+ *  3. The adoption choice stop of plain setup is not an error: nothing, also with `--recover`.
+ *  4. `--adopt` with no project ID, and `--adopt` of a checkout that is bound: the check gives the error.
+ *  5. A checkout row with no ledger and no `--adopt`: nothing. A completed removal can hold its own stops.
+ *  6. `--recover` with no unfinished work: the check gives the error.
+ *  7. Legacy installation state that needs review, or that the run would import: nothing.
+ *  8. A project config that does not load: nothing.
+ *  9. `setup reconfigure` with no installed project, then a document-type flag on a fresh target: the error.
+ * 10. A compatibility state that stops setup, or an installation from before version 2: nothing, also with a ledger.
+ * 11. `setup reconfigure --yes` with no selection flag: the error.
+ * 12. Local resource copies that the run reads and cannot read safely: nothing about the machine inputs. This is
+ *     one point for every kind of run (`resolveSelections`), so a method error never comes before that failure.
+ * 13. `--adopt` with incomplete local resource copies: the error.
+ * 14. The machine inputs (`buildProjectSetupSystemOptions`, `assertSystemSetupInputs`): the error.
  *
- * Three more input errors of `setup --yes` stop here, each with the function that the real run uses (issue #87).
- * The check gives each one only at the place that it has in the real run:
- *
- * - `--adopt` in a folder with no project ID. The real run gives this error from the folder alone, before it
- *   reads the Store, so it is the first error in every Store state.
- * - `--recover resume` or `--recover restore` with no unfinished work: the folder has no checkout row, or its
- *   checkout row has no pending or failed operation. The real run gives this error before the legacy state stop.
- * - a document-type flag (`--no-designs`, `--no-plans`, `--no-prd`, `--no-work`) on a fresh target. Only a folder
- *   with no ledger and no checkout row can be a fresh target, and the rule is `isFreshInstallTarget`.
- *
- * `--adopt` in a folder with a ledger has its own first error in the real run: this Store already has the
- * checkout, so it needs no adoption. The check gives that error, not a machine input error.
- *
- * The review of issue #87 added these rules. The order of importance is: never an error that differs from the
- * first error of the real run on a schema 10 Store; never a refusal of a valid run; then an input error before the
- * conversion, when a read-only look proves the state. When the last rule needs a guess, the check decides nothing.
- * A conversion before an error in a rare state is allowed. A wrong error is not.
- *
- * - A project ID that the config file cannot give (an invalid `projectId`, a config file that is not valid YAML, or
- *   a config path through a link). The real run reads the project ID first, from the folder alone, so this refusal
- *   is the first error in every Store state. The check gives the same error object (`setupProjectIdentityError`).
- *   An absent project ID is not an error here: it is a new folder, or the `--adopt` case above.
- * - `--adopt` in a checkout that has a row in the Store and no ledger. The read-only checkout preview says
- *   `portable-unregistered` only when the row has no path claim, no pending or failed operation, and no completed
- *   removal as its last operation. So the check decides this state as it decides an unregistered clone. When the
- *   last completed operation of the row is a removal, the preview says `bound`, and the real run says that the
- *   checkout needs no adoption. The check gives that error.
- * - `--recover` in an unregistered portable clone that holds a legacy manifest file (`.make-docs/manifest.json`).
- *   The real run does not stop for the adoption choice when that file exists (`hasLegacyManifestFile`), so its
- *   first error is the recovery error, before the legacy state stop.
- * - `--adopt` with local resource copies that are incomplete, no `--project-resources` flag, and no saved resource
- *   selection. The real run gives that error before the machine inputs, from the folder alone. The check gives it
- *   at the same place, with the same rule (`adoptionLocalResourceProjection`), so it never gives a machine input
- *   error in that state.
- *
- * The check decides nothing when the real run stops on state before the input errors:
- *
- * - A folder with a ledger can also hold legacy installation state that needs review (for example, a manifest file
- *   that cannot be read).
- * - The checkout row of the folder has a pending or failed operation: the real run gives the recovery stop.
- * - A folder with no ledger has a compatibility state that stops setup, or a pre-v2 installation.
- *
- * The check also decides nothing in these states, on purpose (deferrals of the issue #87 review):
- *
- * - Plain `setup --yes` (no `--adopt`) in a folder with a project ID, no ledger, and no legacy manifest file: an
- *   unregistered portable clone, or a checkout with a row and no ledger. The real run prints "Setup stopped before
- *   any write" and ends with no error. The check gives errors only, so that stop comes after the conversion, also
- *   with `--recover`.
- * - Local resource copies that cannot be read safely (for example, a link in the path). That failure is not an
- *   input error.
- *
- * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
- * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
- * the guard, except the project ID read that the real run makes first. The check resolves the agent tool selection,
- * and for `--adopt` the local resource copies, never the resource selection of the plan. So a failure that is not
- * an input error cannot come before the conversion.
+ * Every read is inside a guard, except the project ID read that the real run makes first. A read that fails decides
+ * nothing. So a failure that is not an input error cannot come before the conversion.
  */
 async function assertSetupSystemInputsBeforeStoreMigration(input: {
   parsed: ParsedArgs;
@@ -2443,95 +2401,60 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   // The real run reads the project ID of the folder before every other check, so this refusal is its first error.
   const identityError = setupProjectIdentityError(targetDir);
   if (identityError) throw identityError;
+  let manifest: InstallManifest | null = null;
   let makeDocsConfig: MakeDocsConfig | undefined;
-  let harnesses: InstallSelections["harnesses"] | undefined;
   let reconfigureWithoutInstall = false;
   let freshInstallTarget = false;
-  let incompleteLocalResources = false;
   // An input error that the real run gives before it loads the project config.
   let first: Error | null = null;
   try {
     decide: {
-      const adoption = parsed.adopt ? previewInstallationCheckoutMove(targetDir, undefined, storeRoot) : null;
-      // No project ID: the preview reads the folder only, and the real run stops on it before every other check.
-      if (adoption?.status === "none") { first = adoptionUnavailableError(adoption); break decide; }
-      const manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
-      if (!manifest) {
-        if (installIntent === "reconfigure") {
-          if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
-          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
-            const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
-            if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
-          }
-          reconfigureWithoutInstall = true;
-        } else if (adoption) {
-          // A checkout row with no ledger whose last completed operation is a removal: the preview says `bound`,
-          // and the real run says that the checkout needs no adoption, as for a checkout with a ledger.
-          if (adoption.status === "bound" && !adoption.pathClaim && !adoption.candidates.length) { first = adoptionNotNeededError(); break decide; }
-          // `portable-unregistered` also covers a checkout row with no ledger (`adoption.checkoutId`). The preview
-          // gives it only when the row has no path claim, no pending or failed operation, and no completed
-          // removal as its last operation.
-          if (adoption.status !== "portable-unregistered" || adoption.pathClaim || adoption.candidates.length) return;
-        } else {
-          if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
-          if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) {
-            // A portable clone with no `--adopt`. With no legacy manifest file, the real run prints the adoption
-            // choice stop and ends with no error, so the check decides nothing. With that file, the real run goes
-            // on, and its next stop is the recovery error. Only `--recover` is decided here: without it, the next
-            // stop depends on the legacy state.
-            if (!parsed.projectRecovery || !hasLegacyManifestFile(targetDir)) return;
-            const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
-            if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
-          }
-        }
-        // The folder has no checkout row, or its row has no pending or failed operation.
-        if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
-        if (existsSync(targetDir)) {
-          const legacy = previewLegacyInstallationState(targetDir);
-          if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
-        }
-      } else {
-        // A pending or failed operation: the real run gives the recovery stop, or does the recovery.
-        if (reviewSchema9UnfinishedOperation(targetDir, storeRoot) !== false) return;
-        if (adoption) {
-          if (adoption.status !== "bound" || adoption.pathClaim || adoption.candidates.length) return;
-          first = adoptionNotNeededError();
-          break decide;
-        }
-        if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
-        // An installed project can also hold legacy state that needs review. The real run gives that stop before
-        // the input errors, so the check decides nothing here.
-        if (previewLegacyInstallationState(targetDir).blockers.length) return;
-      }
+      const checkoutMove = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+      // No project ID: the preview reads the folder only, and the real run stops an adoption on it at once.
+      if (parsed.adopt && checkoutMove.status === "none") { first = adoptionUnavailableError(checkoutMove); break decide; }
+      if (checkoutMove.pathClaim || checkoutMove.candidates.length) return;
+      if (checkoutMove.status !== "none" && checkoutMove.status !== "bound" && checkoutMove.status !== "portable-unregistered") return;
+      // The adoption choice stop: the real run prints it and ends with no error. A legacy manifest file skips it.
+      if (installIntent === "apply" && !parsed.adopt && checkoutMove.status === "portable-unregistered" && !hasLegacyManifestFile(targetDir)) return;
+      if (parsed.adopt && checkoutMove.status === "bound") { first = adoptionNotNeededError(); break decide; }
+      manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
+      if (!manifest && !parsed.adopt && reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+      if (reviewSchema9UnfinishedOperation(targetDir, storeRoot) !== false) return;
+      if (parsed.projectRecovery) { first = noSetupRecoveryError(); break decide; }
+      const legacy = previewLegacyInstallationState(targetDir);
+      if (legacy.blockers.length || (!manifest && (legacy.manifest || legacy.sources.length))) return;
       makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
-      if (!manifest && !reconfigureWithoutInstall) {
-        // With no ledger and no checkout row, the compatibility state comes from the folder alone, so it is the
-        // same before and after the conversion.
-        const classification = await classifyCompatibilityState({ targetDir });
-        freshInstallTarget = isFreshInstallTarget({ targetDir, existingManifest: null, installIntent, classification });
-        if (!freshSetupDocumentTypeError({ parsed, freshInstallTarget })) {
-          // The state stops of the real run that come before the machine inputs. A throw here decides nothing.
-          guardCompatibilityDisposition({ classification, interactive: false, freshInstallTarget });
-          if (!freshInstallTarget) {
-            const { detectPreV2Install } = await import("./self");
-            if (detectPreV2Install({ targetDir, classification }).preV2) return;
-          }
-        }
+      // The ledger comes from the schema 9 Store, so the class is the one that the real run finds after the conversion.
+      const classification = await classifyCompatibilityState({ targetDir, reviewSchema9StoreRoot: storeRoot });
+      reconfigureWithoutInstall = installIntent === "reconfigure" && !manifest;
+      if (reconfigureWithoutInstall) break decide;
+      freshInstallTarget = isFreshInstallTarget({ targetDir, existingManifest: manifest, installIntent, classification });
+      if (freshSetupDocumentTypeError({ parsed, freshInstallTarget })) break decide;
+      // The state stops of the real run that come before the next input errors. A throw here decides nothing.
+      guardCompatibilityDisposition({ classification, interactive: false, freshInstallTarget });
+      if (!freshInstallTarget) {
+        const { detectPreV2Install } = await import("./self");
+        if (detectPreV2Install({ targetDir, classification }).preV2) return;
       }
-      harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });
-      // The local resource copies of an adoption come from the folder alone. A read that fails decides nothing.
-      incompleteLocalResources = adoptionLocalResourceProjection({ parsed, config: makeDocsConfig, targetDir })?.status === "partial";
     }
   } catch {
     return;
   }
   if (first) throw first;
-  if (!makeDocsConfig || !harnesses) return;
-  // The same order as the real run: no installed project, then the document types of a fresh setup, then no
-  // selection flag, then the local resource copies of an adoption, then the machine inputs.
+  if (!makeDocsConfig) return;
   if (reconfigureWithoutInstall) throw reconfigureWithoutInstallError();
   assertFreshSetupDocumentTypes({ parsed, freshInstallTarget });
   assertReconfigureSelectionFlags({ parsed, installIntent, interactive: false });
+  let harnesses: InstallSelections["harnesses"];
+  let incompleteLocalResources: boolean;
+  try {
+    // The real run resolves all selections here, and that reads the local resource copies when no flag, config, or
+    // ledger names the resource types. A read that fails is the next stop of the real run, and it is not an input error.
+    harnesses = resolveSelections({ parsed, existingManifest: manifest, config: makeDocsConfig }).harnesses;
+    incompleteLocalResources = adoptionLocalResourceProjection({ parsed, config: makeDocsConfig, targetDir })?.status === "partial";
+  } catch {
+    return;
+  }
   if (incompleteLocalResources) throw incompleteLocalResourcesError();
   const { assertSystemSetupInputs } = await import("./setup-system");
   assertSystemSetupInputs(buildProjectSetupSystemOptions({
@@ -2699,10 +2622,7 @@ function describeSelectionSource(options: {
     : "default selections";
 }
 
-/**
- * The agent tool part of the selections. It reads no file and no Store. `resolveSelections` uses it, and so does
- * the input check that runs before a Store conversion.
- */
+/** The agent tool part of the selections. It reads no file and no Store. */
 function resolveHarnessSelections(options: {
   parsed: ParsedArgs;
   existingManifest: InstallManifest | null;
