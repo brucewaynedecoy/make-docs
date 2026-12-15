@@ -370,7 +370,7 @@ function patternOperation(action:string,input:z.infer<typeof patternInput>,conte
  }catch(e){if(!(e instanceof PatternError))throw e;return {operation,result:'refused',code:e.code,field:e.field,lines:[e.message],summary:e.message,nextStep:e.nextStep};}
 }
 export const factoryOperations: OperationDefinition[] = [
-  definition('factory.pattern.save', "Save one workflow's shared settings as a saved workflow (`factory pattern`).", STORE_WRITE_PROJECT_READ_ACCESS, patternInput, (input, context) => patternOperation('save', input, context)),
+  definition('factory.pattern.save', "Save one workflow's shared settings (the `factory:` block in `.make-docs/config.yaml`) as a saved workflow (`factory pattern`).", STORE_WRITE_PROJECT_READ_ACCESS, patternInput, (input, context) => patternOperation('save', input, context)),
   definition('factory.pattern.list', "List the saved workflows (`factory pattern`). Changes nothing.", MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('list', input, context)),
   definition('factory.pattern.show', "Show one saved workflow (`factory pattern`). Changes nothing.", MACHINE_READ_ACCESS, patternInput, (input, context) => patternOperation('show', input, context)),
   definition('factory.pattern.export', "Export one revision of a saved workflow (`factory pattern`) to a new file.", MACHINE_WRITE_ACCESS, patternInput, (input, context) => patternOperation('export', input, context)),

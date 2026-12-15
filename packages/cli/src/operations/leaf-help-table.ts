@@ -660,7 +660,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     ],
     notes: ["This command acts on this machine. Every project on this machine uses the same tool list."],
   },
-  "factory.pattern.save": {summary:"Save one workflow's shared settings as a saved workflow (`factory pattern`).",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <value>",text:"from workflow."},{name:"--name <value>",text:"name."},{name:"--target-root <value>",text:"target root."},JSON_OPTION]},
+  "factory.pattern.save": {summary:"Save one workflow's shared settings (the `factory:` block in `.make-docs/config.yaml`) as a saved workflow (`factory pattern`).",usage:"--from-workflow <workflow> --name <name> --target-root <checkout> [--json]",options:[{name:"--from-workflow <value>",text:"from workflow."},{name:"--name <value>",text:"name."},{name:"--target-root <value>",text:"target root."},JSON_OPTION]},
   "factory.pattern.list": {summary:"List the saved workflows (`factory pattern`). Changes nothing.",usage:" [--json]",options:[JSON_OPTION]},
   "factory.pattern.show": {summary:"Show one saved workflow (`factory pattern`). Changes nothing.",usage:"<selector> [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[JSON_OPTION]},
   "factory.pattern.export": {summary:"Export one revision of a saved workflow (`factory pattern`) to a new file.",usage:"<selector> --out <new-file> [--json]",arguments:[{name:"<selector>",text:"The saved workflow: its ID or its name, with @<revision> for one revision."}],options:[{name:"--out <value>",text:"out."},JSON_OPTION]},

@@ -79,9 +79,9 @@ Until those fields exist, the MCP capability remains a planning label, not a too
 
 ## MCP Tool Profiles
 
-Use `createMakeDocsMcpServer({ profile })` to select `core`, `setup`, `workflow`, `quality`, `backlog`, or `all`. An omitted profile selects `all`. The CLI exposes the same choice through `make-docs mcp --profile <name>`. The existing `make-docs mcp` launch remains valid.
+Use `createMakeDocsMcpServer({ profile })` to select `core`, `setup`, `workflow`, `quality`, `backlog`, `factory`, or `all`. An omitted profile selects `all`. The CLI exposes the same choice through `make-docs mcp --profile <name>`. The existing `make-docs mcp` launch remains valid.
 
-The server filters the shared descriptor list before it registers tools. A selected profile lists only its assigned ready tools. A call to a tool outside that profile fails without running its handler. `all` is the union of the five intent profiles without duplicate tools.
+The server filters the shared descriptor list before it registers tools. A selected profile lists only its assigned ready tools. A call to a tool outside that profile fails without running its handler. `all` is the union of the six intent profiles without duplicate tools.
 
 Direct adapter calls use `listMakeDocsMcpTools(targetRoot, { profile })` and `callMakeDocsMcpTool(name, args, { profile })`. Pass the same selected profile to both helpers. Their default is `all`. A hidden or unready name fails before argument parsing or handler execution.
 
