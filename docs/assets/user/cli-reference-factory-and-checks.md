@@ -37,18 +37,18 @@ In the tables, **Changes** shows if a command can change files or Store records.
 
 Words in this section:
 
-- **Workflow**: one saved factory plan for a project. It says which role does which job and which agent tool does each role.
+- **Workflow**: the factory plan of one project. It says which role does which job and which agent tool does each role.
 - **Tool**: an agent tool on this computer, such as Codex or Claude Code.
 - **Test task**: a small trial that proves the plan works before real work starts.
 - **Assignment**: one job that the factory gave to one tool.
 - **Grant**: a permission that you give ahead of time for one named action.
-- **Pattern**: a workflow plan that you can save and use again in other projects.
+- **Saved workflow** (`factory pattern`): the part of a workflow that you can save and use again in other projects. It holds the shared settings (the `factory:` block in `.make-docs/config.yaml`) only.
 
-### See the factory
+### See the workflows
 
 | Command | What it does | Changes |
 | --- | --- | --- |
-| `make-docs factory status` | Shows the factory of one project: each checkout, each run, the claimed units, the tools, and the last checks. | No |
+| `make-docs factory status` | Shows the workflows of one project: each checkout, each run, the claimed units, the tools, and the last checks. | No |
 | `make-docs factory workflow list` | Lists the workflows of a project and says if each is ready. | No |
 | `make-docs factory workflow show <workflow>` | Shows the plan of one workflow, why it is or is not ready, and its grants. | No |
 | `make-docs factory tools list` | Lists the saved agent tools of this computer. | No |
@@ -59,10 +59,10 @@ Words in this section:
 | Command | What it does | Changes |
 | --- | --- | --- |
 | `make-docs factory tools save` | Saves the agent tools of this computer, as the agent reports them. Make Docs contacts no tool. | Yes |
-| `make-docs factory workflow save <workflow>` | Saves the choices of one workflow and its tools. It also writes or revokes grants. | Yes |
+| `make-docs factory workflow save <workflow>` | Saves your setup (this computer's part, in the Store) for one workflow: your choices and the tool for each role. It also writes or revokes grants. | Yes |
 | `make-docs factory proof save <workflow>` | Saves the result of the test task. A passed test task makes the plan ready. | Yes |
 | `make-docs factory restore` | Writes the `.make-docs/factory/` copies of one checkout again from the Store. | Yes |
-| `make-docs factory workflow clean <workflow>` | Shows, then removes, the Store records of one saved workflow. With no `--review <digest>`, it only shows. | Yes |
+| `make-docs factory workflow clean <workflow>` | Shows, then removes, the Store records of one workflow. With no `--review <digest>`, it only shows. | Yes |
 
 When a tool doesn't offer the model or the effort that a plan asks for, Make Docs shows the choices that the tool does offer. It never selects a different model on its own. With your approval, `make-docs factory workflow save` can record a one-use grant for one exact provider, model, and effort. Both need 2.2.0 or later.
 
@@ -79,20 +79,20 @@ The agent that leads a factory run uses these commands. You seldom type them.
 
 Only the holder of the claim on a unit can start or change its assignments. For claims, see the [Work and Backlog Reference](cli-reference-work-and-backlog.md).
 
-### Patterns
+### Saved workflows
 
-All pattern commands need 2.2.0 or later.
+These commands work with saved workflows (`factory pattern`). All of them need 2.2.0 or later.
 
 | Command | What it does | Changes |
 | --- | --- | --- |
-| `make-docs factory pattern list` | Lists the saved patterns. | No |
-| `make-docs factory pattern show <selector>` | Shows one pattern. | No |
-| `make-docs factory pattern save` | Saves a pattern from a workflow of a project. | Yes |
-| `make-docs factory pattern export <selector> --out <new-file>` | Writes a pattern to a new file. | Yes |
-| `make-docs factory pattern import <file>` | Reads a pattern from a file. | Yes |
-| `make-docs factory pattern remove <selector>` | Removes a pattern. Review the plan revisions that it affects before you remove it. | Yes |
+| `make-docs factory pattern list` | Lists the saved workflows. | No |
+| `make-docs factory pattern show <selector>` | Shows one saved workflow. | No |
+| `make-docs factory pattern save` | Makes a saved workflow from a workflow of a project. | Yes |
+| `make-docs factory pattern export <selector> --out <new-file>` | Writes one revision of a saved workflow to a new file. | Yes |
+| `make-docs factory pattern import <file>` | Reads a saved workflow from a file. | Yes |
+| `make-docs factory pattern remove <selector>` | Removes a saved workflow. Review the plan revisions that it affects before you remove it. | Yes |
 
-A pattern holds a plan only. In each project that uses it, you still connect the tools of that computer, give the grants, and pass the test task.
+A saved workflow holds shared settings only. In each project that uses it, you still connect the tools of that computer, give the grants, and pass the test task.
 
 ### How a factory command finds the project
 
@@ -122,7 +122,7 @@ The `check uat` commands take the record as `--payload-json <file-or-json>`. Onl
 
 ## Examples
 
-### See if the factory is ready
+### See if a workflow is ready
 
 ```bash
 make-docs factory status
@@ -163,8 +163,8 @@ The first report has `"status": "passed"` when the PRDs are good. The second nam
 | --- | --- | --- |
 | "This computer has no Make Docs Store." (`store-unavailable`) | Setup did not run on this computer yet. Nothing changed. | Run `make-docs setup` in the project. |
 | "This factory write names no project, so nothing changed." (`project-missing`) | A factory command that writes had no project. | Add `--target-root <path>` or `--project <name>`. |
-| "… has no saved workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
-| `pattern-missing` | No saved pattern has that name. | Run `make-docs factory pattern list`, or import the pattern with `make-docs factory pattern import <file>`. |
+| "… has no workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
+| `pattern-missing` | No saved workflow has that name. | Run `make-docs factory pattern list`, or import it with `make-docs factory pattern import <file>`. |
 | A workflow that is not ready in `make-docs factory status` | Something changed after the test task passed, such as a tool version. | Do the `Next:` step that the report prints for that line. |
 | "Invalid input for operation `uat.scenario.validate`" | A `check uat` command had no record to check. | Add `--payload-json <file-or-json>`. |
 | `check prd`, `check decomposition`, or `check performance-evidence` exits with 1 | The check found a problem. This is not a failure of the tool. | Read each finding and fix the file that it names. |

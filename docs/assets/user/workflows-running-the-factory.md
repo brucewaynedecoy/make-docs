@@ -10,7 +10,7 @@ tags:
   - agents
   - review
   - grants
-  - patterns
+  - saved-workflows
 applies-to:
   - cli
   - skills
@@ -38,7 +38,7 @@ Two facts to know first:
 
 Words in this guide:
 
-- **Workflow**: one saved factory plan for one project. It says which agent tool does each role.
+- **Workflow**: the factory plan of one project. It says which agent tool does each role.
 - **Foreman**: the agent that leads a run. It gives jobs to the other agents and checks the results.
 - **Test task**: a small trial that proves the plan works before real work starts.
 - **Grant**: a permission that you give ahead of time for one named action, such as a merge.
@@ -213,7 +213,7 @@ A tool can change after setup. A workflow that drifted takes no new work until y
 | `config-changed` | The entry of the workflow in `.make-docs/config.yaml` changed by hand. | Undo the edit. The workflow is ready again with no new test task. Or ask for the `factory-setup` Skill again to save the change. |
 | `tool-missing` | A tool of the workflow is gone from this computer. | Bring the tool back. When your agent reports it again, the workflow is ready. Or ask for setup again to use a different tool. |
 | `tool-version-changed` | A tool has a new version, and its proof is for the old one. | Ask for the `factory-setup` Skill again. It proves the tool and runs a new test task. |
-| `binding-changed` | A proved fact about a tool changed. | Ask for the `factory-setup` Skill again. |
+| `binding-changed` | Your saved choices or a proved fact about a tool changed. | Ask for the `factory-setup` Skill again. |
 
 A setup that runs again updates the same workflow and shows you what changed.
 
@@ -232,17 +232,17 @@ Reason code: model-not-in-catalog. Nothing changed.
 
 An effort that the tool doesn't offer gives `effort-not-supported` with the same list. Select one of the listed choices. A role with no choice uses the usual model of its tool.
 
-## Use a workflow plan in another project
+## Use a saved workflow in another project
 
-A pattern is the part of a workflow that you can move: the type and the roles. It holds no tools, no proofs, no grants, and no test results. Each project proves its own tools. Patterns need 2.2.0 or later.
+A saved workflow (`factory pattern`) is the part of a workflow that you can move. It holds the shared settings (the `factory:` block in `.make-docs/config.yaml`) of one workflow: the type and the roles. It holds no part of your setup (this computer's part, in the Store): no tools, no proofs, no grants, and no test results. Each project proves its own tools. Saved workflows need 2.2.0 or later.
 
-1. In the first project, save a pattern from a ready workflow.
+1. In the first project, make a saved workflow from a ready workflow.
 
    ```bash
    make-docs factory pattern save --from-workflow main --name Portable --target-root .
    ```
 
-   The result prints the pattern as `<pattern-id>@<revision>`. Copy that text exactly. A new name starts at revision 1. If you save a changed pattern with a name that exists, the revision goes up, so don't type `@1` from memory.
+   The result prints the saved workflow as `<pattern-id>@<revision>`. Copy that text exactly. A new name starts at revision 1. If you save a changed one with a name that exists, the revision goes up, so don't type `@1` from memory.
 
 2. Write that revision to a new file:
 
@@ -256,19 +256,19 @@ A pattern is the part of a workflow that you can move: the type and the roles. I
    make-docs factory pattern import portable.json
    ```
 
-   You see `Imported.` with the pattern ID and the revision, and the next command to run. Use that `<pattern-id>@<revision>` in the next steps.
+   You see `Imported.` with the ID of the saved workflow and the revision, and the next command to run. Use that `<pattern-id>@<revision>` in the next steps.
 
-4. In the folder of the other project, review what the pattern changes. This saves nothing:
+4. In the folder of the other project, review what the saved workflow changes. This saves nothing:
 
    ```bash
    make-docs factory workflow save main --target-root . --pattern <pattern-id>@<revision>
    ```
 
-   You see each field of the pattern with its value before and after, and a review digest.
+   You see each field of the saved workflow with its value before and after, and a review digest.
 
-5. Ask for the `factory-setup` Skill. Give the agent three things: the exact `<pattern-id>@<revision>`, the name of the workflow in this project (`main` here), and the review digest. Setup applies the pattern with that digest. The pattern brings no tools, so setup finds and proves the tools of this computer and connects them to the roles. Then it runs the test task, as in [Step 2](#step-2-set-up-a-workflow).
+5. Ask for the `factory-setup` Skill. Give the agent three things: the exact `<pattern-id>@<revision>`, the name of the workflow in this project (`main` here), and the review digest. Setup applies the saved workflow with that digest. The saved workflow brings no tools, so setup finds and proves the tools of this computer and connects them to the roles. Then it runs the test task, as in [Step 2](#step-2-set-up-a-workflow).
 
-To see the saved patterns of this computer, run `make-docs factory pattern list`.
+To see the saved workflows of this computer, run `make-docs factory pattern list`.
 
 ## Get the local factory copies back
 
@@ -305,12 +305,12 @@ The removal is refused while a job of the workflow is open. Finish the job first
 | What you see | Meaning | What to do |
 | --- | --- | --- |
 | "This factory write names no project, so nothing changed." (`project-missing`) | A factory command that writes never uses the current folder. | Add `--target-root .` or `--project <name>`. |
-| "… has no saved workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
+| "… has no workflow named main." (`record-not-found`) | No workflow has that name in this project. | Run `make-docs factory workflow list` to see the names. |
 | "No factory workflow is in the config or saved yet." | Setup did not run for this project. | Do [Step 2](#step-2-set-up-a-workflow). |
 | `grant-missing` | No grant covers the action. Nothing changed. | Answer the question that the foreman sends you. |
 | `round-limit-reached` | One issue reached its correction limit. | See [When a correction reaches its limit](#when-a-correction-reaches-its-limit). |
 | `review-mismatch` | The workflow changed after you reviewed the removal. | Run the review again. |
-| `pattern-missing` | No saved pattern has that name. | Run `make-docs factory pattern list`, or import the pattern. |
+| `pattern-missing` | No saved workflow has that name. | Run `make-docs factory pattern list`, or import it. |
 | The workflow is `wired`, `draft`, or `drifted` | The workflow isn't ready, so the foreman refuses to start. | Read the state table in [What you see](#what-you-see). |
 
 ## Related resources

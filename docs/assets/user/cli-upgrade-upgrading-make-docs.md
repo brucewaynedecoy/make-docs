@@ -40,7 +40,7 @@ This guide covers one change: a Store at schema 9 that moves to schema 10. If yo
 Version 2.2.0 adds these features. They aren't in 2.1.2:
 
 - Work evidence with history, checkpoints, export, and import. Findings stay open until you resolve them.
-- Factory patterns, checks of the model and effort that a tool supports, and one-use grants.
+- Saved workflows (`factory pattern`) for the factory, checks of the model and effort that a tool supports, and one-use grants.
 - Decision scopes and the decision log.
 - `make-docs project release`, for a registered folder that now holds a different project.
 
