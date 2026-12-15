@@ -825,6 +825,26 @@ it('MD12-R9/R12: a path update changes only the command token amid unknown setti
  const value=inspectCodex(source).value!;recordHarnessIntegrationReceipt(f.project,f.store,{...stored,operationId:'w36-old-path',entries:[{...stored.entries[0]!,value,entryFingerprint:fingerprintEntry(value)}]});writeFileSync(f.file,source);
  await both(f,{state:'update',keyDecision:'keep',fieldChanges:[{field:'command',before:'/old/bin',after:CLI}]});f.run([],CLI);expect(readFileSync(f.file,'utf8')).toBe(source.replace('"/old/bin"',JSON.stringify(CLI)));
 });
+// Issue #88 item 2: the review text of an entry that setup writes again with the same key gives the true reason.
+it('#88: a real path change says that Make Docs moved', async () => {
+ const f=fixture('codex');f.run([],CLI,true);const stored=receipt(f);
+ const source=readFileSync(f.file,'utf8').replace(/^command = .*$/m,'command = "/old/bin"');
+ const value=inspectCodex(source).value!;recordHarnessIntegrationReceipt(f.project,f.store,{...stored,operationId:'issue-88-old-path',entries:[{...stored.entries[0]!,value,entryFingerprint:fingerprintEntry(value)}]});writeFileSync(f.file,source);
+ for(const result of [f.run(['--dry-run'],CLI),await f.mcp('setup_plan',false,{},CLI)]){
+  const row=f.row(result);expect(row).toMatchObject({state:'update',keyDecision:'keep',fieldChanges:[{field:'command',before:'/old/bin',after:CLI}]});
+  expect(row.detail).toBe(`Make Docs moved to a new path. Setup updates the command in ${f.file}. The key stays the same. Restart Codex to use the new path.`);
+ }
+});
+it('#88: a replacement that the person asked for does not say that Make Docs moved', async () => {
+ const f=fixture('codex');f.run([],CLI,true);
+ // The person changed the command by hand. Make Docs did not move.
+ writeFileSync(f.file,readFileSync(f.file,'utf8').replace(/^command = .*$/m,'command = "/wrapper"'));
+ for(const result of [f.run(['--dry-run','--replace-mcp-entry','codex'],CLI),await f.mcp('setup_plan',false,{},CLI,{replaceMcpEntry:['codex']})]){
+  const row=f.row(result);expect(row).toMatchObject({state:'update',keyDecision:'keep'});
+  expect(row.detail).toBe(`You asked to replace the Make Docs entry in ${f.file}. Setup writes the entry again. The key stays the same. Restart Codex.`);
+  expect(row.detail).not.toMatch(/moved|new path/);
+ }
+});
 it('MD12-R15/R33: every unsupported representation and malformed duplicate reports file and line without a paste', async () => {
  const f=fixture('codex');f.run([],CLI,true);
  for(const source of ['[mcp_servers]\nmake_docs.command="x"\n','[[mcp_servers.make_docs]]\ncommand="x"\n','[mcp_servers]\nmake_docs={command="x"}\n','[mcp_servers.make_docs]\ncommand="""multi\nline"""\n','[mcp_servers.make_docs]\ncommand="x"\ncommand="y"\n']) {

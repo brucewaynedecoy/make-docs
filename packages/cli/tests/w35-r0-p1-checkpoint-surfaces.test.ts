@@ -529,7 +529,8 @@ describe("W35 R0 P1 make-docs project checkpoint (T6 to T10, A3 to A9)", () => {
     expect(lines[2]).toContain("projectName");
     expect(lines[2]).toContain("harnessIntegrations");
     expect(lines[0]).toMatch(/^The docs\/work\/ files are the authority, because this caller may not use the Store: Invalid make-docs config: .+config\.yaml \(\d+ more lines? not shown\)\. The checkpoint synced nothing\.$/);
-    expect(lines[1]).toContain("make-docs setup --target");
+    // Issue #88: the folder path is text after the command, never inside it.
+    expect(lines[1]).toContain(`Go to the project folder and run \`make-docs setup\` there to review machine and project access. Project folder: ${root}`);
     expect(process.exitCode ?? 0).toBe(0);
     expect(await cli(root, ["--event", "commit"])).toBe("");
     expect(process.exitCode ?? 0).toBe(0);

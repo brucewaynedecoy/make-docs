@@ -2488,8 +2488,20 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   }));
 }
 
-/** `setup --adopt` in a folder that cannot be adopted. The real run and the check before a Store conversion share this error. */
-function adoptionUnavailableError(checkoutMove: { nextAction: string }): Error {
+/**
+ * `setup --adopt` in a folder that cannot be adopted. The real run and the check before a Store conversion share
+ * this error. A folder with no project ID gets the text of adoption, not the text of the checkout move preview:
+ * the person is not moving a checkout (issue #88). The text does not say "Nothing changed": the real run can have
+ * converted a schema 9 Store before this stop.
+ */
+function adoptionUnavailableError(checkoutMove: { status: string; nextAction: string }): Error {
+  if (checkoutMove.status === "none") {
+    const nextAction = `To set up a new project in this folder, run \`${makeDocsInvocation()} setup\` without \`--adopt\`. To adopt an existing project, first restore its \`.make-docs/config.yaml\` with the \`projectId\`, then run \`${makeDocsInvocation()} setup --adopt\` again.`;
+    return Object.assign(
+      new Error(`This checkout cannot be adopted yet. \`.make-docs/config.yaml\` in this folder has no valid \`projectId\`, and \`setup --adopt\` keeps the project ID of a checkout. No project files changed. ${nextAction}`),
+      { nextAction },
+    );
+  }
   return Object.assign(new Error(`This checkout cannot be adopted yet. ${checkoutMove.nextAction}`), { nextAction: checkoutMove.nextAction });
 }
 

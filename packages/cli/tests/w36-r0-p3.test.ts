@@ -278,3 +278,27 @@ it('review 2: an unbound folder with invalid projectId has no path claim',()=>{
  writeFileSync(path.join(unbound,'.make-docs/config.yaml'),'projectId: []\n');
  withInstallationDatabase(f.root,db=>expect(pathClaim(db,canonicalInstallationPath(unbound))).toBeNull(),{storeRoot:f.store,readOnly:true});
 });
+
+// Issue #88 item 1: a folder path is never inside a printed command.
+it('#88: an access refusal names the command to run in the project folder, with the path as text after it',async()=>{
+ const {projectFolderNextAction}=await import('../src/operations/harness-policy');
+ const folder='/fixture/my project/$(x) `y` "z" C:\\Users\\me';
+ const commands=(text:string)=>[...text.matchAll(/`([^`]*)`/g)].map(match=>match[1]);
+ const denied=new HarnessOperationAccessDeniedError('work.next','no grant',folder),unconfigured=new HarnessOperationAccessDeniedError('work.next','no grant',folder,'store-not-configured');
+ expect(denied.nextAction).toBe(`Go to the project folder and run \`make-docs setup\` there to review machine and project access. Project folder: ${folder}`);
+ expect(unconfigured.nextAction).toBe(`Go to the project folder and run \`make-docs setup --generic-mcp-client <label>\` there for an unsupported MCP client, or run normal setup there and select Codex, Claude Code, or GitHub Copilot CLI. Project folder: ${folder}`);
+ expect(denied.code).toBe('store-denied');expect(unconfigured.code).toBe('store-not-configured');
+ const plain='/fixture/project';
+ for(const text of [new HarnessOperationAccessDeniedError('work.next','no grant',plain).nextAction,new HarnessOperationAccessDeniedError('work.next','no grant',plain,'store-not-configured').nextAction,projectFolderNextAction('make-docs project state status','and review the Store state.',plain)]){
+  for(const command of commands(text)){expect(command).not.toContain(plain);expect(command).not.toMatch(/--target|"/);}
+  expect(text.endsWith(` Project folder: ${plain}`)).toBe(true);
+ }
+ expect(projectFolderNextAction('make-docs project state status','and use its exact recovery action.',plain)).toBe('Go to the project folder and run `make-docs project state status` there and use its exact recovery action. Project folder: /fixture/project');
+});
+it('#88: no message in harness-policy.ts or registry.ts puts a folder path inside a command',async()=>{
+ const {readFileSync}=await import('node:fs');
+ for(const file of ['src/operations/harness-policy.ts','src/operations/registry.ts']){
+  const source=readFileSync(file,'utf8');
+  expect(source).not.toMatch(/--target(-root)? \$\{/);expect(source).not.toMatch(/JSON\.stringify\((input\.)?targetRoot\)/);
+ }
+});

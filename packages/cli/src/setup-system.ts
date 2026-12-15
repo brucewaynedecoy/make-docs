@@ -630,7 +630,11 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
       : keyDecision === "keep" && changed && (adapterPlan.codexOwnership?.fieldIntegrity.command === 'missing' || adapterPlan.codexOwnership?.fieldIntegrity.args === 'missing')
         ? `The Make Docs entry in ${nativeFile} is missing a launch setting. Setup restores command or args. The key stays the same. Restart ${adapter.displayName}.`
       : keyDecision === "keep" && changed
-        ? `Make Docs moved to a new path. Setup updates the command in ${nativeFile}. The key stays the same. Restart ${adapter.displayName} to use the new path.`
+        ? keptKeyEntryChangeDetail({
+            replaceRequested: options.replaceMcpEntry?.includes(adapter.harnessId) === true,
+            commandChanged: mcpFieldChanges(adapterPlan.changes).some(change => change.field === "command"),
+            nativeFile, displayName: adapter.displayName,
+          })
         : adapterPlan.nextAction;
     if (!blocked && keyDecision === 'rotate' && (adapterPlan.codexOwnership?.fieldIntegrity.command === 'missing' || adapterPlan.codexOwnership?.fieldIntegrity.args === 'missing')) detail += `\nSetup also restores the missing command or args in ${nativeFile}.`;
     const refreshReceipt = adapterPlan.entryState === 'current' && (adapterPlan.codexOwnership?.receiptState !== 'semantic-receipt' || currentReceipt?.entries[0]?.entryFingerprint !== adapterPlan.changes[0]?.afterEntryFingerprint);
@@ -1693,6 +1697,21 @@ function nativeFileWritable(file: string): boolean {
   let candidate = file;
   while (!existsSync(candidate) && path.dirname(candidate) !== candidate) candidate = path.dirname(candidate);
   try { accessSync(candidate, constants.W_OK); if (existsSync(file)) accessSync(path.dirname(file), constants.W_OK); return true; } catch { return false; }
+}
+
+/**
+ * The review text for an entry that setup writes again with the same key. It gives the true reason (issue #88):
+ * the person asked for a replacement, or the command of Make Docs has a new path, or another part of the entry is
+ * out of date. Only a changed command is a move of Make Docs.
+ */
+function keptKeyEntryChangeDetail(input: { replaceRequested: boolean; commandChanged: boolean; nativeFile: string; displayName: string }): string {
+  if (input.replaceRequested) {
+    return `You asked to replace the Make Docs entry in ${input.nativeFile}. Setup writes the entry again. The key stays the same. Restart ${input.displayName}.`;
+  }
+  if (input.commandChanged) {
+    return `Make Docs moved to a new path. Setup updates the command in ${input.nativeFile}. The key stays the same. Restart ${input.displayName} to use the new path.`;
+  }
+  return `The Make Docs entry in ${input.nativeFile} is out of date. Setup updates it. The key stays the same. Restart ${input.displayName}.`;
 }
 
 function mcpFieldChanges(changes: readonly { beforeEntryValue: unknown; afterEntryValue: unknown }[]): Array<{ field: string; before: unknown; after: unknown }> {

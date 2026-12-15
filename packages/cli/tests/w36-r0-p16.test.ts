@@ -414,6 +414,16 @@ it('#87: the foreign claim stop still comes after the schema 9 conversion for th
  expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/Fresh setup always installs|No unfinished project operation|cannot be adopted yet|does not need adoption/);
  expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
 });
+// Issue #88 item 3: `setup --adopt` in a folder with no project ID has its own text. It does not talk about a checkout move.
+it.each([true,false])('#88: setup --adopt with no project ID gives the adoption text and a next step (schema 9 Store: %s)',async schema9=>{
+ const target=issue87Target('fresh',schema9);
+ const run=await quietSetup(['setup','--target',target,...QUIET,'--adopt']);
+ expect(run.error?.message).toMatch(/^This checkout cannot be adopted yet\. `\.make-docs\/config\.yaml` in this folder has no valid `projectId`, and `setup --adopt` keeps the project ID of a checkout\. No project files changed\. To set up a new project in this folder, run `.*make-docs setup` without `--adopt`\. To adopt an existing project, first restore its `\.make-docs\/config\.yaml` with the `projectId`, then run `.*make-docs setup --adopt` again\.$/);
+ expect(run.error?.message).not.toMatch(/checkout move/);
+ expect(run.error?.nextAction).toMatch(/^To set up a new project in this folder, run `.*make-docs setup` without `--adopt`\./);expect(run.error?.message.endsWith(run.error.nextAction)).toBe(true);
+ // The checkout move preview keeps its own text and its JSON fields.
+ expect(previewInstallationCheckoutMove(target,undefined,store)).toMatchObject({status:'none',projectId:null,nextAction:'A valid projectId in .make-docs/config.yaml is required before checkout move.'});
+});
 function cli(args:string[], selectedStore=store, home=temp){return spawnSync(process.execPath,[binary,...args],{cwd:temp,env:{...process.env,HOME:home,MAKE_DOCS_HOME:selectedStore,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),XDG_CONFIG_HOME:path.join(home,'copilot'),npm_config_prefix:path.join(home,'npm')},encoding:'utf8',timeout:60000});}
 it.each([false,true])('MD10-K1/K3/K4/K24: real CLI adopts B after release; held name=%s',sameName=>{
  const portable=path.join(temp,'occupant'),otherStore=path.join(temp,'other-store'),home=path.join(temp,'other-home');mkdirSync(portable);mkdirSync(home);const setup=cli(['setup','--target',portable,'--yes','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json'],otherStore,home);expect(setup.status,setup.stderr||setup.stdout).toBe(0);
