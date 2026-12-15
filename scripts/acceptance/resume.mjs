@@ -27,7 +27,10 @@ export function interrupt(c, site, plan, drive) {
     assert(events().some(e => e.event === 'exit' && e.status === 0), 'npm did not finish');
     const [intent] = pending;
     assert(intent.pid > 0 && intent.hostname);
-    for (const value of ['npm', c.copy(updated[0]).prefix, c.fleet.newest]) assert(JSON.stringify(intent.metadata).includes(value), value);
+    assert.equal(intent.pid, events().find(e => e.site === site).pid);
+    assert.equal(intent.metadata.manager, 'npm');
+    assert.equal(intent.metadata.prefix, c.copy(updated[0]).prefix);
+    assert.equal(intent.metadata.targetVersion, c.fleet.newest);
   }
   const resume = { ...observe, MD_STOP: '' };
   if (site === 'npm') {
@@ -46,8 +49,9 @@ export function interrupt(c, site, plan, drive) {
       assert.equal(digest(unreadable()), digest(current), 'Changed an unresolved computer');
     } finally { writeFile(c.fleet.root, file, bytes); }
   }
-  const half = plan.update.find(p => stopped.projects[p].blocks['AGENTS.md'].block !== stopped.projects[p].blocks['CLAUDE.md'].block);
-  assert.equal(Boolean(half), site === 'project', 'Expected exactly one router written in the stopped project');
+  const partial = plan.update.filter(p => stopped.projects[p].blocks['AGENTS.md'].block !== stopped.projects[p].blocks['CLAUDE.md'].block);
+  const [half] = partial;
+  assert.equal(partial.length, site === 'project' ? 1 : 0, 'Expected exactly one router written in the stopped project');
   let { after, run } = drive(c, name + '/resume', { answer: 'yes', observe: resume });
   if (half && after.store.operations.some(row => row.status === 'pending')) {
     // A listed, recoverable project is also a valid result. Check all the other
@@ -81,7 +85,11 @@ export function interrupt(c, site, plan, drive) {
   }
   assert.equal(installs().length, 2, 'Repeated npm after interruption');
   for (const copy of c.copies) {
-    assert.equal(installs().filter(e => [e.file, ...e.args].some(a => a === copy.prefix || a.startsWith(copy.prefix + '/'))).length, 1, copy.name);
+    const matches = installs().filter(e => e.args.includes(copy.npm));
+    assert.equal(matches.length, 1, copy.name);
+    const { args } = matches[0];
+    assert.equal(args[args.indexOf('--prefix') + 1], copy.prefix);
+    assert(args.includes('@brucewaynedecoy/make-docs@' + c.fleet.newest));
   }
   finished(c, before, after, plan);
 }

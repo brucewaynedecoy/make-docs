@@ -87,8 +87,9 @@ const demos = {
         unchanged(before, after);
         assert.equal(run.exitCode, 0);
       } else {
-        const { before, after } = drive(c, 'D5/' + answer, { answer });
+        const { before, after, run } = drive(c, 'D5/' + answer, { answer });
         unchanged(before, after);
+        assert.equal(run.exitCode, 1, 'Expected a normal decline on ' + answer);
       }
     });
   },
