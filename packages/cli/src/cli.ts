@@ -36,16 +36,15 @@ import {
   type HarnessMethodSelection,
 } from "./harness-access";
 import {
-  applyInstallPlan,
   findReviewableManagedFileConflicts,
   validatePlannedInstallationLedger,
   planInstall,
 } from "./install";
-import { loadManifest, validateAndMigrateManifest, RETIRED_PLAYBOOK_CONTRACT_PATH } from "./manifest";
+import { loadManifest, validateAndMigrateManifest } from "./manifest";
+import { applyProjectPlan } from "./project-apply";
 import {
   getInstallPlanMigrationReviewBlock,
   Checkpoint9ReceiptProjectionError,
-  executeInstallPlanMigration,
   skillChangesLeftForSkillsSetup,
   skillChangesNextAction,
   setupFollowUpAction,
@@ -2013,34 +2012,20 @@ async function runResolvedCli(
       }
     }
   }
-  let applied: ReturnType<typeof applyInstallPlan>;
+  let applied: ReturnType<typeof applyProjectPlan>;
   try {
-    const scopedManagedRepair = existingManifest?.schemaVersion === 4 && legacyState.sources.length === 0 && !plan.actions.some(action => action.type === "remove-managed" && action.relativePath === RETIRED_PLAYBOOK_CONTRACT_PATH);
-    const deferredSkills = new Set(scopedManagedRepair ? skillChangesLeftNow() : []);
-    const scopedPlan = deferredSkills.size === 0 ? plan : {
-      ...plan,
-      actions: plan.actions.map(action => deferredSkills.has(action)
-        ? { ...action, type: "skip" as const, reason: skillChangesNextAction(deferredSkills.size, skillRouteTarget) }
-        : action),
-      desiredSkillFiles: [...(existingManifest?.skillFiles ?? [])],
-    };
-    applied = !scopedManagedRepair && !parsed.adopt && !freshInstallTarget &&
-        hasInstallMutation &&
-        completedRemovalHandoff.status !== "ready"
-      ? executeInstallPlanMigration({
-          projectRoot: targetDir,
-          storeRoot,
-          compatibility: compatibilityClassification,
-          installPlan: plan,
-          existingManifest,
-          projectHarnessConfig,
-        })
-      : applyInstallPlan({
-          targetDir,
-          plan: scopedPlan,
-          existingManifest,
-          projectHarnessConfig,
-        });
+    applied = applyProjectPlan({
+      targetDir,
+      storeRoot,
+      plan,
+      existingManifest,
+      compatibility: compatibilityClassification,
+      projectHarnessConfig,
+      changesExistingInstall: !freshInstallTarget && hasInstallMutation && completedRemovalHandoff.status !== "ready",
+      importedLegacyState: legacyState.sources.length > 0,
+      adopt: Boolean(parsed.adopt),
+      skillRouteTarget,
+    });
   } catch (error) {
     const failedCondition = error instanceof Error ? error.message : String(error);
     if (jsonOutput) {
