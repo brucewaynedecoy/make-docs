@@ -18,6 +18,7 @@ related:
   - "cli-setting-up-projects-and-harness-access.md"
   - "../project/2026-12-13-v2.1.2-release-notes.md"
   - "../project/2026-12-13-v2.2.0-release-notes.md"
+  - "../project/2026-12-15-v2.2.1-release-notes.md"
 ---
 
 # Upgrading Make Docs
@@ -116,10 +117,10 @@ The second command must print `2.2.0` or a later version.
 Then update every `npx` command that names an old version. A command such as `npx @brucewaynedecoy/make-docs@2.1.2` keeps the old version, also after you upgrade the global install. After the Store changes, that command can't open the Store. Change the version in each place on your list, and check one of them:
 
 ```bash
-npx @brucewaynedecoy/make-docs@2.2.0 --version
+npx @brucewaynedecoy/make-docs@2.2.1 --version
 ```
 
-This must print `2.2.0`. Do this before you approve the Store change in Step 3.
+This must print `2.2.1`. Do this before you approve the Store change in Step 3.
 
 Don't run `make-docs setup` yet. Until the Store changes, the new version stops each command that needs the Store and tells you to run setup. Nothing changes until you approve.
 
