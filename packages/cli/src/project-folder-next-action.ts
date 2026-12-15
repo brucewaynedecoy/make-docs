@@ -11,7 +11,7 @@
  * This module imports nothing, so every layer can use it.
  */
 export function projectFolderNextAction(command: string, purpose: string, targetRoot: string): string {
-  return `Go to the project folder and run \`${command}\` there ${purpose} Project folder: ${targetRoot}`;
+  return `Go to the project folder and run \`${command}\` there ${purpose}${purpose.endsWith("\n") ? "" : " "}Project folder: ${targetRoot}`;
 }
 
 /**
@@ -19,24 +19,43 @@ export function projectFolderNextAction(command: string, purpose: string, target
  * runs into the next sentence. Every other part joins with one space, as before.
  */
 export function joinNextActions(parts: readonly string[]): string {
-  return parts.reduce((text, part) => text === "" ? part : `${text}${/ Project folder: [^\n]*$/.test(text) ? "\n" : " "}${part}`, "");
-}
-
-/** A value that every shell reads as one plain word, with no quoting: POSIX shells, PowerShell, and Command Prompt. */
-export function isPlainCommandWord(value: string): boolean {
-  return /^[A-Za-z0-9_./:@+=-]+$/.test(value) && !value.startsWith("-");
+  return parts.reduce((text, part) => text === "" ? part : `${text}${/[ \n]Project folder: [^\n]*$/.test(text) ? "\n" : " "}${part}`, "");
 }
 
 /**
- * The values of one flag that takes a relative file path (`--exclude`, `--map`, `--conflict-resolution`, or a
- * positional path). A value that is a plain word in every shell stays in the command. When one value is not, the
- * command shows the placeholder once, and the note gives the values as text, to put after the command text.
+ * A value that every shell reads as one plain word, with no quoting: POSIX shells, zsh, PowerShell, and Command
+ * Prompt. A `-` at the start makes the value a flag. zsh expands a word that starts with `=` to a command path, and
+ * PowerShell expands a word that starts with `@`.
+ */
+export function isPlainCommandWord(value: string): boolean {
+  return /^[A-Za-z0-9_./:+][A-Za-z0-9_./:@+=-]*$/.test(value);
+}
+
+/**
+ * A relative file path as one word of a printed command, or `null` when no plain word gives it. A path that starts
+ * with `-` gets `./` in front, so the parser does not read it as a flag.
+ */
+export function commandPathWord(value: string): string | null {
+  const word = dotted(value);
+  return isPlainCommandWord(word) ? word : null;
+}
+
+function dotted(value: string): string {
+  return value.startsWith("-") ? `./${value}` : value;
+}
+
+/**
+ * The values of one flag that takes a relative file path (`--exclude`, `--map`). Each value that is a plain word in
+ * every shell stays in the command. For the others the command shows the placeholder once, and the note gives each
+ * value on its own line, so a comma or a space in a value never runs into the next value.
  */
 export function commandPathValues(flag: string, placeholder: string, values: readonly string[]): { args: string; note: string } {
-  if (values.length === 0) return { args: "", note: "" };
-  if (values.every(isPlainCommandWord)) return { args: values.map(value => ` ${flag} ${value}`).join(""), note: "" };
+  const words = values.map(commandPathWord).filter((word): word is string => word !== null);
+  const unsafe = values.filter(value => commandPathWord(value) === null).map(dotted);
+  const args = words.map(word => ` ${flag} ${word}`).join("");
+  if (unsafe.length === 0) return { args, note: "" };
   return {
-    args: ` ${flag} ${placeholder}`,
-    note: ` Give \`${flag} ${placeholder}\` once for each of these values: ${values.join(", ")}.`,
+    args: `${args} ${flag} ${placeholder}`,
+    note: ` Give \`${flag} ${placeholder}\` once for each of these values. Each line is one value:\n${unsafe.map(value => `  ${value}\n`).join("")}`,
   };
 }

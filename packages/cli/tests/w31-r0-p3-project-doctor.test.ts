@@ -249,6 +249,22 @@ describe("W31 R0 P3 exclusions (A9)", () => {
     expect(() => checkProjectDoctor(root)).toThrow("docs/work/linked is a symbolic link to a folder. The doctor does not follow links. Nothing was read or changed.");
   });
 
+  it("prints a fix command that the parser accepts when an excluded folder starts with a hyphen (#88)", async () => {
+    registerProject();
+    mkdirSync(path.join(root, "--cache"));
+    mkdirSync(path.join(root, "a, b"));
+    const check = JSON.parse(await captureStdout(() => runProjectCommand(["doctor", "check", "--exclude", "./--cache", "--target-root", root, "--json"]))) as DoctorCheckResult;
+    expect(check.exclusions).toEqual(["--cache"]);
+    const command = check.nextAction.match(/`make-docs project ([^`]+)`/)![1]!;
+    expect(command).toBe(`doctor fix --review ${check.reviewDigest} --exclude ./--cache`);
+    // The printed words run as they are. The test adds only the folder, the dry run, and JSON.
+    const fixed = JSON.parse(await captureStdout(() => runProjectCommand([...command.split(" "), "--dry-run", "--target-root", root, "--json"]))) as DoctorFixResult;
+    expect(fixed).toMatchObject({ exclusions: ["--cache"], summary: expect.stringMatching(/^Dry run\. /) });
+    // Each value that is not a plain word has its own line.
+    const mixed = checkProjectDoctor(root, ["./--cache", "a, b"]);
+    expect(mixed.nextAction).toContain(`--exclude ./--cache --exclude <path>\` there to apply the fix. Give \`--exclude <path>\` once for each of these values. Each line is one value:\n  a, b\nProject folder: ${mixed.targetRoot}`);
+  });
+
   it("keeps every excluded file unchanged after the fix (A9)", async () => {
     registerProject();
     const check = checkProjectDoctor(root, [EXCLUDED]);

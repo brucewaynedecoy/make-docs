@@ -326,7 +326,7 @@ It finds three problems:
      line 4: add status: "completed" (status line)
 
    Review digest: <digest>
-   Next: Review each finding. Then run: make-docs project doctor fix --review <digest> --target-root <project folder>
+   Next: Review each finding. Go to the project folder and run `make-docs project doctor fix --review <digest>` there to apply the fix. Project folder: <project folder>
    ```
 
 3. Read each finding. A "prose reference" is a `t` and a number in a sentence. It can be something that is not a task ID, so look at each one. To leave a file or a folder out, run the check again with `--exclude <path>`.

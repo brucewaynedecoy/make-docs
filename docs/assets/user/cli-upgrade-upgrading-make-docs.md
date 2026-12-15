@@ -160,7 +160,7 @@ Your numbers can be different. Setup then continues with its usual questions and
 
 In each other project, run `make-docs setup` and review the plan. This updates the project files that the older version wrote.
 
-A command can stop with `upgrade-required` before you do this. The message prints one recovery command that starts with `make-docs setup reconfigure`. Run that command, review the plan, and then run your first command again. The recovery keeps your edits and your tool choices.
+A command can stop with `upgrade-required` before you do this. The message prints one recovery command that starts with `make-docs setup reconfigure`, and then the path of the project folder. Go to that folder and run that command there, review the plan, and then run your first command again. The recovery keeps your edits and your tool choices.
 
 ### Step 5: check the result
 

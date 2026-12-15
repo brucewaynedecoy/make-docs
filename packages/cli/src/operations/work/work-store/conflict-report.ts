@@ -1,4 +1,4 @@
-import { isPlainCommandWord } from "../../../project-folder-next-action.js";
+import { commandPathWord } from "../../../project-folder-next-action.js";
 import { WORK_SETTLE_OPTIONS, WORK_SYNC_TABLE } from "./catalog.js";
 import type { WorkConflictKind, WorkSettleChoice } from "./schemas.js";
 
@@ -90,11 +90,11 @@ export interface WorkConflictReport {
  * path is safe in every shell (`project-folder-next-action.ts`).
  */
 export function settleChoices(kind: WorkConflictKind, path: string): WorkConflictChoice[] {
-  const plain = isPlainCommandWord(path);
+  const word = commandPathWord(path);
   return WORK_SETTLE_OPTIONS[kind].map((option) => ({
     choice: option.choice,
-    effect: plain ? option.effect : `${option.effect} Put the path of this file in place of \`<path>\`: ${path}`,
-    command: plain ? option.command.replace("<path>", path) : option.command,
+    effect: word ? option.effect : `${option.effect} Put the path of this file in place of \`<path>\`: ${path}`,
+    command: word ? option.command.replace("<path>", word) : option.command,
   }));
 }
 

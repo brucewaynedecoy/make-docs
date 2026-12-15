@@ -1,4 +1,4 @@
-import { isPlainCommandWord, projectFolderNextAction } from "../../project-folder-next-action";
+import { commandPathWord, projectFolderNextAction } from "../../project-folder-next-action";
 import { makeDocsInvocation } from "../../self/invocation";
 import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAssetRecovery } from "../installed-assets";
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
@@ -303,7 +303,7 @@ export const projectOperations: OperationDefinition[] = [{
         ownershipEntry.installedHash !== contentHash
       )) {
         throw new OperationError(
-          `You chose to keep this file as yours, or its surface ownership needs review: ${asset.relativePath}. ${projectFolderNextAction(`${makeDocsInvocation()} setup reconfigure --conflict-resolution ${isPlainCommandWord(asset.relativePath) ? asset.relativePath : "<path>"}=overwrite`, `to return it to management.${isPlainCommandWord(asset.relativePath) ? "" : " Put the path of this file in place of `<path>`."}`, targetRoot)}`,
+          `You chose to keep this file as yours, or its surface ownership needs review: ${asset.relativePath}. ${projectFolderNextAction(`${makeDocsInvocation()} setup reconfigure --conflict-resolution ${commandPathWord(asset.relativePath) ?? "<path>"}=overwrite`, `to return it to management.${commandPathWord(asset.relativePath) ? "" : " Put the path of this file in place of `<path>`."}`, targetRoot)}`,
         );
       }
       const action: PlannedAction = {

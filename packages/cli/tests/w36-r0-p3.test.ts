@@ -299,14 +299,49 @@ it('#88: no message in packages/cli/src puts a folder path inside a command',asy
  const {readFileSync,readdirSync}=await import('node:fs'),{join}=await import('node:path');
  const files:string[]=[],walk=(folder:string):void=>{for(const entry of readdirSync(folder,{withFileTypes:true})){const file=join(folder,entry.name);if(entry.isDirectory()){if(file!==join('src','mcp','assets'))walk(file);}else if(/\.(ts|tsx|mjs)$/.test(entry.name))files.push(file);}};
  walk('src');expect(files.length).toBeGreaterThan(200);
- // A target flag never takes a value that the code puts into the text: no template value, no JSON quotes, no shell quotes.
- const banned=[/--target(-root)?[ =]['"\\]*\$\{/,/--target(-root)?[ =]['"\\]*['"`]\s*\+/,/JSON\.stringify\((input\.)?(targetRoot|targetDir|projectRoot|root|rootPath)\)\}/];
- const found:string[]=[];
- for(const file of files){const lines=readFileSync(file,'utf8').split('\n');lines.forEach((line,index)=>{if(banned.some(pattern=>pattern.test(line)))found.push(`${file}:${index+1}`);});}
- expect(found).toEqual([]);
+ // Each rule finds one way to put a folder path into a command: in a template, by joining strings, in an argument
+ // array next to its flag, through a quote function, or by rendering an argument array as text.
+ const folderName='(?:[\\w$]+\\.)?(?:targetRoot|targetDir|projectRoot|projectFolder|root|rootPath|folder|cwd)\\b';
+ const rules:[string,RegExp][]=[
+  ['template',/--target(?:-root)?[ =]['"\\]*\$\{/g],
+  ['join',/--target(?:-root)?[ =]?['"\\]*['"`]\s*(?:\+|\.concat\()/g],
+  ['argument array',/['"`]--target(?:-root)?['"`]\s*,\s*(?:[A-Za-z_$][\w$]*|\$\{)/g],
+  ['JSON quotes',new RegExp(`JSON\\.stringify\\(${folderName}\\)\\}`,'g')],
+  ['quote function',new RegExp(`(?:quote\\w*|\\w*Quote|shellEscape|escapeShell\\w*)\\(${folderName}`,'g')],
+  ['rendered argument array',/\bargv(?:\.map\([^;\n]*\))?\.join\(|render\w*Command\(\s*argv\b/g],
+  // A function that makes shell quotes by hand. A new one needs a review here.
+  ['shell quotes',/\.replace(?:All)?\(\s*(?:\/'\/g|"'")/g],
+ ];
+ const find=(file:string,source:string)=>rules.flatMap(([rule,pattern])=>[...source.matchAll(pattern)].map(match=>`${file.replaceAll('\\','/')}: ${rule}: ${match[0]}`));
+ // The rules find the forms that earlier versions had, and the near variants of those forms.
+ for(const [rule,old] of [
+  ['template','`make-docs setup --target ${targetRoot}`'],['template','`make-docs setup --target-root="${root}"`'],
+  ['join','"make-docs setup --target " + targetRoot'],['join',"'make-docs setup --target '.concat(targetRoot)"],
+  ['argument array','const argv = [...makeDocsInvocation().split(" "), "setup", "reconfigure", "--target", targetRoot];'],['argument array',"['make-docs','setup','--target-root',\n  input.targetRoot].join(' ')"],
+  ['JSON quotes','`make-docs setup ${JSON.stringify(input.targetRoot)}`'],['quote function','`cd ${shellQuote(root)}`'],['quote function','`cd ${singleQuote(input.projectRoot)}`'],
+  ['rendered argument array','return { argv, command: renderRecoveryCommand(argv), interactive };'],['rendered argument array','argv.map(value => quote(value)).join(" ")'],
+  ['shell quotes','"\'" + value.replaceAll("\'", "\'\\"\'\\"\'") + "\'"'],
+ ] as const)expect(find('sample',old).map(entry=>entry.split(': ')[1]),old).toContain(rule);
+ const found=files.flatMap(file=>find(file,readFileSync(file,'utf8'))).sort();
+ expect(found).toEqual([
+  // The one command under the exception: a test runs it, and the shipped doctor reference names it.
+  'src/operations/project/doctor/index.ts: quote function: singleQuote(root',
+  "src/operations/project/doctor/index.ts: shell quotes: .replace(/'/g",
+  // Machine argument lists. No text holds them: `recovery.argv`, and the arguments of the Copilot hook run.
+  'src/operations/installed-assets.ts: argument array: "--target", targetRoot',
+  'src/store/agent-hook-runs.ts: argument array: "--target-root", root',
+  // The words that the person typed, in the text of an unknown command.
+  'src/run/cli.ts: rendered argument array: argv.join(',
+  // The text of an installed hook script or hook entry, not a command for the person.
+  "src/git-hooks.ts: shell quotes: .replace(/'/g","src/harness-access/native.ts: shell quotes: .replace(/'/g",
+  // SQL text.
+  'src/store/database.ts: shell quotes: .replaceAll("\'"','src/store/maintenance.ts: shell quotes: .replaceAll("\'"',
+  // Evidence commands: a work unit, a note, and JSON values. None is a folder path.
+  'src/store/evidence-events.ts: shell quotes: .replaceAll("\'"','src/store/evidence-transfer.ts: shell quotes: .replaceAll("\'"',
+ ].sort());
 });
 it('#88: each next action that names a command for a folder gives the path as text after the command',async()=>{
- const {projectFolderNextAction,isPlainCommandWord,commandPathValues}=await import('../src/project-folder-next-action');
+ const {projectFolderNextAction,isPlainCommandWord,commandPathWord,commandPathValues,joinNextActions}=await import('../src/project-folder-next-action');
  const {skillChangesNextAction}=await import('../src/migration'),{skillAdoptionRecoveryAction}=await import('../src/skills-adoption'),{settleChoices}=await import('../src/operations/work/work-store/conflict-report');
  const {checkoutReleaseApplyNextAction,canonicalInstallationPath}=await import('../src/store/installation-state');
  const folder='/fixture/my project/$(x) `y` "z" C:\\Users\\me',digest='a'.repeat(64);
@@ -326,15 +361,22 @@ it('#88: each next action that names a command for a folder gives the path as te
  expect(canonicalInstallationPath).toBeTypeOf('function');
  // A relative path value stays in a command only when it is a plain word in every shell.
  for(const word of ['docs/work/2026-01-01-x/01-phase.md','docs/a=docs/b','a_b.c:d@e+f'])expect(isPlainCommandWord(word)).toBe(true);
- for(const word of ['docs/my work','a$b','a`b','a"b',"a'b",'C:\\Users\\me','a%PATH%','--flag','a;b','a&b','a|b','a(b)','','a*b'])expect(isPlainCommandWord(word)).toBe(false);
+ for(const word of ['docs/my work','a$b','a`b','a"b',"a'b",'C:\\Users\\me','a%PATH%','--flag','=ls','=','@scope/x','a;b','a&b','a|b','a(b)','','a*b'])expect(isPlainCommandWord(word)).toBe(false);
  expect(commandPathValues('--exclude','<path>',[])).toEqual({args:'',note:''});
  expect(commandPathValues('--exclude','<path>',['docs/a','docs/b'])).toEqual({args:' --exclude docs/a --exclude docs/b',note:''});
- expect(commandPathValues('--exclude','<path>',['docs/a','docs/my work'])).toEqual({args:' --exclude <path>',note:' Give `--exclude <path>` once for each of these values: docs/a, docs/my work.'});
+ // A value that starts with `-` gets `./`, so the parser does not read it as a flag. zsh expands a word that starts with `=`.
+ expect(commandPathWord('--cache')).toBe('./--cache');expect(commandPathWord('./--cache')).toBe('./--cache');expect(commandPathWord('docs/a')).toBe('docs/a');expect(commandPathWord('=ls')).toBeNull();expect(commandPathWord('-my folder')).toBeNull();
+ expect(commandPathValues('--exclude','<path>',['--cache'])).toEqual({args:' --exclude ./--cache',note:''});
+ // Each unsafe value has its own line, so a comma in a value does not look like two values. A plain value stays in the command.
+ const mixed=commandPathValues('--exclude','<path>',['docs/a','docs/my work','a, b','=ls','-my folder']);
+ expect(mixed).toEqual({args:' --exclude docs/a --exclude <path>',note:' Give `--exclude <path>` once for each of these values. Each line is one value:\n  docs/my work\n  a, b\n  =ls\n  ./-my folder\n'});
+ const listed=projectFolderNextAction(`make-docs project doctor check${mixed.args}`,`to check.${mixed.note}`,plain);
+ expect(listed.endsWith('\n  ./-my folder\nProject folder: /fixture/project')).toBe(true);expect(joinNextActions([listed,'Next text.'])).toBe(`${listed}\nNext text.`);
  const safe=settleChoices('both-changed','docs/work/x/01-phase.md'),unsafe=settleChoices('both-changed',"docs/work/it's spaced/01-phase.md");
  for(const choice of safe){expect(choice.command).toContain(' docs/work/x/01-phase.md');expect(choice.effect).not.toContain('<path>');}
  for(const choice of unsafe){expect(choice.command).toContain('<path>');expect(choice.command).not.toContain('spaced');expect(choice.effect.endsWith(" Put the path of this file in place of `<path>`: docs/work/it's spaced/01-phase.md")).toBe(true);}
  // A path ends its line: the next action after it starts on a new line. Other parts join with one space, as before.
- const {joinNextActions}=await import('../src/project-folder-next-action'),{setupFollowUpAction}=await import('../src/migration');
+ const {setupFollowUpAction}=await import('../src/migration');
  expect(joinNextActions(['Add the entry.','Run setup again.'])).toBe('Add the entry. Run setup again.');
  expect(joinNextActions([projectFolderNextAction('make-docs setup system','again.',folder),'docs/a.md is kept unchanged.'])).toBe(`Go to the project folder and run \`make-docs setup system\` there again. Project folder: ${folder}\ndocs/a.md is kept unchanged.`);
  expect(joinNextActions([])).toBe('');
