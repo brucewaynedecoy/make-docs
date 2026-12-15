@@ -253,6 +253,7 @@ export function planToJson(plan: UpdatePlan, dryRun: boolean): Record<string, un
         branch: project.git?.branch ?? null, commitsBehindLastKnown: project.git?.behind ?? null, linkedWorktree: project.git?.linkedWorktree ?? false, otherUncommittedWork: project.otherWork,
       };
     }),
+    projectsWithOlderSkills: plan.projects.filter((project) => project.olderSkills).length,
     missingFolders: plan.missingFolders.length,
     disconnectedDrives: plan.disconnectedDrives.length,
     worktrees: plan.unlistedWorktrees,

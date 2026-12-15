@@ -9,8 +9,9 @@ import { createSkillsOnlyInstallPlan } from "../src/planner";
 import { resolveInstallProfile } from "../src/profile";
 import { applyProjects } from "../src/self/update/apply-projects";
 import type { ProjectCommit, ProjectResult, UpdateOutcome } from "../src/self/update/apply-types";
-import { buildUpdatePlan, type UpdatePlan } from "../src/self/update/plan";
+import { buildUpdatePlan, planToJson, type UpdatePlan } from "../src/self/update/plan";
 import type { PlannedProject } from "../src/self/update/projects";
+import { renderPlan } from "../src/self/update/render";
 import { renderEnd } from "../src/self/update/render-end";
 import { createSearchScope } from "../src/self/update/search-scope";
 import { withInstallationOperation } from "../src/store/installation-state";
@@ -144,7 +145,7 @@ describe("Skills of a project that is not updated yet", () => {
 });
 
 describe("renderEnd", () => {
-  const project = (name: string, values: Partial<PlannedProject> = {}): PlannedProject => ({ name, projectId: name, checkoutId: name, root: `/work/${name}`, group: "update", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null, ...values });
+  const project = (name: string, values: Partial<PlannedProject> = {}): PlannedProject => ({ name, projectId: name, checkoutId: name, root: `/work/${name}`, group: "update", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null, olderSkills: false, ...values });
   const result = (name: string, values: Partial<ProjectResult> = {}): ProjectResult => ({ project: project(name), result: "updated", changedFiles: [], createdFiles: [], removedFiles: [], reason: null, nextStep: null, ...values });
   const commit = (repository: string, values: Partial<ProjectCommit> = {}): ProjectCommit => ({ repository, branch: "main", behind: null, files: ["AGENTS.md", "CLAUDE.md"], add: [], ownText: [], ignored: [], ...values });
   const outcome = (projects: ProjectResult[], planned: PlannedProject[] = []): UpdateOutcome => ({
@@ -176,6 +177,16 @@ describe("renderEnd", () => {
     expect(text).toContain("It continues from here.");
     expect(text).toContain("2 projects need you.");
     expect(text).toContain("In that folder, run `make-docs setup reconfigure` to review it.");
+  });
+
+  test("counts the projects with older Skill files and names the command, also on the plan screen", () => {
+    const old = project("old", { olderSkills: true });
+    const end = outcome([{ ...result("old"), project: old }], [old, project("done", { group: "done" })]);
+    const line = "1 project has older Skill files: old. This update does not change Skills. Run `make-docs setup skills` in that project folder.";
+    expect(renderEnd(end)).toContain(line);
+    expect(renderPlan(end.plan)).toContain(line);
+    expect(planToJson(end.plan, true)).toMatchObject({ projectsWithOlderSkills: 1 });
+    expect(renderEnd(outcome([result("old")], [project("old")]))).not.toContain("older Skill files");
   });
 
   test("an update of records only has nothing to commit", () => {

@@ -134,10 +134,10 @@ These requirements define the human and machine text of setup for MCP keys, nati
 
 These requirements own what a person sees in `make-docs update`. They are target requirements. [PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE owns the behavior, and the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases) has the cases. Every count, name, and path comes from the real state. No text assumes a number of files.
 
-- R-SETUP-CLI-40 (MUST): the plan screen names the exact version and says that nothing changes until the person says Yes. Then it shows, in this order: each copy of the tool with its old version, new version, path, and the agent tools that use it; the Store; the projects to update, each with its folder, its open branch, its number of files, and its note; each named group; the projects that are done; the projects that need the person; and one line each for folders that are gone, drives that are not connected, and linked worktrees. It also says "Close your agent apps first. Open sessions keep the old version until you restart them." and "Did you already update these projects on another computer? Choose No, run `git pull` in them, then run this command again." The question names what changes, and "Yes" is its first choice.
+- R-SETUP-CLI-40 (MUST): the plan screen names the exact version and says that nothing changes until the person says Yes. Then it shows, in this order: each copy of the tool with its old version, new version, path, and the agent tools that use it; the Store; the projects to update, each with its folder, its open branch, its number of files, and its note; each named group; the projects that are done; the projects that need the person; and one line each for folders that are gone, drives that are not connected, linked worktrees, and projects with older Skill files ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE-11). It also says "Close your agent apps first. Open sessions keep the old version until you restart them." and "Did you already update these projects on another computer? Choose No, run `git pull` in them, then run this command again." The question names what changes, and "Yes" is its first choice.
 - R-SETUP-CLI-41 (MUST): when the Store must change, the screen says that Make Docs makes a backup first, names the old and the new format, and says that the change is one-way and that an older Make Docs cannot open the Store after it. It also says "If another computer uses this same Store folder, update Make Docs there first." When live work stops the change, the screen names the project and the time when the claim ends. It says that nothing changed and gives one next step.
 - R-SETUP-CLI-42 (MUST): a named group for files that are already new says that the files do not change and that only the record of this computer changes. The named group for older text has the title "Older Make Docs text, cause unknown" and shows the new text. Both groups show every path, and no list is cut short. A long list of plain updates can show 20 names and a count, and `--dry-run` shows all of them.
-- R-SETUP-CLI-43 (MUST): the end screen says what is done, tells the person to restart the agent apps, gives the commit help of R-SETUP-CLI-46, and says to run `git pull` on other computers before the same command. Then it lists each project that needs the person with its folder, one reason, and one next step. It separates done, failed, and not run. After a failure it says that the same command continues from here.
+- R-SETUP-CLI-43 (MUST): the end screen says what is done, tells the person to restart the agent apps, gives the commit help of R-SETUP-CLI-46, and says to run `git pull` on other computers before the same command. Then it lists each project that needs the person with its folder, one reason, and one next step. It separates done, failed, and not run. After a failure it says that the same command continues from here. When projects have older Skill files, one line counts and names them and gives `make-docs setup skills`.
 - R-SETUP-CLI-44 (MUST): each next step was run against that state, and it changes the condition that it names. No next step leads to the same refusal.
 - R-SETUP-CLI-45 (MUST): `update --json` prints one JSON object on standard output, never asks, and changes nothing. The next table has its fields. `status` is `blocked` when the Store must change and cannot change now, also with `--dry-run`. Otherwise it is `planned` with `--dry-run`, `approval-required` when work is left that one Yes can approve, or `complete` when no such work is left, also with projects that need the person. The exit code is 0 when the safe work is done or when `--dry-run` ends well, also with projects that need the person. It is 1 when a step failed, when the person said No, or when the Store is blocked, also with `--dry-run`. `--dry-run` then still shows the rest of the plan. It is 2 when work is left and a person must approve it. When the command cannot make a plan, for example with a newer Store, the exit code is 1 and standard output has no object.
 
@@ -149,6 +149,7 @@ These requirements own what a person sees in `make-docs update`. They are target
 | `unreadableAgentFiles` | Each agent settings file that Make Docs cannot read |
 | `store` | `path`, `from`, `to`, `result` (`absent`, `current`, `convert`, or `blocked`), `blockers`, and `unfinishedToolUpdates`. Each blocker has `kind` (`agent-work`, `setup-running`, `old-copy`, or `change-fails`), `text`, and `nextAction` |
 | `projects` | One entry for each project: `name`, `projectId`, `checkoutId`, `root`, `group` (`update`, `already-new`, `older-text`, `done`, `busy`, or `needs-you`), `files`, `reasonCode`, `reason`, `reasonPaths`, `nextAction`, `branch`, `commitsBehindLastKnown`, `linkedWorktree`, and `otherUncommittedWork` |
+| `projectsWithOlderSkills` | The count of projects with older Skill files that this command can prove. It is not work that the Yes approves |
 | `missingFolders`, `disconnectedDrives`, `worktrees` | The counts of folders that are gone, drives that are not connected, and linked worktrees that are not in the Store |
 | `drives` | Each drive that is not connected, with its number of projects |
 
@@ -623,6 +624,16 @@ Code and documentation anchors:
 - Replacement contract: One next step for each state, also in `project state status` and bare `make-docs`. `launch` can be null. Ctrl+C names its commands and its exit code. A flag never becomes a value.
 - Rationale: A message must not send a person to a command that sends them back, and a look must never write.
 - Source: [W38 R0 P4](../work/2026-12-15-w38-r0-one-command-update/04-words-and-docs.md).
+
+### 2026-12-15 — W38 R0 P3
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P3
+- Affected requirement or section: R-SETUP-CLI-40; R-SETUP-CLI-43; R-SETUP-CLI-45.
+- Previous contract: The screens and the JSON object had no place for the count of older Skill files.
+- Replacement contract: One line on the plan screen and one on the end screen count and name these projects, and `projectsWithOlderSkills` holds the count.
+- Rationale: `update` does not change Skills, so the person must see what is left and which command does it.
+- Source: [W38 R0 P3](../work/2026-12-15-w38-r0-one-command-update/03-projects.md).
 
 ## Source Anchors
 

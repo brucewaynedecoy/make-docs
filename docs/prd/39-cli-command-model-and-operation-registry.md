@@ -133,7 +133,7 @@ These requirements define `make-docs update` from version 2.2.2. They are target
 
 - R-UPDATE-9 (MUST): the command reads the Git state of a project from what the clone already knows. It uses no network for Git and never says that a project is up to date with its remote. Every count of commits says "last known". Git reads a private copy of the index ([PRD 38](38-global-store-and-project-state.md) R-LIFE-9). Trace outputs, optional locks, the network, and each program that the settings of a repository can name are off. Git changes a split index when it only reads it, so Make Docs does not read such a repository. The text of a Git error can hold private values, so it is never shown.
 - R-UPDATE-10 (MUST): one project that fails does not stop the others. Each project is planned again right before its write. A project that changed after the screen is skipped and listed, with no second question. A lost Store or a failed Store change stops everything after it. The result says what is done, what failed, and what did not run.
-- R-UPDATE-11 (MUST NOT): `update` never commits, pushes, pulls, fetches, or changes a branch. It never deletes a checkout record, removes a copy of the tool, changes PATH, or stops a process. It never changes agent settings, MCP entries, keys, hooks, project config, or agent tool choices ([PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-24). It does not update Skill files. It counts old ones and names `make-docs setup skills`.
+- R-UPDATE-11 (MUST NOT): `update` never commits, pushes, pulls, fetches, or changes a branch. It never deletes a checkout record, removes a copy of the tool, changes PATH, or stops a process. It never changes agent settings, MCP entries, keys, hooks, project config, or agent tool choices ([PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-24). It does not update Skill files. It counts the projects with older Skill files and names `make-docs setup skills`. A Skill file is older only when that is proven: Make Docs ships the Skill, the record is trusted, the bytes still match the record, and this version ships other bytes for the same path. A changed file, a Skill of another Skill manifest, a linked worktree, and a project that needs the person or is in use are not counted. The count never moves a project to another group.
 - R-UPDATE-12 (MUST): only a person in a terminal can approve. `--yes` stays accepted and does not approve this upgrade. With no terminal, with `--json`, or in a known agent context, the command gives the plan only. No access rule, MCP tool, or alias can run `update`, also with `--dry-run`. The guides say openly that a terminal alone cannot prove that a person typed the answer.
 - R-UPDATE-13 (MUST): each printed command has the form that the person uses. A person with no installed copy on PATH gets `npx -y @brucewaynedecoy/make-docs@latest ...`. A setup step is different, because setup from npx saves a temporary path in the agent entry. For a setup step, such a person first gets `npm install --global @brucewaynedecoy/make-docs@latest`, and then the `make-docs setup ...` command. The `setup store` commands save no path, so they keep the npx form. R-RENDER-6 owns the folder text.
 - R-UPDATE-14 (MUST): `update` accepts `--dry-run` and `--json` as new options. `--dry-run` shows the whole plan and every next step, and changes nothing. [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-45 owns the result and the exit codes.
@@ -1138,6 +1138,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: Unreadable Git and a split index need the person. Git reads private copies with every program and output off. An npm folder is text after the command. The saved version gives the line between two requests.
 - Rationale: A look must change nothing, and a path inside a command is not safe in every shell.
 - Source: [W38 R0 P4](../work/2026-12-15-w38-r0-one-command-update/04-words-and-docs.md) and [W38 R0 P1](../work/2026-12-15-w38-r0-one-command-update/01-read-only-plan.md).
+
+### 2026-12-15 — W38 R0 P3
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P3
+- Affected requirement or section: R-UPDATE-11.
+- Previous contract: `update` counts old Skill files. Not specified: when a Skill file is older.
+- Replacement contract: Only a proven older Skill file counts, and the count never changes the group of a project.
+- Rationale: A file that a person changed is not an older file.
+- Source: [W38 R0 P3](../work/2026-12-15-w38-r0-one-command-update/03-projects.md).
 
 ## Source Anchors
 

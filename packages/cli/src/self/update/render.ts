@@ -38,6 +38,7 @@ export function renderPlan(plan: UpdatePlan, options: RenderOptions = { all: fal
 /** Nothing is left that one Yes can approve. */
 export function renderNothingToDo(plan: UpdatePlan): string {
   const lines = nothingLines(plan);
+  lines.push(...olderSkillLines(plan, plan.projects));
   if (plan.projects.some((project) => project.group === "needs-you" || project.group === "busy")) lines.push(`To see the steps, run: ${plan.invocation.command} update --dry-run`);
   return finish(lines);
 }
@@ -208,9 +209,18 @@ function projectLines(plan: UpdatePlan, options: RenderOptions): string[] {
   if (plan.missingFolders.length > 0) also.push(`${count(plan.missingFolders.length, "old project folder is", "old project folders are")} gone. Make Docs skips ${plan.missingFolders.length === 1 ? "it" : "them"}.`);
   for (const entry of plan.disconnectedDrives) also.push(`${count(entry.folders.length, "project is", "projects are")} on a drive that is not connected: ${entry.drive}`);
   if (plan.unlistedWorktrees > 0) also.push(`${count(plan.unlistedWorktrees, "linked Git work tree is", "linked Git work trees are")} not in the Store. ${plan.unlistedWorktrees === 1 ? "It gets" : "They get"} the new files when you merge the updated branch.`);
+  also.push(...olderSkillLines(plan, group("update", "already-new", "older-text", "done")));
   if (also.length > 0) section(...also);
   while (lines.at(-1) === "") lines.pop();
   return lines;
+}
+
+/** Update does not change Skill files. It counts the projects with older ones and names the command (R-UPDATE-11). */
+export function olderSkillLines(plan: UpdatePlan, projects: readonly PlannedProject[]): string[] {
+  const older = projects.filter((project) => project.olderSkills);
+  if (older.length === 0) return [];
+  const [first, second] = stepLines(plan, "setup skills", older.length === 1 ? "in that project folder." : "in each of these project folders.");
+  return [`${count(older.length, "project has", "projects have")} older Skill files: ${names(older)}. This update does not change Skills. ${second ? `${first}. Then: ${second}` : first}`];
 }
 
 /** Names of one list line up. A very long name does not push the others away. */

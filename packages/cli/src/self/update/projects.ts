@@ -19,6 +19,7 @@ import { readDeclaredProjectName } from "../../store/project-register";
 import type { StoreReadCheckout, StoreReadFacts } from "../../store/store-read-copy";
 import type { InstallManifest, InstallPlan, ManagedFileConflictResolutions, PackageMeta } from "../../types";
 import { detectPreV2Install } from "../pre-v2";
+import { hasOlderSkills } from "./older-skills";
 import { compareVersions } from "./version";
 import { GitReader, type GitRepository, type GitState } from "./git-state";
 
@@ -88,6 +89,11 @@ export interface PlannedProject {
   otherWork: boolean;
   /** What the plan saw. The write compares it again (PRD 15 R-ROUTER-KEEP-5). Null: the files were not planned. */
   proof: ProjectProof | null;
+  /**
+   * The files here are from older Skills of Make Docs (R-UPDATE-11). `update` does not change
+   * them, so this is only a fact for the person. It never changes the group.
+   */
+  olderSkills: boolean;
 }
 
 export interface ProjectProof {
@@ -129,6 +135,7 @@ interface Findings {
   managedPaths: string[];
   installPlan?: InstallPlan;
   manifest?: InstallManifest;
+  items?: readonly InstalledAssetClassification[];
 }
 
 interface Problem {
@@ -193,7 +200,7 @@ async function planListedProject(facts: StoreReadFacts, checkout: StoreReadCheck
   const only = (project: PlannedProject): { project: PlannedProject; findings: null } => ({ project, findings: null });
   const base: PlannedProject = {
     name: projectName(checkout.rootPath, checkout.name), projectId: checkout.projectId, checkoutId: checkout.checkoutId, root: checkout.rootPath,
-    group: "done", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null,
+    group: "done", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null, olderSkills: false,
   };
   if (unreadable) return only(withProblem(base, { code: "unreadable", reason: "Make Docs cannot read this folder.", next: { command: null, text: "Check the folder and its access rights. Then run update again." } }));
   const state = git.read(checkout.rootPath);
@@ -210,7 +217,12 @@ async function planListedProject(facts: StoreReadFacts, checkout: StoreReadCheck
     return only(withProblem(base, { code: "unreadable", reason: `Make Docs cannot plan this project: ${message}`, next: step("project state status", "to see its state.") }));
   }
   if (findings.manifest) base.proof = { record: digest(JSON.stringify(findings.manifest)), files: Object.fromEntries(findings.changes.map((change) => [change.path, fileDigest(checkout.rootPath, change.path)])) };
-  return { project: placeInGroup(base, findings, state, git, facts), findings };
+  const project = placeInGroup(base, findings, state, git, facts);
+  // A project that needs the person has its own next step first, and the files of a linked work tree come from its branch.
+  if (findings.manifest && findings.items && project.group !== "needs-you" && project.group !== "busy" && !project.git?.linkedWorktree) {
+    project.olderSkills = await hasOlderSkills(findings.manifest, findings.items);
+  }
+  return { project, findings };
 }
 
 /** The checks that come before any managed file is read. */
@@ -262,7 +274,8 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
   const items = new Map(classifyInstalledAssets(root, manifest).items.map((item) => [item.path, item]));
   const managedPaths = [...items.keys()].filter((file) => !path.isAbsolute(file));
   const named = [...items.values()].filter((item) => differsFromRecord(item) && (item.knownText === "running" || item.knownText === "published"));
-  const findings: Findings = { changes: [], managedPaths, problem: itemProblem(items, manifest) };
+  const findings: Findings = { changes: [], managedPaths, problem: itemProblem(items, manifest), items: [...items.values()] };
+  findings.manifest = manifest;
   if (!findings.problem && (compareVersions(manifest.packageVersion, packageMeta.version) ?? 0) > 0) {
     findings.problem = { code: "newer-project", reason: `Make Docs ${manifest.packageVersion} updated this project. That version is newer than this one.`, next: { command: null, text: "Update Make Docs to that version or a newer one." } };
     return findings;
@@ -287,7 +300,6 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
   }
   const plan = await planProject(root, manifest, packageMeta, Object.fromEntries(named.map((item) => [item.path, "overwrite" as const])));
   findings.installPlan = plan;
-  findings.manifest = manifest;
   for (const action of plan.actions) {
     const item = items.get(action.relativePath);
     const change = (kind: FileChangeKind): void => {
@@ -423,7 +435,7 @@ async function planCurrentFolder(facts: StoreReadFacts, projects: readonly Plann
   if (realFolder(path.join(root, ".make-docs")) === realFolder(facts.storeRoot)) return null;
   if (![".make-docs/config.yaml", ".make-docs/manifest.json", "docs/.assets"].some((file) => existsSync(path.join(root, file)))) return null;
   const base: PlannedProject = {
-    name: projectName(root, null), projectId: null, checkoutId: null, root, group: "needs-you", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null,
+    name: projectName(root, null), projectId: null, checkoutId: null, root, group: "needs-you", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null, olderSkills: false,
   };
   const state = git.read(root);
   if (state.kind === "repository") base.git = { repository: state.root, branch: state.branch, upstream: state.upstream, behind: state.behind, linkedWorktree: state.linkedWorktree };

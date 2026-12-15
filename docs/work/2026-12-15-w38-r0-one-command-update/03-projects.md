@@ -132,4 +132,12 @@ None.
 
 ## Closeout Notes
 
-Not started.
+The code of this phase is written. The tasks stay open until the review passes, and no acceptance case is proven by this note.
+
+- T1: `packages/cli/src/project-apply.ts` holds the shared function. Setup and update use it.
+- T2 to T4: `packages/cli/src/self/update/apply-projects.ts` plans each project again right before its write, compares it with the approved plan, and writes that same new plan.
+- T5 and T6: the plan of [P1](01-read-only-plan.md) lists these cases, and the end screen repeats them.
+- T7: `packages/cli/src/self/update/render-end.ts` makes the end screen.
+- T8 belongs to the acceptance tests.
+- After a hard stop, the next run lists that project with one step: `project state recover` with `--resume` when the plan was saved whole, or with `--rollback` when it was not, and `setup store clean` when only the lock is left. A failed write in a run that goes on gets its old files back at once.
+- Two old faults stood in the way and are repaired: the ownership rule did not accept the record that setup writes for a Skill body ([PRD 18](../../prd/18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-2), and `make-docs setup skills` failed in a project that was not updated yet.

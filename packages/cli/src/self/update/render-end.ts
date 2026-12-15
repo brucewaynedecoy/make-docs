@@ -3,7 +3,7 @@ import { SELF_PACKAGE_NAME } from "../install-manager";
 import type { CopyResult, ProjectCommit, ProjectResult, RenderEnd, UpdateOutcome } from "./apply-types";
 import type { UpdatePlan } from "./plan";
 import type { PlannedProject } from "./projects";
-import { agentEntryLines, count, finish, homePath, list, names, personRow, stepLines } from "./render";
+import { agentEntryLines, count, finish, homePath, list, names, olderSkillLines, personRow, stepLines } from "./render";
 
 /**
  * The end screen of `make-docs update` (W38 R0 P3; PRD 07 R-SETUP-CLI-43 and R-SETUP-CLI-46).
@@ -27,6 +27,9 @@ export const renderEnd: RenderEnd = (outcome) => {
     ...(steps.length > 0 ? ["", "Do this now", ...steps.flatMap((lines, index) => lines.map((line, row) => row === 0 ? `  ${index + 1}. ${line}` : line === "" ? "" : `     ${line}`))] : []),
     "",
     ...needsYouLines(plan, outcome),
+    "",
+    // The command needs a project with no open change, so a project that did not finish is not named.
+    ...olderSkillLines(plan, plan.projects.filter((project) => !results.some((result) => result.project === project && ["failed", "skipped", "not-run"].includes(result.result)))),
     "",
     "Projects that are not in this list: Make Docs does not search the disk.",
     ...stepLines(plan, "setup", "in the folder of such a project to add it.").map((line) => `  ${line}`),

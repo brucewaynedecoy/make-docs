@@ -76,7 +76,7 @@ The first screen says "Nothing changes until you say Yes." It shows these parts:
 | Projects in use now | An agent works there. This run skips them. |
 | Projects that need you | This run doesn't change them. The end screen gives one reason and one next step for each. |
 
-Make Docs also counts project folders that are gone, drives that aren't connected, and linked Git worktrees.
+Make Docs also counts project folders that are gone, drives that aren't connected, linked Git worktrees, and projects with older Skill files. This command doesn't change Skills. To update them, run `make-docs setup skills` in each project that the line names.
 
 ### The question
 
