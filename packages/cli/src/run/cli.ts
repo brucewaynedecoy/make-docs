@@ -402,6 +402,19 @@ function optionalText(options: OperationOptions, key: string, inputKey: string):
   return value === undefined ? {} : { [inputKey]: value };
 }
 
+/**
+ * Reads one value of a flag that the shared parser stores as repeatable
+ * (`options.arrays`), for a command whose record holds one value (issue #84:
+ * `decision overrule --source`). It refuses a second value before any write.
+ */
+function singleRepeatableText(options: OperationOptions, key: string, inputKey: string, command: string): Record<string, string> {
+  const given = options.arrays[key] ?? [];
+  if (given.length > 1) {
+    throw new OperationError(`\`${command}\` accepts one \`--${key}\`, because the entry holds one source. Give \`--${key}\` once. Nothing was saved.`);
+  }
+  return given.length === 0 ? {} : { [inputKey]: given[0]! };
+}
+
 function patternSelector(options:OperationOptions,id:string,required=false):{selector:string;revision?:number}{
  const value=factoryPositional(options,id);
  const match=/^(.+)@([1-9]\d*)$/.exec(value);
@@ -419,7 +432,7 @@ for (const id of ['decision.scope.start','decision.scope.show','decision.scope.c
   if(id!=='decision.scope.start'&&!reads){const version=optionalPositiveInteger(options,'expected-version',operationPath(id));if(version!==undefined)input.expectedVersion=version;}
   if(id!=='decision.scope.start'&&id!=='decision.scope.show'&&options.positionals[0])input.scopeId=options.positionals[0];
   if(id==='decision.scope.show'){if(options.booleans.has('active'))input.active=true;if(options.values['for'])input.for={coordinate:options.values['for']};}
-  if(id==='decision.overrule'){if(options.positionals[1])input.supersedes=options.positionals[1];Object.assign(input,optionalText(options,'pick','pick'),optionalText(options,'reason','reason'),optionalText(options,'effect','overruleEffect'),optionalText(options,'source','basisSource'));if(options.arrays.affects)input.affects=options.arrays.affects;if(options.arrays.documents)input.documents=options.arrays.documents;input.subject??=input.pick;}
+  if(id==='decision.overrule'){if(options.positionals[1])input.supersedes=options.positionals[1];Object.assign(input,optionalText(options,'pick','pick'),optionalText(options,'reason','reason'),optionalText(options,'effect','overruleEffect'),singleRepeatableText(options,'source','basisSource',operationPath(id)));if(options.arrays.affects)input.affects=options.arrays.affects;if(options.arrays.documents)input.documents=options.arrays.documents;input.subject??=input.pick;}
   if(id==='decision.log.list'){const before=optionalPositiveInteger(options,'before',operationPath(id));if(before!==undefined)input.before=before;}
   if(id==='decision.scope.end'||id==='decision.scope.revoke')Object.assign(input,optionalText(options,'reason','reason'),{actor:options.values['actor']??fields.actor??'owner'});
   return {input};
