@@ -87,10 +87,12 @@ None.
 - [ ] T8: Run the conversion under the one approval, with the verified backup. Name the live work before the question when it cannot run.
 - [ ] T9: Let an unfinished setup in one project not block the tools and the Store, under the limits of R-LIFE-11.
 - [ ] T10: Keep a 2.1.x MCP server open in the test.
+- [ ] T11: Let the Store change at schema version 9 pass a setup lock that is proven dead, under the proof of R-LIFE-11. Today the conversion refuses while any setup lock is there, and each way out in 2.2.1 refuses at schema version 9. Keep the lock and the recovery records, so that the recovery step of the project works after the change. Check the proof again right before the write.
 
 ### Acceptance criteria
 
 - A58: The Store change makes and checks a backup. Live claims, running factory work, and a live setup stop it before the question and are named. The named way out of a dead lock works.
+- A10 and A58 at schema version 9: with a setup lock that is proven dead, one Yes changes the Store, and the recovery step of that project then works. With a lock of a live process, of another computer, or of an unknown state, the run stops before the question and names it.
 - A63: A 2.1.x MCP server that stays open refuses the new Store and changes nothing.
 
 ## Dependencies
@@ -101,3 +103,16 @@ None.
 ## Closeout Notes
 
 Not started.
+
+## Change History
+
+### 2026-12-15 — W38 R0 P2
+
+- Kind: `edit`
+- Affected scope: Stage 3, new T11 and its acceptance criterion.
+- Previous scope: an unfinished setup did not block the Store, and the named way out of a dead lock had to work.
+- Replacement scope: the Store change at schema version 9 also passes a setup lock that is proven dead.
+- Rationale: P1 found that each way out of a dead lock in 2.2.1 refuses at schema version 9.
+- PRD decision: `update-existing` — PRD 38 R-LIFE-11 and R-LIFE-12.
+- Owner approval: the approved plan asks for a way out that works.
+- Source: [W38 R0 plan](../../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)

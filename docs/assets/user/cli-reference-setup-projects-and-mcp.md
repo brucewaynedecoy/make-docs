@@ -75,7 +75,19 @@ Options that you use often with `make-docs setup`:
 | Command | What it does | Changes |
 | --- | --- | --- |
 | `make-docs update` | Updates the `make-docs` tool on this computer. It finds the package manager that installed the tool. When it can't, it prints the exact command for you. | Yes |
+| `make-docs update --dry-run` | From version 2.2.2. Shows a plan for the whole computer: each copy of the tool, the Store, and each project that the Store knows. It gives the next step for each project that needs you. | No |
+| `make-docs update --json` | From version 2.2.2. Prints the same plan as one JSON object, for a script. It asks nothing. | No |
 | `make-docs uninstall` | Removes the `make-docs` tool from this computer. It asks first. It never changes project files. | Yes |
+
+The options `--dry-run` and `--json` of `make-docs update` come with version 2.2.2. Version 2.2.1 and older versions don't have them. Both options only look. They also check the current folder, or the folder that you give with `--target <dir>`. They don't search your disk for other projects.
+
+A script can read the exit code:
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The plan is complete with `--dry-run`, or nothing is left that an update can do. Some projects can still need you. |
+| 1 | The Store must change and can't change now, also with `--dry-run`. Or the command couldn't make the plan. |
+| 2 | With `--json` only: work is left, and a person must approve it. |
 
 `make-docs uninstall` keeps the Store unless you add `--remove-store`. To remove Make Docs from one project, use `make-docs setup remove`.
 

@@ -75,7 +75,7 @@ None.
 
 ### Tasks
 
-- [ ] T5: Build the list of hashes of all managed texts that earlier versions shipped. Take them from the published packages. Local resource copies also changed from 2.2.0 to 2.2.1.
+- [x] T5: Build the list of hashes of all managed texts that earlier versions shipped. Take them from the published packages. Local resource copies also changed from 2.2.0 to 2.2.1.
 - [ ] T6: Put each project in one group of the project table. Read the Git state with no network. The classifier does not see an unfinished merge, so read it from Git.
 - [ ] T7: Add `--dry-run`, `--json`, the exit codes, and the plan screens.
 
@@ -91,4 +91,10 @@ None.
 
 ## Closeout Notes
 
-Not started.
+The code of `make-docs update --dry-run` and `make-docs update --json` is written. The first review of the code found 6 blockers, and the repair is open. The scenario tests and gate OG-1 are open too, so the status stays `active`. No acceptance case of this phase is proven yet.
+
+- T1 is open. The list of search folders and its limit are written. The fleet does not set the limit by itself yet. The [fleet guide](../../../scripts/fleet/README.md#limit-the-search-for-copies) says how a test sets it.
+- T2, T3, T6, and T7 have code. They stay open until the repair passes its review.
+- T2: the reader copies the database and its log to a private temporary folder and opens only the copy. SQLite can make side files next to a Store that it only reads.
+- T4 is open. At schema version 9, version 2.2.1 has no way out of a dead setup lock: setup, recovery, and `setup store clean` all refuse. [P2](02-approval-tools-and-store.md) T11 makes the Store change pass a lock that is proven dead. Until then, the plan at schema version 9 can name `setup store clean`, and that command refuses before the Store change. The proof at schema version 10 is also open.
+- T5: the list has the texts of the 14 published versions up to 2.2.1. [RELEASING.md](../../../RELEASING.md#each-release) says when to make it again.

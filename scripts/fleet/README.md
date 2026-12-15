@@ -10,7 +10,7 @@ These tools make small test computers for the W38 R0 work. Each computer has its
 | Build one state and look at it | `node scripts/fleet/main.mjs build mini --root <temporary folder>/make-docs-fleet-look` |
 | Remove that fleet | `node scripts/fleet/main.mjs remove --root <temporary folder>/make-docs-fleet-look` |
 | Fast checks of the tools | `node --test scripts/tests/fleet-tools.test.mjs` |
-| Prove every state (about 7 minutes) | `npm run test:fleet` |
+| Prove every state (about 10.5 minutes on a Mac with 10 cores) | `npm run test:fleet` |
 | Prove some states | `MAKE_DOCS_FLEET_STATES=mini,pulled npm run test:fleet` |
 
 Add `--candidate <package file>` to `build`, or set `MAKE_DOCS_FLEET_CANDIDATE` for the tests, to serve a new package as `latest`. The candidate needs a version that is not published. Without it, `build` serves 2.2.1 as `latest`. The long test then makes a stand-in: the files of 2.2.1 with the version 2.2.2-fleet.1. So a test can see which states have the newest copy and which still have 2.2.1.
@@ -51,7 +51,24 @@ fleet.remove();
 - Each Git command uses `git -C` with a full path that was checked. Before it, the fleet asks Git for the real Git folder, the common folder, the work folder, and each remote. All of them must be inside the fleet.
 - Each install folder has its own copy of Node and npm, so `npm install -g` can change only that folder.
 
-A fleet cannot hide fixed system folders from a command that looks for them by their full path, such as `/opt/homebrew` or `/usr/local`. A command that searches those folders needs a test input that limits the search to the fleet. Do not run such a command in a fleet before it has that input.
+## Limit the search for copies
+
+A fleet cannot hide fixed system folders from a command that looks for them by their full path, such as `/opt/homebrew` or `/usr/local`. `make-docs update --dry-run` and `make-docs update --json` do that search. Two environment values limit it:
+
+| Value | Effect |
+| --- | --- |
+| `MAKE_DOCS_UPDATE_SEARCH_LIMIT` | The search for copies and agent entries reads nothing outside this folder. It checks each link before it follows it. |
+| `MAKE_DOCS_UPDATE_SEARCH_ROOT` | The fixed system folders start here, so `/opt/homebrew` becomes `<root>/opt/homebrew`. Without it, they start at the limit. It must be inside the limit. |
+
+Each value must be the full path of a folder that exists, and not a whole drive. A value that cannot be used stops the command with exit code 1 before it reads anything. It never means "search the whole computer".
+
+The fleet does not set these values by itself yet. Set the limit in the test before the command runs, and after the last `orderPath`, because `orderPath` makes a new environment:
+
+```js
+computer.env.MAKE_DOCS_UPDATE_SEARCH_LIMIT = computer.root;
+```
+
+The limit is only for this search. It does not limit the projects in the Store or Git. The published packages up to 2.2.1 do not know these values. Never run a command with this search in a fleet without the limit.
 
 ## States made by hand
 

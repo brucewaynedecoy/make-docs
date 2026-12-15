@@ -172,8 +172,8 @@ After a person upgrades the Make Docs package, one shared rule classifies each i
 
 The next requirements are for `make-docs update` ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE). They are target requirements.
 
-- R-UPGRADE-CLASS-15 (MUST): a trusted block or whole managed file that differs from its record gets one more fact, `knownText`: `running` when it equals the text of the running version for this project's profile, `published` when it equals a text that an earlier published version shipped, or `none`. The package carries the hashes of all managed texts that earlier published versions shipped. The fact changes no integrity state, no code, and no protection. It changes only the reason text and which group of `update` the path can enter. It never proves who changed the file.
-- R-UPGRADE-CLASS-16 (MUST): `update` changes a project with no extra question only when all of this is true: the identity and the folder match; there is no foreign path claim, unfinished operation, or live lock; no merge is unfinished and no managed file is in conflict; every managed asset is trusted and intact, or has `knownText` `running`, or is in the group of R-UPGRADE-CLASS-17; and the plan of the project has no conflict and no ownership item. One path that fails sends the whole project to the person. For `knownText` `running`, only the record changes. The path, the checkout, and the hash must be the ones on the approved screen, and the rest of the record must be trusted.
+- R-UPGRADE-CLASS-15 (MUST): a trusted block or whole managed file that differs from its record, and a file that is at a managed path and has no record, get one more fact, `knownText`: `running` when it equals the text of the running version for this project's profile, `published` when it equals a text that an earlier published version shipped, or `none`. A Skill file and a missing file do not get the fact. The package carries the hashes of all managed texts that earlier published versions shipped. With `published`, the fact also names the first version that shipped the text. The fact changes no integrity state, no code, and no protection. It changes only the reason text and which group of `update` the path can enter. It never proves who changed the file.
+- R-UPGRADE-CLASS-16 (MUST): `update` changes a project with no extra question only when all of this is true: the identity and the folder match; there is no foreign path claim, unfinished operation, or live lock; no merge is unfinished and no managed file is in conflict; every managed asset is trusted and intact, or has `knownText` `running` with a trusted record or with no record, or is in the group of R-UPGRADE-CLASS-17, or is a new file with no record and an empty place; and the plan of the project has no conflict and no ownership item. One path that fails sends the whole project to the person. For `knownText` `running`, only the record changes. A file with no record gets a record, for example a file that is new in this version and came with `git pull`. A file with no record and any other text than a known Make Docs text needs the person. The path, the checkout, and the hash must be the ones on the approved screen, and the rest of the record must be trusted.
 - R-UPGRADE-CLASS-17 (MUST): a path with `knownText` `published` enters the group "Older Make Docs text, cause unknown" only when Git has the same text committed and there is no staged or unstaged change in that file. Branch, record, and bytes are checked again before the write. Otherwise the project needs the person. With no Git repository, the project needs the person.
 - R-UPGRADE-CLASS-18 (MUST): the proof is cases A23 to A38, A50, and A61 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases). They include a project that 2.0.9 made, with and without local resource copies.
 
@@ -380,6 +380,16 @@ R-ASSET-MIG-6 (MUST): test complete and partial CLI/manual moves, resumption, co
 - Replacement contract: `update` classifies every project and updates only the safe ones. A known Make Docs text is recognized, so the person can approve it in a named group. Every protection state stays.
 - Rationale: One command must update every safe project and must never overwrite text that a person wrote. These are target requirements.
 - Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
+### 2026-12-15 — W38 R0 P1
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P1
+- Affected requirement or section: R-UPGRADE-CLASS-15; R-UPGRADE-CLASS-16.
+- Previous contract: Only a file that differs from its record got `knownText`. Not specified: a file that has no record and already has the new text.
+- Replacement contract: A file with no record also gets `knownText`. When its text equals the new text, it is in the named group for files that are already new, and only a record is added.
+- Rationale: A pull brings files that are new in a version. This computer has no record of them, and they must not send the whole project to the person.
+- Source: [W38 R0 P1](../work/2026-12-15-w38-r0-one-command-update/01-read-only-plan.md).
 
 ## Source Anchors
 

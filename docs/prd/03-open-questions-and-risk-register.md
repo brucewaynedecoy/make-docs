@@ -1905,11 +1905,11 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 | --- | --- | --- |
 | Open | The owner approved on 2026-12-15 that one old failure must not block the other projects, when the proof of [PRD 38](38-global-store-and-project-state.md) R-LIFE-11 holds. | W38 R0 P1 and P2. |
 
-**Issue**: A pending or failed setup in any project stops the tool update. A setup that ended in the middle also leaves a lock. That lock stops setup in every other project, also when the Store is at schema version 10. The message names a conversion that is not needed. The fleet state `stopped-setup` shows it with 2.2.1.
+**Issue**: A pending or failed setup in any project stops the tool update. A setup that ended in the middle also leaves a lock. That lock stops setup in every other project, also when the Store is at schema version 10. The message names a conversion that is not needed. The fleet state `stopped-setup` shows it with 2.2.1. At schema version 9 there is no way out in 2.2.1: setup, recovery, and `setup store clean` all refuse.
 
 **Why it matters**: One old failure blocks the whole computer.
 
-**Recommendation**: Build R-LIFE-11, and prove the named way out first.
+**Recommendation**: Build R-LIFE-11. At schema version 9, the Store change under the one Yes must pass a lock that is proven dead. Uncertain or live work still stops the run.
 
 **To close**: Cases A8, A10, A17, and A58 pass.
 

@@ -134,7 +134,7 @@ These requirements define `make-docs update` from version 2.2.2. They are target
 - R-UPDATE-10 (MUST): one project that fails does not stop the others. Each project is planned again right before its write. A project that changed after the screen is skipped and listed, with no second question. A lost Store or a failed Store change stops everything after it. The result says what is done, what failed, and what did not run.
 - R-UPDATE-11 (MUST NOT): `update` never commits, pushes, pulls, fetches, or changes a branch. It never deletes a checkout record, removes a copy of the tool, changes PATH, or stops a process. It never changes agent settings, MCP entries, keys, hooks, project config, or agent tool choices ([PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-24). It does not update Skill files. It counts old ones and names `make-docs setup skills`.
 - R-UPDATE-12 (MUST): only a person in a terminal can approve. `--yes` stays accepted and does not approve this upgrade. With no terminal, with `--json`, or in a known agent context, the command gives the plan only. No access rule, MCP tool, or alias can run `update`, also with `--dry-run`. The guides say openly that a terminal alone cannot prove that a person typed the answer.
-- R-UPDATE-13 (MUST): each printed command has the form that the person uses. A person with no installed copy gets `npx -y @brucewaynedecoy/make-docs@latest ...`. A next step for such a person never saves a temporary path. R-RENDER-6 owns the folder text.
+- R-UPDATE-13 (MUST): each printed command has the form that the person uses. A person with no installed copy on PATH gets `npx -y @brucewaynedecoy/make-docs@latest ...`. A setup step is different, because setup from npx saves a temporary path in the agent entry. For a setup step, such a person first gets `npm install --global @brucewaynedecoy/make-docs@latest`, and then the `make-docs setup ...` command. The `setup store` commands save no path, so they keep the npx form. R-RENDER-6 owns the folder text.
 - R-UPDATE-14 (MUST): `update` accepts `--dry-run` and `--json` as new options. `--dry-run` shows the whole plan and every next step, and changes nothing. [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-45 owns the result and the exit codes.
 - R-UPDATE-15 (MUST): the project list comes from the bound checkouts of the Store and the current folder. The command never searches a disk.
 - R-UPDATE-16 (MUST): when a person runs bare `make-docs` in a terminal, the command asks npm at most once in 24 hours for the newest stable version. When it is newer, one line after the normal output names the version and the update command. The request names only the package, so it holds no project data. The check never runs in an agent, MCP, script, or CI run, or with no terminal. The environment value `MAKE_DOCS_UPDATE_CHECK=off` turns it off. The check waits at most one second, and a failure shows nothing and changes no exit code. [PRD 38](38-global-store-and-project-state.md) R-LIFE-13 owns the saved time and version.
@@ -1117,6 +1117,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: `update` upgrades every proved copy, the Store, and every safe project of one computer after one screen and one answer. It works from every starting point, only a person can approve it, and a pre-v2 project is listed with its next step.
 - Rationale: A person with many projects had to repeat setup in each one. The owner approved one command on 2026-12-15 and chose the once-a-day check. These are target requirements.
 - Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
+### 2026-12-15 — W38 R0 P1
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P1
+- Affected requirement or section: R-UPDATE-13.
+- Previous contract: A person with no installed copy got each next step in the npx form, and no next step could save a temporary path.
+- Replacement contract: For a setup step, a person with no installed copy first gets the install command. Each other step keeps the npx form.
+- Rationale: Both old rules could not be true for a setup step: setup from npx saves the temporary path of npx in the agent entry.
+- Source: [W38 R0 P1](../work/2026-12-15-w38-r0-one-command-update/01-read-only-plan.md).
 
 ## Source Anchors
 

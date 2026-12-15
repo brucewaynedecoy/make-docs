@@ -138,7 +138,19 @@ These requirements own what a person sees in `make-docs update`. They are target
 - R-SETUP-CLI-42 (MUST): a named group for files that are already new says that the files do not change and that only the record of this computer changes. The named group for older text has the title "Older Make Docs text, cause unknown" and shows the new text. Both groups show every path, and no list is cut short. A long list of plain updates can show 20 names and a count, and `--dry-run` shows all of them.
 - R-SETUP-CLI-43 (MUST): the end screen says what is done, tells the person to restart the agent apps, gives the commit help of R-SETUP-CLI-46, and says to run `git pull` on other computers before the same command. Then it lists each project that needs the person with its folder, one reason, and one next step. It separates done, failed, and not run. After a failure it says that the same command continues from here.
 - R-SETUP-CLI-44 (MUST): each next step was run against that state, and it changes the condition that it names. No next step leads to the same refusal.
-- R-SETUP-CLI-45 (MUST): `update --json` prints one JSON object on standard output, never asks, and changes nothing. The object has `schemaVersion` 1, `operation` `update`, `version`, `status` (`planned` for `--dry-run`, `approval-required` when work is left, `complete` when no work is left, or `blocked`), `tools`, `store`, `projects`, and the counts for folders that are gone, drives that are not connected, and worktrees. Each project has its name, project ID, checkout ID, folder, group, files, reason, and next action. The exit code is 0 when the safe work is done or when `--dry-run` ends well, also with projects that need the person. It is 1 when a step failed or was blocked, or when the person said No. It is 2 when work is left and a person must approve it.
+- R-SETUP-CLI-45 (MUST): `update --json` prints one JSON object on standard output, never asks, and changes nothing. The next table has its fields. `status` is `blocked` when the Store must change and cannot change now, also with `--dry-run`. Otherwise it is `planned` with `--dry-run`, `approval-required` when work is left that one Yes can approve, or `complete` when no such work is left, also with projects that need the person. The exit code is 0 when the safe work is done or when `--dry-run` ends well, also with projects that need the person. It is 1 when a step failed, when the person said No, or when the Store is blocked, also with `--dry-run`. `--dry-run` then still shows the rest of the plan. It is 2 when work is left and a person must approve it. When the command cannot make a plan, for example with a newer Store, the exit code is 1 and standard output has no object.
+
+| Field | Content |
+| --- | --- |
+| `schemaVersion`, `operation`, `version`, `status` | `1`, `update`, the exact version that the plan installs, and the status |
+| `tools` | One entry for each copy: `path`, `packageRoot`, `manager`, `foundIn`, `from`, `to`, `nodeVersion`, `firstOnPath`, `onPath`, `usedBy`, `result` (`update`, `current`, `newer`, or `named-only`), `reason`, and `nextAction` |
+| `agentEntries` | Each agent entry that starts no installed copy: `agent`, `file`, `launch`, and `problem` (`runner-cache` or `missing`) |
+| `unreadableAgentFiles` | Each agent settings file that Make Docs cannot read |
+| `store` | `path`, `from`, `to`, `result` (`absent`, `current`, `convert`, or `blocked`), `blockers`, and `unfinishedToolUpdates`. Each blocker has `kind` (`agent-work`, `setup-running`, `old-copy`, or `change-fails`), `text`, and `nextAction` |
+| `projects` | One entry for each project: `name`, `projectId`, `checkoutId`, `root`, `group` (`update`, `already-new`, `older-text`, `done`, `busy`, or `needs-you`), `files`, `reasonCode`, `reason`, `reasonPaths`, `nextAction`, `branch`, `commitsBehindLastKnown`, `linkedWorktree`, and `otherUncommittedWork` |
+| `missingFolders`, `disconnectedDrives`, `worktrees` | The counts of folders that are gone, drives that are not connected, and linked worktrees that are not in the Store |
+| `drives` | Each drive that is not connected, with its number of projects |
+
 - R-SETUP-CLI-46 (MUST): Make Docs never commits. The end screen groups the changed projects by Git repository and gives one `git commit` command for each repository that names only the changed files. New files get a `git add` command first. The screen warns when a named file also holds the person's own uncommitted text. It also gives one text to paste to an agent with each folder and each file to commit.
 
 ### Plan review, confirmation, and apply orchestration
@@ -590,6 +602,16 @@ Code and documentation anchors:
 - Replacement contract: Ctrl+C stops setup and gives a true report. The refusal also names `make-docs update` where it fixes the folder, and a pulled file gets a true reason. `update` has its own screens, JSON result, exit codes, next steps, and commit help.
 - Rationale: One answer needs one complete screen, and "you edited" was false after a pull or a branch change. These are target requirements.
 - Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
+### 2026-12-15 — W38 R0 P1
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P1
+- Affected requirement or section: R-SETUP-CLI-45.
+- Previous contract: The exit code was 1 for a blocked step, and the text did not say what `--dry-run` gives then. The fields of `tools` and `store` had no names.
+- Replacement contract: A blocked Store gives `blocked` and exit code 1, also with `--dry-run`. The requirement names each field of the JSON object.
+- Rationale: A script must see that the update cannot run now, also when it only looks.
+- Source: [W38 R0 P1](../work/2026-12-15-w38-r0-one-command-update/01-read-only-plan.md).
 
 ## Source Anchors
 
