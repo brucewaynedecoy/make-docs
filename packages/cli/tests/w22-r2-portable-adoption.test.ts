@@ -1,12 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, test, vi } from "vitest";
 import { runCli } from "../src/cli";
 import { runCliEntry } from "../src/run/entry";
-import { applyInstallationCheckoutMove, readInstallationManifest, readInstallationStatus, previewInstallationCheckoutMove, registerSeparateInstallationCheckout, withInstallationDatabase } from "../src/store/installation-state";
+import { absentStoreNextAction, applyInstallationCheckoutMove, readInstallationManifest, readInstallationStatus, previewInstallationCheckoutMove, registerSeparateInstallationCheckout, withInstallationDatabase } from "../src/store/installation-state";
 import { applyInstallPlan, planInstall } from "../src/install";
 import { defaultSelections, resolveInstallProfile } from "../src/profile";
 import { createAuditReport } from "../src/audit";
@@ -178,7 +178,8 @@ test("adoption on a computer with no Store stops, names plain setup, and writes 
   // The project ID in the clone is the one that the first computer saved.
   expect(readFileSync(path.join(projectB, ".make-docs", "config.yaml"), "utf8")).toContain(projectId!);
   // Batch 9 item 6: the checkout commands also name plain setup when there is no Store, and they write nothing.
-  const noStoreStep = /There is no Make Docs Store on this computer, so it has no saved checkout\. Run `.*make-docs setup --target ".*project-b"`\. It makes the Store\. The project ID stays\.$/;
+  // Batch 9 review finding 4: the command holds no path. The folder path comes after it, as text.
+  const noStoreStep = /There is no Make Docs Store on this computer, so it has no saved checkout\. Go to the project folder and run `[^`]*make-docs setup` there\. It makes the Store\. The project ID stays\. Project folder: \S.*project-b$/;
   const movePreview = previewInstallationCheckoutMove(projectB, undefined, storeB);
   expect(movePreview).toMatchObject({ status: "blocked", candidates: [] });
   expect(movePreview.nextAction).toMatch(/^The Store is absent\. Checkout move needs a usable Store\. /);
@@ -208,7 +209,9 @@ test("adoption on a computer with no Store stops, names plain setup, and writes 
   ]) {
     const bound = JSON.parse(await refused(args, true)) as { ok: boolean; code: string; message: string; nextAction?: string };
     expect(bound).toMatchObject({ ok: false, code: "operation-error" });
-    expect(bound.message).toContain("This checkout does not need adoption. This Store already has it at this path. Nothing changed.");
+    // Batch 9 review finding 5: this run can convert a schema 9 Store first, so the text does not say "Nothing changed".
+    expect(bound.message).toContain("This checkout does not need adoption. This Store already has it at this path. No project files changed.");
+    expect(bound.message).not.toContain("Nothing changed");
     expect(bound.nextAction).toMatch(/^Run `.*make-docs setup` in this checkout without `--adopt`\.$/);
     expect(bound.message.endsWith(bound.nextAction!)).toBe(true);
   }
@@ -471,5 +474,131 @@ test("adoption keep does not insert a block into a marker-free assets router", a
   } finally {
     if (priorStore === undefined) delete process.env.MAKE_DOCS_HOME;
     else process.env.MAKE_DOCS_HOME = priorStore;
+  }
+});
+
+// Batch 9 review findings 3 and 4. The four checkout commands stop at the Store admission when this computer has
+// no Store. They name plain setup there, through the built CLI and through the MCP tools, and the folder path is
+// never part of a command.
+const CLI = path.resolve("dist/index.js");
+const CHECKOUT_COMMANDS: Array<{ operation: string; cli: string[]; mcp: string; input: Record<string, unknown> }> = [
+  { operation: "project.checkout-move.preview", cli: ["project", "move", "preview"], mcp: "project_move_preview", input: {} },
+  { operation: "project.checkout-move.apply", cli: ["project", "move", "apply", "--source-checkout", "checkout", "--source-root", "old-folder", "--review", "a".repeat(64)], mcp: "project_move_apply", input: { sourceCheckoutId: "checkout", sourceRoot: "old-folder", reviewDigest: "a".repeat(64), allowWrite: true } },
+  { operation: "project.checkout-register.preview", cli: ["project", "checkout", "preview"], mcp: "project_checkout_preview", input: {} },
+  { operation: "project.checkout-register.apply", cli: ["project", "checkout", "apply", "--review", "a".repeat(64)], mcp: "project_checkout_apply", input: { reviewDigest: "a".repeat(64), allowWrite: true } },
+];
+// Folder names that break a command when a path is put into it. Windows does not allow a double quote in a name.
+const HOSTILE_FOLDER_NAMES = [
+  "my project", "it's here", "$(touch MARK)", "`touch MARK`", "$HOME",
+  ...(process.platform === "win32" ? [] : ['say "hi"']),
+];
+
+function checkoutFixture(folderName: string) {
+  const root = mkdtempSync(path.join(os.tmpdir(), "make-docs-w22-r2-"));
+  roots.push(root);
+  const project = path.join(root, folderName);
+  mkdirSync(path.join(project, ".make-docs"), { recursive: true });
+  writeFileSync(path.join(project, ".make-docs", "config.yaml"), "projectId: 3f0e8c3a-6f0b-4c53-9d0e-0a8b3d7f1a11\n");
+  const home = path.join(root, "home"), store = path.join(root, "no-store-here");
+  mkdirSync(home);
+  const env = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([name]) => ["PATH", "TMPDIR", "TMP", "TEMP", "SystemRoot", "WINDIR", "PATHEXT", "LANG", "LC_ALL"].includes(name))) as Record<string, string>,
+    HOME: home, USERPROFILE: home, MAKE_DOCS_HOME: store,
+    CODEX_HOME: path.join(home, ".codex"), CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
+    COPILOT_HOME: path.join(home, ".copilot"), XDG_CONFIG_HOME: path.join(home, ".config"),
+    npm_config_prefix: path.join(root, "prefix"), NPM_CONFIG_USERCONFIG: path.join(home, ".npmrc"),
+  };
+  if (!env.MAKE_DOCS_HOME || !path.isAbsolute(env.MAKE_DOCS_HOME)) throw new Error("Unsafe fixture Store");
+  return { root, project, home, store, env };
+}
+
+test.each(HOSTILE_FOLDER_NAMES)("batch 9 review: the checkout commands with no Store name plain setup, through the built CLI, for the folder %j", folderName => {
+  const f = checkoutFixture(folderName);
+  const expectedFolder = realpathSync(f.project);
+  for (const command of CHECKOUT_COMMANDS) {
+    for (const json of [[], ["--json"]]) {
+      const child = spawnSync(process.execPath, [CLI, ...command.cli, "--target-root", f.project, ...json], { env: f.env, cwd: f.root, encoding: "utf8", timeout: 60_000 });
+      expect(child.status, command.operation).toBe(1);
+      expect(child.stdout).toBe("");
+      const error = JSON.parse(child.stderr) as { code: string; operation: string; message: string; reason: string; nextAction: string };
+      // The same error code and the same reason as before. Only the next step changed.
+      expect(error).toMatchObject({ ok: false, code: "store-unavailable", operation: command.operation, scope: "operation", taskCanContinue: true });
+      expect(error.reason).toBe("The Store is absent. No project files changed. Run setup before this command.");
+      expect(error.nextAction).toBe(`There is no Make Docs Store on this computer, so it has no saved checkout. Go to the project folder and run \`make-docs setup\` there. It makes the Store. The project ID stays. Project folder: ${expectedFolder}`);
+      expect(error.message).not.toContain("Restore access to the configured Make Docs Store");
+      expect(error.message.endsWith(`Next: ${error.nextAction}`)).toBe(true);
+      // The one command of the text is plain setup. No part of the folder name is in a command.
+      expect(/`([^`]*)`/.exec(error.nextAction)![1]).toBe("make-docs setup");
+    }
+  }
+  expect(existsSync(f.store)).toBe(false);
+  expect(existsSync(path.join(f.root, "MARK"))).toBe(false);
+  // The printed command, as printed, in the folder: the built CLI takes it as setup of this folder. With no
+  // terminal, setup asks no question, so it stops at its first input question (a method for each agent tool),
+  // and it still makes no Store. In a terminal the same command is the guided setup.
+  const printed = spawnSync(process.execPath, [CLI, "setup"], { env: f.env, cwd: f.project, encoding: "utf8", timeout: 60_000 });
+  expect(`${printed.stdout}${printed.stderr}`).toContain("is included but has no explicit method");
+  expect(existsSync(f.store)).toBe(false);
+  // The same command with the answers of a script makes the Store, in the folder, and the project ID stays.
+  const scripted = spawnSync(process.execPath, [CLI, "setup", ...setupFlags], { env: f.env, cwd: f.project, encoding: "utf8", timeout: 120_000 });
+  expect(JSON.parse(scripted.stdout)).toMatchObject({ status: "complete" });
+  expect(existsSync(path.join(f.store, "store.db"))).toBe(true);
+  expect(readInstallationStatus(f.project, f.store)).toMatchObject({ projectId: "3f0e8c3a-6f0b-4c53-9d0e-0a8b3d7f1a11" });
+  expect(existsSync(path.join(f.root, "MARK"))).toBe(false);
+}, 300_000);
+
+test("batch 9 review: a Store that exists but is damaged keeps its own text for the checkout commands", () => {
+  const f = checkoutFixture("my project");
+  mkdirSync(f.store);
+  writeFileSync(path.join(f.store, "store.db"), "this is not a database");
+  for (const command of CHECKOUT_COMMANDS) {
+    const child = spawnSync(process.execPath, [CLI, ...command.cli, "--target-root", f.project, "--json"], { env: f.env, cwd: f.root, encoding: "utf8", timeout: 60_000 });
+    expect(child.status, command.operation).not.toBe(0);
+    const text = `${child.stdout}${child.stderr}`;
+    expect(text, command.operation).not.toContain("There is no Make Docs Store on this computer");
+    expect(text, command.operation).not.toContain("Go to the project folder and run");
+  }
+  expect(readFileSync(path.join(f.store, "store.db"), "utf8")).toBe("this is not a database");
+});
+
+test("batch 9 review: the no-Store text never puts a path into a command, also for a Windows path", () => {
+  for (const folder of ["C:\\Users\\A B\\my project", "C:\\work\\$(calc)\\`x`", "/tmp/a \"b\" $(c) `d`"]) {
+    const text = absentStoreNextAction(folder);
+    expect(text.endsWith(` Project folder: ${folder}`)).toBe(true);
+    const commands = [...text.slice(0, text.length - folder.length).matchAll(/`([^`]*)`/g)].map(match => match[1]);
+    expect(commands).toHaveLength(1);
+    expect(commands[0]).toMatch(/^(?:\S.* )?make-docs setup$/);
+    expect(text.slice(0, text.length - folder.length)).not.toContain("--target");
+  }
+});
+
+test("batch 9 review: with no Store, the MCP tools of the checkout commands stop at the MCP access check, which names setup", async () => {
+  // A Store holds the MCP keys. So with no Store no MCP call has a valid key, and no MCP call reaches the Store
+  // admission of these operations. The MCP access check stops the call first, with its own code, and its next
+  // action already names setup. This test pins that fact for the four tools, with and without an agent tool record
+  // and with and without a key in the environment. The shared admission text itself is under test through the CLI.
+  const { callMakeDocsMcpTool } = await import("../src/mcp/tools");
+  for (const configured of [false, true]) {
+    for (const withKey of [false, true]) {
+      const f = checkoutFixture("my project");
+      if (configured) writeFileSync(path.join(f.project, ".make-docs", "config.yaml"), JSON.stringify({
+        projectId: "3f0e8c3a-6f0b-4c53-9d0e-0a8b3d7f1a11",
+        harnessIntegrations: [{ harness: "codex", mode: "narrow", method: "mcp", accessCeiling: { store: "write", project: "write", hostConfig: "none" } }],
+      }));
+      vi.stubEnv("HOME", f.home); vi.stubEnv("MAKE_DOCS_HOME", f.store);
+      vi.stubEnv("MAKE_DOCS_MCP_CONNECTION_ID", withKey ? "6f9619ff-8b86-4d01-b42d-00cf4fc964ff" : "");
+      vi.stubEnv("MAKE_DOCS_MCP_CONNECTION_KEY", withKey ? "k".repeat(43) : "");
+      try {
+        for (const command of CHECKOUT_COMMANDS) {
+          let refusal: { code?: string; message?: string; nextAction?: string } | null = null;
+          try { await callMakeDocsMcpTool(command.mcp, { targetRoot: f.project, ...command.input }, { profile: "setup" }); } catch (error) { refusal = error as typeof refusal; }
+          expect(refusal, command.mcp).not.toBeNull();
+          expect(refusal!.code, command.mcp).toBe(configured ? "store-denied" : "store-not-configured");
+          expect(refusal!.nextAction).toContain("make-docs setup");
+          expect(refusal!.message).not.toContain("Restore access to the configured Make Docs Store");
+        }
+      } finally { vi.unstubAllEnvs(); }
+      expect(existsSync(f.store)).toBe(false);
+    }
   }
 });

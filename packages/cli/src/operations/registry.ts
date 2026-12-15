@@ -40,6 +40,7 @@ import {
 } from "./harness-policy";
 import { StoreAccessStateError, makeStoreAccessStateError } from "./store-access";
 import { storeChangedOutsideNextAction } from "../store/database";
+import { absentStoreCheckoutNextAction } from "../store/installation-state";
 import { assertMcpToolMetadata, type McpToolMetadata } from "./mcp-metadata";
 import { leafHelpEntry } from "./leaf-help-table";
 import { decompositionOperations } from "./decomposition/ops";
@@ -893,7 +894,8 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
         ? `Run \`make-docs project state status --target-root ${JSON.stringify(targetRoot)}\` and review the Store state.`
         : typeof record.nextAction === "string" && record.nextAction
         ? record.nextAction
-        : "Restore access to the configured Make Docs Store, then retry only this operation.",
+        : absentStoreCheckoutNextAction(error, operation, targetRoot)
+        ?? "Restore access to the configured Make Docs Store, then retry only this operation.",
       details: { projectRoot: targetRoot, ...(typeof record.cause === "string" ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
     });
   }

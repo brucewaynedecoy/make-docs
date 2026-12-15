@@ -305,6 +305,26 @@ it.each([
  const run=await quietSetup(['setup','reconfigure','--target',target,...flags]);expect(run.error?.message).toMatch(message);
  expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
 });
+// Batch 9 review finding 1: an installed project can also hold legacy state that needs review. The real run gives
+// that stop before the input errors. So the check before the conversion decides nothing, and the first error is the
+// same on both schemas.
+it.each([
+ ['setup reconfigure --yes with no selection flag',['setup','reconfigure'],RECONFIGURE_YES],
+ ['setup --yes with no method',['setup'],QUIET],
+] as const)('batch 9 review: an installed project with a legacy manifest that cannot be read gives the same first error on schema 10 and schema 9 (%s)',async(_name,command,flags)=>{
+ seedLedger({codex:true,'claude-code':true});writeFileSync(path.join(root,'.make-docs/manifest.json'),'{ not a manifest');
+ const folder=()=>readdirSync(path.join(root,'.make-docs')).sort().map(name=>[name,readFileSync(path.join(root,'.make-docs',name),'utf8')]),before=folder();
+ const onSchema10=await quietSetup([...command,'--target',root,...flags]);
+ expect(onSchema10.error?.message).toMatch(/^Legacy installation state requires review before setup: Legacy manifest: /);
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ // The same folder state on a schema 9 Store.
+ legacyStore(9,LEDGER_TABLES);
+ const onSchema9=await quietSetup([...command,'--target',root,...flags]);
+ expect(onSchema9.error?.message).toBe(onSchema10.error?.message);
+ expect(onSchema9.error?.message).not.toMatch(/requires at least one selection flag|has no explicit method/);
+ // The check decided nothing, so the conversion came first, as on every run that the check cannot decide.
+ expectConvertedOnce();expect(folder()).toEqual(before);
+});
 it('batch 9: a reconfigure that the check cannot decide still converts first (another checkout of the same project)',async()=>{
  legacyStore(9);const portable=path.join(temp,'portable');mkdirSync(path.join(portable,'.make-docs'),{recursive:true});writeFileSync(path.join(portable,'.make-docs/config.yaml'),`projectId: ${holder}\n`);
  await quietSetup(['setup','reconfigure','--target',portable,...QUIET]);

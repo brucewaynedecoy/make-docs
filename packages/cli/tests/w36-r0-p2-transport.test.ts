@@ -881,6 +881,21 @@ function setNativeCommand(f: ReturnType<typeof fixture>, command: string) {
   parsed.mcpServers["make-docs"].command = command;
   writeFileSync(f.file, `${JSON.stringify(parsed, null, 2)}\n`);
 }
+/**
+ * Runs the replace command that a setup message prints, through the built CLI, in the project folder. The
+ * arguments are the printed arguments and the printed `--yes`. The test adds no method flag, no target, and
+ * no `--json`.
+ */
+function runAdvertisedReplace(f: ReturnType<typeof fixture>, message: string) {
+  const match = / run \S.*? (setup system \S.*? --replace-mcp-entry [a-z-]+) and approve the change\. With no terminal, add (--yes)\.$/.exec(message);
+  if (!match) throw new Error(`The message names no replace command: ${message}`);
+  const child = spawnSync(process.execPath, [CLI, ...match[1]!.split(" "), match[2]!], {
+    env: f.env, cwd: f.project, encoding: "utf8", timeout: 60_000,
+  });
+  if (child.error) throw child.error;
+  if (child.status !== 0) throw new Error(`The printed command failed (exit ${child.status}): ${child.stderr.slice(0, 400)}`);
+  return JSON.parse(child.stdout);
+}
 for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
   it(`a hand-added known profile is current for ${harness}, and setup keeps it`, async () => {
     const f = fixture(harness);
@@ -984,14 +999,16 @@ for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
     expect(accepted.detail).toContain("No change is needed.");
     if (harness === "codex") expect(accepted.detail).toContain("has the launch argument --profile backlog, which a person added. Setup keeps it.");
     // A changed launch with a key that works: the replace command keeps the key, and it does what it says.
+    // The test runs the command that the message prints, with no other argument (batch 9 review finding 2).
+    const others = ["codex", "claude-code"].filter((other) => other !== harness).map((other) => ` --no-${other}`).join("");
     writeFileSync(f.file, original);
     setNativeArgs(f, ["mcp", "--extra"]);
     const key = f.connection().key;
     const blocked = f.row(f.run(["--dry-run"]));
     expect(blocked).toMatchObject({ state: "blocked" });
-    expect(blocked.detail).toMatch(new RegExp(` setup system --replace-mcp-entry ${harness} and approve the change\\.$`));
+    expect(blocked.detail).toContain(` setup system${others} --${harness}-method mcp --replace-mcp-entry ${harness} and approve the change. With no terminal, add --yes.`);
     expect(blocked.detail).not.toContain("--rotate-mcp");
-    f.run(["--replace-mcp-entry", harness]);
+    expect(f.row(runAdvertisedReplace(f, blocked.detail))).toMatchObject({ state: "current", keyDecision: "keep" });
     expect(nativeArgs(f)).toEqual(["mcp"]);
     expect(f.connection().key).toBe(key);
     expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });
@@ -1000,8 +1017,8 @@ for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
     setNativeArgs(f, ["mcp", "--extra"]);
     const unknownKey = f.row(f.run(["--dry-run"]));
     expect(unknownKey).toMatchObject({ state: "blocked", keyDecision: "none" });
-    expect(unknownKey.detail).toMatch(new RegExp(` setup system --rotate-mcp --replace-mcp-entry ${harness} and approve the change\\.$`));
-    f.run(["--rotate-mcp", "--replace-mcp-entry", harness]);
+    expect(unknownKey.detail).toContain(` setup system${others} --${harness}-method mcp --rotate-mcp --replace-mcp-entry ${harness} and approve the change. With no terminal, add --yes.`);
+    runAdvertisedReplace(f, unknownKey.detail);
     expect(nativeArgs(f)).toEqual(["mcp"]);
     expect(f.connection().key).not.toBe(key);
     expect(f.row(f.run(["--dry-run"]))).toMatchObject({ state: "current" });

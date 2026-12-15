@@ -191,6 +191,19 @@ function findExecutableOnPath(executableName: string, executablePath = process.e
   return platform.findExecutable(executableName, executablePath);
 }
 
+/**
+ * The command that replaces the Make Docs MCP entry of one agent tool. It must run as printed. `setup system`
+ * includes Codex and Claude Code unless a flag leaves them out, and it includes GitHub Copilot only with its
+ * method flag. So the command names the MCP method of its tool and leaves the other tools out of the run. A tool
+ * that is left out keeps its files and its saved method.
+ */
+export function replaceMcpEntryCommand(invocation: string, harness: string, rotate: boolean): string {
+  const others = ["codex", "claude-code"].filter(other => other !== harness).map(other => ` --no-${other}`).join("");
+  return `${invocation} setup system${others} --${harness}-method mcp${rotate ? " --rotate-mcp" : ""} --replace-mcp-entry ${harness}`;
+}
+/** `setup system` asks for the approval in a terminal. With no terminal, `--yes` is the approval. */
+const REPLACE_WITHOUT_TERMINAL = "With no terminal, add --yes.";
+
 function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): HarnessAccessPlan {
   const method = requireMethod(adapter, input.method, input.scope);
   validateExecutableIdentity(input.executable);
@@ -231,7 +244,7 @@ function planHarnessAccess(adapter: HarnessAdapter, input: HarnessPlanInput): Ha
   // Only an MCP entry has a replace command. With a key that works with this Store, the replace keeps the key.
   // With any other key, the replace needs a new key (see `replaceMcpEntry` in buildAdapterPlans).
   const replaceCommand = method.id === "mcp"
-    ? ` Setup did not change it. To let setup replace it${input.mcpKeyValid === true ? " and keep its key" : " and write a new key"}, run ${codexSetupInvocation(input.executable)} setup system${input.mcpKeyValid === true ? "" : " --rotate-mcp"} --replace-mcp-entry ${adapter.harnessId} and approve the change.`
+    ? ` Setup did not change it. To let setup replace it${input.mcpKeyValid === true ? " and keep its key" : " and write a new key"}, run ${replaceMcpEntryCommand(codexSetupInvocation(input.executable), adapter.harnessId, input.mcpKeyValid !== true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
     : "";
 
   let change: HarnessNativeChange;
@@ -2872,10 +2885,10 @@ function planCodexAccess(adapter: HarnessAdapter, input: HarnessPlanInput, desir
       state = trusted ? 'drifted' : 'blocked';
       const location = `${file}${entryLine ? ` (line ${entryLine})` : ''}`;
       nextAction = entryState === 'untrusted'
-        ? `The Make Docs entry in ${location} was not made by this Make Docs Store. Setup did not change it. Run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex to replace it with a new key.`
+        ? `The Make Docs entry in ${location} was not made by this Make Docs Store. Setup did not change it. To replace it with a new key, run ${replaceMcpEntryCommand(invocation, 'codex', true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
         : input.mcpKeyValid
-          ? `The Make Docs entry in ${location} runs a different command than setup expects. Setup left it as is. To let setup replace that command, run ${invocation} setup system --replace-mcp-entry codex and approve the change.`
-          : `The Make Docs entry in ${location} runs a different command than setup expects, and its key does not work with this Make Docs Store (${({ "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool\'s entry", inactive: "it was turned off", unreadable: "it is missing or not readable" } as Record<string,string>)[input.mcpKeyReason ?? "unreadable"] ?? "it is missing or not readable"}). Setup did not write a key into a command it does not control, and changed nothing. To replace the command and get a new key, run ${invocation} setup system --rotate-mcp --replace-mcp-entry codex and approve the change.`;
+          ? `The Make Docs entry in ${location} runs a different command than setup expects. Setup left it as is. To let setup replace that command, run ${replaceMcpEntryCommand(invocation, 'codex', false)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`
+          : `The Make Docs entry in ${location} runs a different command than setup expects, and its key does not work with this Make Docs Store (${({ "not-in-this-store": "it is not known to this Store", "other-harness": "it belongs to another tool\'s entry", inactive: "it was turned off", unreadable: "it is missing or not readable" } as Record<string,string>)[input.mcpKeyReason ?? "unreadable"] ?? "it is missing or not readable"}). Setup did not write a key into a command it does not control, and changed nothing. To replace the command and get a new key, run ${replaceMcpEntryCommand(invocation, 'codex', true)} and approve the change. ${REPLACE_WITHOUT_TERMINAL}`;
       change = blockedChange(desired, before, current.exists ? fingerprintEntry(current.value) : null, nextAction);
     } else if (current.exists && report.receiptIdentity && report.fieldIntegrity.key === 'changed' && !input.mcpKeyValid && !input.mcpConnection) {
       state = 'drifted'; entryState = 'update'; nextAction = `The key in ${file} differs from its receipt. Run ${invocation} setup system to review its current Store key.`;

@@ -239,8 +239,9 @@ A project can also have a `.backup/` folder at its top, from an old version of M
 | "Codex is included but has no explicit method." | A run that asks no questions had no method flag for an agent tool. Such a run is a script, a run with `--yes`, or `make-docs setup system --dry-run`. | Add the method flag of the tool that the message names. With `make-docs setup system`, `--no-codex` or `--no-claude-code` leaves that tool as it is. |
 | `upgrade-required` | The project files come from an older version. | Run the recovery command that the message prints, and review its plan. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 | "This checkout has no registered installation." | Make Docs was removed from this project. | Run `make-docs setup` to install it again. |
-| "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. A checkout move or checkout registration command prints the exact setup command. |
-| "This checkout does not need adoption." | You ran `make-docs setup --adopt` in a project that this computer already knows at this path. | Run `make-docs setup` without `--adopt`. |
+| "The Store is absent." | This computer has no Store yet. | Run `make-docs setup` in a project. A checkout move or checkout registration command names plain setup and the project folder: see the row below. |
+| "This checkout does not need adoption." | You ran `make-docs setup --adopt` in a project that this computer already knows at this path. No project files changed. | Run `make-docs setup` without `--adopt`. |
+| "There is no Make Docs Store on this computer, so it has no saved checkout." (`store-unavailable`) | You ran `make-docs project move preview`, `make-docs project move apply`, `make-docs project checkout preview`, or `make-docs project checkout apply` on a computer with no Store. Nothing changed. | Go to the project folder and run `make-docs setup` there. It makes the Store, and the project ID stays. The message gives the folder path after the command, as text. |
 | An install from before version 2 | `setup` and `update` find it and ask how to move it. They never upgrade it without your answer. | Choose the backup and upgrade, or cancel. See [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). |
 
 ## Related resources

@@ -798,8 +798,11 @@ export function withInstallationDatabase<T>(projectRoot: string, fn: (db: StoreD
     let guard: FileMutationGuard | null = null;
     try {
         const stat = lstatSync(databasePath, { throwIfNoEntry: false });
-        if (!stat || (op?.databaseGuard && (op.databasePath !== databasePath || !platform.matchesFileIdentity(stat, op.databaseGuard))))
-            return fail('store-unavailable', 'The Store is absent. No project files changed. Run setup before this command.');
+        if (!stat || (op?.databaseGuard && (op.databasePath !== databasePath || !platform.matchesFileIdentity(stat, op.databaseGuard)))) {
+            // `storeAbsent` marks the one case with no Store database at all. A Store that exists, and is denied,
+            // unsafe, or damaged, never has this mark (see `absentStoreCheckoutNextAction`).
+            throw Object.assign(new InstallationStateError('store-unavailable', 'The Store is absent. No project files changed. Run setup before this command.'), stat ? {} : { storeAbsent: true });
+        }
         if (writer && !writer.db) {
             guard = platform.captureFileGuard(stat, 'file');
             // WAL checkpoints can change size and ctime. Without stable identity, close after this call.
@@ -1148,9 +1151,30 @@ function checkoutBindingStore(store: string): { usable: true; schemaVersion: num
 /**
  * The next step of a checkout command that finds no Store on this computer. With no Store there is no saved
  * checkout to move or to register beside. Plain setup makes the Store and keeps the project ID of the folder.
+ *
+ * The folder path is never part of the command. A path can hold spaces, quotes, `$(...)`, backticks, or the
+ * backslashes of a Windows path, and no one quoting is safe in every shell. So the text tells the person to run
+ * plain setup in the folder, and it gives the path after the command, as text.
  */
-function absentStoreNextAction(root: string): string {
-    return `There is no Make Docs Store on this computer, so it has no saved checkout. Run \`${makeDocsInvocation()} setup --target ${JSON.stringify(root)}\`. It makes the Store. The project ID stays.`;
+export function absentStoreNextAction(root: string): string {
+    return `There is no Make Docs Store on this computer, so it has no saved checkout. Go to the project folder and run \`${makeDocsInvocation()} setup\` there. It makes the Store. The project ID stays. Project folder: ${root}`;
+}
+/** The four checkout commands that name plain setup when this computer has no Store. */
+const ABSENT_STORE_CHECKOUT_OPERATIONS: ReadonlySet<string> = new Set([
+    'project.checkout-move.preview', 'project.checkout-move.apply',
+    'project.checkout-register.preview', 'project.checkout-register.apply',
+]);
+/**
+ * A checkout command can stop at the Store admission, before its own code runs. This gives the same next step
+ * there, only for those four operations and only when the Store database is absent. For every other operation,
+ * and for a Store that exists, it gives nothing, and the caller keeps its present text. The error code stays.
+ */
+export function absentStoreCheckoutNextAction(error: unknown, operation: string, targetRoot: string): string | undefined {
+    if (!ABSENT_STORE_CHECKOUT_OPERATIONS.has(operation)) return undefined;
+    if (!(error instanceof InstallationStateError) || (error as { storeAbsent?: boolean }).storeAbsent !== true) return undefined;
+    let root = targetRoot;
+    try { root = canonicalInstallationPath(targetRoot); } catch { /* Keep the given path as text. */ }
+    return absentStoreNextAction(root);
 }
 /** Write the project register only when this Store schema has it (schema 7 and later). */
 function recordProjectInRegisterWhenPresent(db: StoreDatabase, input: { projectId: string; projectRoot: string }): void {

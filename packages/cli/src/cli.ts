@@ -743,9 +743,10 @@ async function runResolvedCli(
   }
   if (parsed.adopt && checkoutMove.status === "bound") {
     // This Store already has this checkout at this path. Adoption has nothing to do: plain setup is the next step.
+    // The text does not say "Nothing changed": this run can have converted a schema 9 Store before this stop.
     const nextAction = `Run \`${makeDocsInvocation()} setup\` in this checkout without \`--adopt\`.`;
     throw Object.assign(
-      new Error(`This checkout does not need adoption. This Store already has it at this path. Nothing changed. ${nextAction}`),
+      new Error(`This checkout does not need adoption. This Store already has it at this path. No project files changed. ${nextAction}`),
       { nextAction },
     );
   }
@@ -2394,6 +2395,9 @@ function buildProjectSetupSystemOptions(input: {
  *   its project, and no legacy installation state;
  * - no selection flag: the folder has a ledger in the schema 9 Store.
  *
+ * A folder with a ledger can also hold legacy installation state that needs review (for example, a manifest file
+ * that cannot be read). The real run gives that stop before the input errors, so the check decides nothing then.
+ *
  * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
  * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
  * the guard, and the check resolves only the agent tool selection, never the resource selection. So a failure
@@ -2431,6 +2435,10 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
         const legacy = previewLegacyInstallationState(targetDir);
         if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
       }
+    } else if (previewLegacyInstallationState(targetDir).blockers.length) {
+      // An installed project can also hold legacy state that needs review. The real run gives that stop before
+      // the input errors, so the check decides nothing here.
+      return;
     }
     makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
     harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });

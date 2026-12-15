@@ -25,7 +25,7 @@ import {
 import { loadGlobalConfig } from "../store/global-config";
 import { matchMcpConnection } from "../mcp-connection";
 import { readCurrentHarnessIntegrationReceipt } from "../store/harness-integration-receipts";
-import { canonicalInstallationPath, validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
+import { absentStoreCheckoutNextAction, canonicalInstallationPath, validateInstallationStoreRoot, validateMachineStoreRoot } from "../store/installation-state";
 import { NO_ACCESS, type OperationAccess } from "./access";
 import type { OperationRoute } from "./context";
 import { OperationError } from "./types";
@@ -357,7 +357,8 @@ export function assertHarnessOperationAllowed(input: {
           ? `Run \`make-docs project state status --target-root ${JSON.stringify(input.targetRoot)}\` and review the Store state.`
           : typeof record.nextAction === "string" && record.nextAction
           ? record.nextAction
-          : "Restore access to the configured Make Docs Store, then retry only this operation.",
+          : absentStoreCheckoutNextAction(error, input.operation, input.targetRoot)
+          ?? "Restore access to the configured Make Docs Store, then retry only this operation.",
         details: { projectRoot: input.targetRoot, ...(typeof record.cause === 'string' ? { cause: record.cause } : {}), ...(issue ? { issue: { ...issue } } : {}) },
       });
     }
