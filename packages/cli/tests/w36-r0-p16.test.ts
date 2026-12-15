@@ -17,7 +17,8 @@ it('MD10-K11: open release on bound row is unsafe',()=>{withInstallationDatabase
 it('MD10-K21 EB1: CLI and MCP status handlers agree after release',async()=>{releaseFixture();writeFileSync(path.join(root,'.make-docs/config.yaml'),`projectId: ${randomUUID()}\n`);await import('../src/operations/registry');const {projectOperations}=await import('../src/operations/project/ops');const {createExecutionContext}=await import('../src/operations/context');const handler=projectOperations.find(op=>op.id==='project.state.status')!.handler!;const values=await Promise.all((['cli','mcp'] as const).map(surface=>handler({targetRoot:root},createExecutionContext({surface,cwd:root,storeRoot:store}))));expect(values[0]).toEqual(values[1]);expect(values[0]).not.toHaveProperty('pathClaim');});
 
 import {createHash} from 'node:crypto';
-import {readFileSync,renameSync,cpSync,symlinkSync,statSync,readdirSync} from 'node:fs';
+import {readFileSync,renameSync,cpSync,symlinkSync,statSync,readdirSync,existsSync} from 'node:fs';
+import {defaultGlobalConfig,writeGlobalConfig} from '../src/store/global-config';
 import {spawnSync,spawn} from 'node:child_process';
 import {previewInstallationCheckoutRelease,applyInstallationCheckoutRelease,applyInstallationCheckoutMove,registerSeparateInstallationCheckout,saveInstallationManifest,getInstallationCheckoutId,canonicalInstallationPath} from '../src/store/installation-state';
 import {createExecutionContext} from '../src/operations/context';
@@ -170,49 +171,112 @@ it.skipIf(!process.env.W36_PUBLISHED_STORE)('MD10-K16: actual setup commits the 
  finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}
 });
 // 2.2.1 fix 1: `setup --yes` checks the machine inputs before it converts a schema 9 Store.
-const QUIET=['--yes','--json','--no-skills','--project-resources','none','--no-git-hooks'];
+const QUIET_BASE=['--yes','--json','--no-skills','--no-git-hooks'],QUIET=[...QUIET_BASE,'--project-resources','none'];
+const LEDGER_TABLES=['installation_checkouts','installation_operations','installation_ledgers'];
+const codexRecord=(method:string)=>({harness:'codex',mode:'narrow',method,accessCeiling:{store:'write',project:'write',hostConfig:'none'}});
 function seedLedger(harnesses:{codex:boolean;'claude-code':boolean}){
  const profile=resolveInstallProfile({...defaultSelections(),harnesses});
  const manifest={schemaVersion:2 as const,packageName:'@brucewaynedecoy/make-docs',packageVersion:'2.1.2',projectId:holder,updatedAt:'2026-12-09T00:00:00.000Z',profileId:profile.profileId,selections:profile.selections,effectiveCapabilities:profile.effectiveCapabilities,systemAssetMaterialization:createEmptySystemAssetManifestState(),skillFiles:[],files:{}};
  withInstallationOperation(root,'test.ledger',()=>saveInstallationManifest(root,manifest),{storeRoot:store,projectId:holder});
 }
+function portableClone(config:Record<string,unknown>={}){const portable=path.join(temp,'portable');mkdirSync(path.join(portable,'.make-docs'),{recursive:true});writeFileSync(path.join(portable,'.make-docs/config.yaml'),JSON.stringify({projectId:randomUUID(),...config}));return portable;}
 function schema9Target(kind:string){
  if(kind==='fresh'){legacyStore(9);const fresh=path.join(temp,'fresh');mkdirSync(fresh);return fresh;}
- seedLedger(kind==='installed-all-disabled'?{codex:false,'claude-code':false}:kind==='installed-saved-method'?{codex:true,'claude-code':false}:{codex:true,'claude-code':true});
- if(kind==='installed-saved-method')writeFileSync(path.join(root,'.make-docs/config.yaml'),JSON.stringify({projectId:holder,harnessIntegrations:[{harness:'codex',mode:'narrow',method:'mcp',accessCeiling:{store:'write',project:'write',hostConfig:'none'}}]}));
- legacyStore(9,['installation_checkouts','installation_operations','installation_ledgers']);return root;
+ // A clone of another project: a valid project ID, and no row for it or for its path in this Store.
+ if(kind==='adopt'){legacyStore(9);return portableClone();}
+ if(kind==='adopt-all-disabled'){legacyStore(9);return portableClone({harnessIntegrations:['codex','claude-code'].map(harness=>({harness,mode:'disable',accessCeiling:{store:'none',project:'none',hostConfig:'none'}}))});}
+ seedLedger(kind==='installed-all-disabled'?{codex:false,'claude-code':false}:kind==='installed-saved-method'||kind==='installed-codex'?{codex:true,'claude-code':false}:{codex:true,'claude-code':true});
+ if(kind==='installed-saved-method')writeFileSync(path.join(root,'.make-docs/config.yaml'),JSON.stringify({projectId:holder,harnessIntegrations:[codexRecord('mcp')]}));
+ legacyStore(9,LEDGER_TABLES);return root;
 }
+/** The machine record of one agent tool method, in the Store folder. Write it after `schema9Target`, which replaces that folder. */
+function machineCodexMethod(maximumMethod:string){const config=defaultGlobalConfig();config.settings.harnesses.codex={selected:true,maximumMethod,accessCeiling:{store:'write',project:'write',hostConfig:'none'}};writeGlobalConfig(store,config);}
 const storeFacts=()=>({bytes:readFileSync(path.join(store,'store.db')),names:readdirSync(store).sort()});
-async function quietSetup(args:string[]){const output=vi.spyOn(process.stdout,'write').mockImplementation(()=>true),errors=vi.spyOn(process.stderr,'write').mockImplementation(()=>true);try{await runCli(args);}finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}}
+/** Runs setup in this process. Returns the rejection and everything that setup printed. */
+async function quietSetup(args:string[]){let text='';const take=(chunk:unknown)=>{text+=String(chunk);return true;},output=vi.spyOn(process.stdout,'write').mockImplementation(take),errors=vi.spyOn(process.stderr,'write').mockImplementation(take);try{let error:any=null;await runCli(args).catch(e=>{error=e;});return {error,text};}finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}}
+/** No Store change: schema 9, no backup, the same file names, the same database bytes. The cheap checks come first, so a failure is small. */
+function expectStoreUnchanged(before:ReturnType<typeof storeFacts>){
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-legacy',schemaVersion:9});
+ const actual=storeFacts();expect(actual.names.filter(name=>name.includes('backup'))).toEqual([]);expect(actual.names).toEqual(before.names);
+ expect(actual.bytes.equals(before.bytes)).toBe(true);
+}
+/** One conversion: schema 10, and one backup that holds the schema 9 Store. */
+function expectConvertedOnce(){
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ const backups=readdirSync(store).filter(name=>name.endsWith('.backup'));expect(backups).toHaveLength(1);
+ const backup=new DatabaseSync(path.join(store,backups[0]!),{readOnly:true});try{expect((backup.prepare('PRAGMA user_version').get() as {user_version:number}).user_version).toBe(9);}finally{backup.close();}
+}
 it.each([
  ['fresh',[],/Codex is included but has no explicit method/],
  ['installed',[],/Codex is included but has no explicit method/],
  ['installed',['--codex-method','none'],/Claude Code is included but has no explicit method/],
  ['fresh',['--codex-method','none','--claude-code-method','none','--rotate-mcp'],/MCP key rotation needs a selected MCP method/],
+ ['adopt',['--adopt'],/Codex is included but has no explicit method/],
+ ['adopt',['--adopt','--codex-method','none'],/Claude Code is included but has no explicit method/],
 ] as const)('fix 1: setup --yes on schema 9 (%s, %j) stops on the machine input error before any Store change',async(kind,flags,message)=>{
- const target=schema9Target(kind),before=storeFacts(),config=readFileSync(path.join(root,'.make-docs/config.yaml'));
- await expect(quietSetup(['setup','--target',target,...QUIET,...flags])).rejects.toThrow(message);
- expect(storeFacts()).toEqual(before);expect(before.names.some(name=>name.includes('backup'))).toBe(false);
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-legacy',schemaVersion:9});
- expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(config);expect(readdirSync(target).filter(name=>name!=='.make-docs')).toEqual([]);
+ const target=schema9Target(kind),before=storeFacts(),config=readFileSync(path.join(root,'.make-docs/config.yaml')),targetConfig=path.join(target,'.make-docs/config.yaml'),targetBefore=existsSync(targetConfig)?readFileSync(targetConfig):null;
+ const run=await quietSetup(['setup','--target',target,...QUIET,...flags]);expect(run.error?.message).toMatch(message);
+ expectStoreUnchanged(before);
+ expect(readFileSync(path.join(root,'.make-docs/config.yaml')).equals(config)).toBe(true);expect(readdirSync(target).filter(name=>name!=='.make-docs')).toEqual([]);
+ if(targetBefore){expect(readFileSync(targetConfig).equals(targetBefore)).toBe(true);expect(readdirSync(path.join(target,'.make-docs'))).toEqual(['config.yaml']);}
 });
 it.each([
  ['fresh',['--codex-method','none','--claude-code-method','none']],
  ['fresh',['--no-codex','--no-claude-code','--no-github-copilot']],
  ['installed-all-disabled',[]],
  ['installed-saved-method',[]],
+ ['adopt',['--adopt','--codex-method','none','--claude-code-method','none']],
+ ['adopt-all-disabled',['--adopt']],
 ] as const)('fix 1: setup --yes on schema 9 (%s, %j) with usable machine inputs converts once with one backup',async(kind,flags)=>{
  const target=schema9Target(kind);
  // Only the conversion is under test. A later setup step may still stop this fixture.
- await quietSetup(['setup','--target',target,...QUIET,...flags]).catch(()=>{});
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
- const backups=readdirSync(store).filter(name=>name.endsWith('.backup'));expect(backups).toHaveLength(1);
- const backup=new DatabaseSync(path.join(store,backups[0]!),{readOnly:true});try{expect((backup.prepare('PRAGMA user_version').get() as {user_version:number}).user_version).toBe(9);}finally{backup.close();}
+ const run=await quietSetup(['setup','--target',target,...QUIET,...flags]);
+ expect(run.error?.message??'').not.toMatch(/has no explicit method|MCP key rotation needs/);expectConvertedOnce();
 });
-it('fix 1: the foreign claim stop still comes after the schema 9 conversion (MD10-K16 order)',async()=>{
- seedLedger({codex:true,'claude-code':true});foreign('occupant');legacyStore(9,['installation_checkouts','installation_operations','installation_ledgers']);
- await quietSetup(['setup','--target',root,...QUIET]).catch(()=>{});
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});expect(readdirSync(store).filter(name=>name.endsWith('.backup'))).toHaveLength(1);
+it.each([[[]],[['--adopt']]] as const)('fix 1: the foreign claim stop still comes after the schema 9 conversion (MD10-K16 order, %j)',async flags=>{
+ seedLedger({codex:true,'claude-code':true});const occupant=foreign('occupant');legacyStore(9,LEDGER_TABLES);
+ // No method flag: the check must decide nothing here, so the stop is the foreign claim stop and never a method error.
+ const run=await quietSetup(['setup','--target',root,...QUIET,...flags]);
+ expectConvertedOnce();
+ const report=`${run.error?.message??''}\n${run.error?.nextAction??''}\n${run.text}`;
+ expect(report).not.toMatch(/has no explicit method/);
+ expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
+ expect(report).toContain(`Project ${occupant} is in this folder, but this Store binds it to project ${holder}`);
+ expect(report).toMatch(/Run .*make-docs project release preview --target-root /);expect(report).toContain('Nothing was changed.');
+ expect(previewInstallationCheckoutRelease(root,store)).toMatchObject({status:'ready',pathClaim:{holder:{projectId:holder}}});
+});
+it('fix 1: an adoption that the check cannot decide still converts first (another checkout of the same project)',async()=>{
+ legacyStore(9);const portable=path.join(temp,'portable');mkdirSync(path.join(portable,'.make-docs'),{recursive:true});writeFileSync(path.join(portable,'.make-docs/config.yaml'),`projectId: ${holder}\n`);
+ const run=await quietSetup(['setup','--target',portable,...QUIET,'--adopt']);
+ expectConvertedOnce();expect(run.error?.message??'').not.toMatch(/has no explicit method/);
+});
+it.each([
+ [[],false],
+ [['--codex-method','none','--claude-code-method','none'],true],
+] as const)('fix 1: an unsafe resource path is not an input error (%j): it never stops setup before the conversion',async(flags,converts)=>{
+ // No `--project-resources` flag, so the real run reads the local resource copies. A link in that path makes the read fail.
+ legacyStore(9);const fresh=path.join(temp,'fresh'),elsewhere=path.join(temp,'elsewhere');mkdirSync(path.join(fresh,'.make-docs'),{recursive:true});mkdirSync(elsewhere);symlinkSync(elsewhere,path.join(fresh,'.make-docs/system'),'dir');
+ const before=storeFacts(),run=await quietSetup(['setup','--target',fresh,...QUIET_BASE,...flags]);
+ if(converts){expect(run.error?.message??'').not.toMatch(/has no explicit method/);expectConvertedOnce();}
+ else{expect(run.error?.message).toMatch(/Codex is included but has no explicit method/);expectStoreUnchanged(before);}
+});
+it('fix 1: setup reconfigure --yes on schema 9 stops when the project and machine methods disagree',async()=>{
+ const target=schema9Target('installed-saved-method');machineCodexMethod('command-rules');const before=storeFacts();
+ const run=await quietSetup(['setup','reconfigure','--target',target,...QUIET]);
+ expect(run.error?.message).toMatch(/Recorded methods disagree for codex/);expectStoreUnchanged(before);
+});
+it('fix 1: setup reconfigure --yes on schema 9 stops when no project, machine, or flag method exists',async()=>{
+ const target=schema9Target('installed-codex'),before=storeFacts();
+ const run=await quietSetup(['setup','reconfigure','--target',target,...QUIET]);
+ expect(run.error?.message).toMatch(/Codex is included but has no explicit method/);expectStoreUnchanged(before);
+});
+it.each([
+ ['the machine method fills a missing project method','installed-codex',[]],
+ ['an explicit method flag overrides a disagreement','installed-saved-method',['--codex-method','mcp']],
+] as const)('fix 1: setup reconfigure --yes on schema 9 converts when %s',async(_name,kind,flags)=>{
+ const target=schema9Target(kind);machineCodexMethod('command-rules');
+ const run=await quietSetup(['setup','reconfigure','--target',target,...QUIET,...flags]);
+ expect(run.error?.message??'').not.toMatch(/has no explicit method|Recorded methods disagree/);expectConvertedOnce();
 });
 function cli(args:string[], selectedStore=store, home=temp){return spawnSync(process.execPath,[binary,...args],{cwd:temp,env:{...process.env,HOME:home,MAKE_DOCS_HOME:selectedStore,CODEX_HOME:path.join(home,'codex'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),XDG_CONFIG_HOME:path.join(home,'copilot'),npm_config_prefix:path.join(home,'npm')},encoding:'utf8',timeout:60000});}
 it.each([false,true])('MD10-K1/K3/K4/K24: real CLI adopts B after release; held name=%s',sameName=>{

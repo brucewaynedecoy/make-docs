@@ -2376,14 +2376,19 @@ function buildProjectSetupSystemOptions(input: {
 
 /**
  * `setup --yes` on a schema 9 Store: check the machine inputs before the Store conversion. The check only reads.
- * It uses the same input builder and the same `assertSystemSetupInputs` as the real run, so it holds no second
- * copy of the method rules. It decides only when it can know the selections that the real run will use:
+ * It uses the same input builder and the same `assertSystemSetupInputs` as the real run, and the same agent tool
+ * selection rules (`resolveHarnessSelections`), so it holds no second copy of the method rules. It decides only
+ * when it can know the selections that the real run will use:
  *
  * - the folder has a ledger in the schema 9 Store, or
- * - the folder is a fresh target: no checkout row, no project ID, and no legacy installation state.
+ * - the folder is a fresh target: no checkout row, no project ID, and no legacy installation state, or
+ * - the run is `--adopt` and the read-only checkout preview says `portable-unregistered` with no checkout row:
+ *   a valid project ID, no claim on the path, no other checkout of the project, and no legacy installation state.
  *
  * In every other case, and when a read fails, it decides nothing and setup continues as before. That keeps the
- * stops that need the converted Store, such as the foreign claim stop, after the conversion.
+ * stops that need the converted Store, such as the foreign claim stop, after the conversion. Every read is inside
+ * the guard, and the check resolves only the agent tool selection, never the resource selection. So a failure
+ * that is not a machine input error cannot come before the conversion.
  */
 async function assertSetupSystemInputsBeforeStoreMigration(input: {
   parsed: ParsedArgs;
@@ -2394,23 +2399,28 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
   const { parsed, targetDir, storeRoot } = input;
   const installIntent = inferInstallIntent(parsed);
   let makeDocsConfig: MakeDocsConfig;
-  let manifest: InstallManifest | null;
+  let harnesses: InstallSelections["harnesses"];
   try {
-    manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
+    const manifest = loadManifest(targetDir, storeRoot, "review-schema-9");
     if (!manifest) {
-      if (installIntent === "reconfigure" || parsed.adopt) return;
-      if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+      if (installIntent === "reconfigure") return;
+      if (parsed.adopt) {
+        const preview = previewInstallationCheckoutMove(targetDir, undefined, storeRoot);
+        if (preview.status !== "portable-unregistered" || preview.checkoutId || preview.pathClaim || preview.candidates.length) return;
+      } else {
+        if (reviewSchema9CheckoutRegistered(targetDir, storeRoot) !== false) return;
+        if (existsSync(targetDir) && readDeclarativeProjectId(targetDir)) return;
+      }
       if (existsSync(targetDir)) {
-        if (readDeclarativeProjectId(targetDir)) return;
         const legacy = previewLegacyInstallationState(targetDir);
         if (legacy.manifest || legacy.sources.length || legacy.blockers.length) return;
       }
     }
     makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
+    harnesses = resolveHarnessSelections({ parsed, existingManifest: manifest, config: makeDocsConfig });
   } catch {
     return;
   }
-  const harnesses = resolveSelections({ parsed, existingManifest: manifest, config: makeDocsConfig }).harnesses;
   const { assertSystemSetupInputs } = await import("./setup-system");
   assertSystemSetupInputs(buildProjectSetupSystemOptions({
     parsed, installIntent, makeDocsConfig, harnesses, storeRoot, targetDir,
@@ -2481,6 +2491,41 @@ function describeSelectionSource(options: {
     : "default selections";
 }
 
+/**
+ * The agent tool part of the selections. It reads no file and no Store. `resolveSelections` uses it, and so does
+ * the input check that runs before a Store conversion.
+ */
+function resolveHarnessSelections(options: {
+  parsed: ParsedArgs;
+  existingManifest: InstallManifest | null;
+  config: MakeDocsConfig;
+}): InstallSelections["harnesses"] {
+  const { parsed, existingManifest, config } = options;
+  const harnesses = { ...(existingManifest ? existingManifest.selections : defaultSelections()).harnesses };
+  if (!existingManifest && parsed.adopt) {
+    for (const record of config.harnessIntegrations) {
+      if (record.harness === "codex" || record.harness === "claude-code" || record.harness === "github-copilot") {
+        harnesses[record.harness] = record.mode !== "disable";
+      }
+    }
+  }
+  if (parsed.noCodex) {
+    harnesses.codex = false;
+  }
+  if (parsed.noClaudeCode) {
+    harnesses["claude-code"] = false;
+  }
+  if (parsed.noGithubCopilot) harnesses["github-copilot"] = false;
+  if (parsed.codexMethod !== undefined) {
+    harnesses.codex = true;
+  }
+  if (parsed.claudeCodeMethod !== undefined) {
+    harnesses["claude-code"] = true;
+  }
+  if (parsed.githubCopilotMethod !== undefined) harnesses["github-copilot"] = true;
+  return harnesses;
+}
+
 function resolveSelections(options: {
   parsed: ParsedArgs;
   existingManifest: InstallManifest | null;
@@ -2490,13 +2535,7 @@ function resolveSelections(options: {
   const baseSelections = existingManifest ? existingManifest.selections : defaultSelections();
 
   const selections = cloneSelections(baseSelections);
-  if (!existingManifest && parsed.adopt) {
-    for (const record of config.harnessIntegrations) {
-      if (record.harness === "codex" || record.harness === "claude-code" || record.harness === "github-copilot") {
-        selections.harnesses[record.harness] = record.mode !== "disable";
-      }
-    }
-  }
+  selections.harnesses = resolveHarnessSelections(options);
   const resourceChoice = resolveResourceSelection({explicit: parsed.projectResources, configured: config.resourceProjection, manifest: existingManifest, targetRoot: path.resolve(parsed.targetDir ?? process.cwd())});
   if (resourceChoice.types !== undefined && resourceChoice.source !== "proposed-from-files" && resourceChoice.source !== "unresolved") selections.resourceProjection = resourceChoice.types;
 
@@ -2512,20 +2551,6 @@ function resolveSelections(options: {
   if (parsed.noWork) {
     selections.capabilities.work = false;
   }
-  if (parsed.noCodex) {
-    selections.harnesses.codex = false;
-  }
-  if (parsed.noClaudeCode) {
-    selections.harnesses["claude-code"] = false;
-  }
-  if (parsed.noGithubCopilot) selections.harnesses["github-copilot"] = false;
-  if (parsed.codexMethod !== undefined) {
-    selections.harnesses.codex = true;
-  }
-  if (parsed.claudeCodeMethod !== undefined) {
-    selections.harnesses["claude-code"] = true;
-  }
-  if (parsed.githubCopilotMethod !== undefined) selections.harnesses["github-copilot"] = true;
   if (parsed.noSkills) {
     selections.skills = false;
     selections.selectedSkills = [];

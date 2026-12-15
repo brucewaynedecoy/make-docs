@@ -734,7 +734,7 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Previous contract: R-DB-8 placed the migration before every check of the target, with no exception.
 - Replacement contract: The read-only machine input check of PRD 07 R-SETUP-CLI-39 runs before the migration. It writes nothing. Every other part of the order is unchanged.
 - Rationale: The owner approved this correction on 2026-12-14. A `make-docs setup --yes` run with a machine input error must not convert the Store.
-- Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-39 and `packages/cli/tests/w36-r0-p16.test.ts` (the `fix 1` cases).
+- Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-39 and [w36-r0-p16.test.ts](../../packages/cli/tests/w36-r0-p16.test.ts) (the `fix 1` cases).
 
 ## Source Anchors
 
