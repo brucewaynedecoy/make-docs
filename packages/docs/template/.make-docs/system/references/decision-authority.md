@@ -139,7 +139,7 @@ An existing explicit authorization that covers the exact action satisfies a stop
 `make-docs decision overrule` appends an `overrule` entry that supersedes DL-n. The command needs the actor and an explicit stop set, and only `--request-json` can give these two fields. This command runs as written when the placeholders are replaced:
 
 ```sh
-make-docs decision overrule <scope> DL-<n> --pick <text> --reason <text> --effect <effect> --expected-version <version> --request-id <id> --request-json '{"actor":{"kind":"owner","label":"<owner>"},"stopSet":{"mandatory":[],"levelOne":[]}}'
+make-docs decision overrule <scope> DL-<n> --pick "<text>" --reason "<text>" --effect <effect> --expected-version <version> --request-id <id> --request-json '{"actor":{"kind":"owner","label":"<owner>"},"stopSet":{"mandatory":[],"levelOne":[]}}'
 ```
 
 - `<version>` is the current version of the scope, from `make-docs decision scope show`. `<id>` is a new request ID.

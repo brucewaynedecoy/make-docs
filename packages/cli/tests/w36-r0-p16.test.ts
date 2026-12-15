@@ -497,6 +497,13 @@ it('#87 second review: the JSON result of the adoption choice stop after a conve
  // `store` is the state after the conversion: schema 10, and no further Store change. Every setup result says the same.
  expect(stop.store).toEqual(done.store);expect(stop.store).toMatchObject({state:'supported-current',sourceSchemaVersion:10,mutationState:'none',changes:[]});
 });
+it.each([[['--no-designs'],false],[[],true]] as const)('#87: a pending tool operation of the Store does not change the result on schema 9 (%j)',async(flags,completes)=>{
+ withInstallationDatabase(root,db=>{db.prepare("INSERT INTO tool_operations (operation_id,operation,status,pid,hostname,metadata_json,started_at) VALUES ('other-work','tool.update','pending',1,'host','{}','2026-12-01T00:00:00.000Z')").run();},{storeRoot:store,skipPreparation:true});
+ legacyStore(9,['tool_operations']);const fresh=path.join(temp,'fresh-tool');mkdirSync(fresh);const before=storeFacts();
+ const run=await quietSetup(['setup','--target',fresh,...QUIET,...NO_METHODS,...flags]);
+ if(completes){expect(run.error).toBeNull();expectConvertedOnce();}
+ else{expect(run.error?.message).toMatch(/^Fresh setup always installs Designs/);expectStoreUnchanged(before);}
+});
 it('#87 review: the adoption stop after a conversion says only that no project files changed',async()=>{
  legacyStore(9);const clone=path.join(temp,'clone-text');mkdirSync(path.join(clone,'.make-docs'),{recursive:true});writeFileSync(path.join(clone,'.make-docs/config.yaml'),`projectId: ${randomUUID()}\n`);
  // Setup prints text only when standard output is a terminal.

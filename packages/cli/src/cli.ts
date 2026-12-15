@@ -2387,6 +2387,10 @@ function buildProjectSetupSystemOptions(input: {
  * 13. `--adopt` with incomplete local resource copies: the error.
  * 14. The machine inputs (`buildProjectSetupSystemOptions`, `assertSystemSetupInputs`): the error.
  *
+ * The rule is about the state of the target folder. Work of another project in the Store (a pending tool operation, an
+ * installation lock, a live claim) is not compared: a schema 9 Store with a pending tool operation converts and setup
+ * completes, so an input error is the true first error of that run, although a schema 10 Store stops on the operation.
+ *
  * Every read is inside a guard, except the project ID read that the real run makes first. A read that fails decides
  * nothing. So a failure that is not an input error cannot come before the conversion.
  */

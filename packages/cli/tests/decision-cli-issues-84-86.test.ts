@@ -173,9 +173,9 @@ function guideOverruleCommand(file: string): string {
   return lines[0]!;
 }
 
-/** Splits a POSIX shell command line that uses only plain words and single quotes. */
+/** Splits a POSIX shell command line that uses only plain words, single quotes, and double quotes. */
 function shellWords(command: string): string[] {
-  return [...command.matchAll(/'([^']*)'|(\S+)/g)].map((match) => match[1] ?? match[2]!);
+  return [...command.matchAll(/'([^']*)'|"([^"]*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? match[3]!);
 }
 
 it('#85: the guide names the fields that `decision overrule` requires, in the template and in the installed copy', () => {
@@ -191,9 +191,10 @@ it('#85: the `decision overrule` command of the guide runs as written, with only
   const scopeId = startScope();
   addDecisionEntry(db, logEntry(scopeId));
   const command = guideOverruleCommand(path.join(path.resolve('../..'), 'packages/docs/template', GUIDE));
-  const values: Record<string, string> = { '<scope>': scopeId, '<n>': '2', '<text>': 'B', '<effect>': 'future-only', '<version>': '1', '<id>': 'guide-1', '<owner>': 'Owner' };
-  const argv = shellWords(command).slice(1).map((word) => word.replace(/<[a-z]+>/g, (name) => { expect(values).toHaveProperty([name]); return values[name]!; }));
+  const values: Record<string, string> = { '<scope>': scopeId, '<n>': '2', '<text>': 'A new approach', '<effect>': 'future-only', '<version>': '1', '<id>': 'guide-1', '<owner>': 'Owner' };
+  // The values go into the command line before the shell splits it, as a person does it. The text has more than one word.
+  const argv = shellWords(command.replace(/<[a-z]+>/g, (name) => { expect(values).toHaveProperty([name]); return values[name]!; })).slice(1);
   expect(argv.join(' ')).not.toMatch(/[<>]/);
   expect(JSON.parse(await cli(argv))).toMatchObject({ status: 'recorded' });
-  expect(overruleRow(scopeId)).toMatchObject({ pick: 'B', overrule_effect: 'future-only', supersedes: expect.stringMatching(/^de-/) });
+  expect(overruleRow(scopeId)).toMatchObject({ pick: 'A new approach', reason: 'A new approach', overrule_effect: 'future-only', supersedes: expect.stringMatching(/^de-/) });
 });
