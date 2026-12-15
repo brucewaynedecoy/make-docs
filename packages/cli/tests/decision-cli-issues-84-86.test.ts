@@ -53,14 +53,16 @@ const logEntry = (scopeId: string, requestId = 'entry'): DecisionEntryRequest =>
 
 const OWNER_FIELDS = { actor: { kind: 'owner', label: 'Owner' }, stopSet: { mandatory: [], levelOne: [] } };
 
-async function cli(argv: string[]): Promise<void> {
+async function cli(argv: string[]): Promise<string> {
   const { runCli } = await import('../src/cli');
-  const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  let text = '';
+  const out = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => { text += String(chunk); return true; });
   try {
     await runCli([...argv, '--target-root', project, '--store-root', root, '--json']);
   } finally {
     out.mockRestore();
   }
+  return text;
 }
 
 function overruleArgv(scopeId: string, requestId: string, requestJson: Record<string, unknown>, sources: string[]): string[] {
@@ -97,4 +99,66 @@ it('#84: a second `--source` is refused with a clear message and saves nothing',
   await expect(cli(overruleArgv(scopeId, 'o-two', OWNER_FIELDS, ['one', 'two']))).rejects.toThrow(/`decision overrule` accepts one `--source`.*Nothing was saved\./);
   expect(overruleRow(scopeId)).toBeUndefined();
   expect(listDecisionEntries(db, scopeId)).toHaveLength(2);
+});
+
+// Issue #86: `(scope_id, request_id)` is unique across every decision write of one scope.
+
+const storeState = (): string =>
+  JSON.stringify(['decision_scopes', 'decision_log_entries', 'store_request_receipts', 'decision_scope_end_conditions'].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY 1,2,3`).all()));
+
+const REUSED = { code: 'request-id-conflict', message: 'Request ID `same-1` was already used for another decision write in this scope. Use a new request ID and send the request again. Nothing was saved.' };
+
+const changeFields = { reason: 'extra stop', actor: 'owner', alsoStop: ['security'] };
+const logFields = (() => { const { projectId, scopeId, requestId, expectedVersion, ...fields } = logEntry('unused'); return fields; })();
+
+it.each([
+  ['scope end', (scope: string) => ['decision', 'scope', 'end', scope, '--expected-version', '1', '--reason', 'done', '--request-id', 'same-1']],
+  ['scope revoke', (scope: string) => ['decision', 'scope', 'revoke', scope, '--expected-version', '1', '--reason', 'withdraw', '--request-id', 'same-1']],
+  ['scope change', (scope: string) => ['decision', 'scope', 'change', scope, '--expected-version', '1', '--request-id', 'same-1', '--request-json', JSON.stringify(changeFields)]],
+  ['log add', (scope: string) => ['decision', 'log', 'add', scope, '--expected-version', '1', '--request-id', 'same-1', '--request-json', JSON.stringify(logFields)]],
+])('#86: `decision %s` with the request ID of `scope start` gets a plain refusal and changes nothing', async (_name, argv) => {
+  const scopeId = startScope('same-1');
+  const before = storeState();
+  await expect(cli(argv(scopeId))).rejects.toMatchObject(REUSED);
+  expect(storeState()).toBe(before);
+});
+
+it('#86: `decision overrule` with the request ID of an earlier `log add` gets a plain refusal and changes nothing', async () => {
+  const scopeId = startScope();
+  addDecisionEntry(db, logEntry(scopeId, 'same-1'));
+  const before = storeState();
+  await expect(cli(overruleArgv(scopeId, 'same-1', OWNER_FIELDS, ['owner chat']))).rejects.toMatchObject(REUSED);
+  expect(storeState()).toBe(before);
+});
+
+it('#86: the CLI prints the refusal as JSON with its code and exits 1', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const scopeId = startScope('same-1');
+  const before = storeState();
+  db.close();
+  const run = spawnSync(process.execPath, ['--import', 'tsx', path.resolve('src/index.ts'), 'decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'done', '--request-id', 'same-1', '--target-root', project, '--store-root', root, '--json'], { encoding: 'utf8' });
+  const driver = loadSqliteDriver();
+  if (!driver.available) throw Error(driver.reason);
+  db = new driver.sqlite.DatabaseSync(path.join(root, 'store.db'));
+  registerStoreWriteGuard(db);
+  expect(run.status).toBe(1);
+  expect(`${run.stdout}${run.stderr}`).toContain('"code":"request-id-conflict"');
+  expect(`${run.stdout}${run.stderr}`).toContain(REUSED.message);
+  expect(`${run.stdout}${run.stderr}`).not.toContain('ERR_SQLITE');
+  expect(storeState()).toBe(before);
+});
+
+it('#86: a true retry of the same command, request ID, and content still returns `already-recorded`', async () => {
+  const scopeId = startScope();
+  const argv = ['decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'done', '--request-id', 'end-1'];
+  expect(JSON.parse(await cli(argv))).toMatchObject({ status: 'recorded' });
+  const after = storeState();
+  expect(JSON.parse(await cli(argv))).toMatchObject({ status: 'already-recorded' });
+  expect(storeState()).toBe(after);
+});
+
+it('#86: a reused request ID with other content in the same command keeps the digest refusal', async () => {
+  const scopeId = startScope();
+  await cli(['decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'done', '--request-id', 'end-1']);
+  await expect(cli(['decision', 'scope', 'end', scopeId, '--expected-version', '1', '--reason', 'other', '--request-id', 'end-1'])).rejects.toMatchObject({ code: 'request-id-conflict', message: 'The request ID was already recorded with a different digest. Nothing was saved.' });
 });
