@@ -1098,9 +1098,13 @@ export async function createSkillsOnlyInstallPlan(options: {
     ),
   );
 
+  // Only the Skills change here. The kept router and resource records name the version that wrote them.
+  const recordPackage = existingManifest && !proofPlan
+    ? { name: existingManifest.packageName, version: existingManifest.packageVersion }
+    : packageMeta;
   return {
-    packageName: packageMeta.name,
-    packageVersion: packageMeta.version,
+    packageName: recordPackage.name,
+    packageVersion: recordPackage.version,
     profile: existingManifest && !proofPlan ? resolveInstallProfile({...profile.selections, skillHarnesses:profile.selections.skillHarnesses ?? profile.selections.harnesses, harnesses:existingManifest.selections.harnesses}) : profile,
     systemAssetMaterialization:
       proofPlan?.systemAssetMaterialization ?? createSkillsOnlySystemAssetMaterializationPlan(),
