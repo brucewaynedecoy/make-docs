@@ -137,7 +137,7 @@ A second clone or a Git worktree on the same computer is a new checkout of the s
 
 4. Run `make-docs project state status`. It says that the state is ready.
 
-For a clone on a different computer, you need only step 3. See [Use a project on another computer](cli-setting-up-projects-and-harness-access.md#use-a-project-on-another-computer).
+For a clone on a different computer, do not do steps 1 and 2. If that computer already has a Make Docs Store, do step 3. If it has no Store, run plain `make-docs setup` in the clone instead. Both keep the project ID. See [Use a project on another computer](cli-setting-up-projects-and-harness-access.md#use-a-project-on-another-computer).
 
 ## A different project is now in a known folder
 

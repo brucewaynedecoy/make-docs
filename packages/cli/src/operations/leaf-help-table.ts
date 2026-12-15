@@ -728,7 +728,7 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
     arguments: [{ name: "<unit>", text: "A coordinate such as W29 R0 P4, or a quick item number such as 7." }],
     options: [
       { name: "--request-id <id>", text: "Required for schema-10 reservations; a replay is historical and never orders a launch." },
-      { name: "--snapshot-json <json>", text: "Required for schema 10. Give the exact observed selection, catalog entry and plan and binding digests." },
+      { name: "--snapshot-json <json>", text: "Required for schema 10. Give the exact observed selection, catalog entry, plan digest and setup digest (`bindingDigest`)." },
       { name: "--attempt <kind>", text: "normal or final-escalation." },
       { name: "--findings <ids>", text: "Comma-separated open findings for the final attempt." },
       { name: "--reset-subject <id>", text: "Repeat for each subject whose rounds the once reset grant resets; its final allowance is preserved." },
