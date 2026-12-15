@@ -72,6 +72,7 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
   const windows = scope.platform === "win32";
 
   const add = (packageRoot: string, owner: CopyOwner, label: string): ToolCopy | null => {
+    if (isRunnerCache(packageRoot)) return null;
     const entry = scope.lstat(packageRoot);
     const real = scope.realpath(packageRoot);
     if (!entry || !real) return null;
@@ -125,7 +126,10 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
   }
   for (const project of options.projectFolders ?? []) add(path.join(project, "node_modules", ...PACKAGE_PATH), "project", "project dependency");
 
+  // npx puts its temporary folder, and the packages of the current project, before the PATH of the person.
+  const startedByNpx = scope.env.npm_lifecycle_event === "npx";
   scope.pathFolders.forEach((folder, index) => {
+    if (isRunnerCache(`${folder}/`) || (startedByNpx && /\/node_modules\/\.bin$/.test(posix(folder)))) return;
     const mark = (copy: ToolCopy, command: string): void => {
       if (copy.onPath !== null) return;
       copy.onPath = index;
