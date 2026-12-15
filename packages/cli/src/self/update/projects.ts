@@ -1,8 +1,9 @@
+import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import "../../store/layout-state";
-import { classifyCompatibilityState } from "../../compatibility";
+import { classifyCompatibilityState, scopeCompatibilityToInstallPlan, type CompatibilityClassification } from "../../compatibility";
 import { planInstall, validatePlannedInstallationLedger } from "../../install";
 import { parseManagedBlock } from "../../managed-block";
 import { getManifestFileHash, loadManifest } from "../../manifest";
@@ -11,7 +12,8 @@ import { platform } from "../../platform";
 import { cloneSelections } from "../../profile";
 import { resolveResourceSelection } from "../../resource-selection";
 import { prepareSetupProjectRecoveryReview } from "../../setup-project-recovery";
-import { readInstallationStatus } from "../../store/installation-state";
+import { readDeclarativeProjectId, readInstallationStatus } from "../../store/installation-state";
+import { previewLegacyInstallationState } from "../../store/legacy-installation";
 import { resolveStoreRoot } from "../../store/paths";
 import { readDeclaredProjectName } from "../../store/project-register";
 import type { StoreReadCheckout, StoreReadFacts } from "../../store/store-read-copy";
@@ -84,6 +86,24 @@ export interface PlannedProject {
   git: ProjectGitFacts | null;
   /** The person has other uncommitted work in this folder. It stays. */
   otherWork: boolean;
+  /** What the plan saw. The write compares it again (PRD 15 R-ROUTER-KEEP-5). Null: the files were not planned. */
+  proof: ProjectProof | null;
+}
+
+export interface ProjectProof {
+  /** The hash of the installation record. */
+  record: string;
+  /** The hash of every byte of each file in the plan, also the text outside the Make Docs block. Null: there is no file. */
+  files: Record<string, string | null>;
+}
+
+/** What the writer of one project needs. It comes from the same plan that put the project in its group. */
+export interface ProjectWrite {
+  installPlan: InstallPlan;
+  manifest: InstallManifest;
+  compatibility: CompatibilityClassification;
+  /** For each planned path: how Git knows it. Null: the project is not in Git. */
+  git: { state: GitRepository; paths: Map<string, string>; tracked: Set<string>; ignored: Set<string> } | null;
 }
 
 export interface ProjectGitFacts {
@@ -107,6 +127,8 @@ interface Findings {
   changes: ProjectFileChange[];
   problem: Problem | null;
   managedPaths: string[];
+  installPlan?: InstallPlan;
+  manifest?: InstallManifest;
 }
 
 interface Problem {
@@ -133,7 +155,7 @@ export async function surveyProjects(facts: StoreReadFacts, options: { currentFo
       const known = survey.disconnectedDrives.find((entry) => entry.drive === folder.drive);
       if (known) known.folders.push(checkout.rootPath);
       else survey.disconnectedDrives.push({ drive: folder.drive, folders: [checkout.rootPath] });
-    } else survey.projects.push(await planListedProject(facts, checkout, folder.state === "unreadable", git, options.packageMeta));
+    } else survey.projects.push((await planListedProject(facts, checkout, folder.state === "unreadable", git, options.packageMeta)).project);
   }
   const current = await planCurrentFolder(facts, survey.projects, options.currentFolder, git);
   if (current) survey.projects.push(current);
@@ -145,12 +167,33 @@ export async function surveyProjects(facts: StoreReadFacts, options: { currentFo
   return survey;
 }
 
-async function planListedProject(facts: StoreReadFacts, checkout: StoreReadCheckout, unreadable: boolean, git: GitReader, packageMeta: PackageMeta): Promise<PlannedProject> {
+/**
+ * Plan one project again, right before its write (R-UPDATE-10). It is the same plan as on the
+ * screen, from the state of now. Null: the Store does not list this checkout any more.
+ */
+export async function planProjectAgain(facts: StoreReadFacts, checkoutId: string, options: { packageMeta: PackageMeta; privateFolder: string }): Promise<{ project: PlannedProject; write: ProjectWrite | null } | null> {
+  const checkout = facts.checkouts.find((entry) => entry.checkoutId === checkoutId);
+  if (!checkout) return null;
+  const git = new GitReader(options.privateFolder);
+  const { project, findings } = await planListedProject(facts, checkout, folderState(checkout.rootPath).state !== "here", git, options.packageMeta);
+  if (project.files.length === 0 || !findings?.installPlan || !findings.manifest) return { project, write: null };
+  const state = git.read(project.root);
+  const compatibility = scopeCompatibilityToInstallPlan({ classification: await classifyCompatibilityState({ targetDir: project.root }), plan: findings.installPlan, completedRemovalHandoff: false });
+  let known: ProjectWrite["git"] = null;
+  if (state.kind === "repository") {
+    const paths = new Map(project.files.map((file) => [file.path, gitPath(state, project.root, file.path)]));
+    known = { state, paths, tracked: git.trackedPaths(state, [...paths.values()]), ignored: git.ignoredPaths(state, [...paths.values()]) };
+  }
+  return { project, write: { installPlan: findings.installPlan, manifest: findings.manifest, compatibility, git: known } };
+}
+
+async function planListedProject(facts: StoreReadFacts, checkout: StoreReadCheckout, unreadable: boolean, git: GitReader, packageMeta: PackageMeta): Promise<{ project: PlannedProject; findings: Findings | null }> {
+  const only = (project: PlannedProject): { project: PlannedProject; findings: null } => ({ project, findings: null });
   const base: PlannedProject = {
     name: projectName(checkout.rootPath, checkout.name), projectId: checkout.projectId, checkoutId: checkout.checkoutId, root: checkout.rootPath,
-    group: "done", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false,
+    group: "done", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null,
   };
-  if (unreadable) return withProblem(base, { code: "unreadable", reason: "Make Docs cannot read this folder.", next: { command: null, text: "Check the folder and its access rights. Then run update again." } });
+  if (unreadable) return only(withProblem(base, { code: "unreadable", reason: "Make Docs cannot read this folder.", next: { command: null, text: "Check the folder and its access rights. Then run update again." } }));
   const state = git.read(checkout.rootPath);
   if (state.kind === "repository") {
     base.git = { repository: state.root, branch: state.branch, upstream: state.upstream, behind: state.behind, linkedWorktree: state.linkedWorktree };
@@ -158,13 +201,14 @@ async function planListedProject(facts: StoreReadFacts, checkout: StoreReadCheck
   let findings: Findings;
   try {
     const stop = stateProblem(facts, checkout);
-    if (stop) return stop.group === "busy" ? { ...withProblem(base, stop.problem), group: "busy" } : withProblem(base, stop.problem);
+    if (stop) return only(stop.group === "busy" ? { ...withProblem(base, stop.problem), group: "busy" } : withProblem(base, stop.problem));
     findings = await planFiles(checkout.rootPath, packageMeta, state, git);
   } catch (error) {
     const message = (error instanceof Error ? error.message : String(error)).replaceAll(resolveStoreRoot(), facts.storeRoot);
-    return withProblem(base, { code: "unreadable", reason: `Make Docs cannot plan this project: ${message}`, next: step("project state status", "to see its state.") });
+    return only(withProblem(base, { code: "unreadable", reason: `Make Docs cannot plan this project: ${message}`, next: step("project state status", "to see its state.") }));
   }
-  return placeInGroup(base, findings, state, git, facts);
+  if (findings.manifest) base.proof = { record: digest(JSON.stringify(findings.manifest)), files: Object.fromEntries(findings.changes.map((change) => [change.path, fileDigest(checkout.rootPath, change.path)])) };
+  return { project: placeInGroup(base, findings, state, git, facts), findings };
 }
 
 /** The checks that come before any managed file is read. */
@@ -197,7 +241,8 @@ function stateProblem(facts: StoreReadFacts, checkout: StoreReadCheckout): { gro
   return needsYou({ code: "unreadable", reason: "Make Docs cannot read the record of this project.", next: step("project state status", "to see the reason.") });
 }
 
-function unfinishedOperation(root: string, operationId: string, operation: string, mode: string | undefined): Problem {
+/** The one step that ends an operation that stopped in the middle. */
+export function unfinishedOperation(root: string, operationId: string, operation: string, mode: string | undefined): Problem {
   const reason = operation.startsWith("setup") ? "A setup did not finish in this project." : `A Make Docs change did not finish in this project (${operation}).`;
   if (operation === "project.layout.prepare" && mode === "cli") {
     return { code: "unfinished-operation", reason, next: step(`project layout apply ${operationId}`, "to finish it.") };
@@ -221,6 +266,16 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     return findings;
   }
   if (findings.problem) return findings;
+  // Setup makes both of these right, and update never writes the project config.
+  if (readDeclarativeProjectId(root) === null) {
+    findings.problem = { code: "no-record", reason: "The project config has no project ID.", paths: [".make-docs/config.yaml"], next: SETUP };
+    return findings;
+  }
+  const legacy = previewLegacyInstallationState(root);
+  if (legacy.sources.length > 0 || legacy.blockers.length > 0) {
+    findings.problem = { code: "no-record", reason: "This project also has record files from before version 2.", paths: legacy.sources.map((source) => source.relativePath), next: SETUP };
+    return findings;
+  }
 
   const older = named.filter((item) => item.knownText === "published");
   const loose = older.filter((item) => !isCommitted(root, item.path, state, git));
@@ -229,6 +284,8 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     return findings;
   }
   const plan = await planProject(root, manifest, packageMeta, Object.fromEntries(named.map((item) => [item.path, "overwrite" as const])));
+  findings.installPlan = plan;
+  findings.manifest = manifest;
   for (const action of plan.actions) {
     const item = items.get(action.relativePath);
     const change = (kind: FileChangeKind): void => {
@@ -239,6 +296,10 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
       });
     };
     const intact = item?.trust === "trusted" && item.integrity === "intact";
+    if ((action.type === "update" || action.type === "strip-managed-block") && typeof action.content === "string" && !keepsOwnText(root, action.relativePath, action.content)) {
+      findings.problem = { code: "conflict", reason: `Make Docs cannot keep every byte of your own text in ${action.relativePath}.`, paths: [action.relativePath], next: { command: null, text: `Save that file as UTF-8 text. ${AGAIN}` } };
+      return findings;
+    }
     if (action.type === "noop") { if (item && named.includes(item)) change("record"); continue; }
     if (action.type === "skip") continue;
     if (action.type === "create" && (!item || (item.trust === "untracked" && item.integrity === "missing"))) { change("create"); continue; }
@@ -358,7 +419,7 @@ async function planCurrentFolder(facts: StoreReadFacts, projects: readonly Plann
   if (realFolder(path.join(root, ".make-docs")) === realFolder(facts.storeRoot)) return null;
   if (![".make-docs/config.yaml", ".make-docs/manifest.json", "docs/.assets"].some((file) => existsSync(path.join(root, file)))) return null;
   const base: PlannedProject = {
-    name: projectName(root, null), projectId: null, checkoutId: null, root, group: "needs-you", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false,
+    name: projectName(root, null), projectId: null, checkoutId: null, root, group: "needs-you", files: [], reasonCode: null, reason: null, reasonPaths: [], nextStep: null, git: null, otherWork: false, proof: null,
   };
   const state = git.read(root);
   if (state.kind === "repository") base.git = { repository: state.root, branch: state.branch, upstream: state.upstream, behind: state.behind, linkedWorktree: state.linkedWorktree };
@@ -412,6 +473,30 @@ function realFolder(folder: string): string {
 function gitPath(repository: GitRepository, projectRoot: string, file: string): string {
   const folder = path.relative(realFolder(repository.root), realFolder(projectRoot)).split(path.sep).join("/");
   return folder ? `${folder}/${file}` : file;
+}
+
+/**
+ * Every byte outside the Make Docs block stays, also a line end and a missing last line end
+ * (R-INSTALL-PLAN-8). The new text comes from decoded text, so a file that is not UTF-8 would change.
+ */
+function keepsOwnText(root: string, file: string, next: string): boolean {
+  if (!/^(?:AGENTS|CLAUDE)\.md$/.test(path.basename(file))) return true;
+  // Latin-1 gives one character for each byte, so the comparison is byte for byte.
+  const before = parseManagedBlock(readFileSync(path.resolve(root, file)).toString("latin1"));
+  if (before.state !== "valid") return true;
+  const text = Buffer.from(next, "utf8").toString("latin1");
+  const after = parseManagedBlock(text);
+  return after.state === "valid" ? after.prefix === before.prefix && after.suffix === before.suffix : text === `${before.prefix}${before.suffix}`;
+}
+
+export function digest(content: string | Buffer): string {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+/** The hash of every byte of a project file, or null when there is no file. */
+export function fileDigest(root: string, file: string): string | null {
+  const target = path.resolve(root, file);
+  return lstatSync(target, { throwIfNoEntry: false })?.isFile() ? digest(readFileSync(target)) : null;
 }
 
 function currentHash(root: string, file: string): string | null {

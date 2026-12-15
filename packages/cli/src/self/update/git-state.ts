@@ -129,6 +129,18 @@ export class GitReader {
     return result.ok ? result.output.split("\0").filter(Boolean) : null;
   }
 
+  /** The named files that Git already follows. */
+  trackedPaths(repository: GitRepository, relativePaths: readonly string[]): Set<string> {
+    const result = relativePaths.length === 0 ? null : this.#run(repository.root, ["ls-files", "-z", "--", ...relativePaths]);
+    return new Set(result?.ok ? result.output.split("\0").filter(Boolean) : []);
+  }
+
+  /** The named files that an ignore rule hides from Git. A file that Git follows is never one of them. */
+  ignoredPaths(repository: GitRepository, relativePaths: readonly string[]): Set<string> {
+    const result = relativePaths.length === 0 ? null : this.#run(repository.root, ["check-ignore", "-z", "--", ...relativePaths]);
+    return new Set(result?.ok ? result.output.split("\0").filter(Boolean) : []);
+  }
+
   #readRepository(root: string, gitDir: string, commonDir: string): GitState {
     const index = this.#copyIndex(root, gitDir, commonDir);
     if (index) return index;

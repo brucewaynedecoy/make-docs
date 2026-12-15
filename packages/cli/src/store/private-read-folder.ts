@@ -26,6 +26,11 @@ export interface PrivateReadFolder {
   assertOutside(projects: readonly string[]): void;
 }
 
+export interface PrivateReadOptions {
+  /** The caller handles Ctrl+C and the other stop signals, so this read does not end the process. */
+  callerHandlesSignals?: boolean;
+}
+
 const NAME = "make-docs-store-read-";
 const OWN_NAME = /^make-docs-store-read-[A-Za-z0-9]{6}$/;
 const MARKER = "make-docs-private-copy.json";
@@ -44,7 +49,7 @@ export class PrivateCopyPlaceError extends Error {
 }
 
 /** Runs `fn` with a new private folder, and removes that folder at each end that a process can see. */
-export async function withPrivateReadFolder<T>(storeRoot: string, fn: (folder: PrivateReadFolder) => Promise<T>, settle: () => Promise<unknown>): Promise<T> {
+export async function withPrivateReadFolder<T>(storeRoot: string, fn: (folder: PrivateReadFolder) => Promise<T>, settle: () => Promise<unknown>, options: PrivateReadOptions = {}): Promise<T> {
   const base = privateBase(storeRoot);
   removeLeftCopies(base);
   let root: string | null = null;
@@ -59,7 +64,7 @@ export async function withPrivateReadFolder<T>(storeRoot: string, fn: (folder: P
   };
   const quietRemove = (): void => { try { remove(); } catch { /* The next run removes it. */ } };
   // A signal ends a process without its `finally` blocks, so each one removes the copy first.
-  const handlers = Object.entries(STOP_SIGNALS).map(([signal, code]) => [signal, () => { quietRemove(); process.exit(code); }] as const);
+  const handlers = Object.entries(options.callerHandlesSignals ? {} : STOP_SIGNALS).map(([signal, code]) => [signal, () => { quietRemove(); process.exit(code); }] as const);
   // The handlers are there before the folder is.
   for (const [signal, handler] of handlers) process.on(signal, handler);
   process.on("exit", quietRemove);

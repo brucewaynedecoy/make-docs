@@ -43,6 +43,23 @@ export interface ProjectResult {
   removedFiles: string[];
   reason: string | null;
   nextStep: NextStep | null;
+  /** What the person commits. Null or left out: nothing, or the project is not in Git. */
+  commit?: ProjectCommit | null;
+}
+
+/** Every path here starts at the top folder of the repository. */
+export interface ProjectCommit {
+  repository: string;
+  branch: string | null;
+  /** Commits that this branch does not have, as last known. */
+  behind: number | null;
+  files: string[];
+  /** Files of `files` that Git does not follow yet, so `git add` comes first. */
+  add: string[];
+  /** Files of `files` that also hold a change of the person that is not committed. */
+  ownText: string[];
+  /** Changed files that an ignore rule hides from Git. They are not in `files`. */
+  ignored: string[];
 }
 
 export interface UpdateOutcome {

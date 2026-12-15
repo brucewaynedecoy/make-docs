@@ -16,7 +16,7 @@ import {
   type StoreDatabase,
 } from "./database";
 import { isSetupLockProvenDead } from "./dead-setup-lock";
-import { withPrivateReadFolder, type PrivateReadFolder } from "./private-read-folder";
+import { withPrivateReadFolder, type PrivateReadFolder, type PrivateReadOptions } from "./private-read-folder";
 import { getStoreDatabasePath, GLOBAL_CONFIG_FILE, GLOBAL_MANIFEST_FILE, STORE_DATABASE_FILE, withStoreReadCopyRoot } from "./paths";
 
 /**
@@ -66,7 +66,7 @@ export interface StoreReadCheckout {
 const COPIED_SIDE_FILES = ["-wal", "-journal"];
 
 /** Make the copy, read the facts, and run `fn` with the copy as the default Store. */
-export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts, folder: PrivateReadFolder) => Promise<T> | T): Promise<T> {
+export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts, folder: PrivateReadFolder) => Promise<T> | T, options: PrivateReadOptions = {}): Promise<T> {
   const databasePath = getStoreDatabasePath(storeRoot);
   return withPrivateReadFolder(storeRoot, async (folder) => {
     const copyRoot = folder.store;
@@ -84,7 +84,7 @@ export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreR
     const facts = prepareCopy(storeRoot, copyRoot);
     folder.assertOutside(facts.checkouts.map((checkout) => checkout.rootPath));
     return await withStoreReadCopyRoot(copyRoot, () => fn(facts, folder));
-  }, yieldToEventLoop);
+  }, yieldToEventLoop, options);
 }
 
 /** A copy keeps the rights of its source, so the copy gets owner-only rights of its own. */
