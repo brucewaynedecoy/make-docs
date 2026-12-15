@@ -88,14 +88,25 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
     const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version));
     const records = await reviewToolRecords(scope, facts, copies, options.toolRecords);
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
-    return {
+    const plan: UpdatePlan = {
       schemaVersion: 1, version: packageMeta.version,
       invocation: { command: installed ? "make-docs" : `npx -y ${SELF_PACKAGE_NAME}@latest`, installed },
       homes: [...new Set([scope.home, scope.realpath(scope.home) ?? scope.home])], copies, agentEntryProblems: search.entryProblems, unreadableAgentFiles: search.unreadableAgentFiles,
       store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
     };
+    const machineSetup = facts.pendingToolOperations.find((operation) => !operation.operation.startsWith("tool."));
+    if (machineSetup && plan.store.action === "current" && plan.projects.some((project) => WORK_GROUPS.includes(project.group))) plan.store.blockers.push(machineSetupBlocker(plan, machineSetup.liveness));
+    return plan;
   });
+}
+
+/** The Store refuses every project change while a setup of the agent tools has no result. */
+function machineSetupBlocker(plan: UpdatePlan, liveness: StoreReadFacts["pendingToolOperations"][number]["liveness"]): StoreBlocker {
+  const text = "A setup of the agent tools has no saved result on this computer. No project can change before that.";
+  if (liveness === "alive") return { kind: "setup-running", text, nextAction: "Let that setup finish. Then run this command again." };
+  const next = resolveStep(plan, { command: "setup system", text: "to finish or repair it." });
+  return { kind: "setup-running", text, nextAction: `${next.first ? `${next.first} Then run` : "Run"} \`${next.command}\` ${next.text} Then run this command again.` };
 }
 
 /** True when this version of the tool can open the Store after the change. Null is a copy that does not answer. */

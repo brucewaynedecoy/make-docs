@@ -4,6 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { validateHarnessCommandRules } from "../src/harness-access/contract";
+import { listDerivedMcpOperationTools, MAKE_DOCS_MCP_TOOLS } from "../src/mcp/tools";
+import { resolveCliMigration } from "../src/operations/migration-aliases";
 import { applyUpdate, outcomeExitCode } from "../src/self/update/apply";
 import { applyCopies } from "../src/self/update/apply-copies";
 import { applyStore } from "../src/self/update/apply-store";
@@ -274,6 +277,15 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the command", () => {
     expect(await command({ terminal: false, yes: true })).toMatchObject({ code: 2, questions: [], text: expect.stringContaining("A person must approve") });
     const agent = createSearchScope({ env: { ...scope.env, CLAUDECODE: "1" }, home: scope.home, platform: "linux" });
     expect(await command({ scope: agent })).toMatchObject({ code: 2, questions: [], text: expect.stringContaining("An agent started this command") });
+  });
+
+  test("no access rule, MCP tool, or alias can run update, also with --dry-run (A52)", () => {
+    for (const commandPrefix of [["update"], ["update", "--dry-run"], ["update", "--json"]]) {
+      const rule = { id: "make-docs.update", commandPrefix, operationIds: ["update"], access: { store: "none", project: "read", hostConfig: "none" } } as const;
+      expect(() => validateHarnessCommandRules([rule], {} as never)).toThrow(/too broad|cannot approve update/);
+    }
+    expect([...MAKE_DOCS_MCP_TOOLS, ...listDerivedMcpOperationTools()].map((tool) => tool.name).filter((name) => /(?:^|_)update(?:_|$)/.test(name))).toEqual([]);
+    for (const argv of [["update"], ["update", "--dry-run"]]) expect(resolveCliMigration(argv)).toBeNull();
   });
 
   test("nothing is left: it says so and asks nothing", async () => {

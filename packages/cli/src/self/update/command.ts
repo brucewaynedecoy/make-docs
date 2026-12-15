@@ -77,6 +77,17 @@ export async function runUpdateCommand(options: RunUpdateOptions = {}): Promise<
 
 /** The one question. "Yes" is first. No, Ctrl+C, and a closed input change nothing. */
 async function askOnce(question: string): Promise<boolean> {
-  const answer = await confirm({ message: question, active: "Yes", inactive: "No", initialValue: true });
-  return !isCancel(answer) && answer;
+  const closed = new AbortController();
+  const close = (): void => { closed.abort(); };
+  // The prompt never ends by itself when its input closes. With Ctrl+D, the input also sends no
+  // "end". Then nothing is left to wait for, and Node.js says so right before it would exit.
+  stdin.once("end", close).once("close", close).once("error", close);
+  process.once("beforeExit", close);
+  try {
+    const answer = await confirm({ message: question, active: "Yes", inactive: "No", initialValue: true, signal: closed.signal });
+    return !isCancel(answer) && answer;
+  } finally {
+    stdin.off("end", close).off("close", close).off("error", close);
+    process.off("beforeExit", close);
+  }
 }
