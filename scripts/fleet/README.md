@@ -1,0 +1,51 @@
+# Fleet: test computers for the whole-computer update
+
+These tools make small test computers for the W38 R0 work. Each computer has its own home, Store, install folders, agent files, and Git projects. The real published Make Docs packages 2.0.9, 2.1.1, 2.1.2, 2.2.0, and 2.2.1 make every state. The [W38 R0 backlog](../../docs/work/2026-12-15-w38-r0-one-command-update/00-index.md#starting-points) names the acceptance case of each state.
+
+## Use
+
+| Task | Command |
+| --- | --- |
+| List the states | `node scripts/fleet/main.mjs list` |
+| Build one state and look at it | `node scripts/fleet/main.mjs build mini --root <temporary folder>/make-docs-fleet-look` |
+| Remove that fleet | `node scripts/fleet/main.mjs remove --root <temporary folder>/make-docs-fleet-look` |
+| Fast checks of the tools | `node --test scripts/tests/fleet-tools.test.mjs` |
+| Prove every state (about 7 minutes) | `npm run test:fleet` |
+| Prove some states | `MAKE_DOCS_FLEET_STATES=mini,pulled npm run test:fleet` |
+
+Add `--candidate <package file>` to `build`, or set `MAKE_DOCS_FLEET_CANDIDATE` for the tests, to serve a new package as `latest`. The candidate needs a version that is not published. Without it, 2.2.1 is `latest`.
+
+The first run gets the published packages from npm and checks each one against its pinned integrity. The tools need Git, Node 24 or newer, and a free local port. States that use a real terminal also need Python 3 on macOS or Linux. `fleet-tools.test.mjs` is part of `npm run test:smoke-harness`. The long test is not part of a pull request check.
+
+## Use in a test
+
+```js
+import { Fleet } from '../fleet/fleet.mjs';
+import { buildState } from '../fleet/states.mjs';
+
+const fleet = new Fleet({ root: fixedFolder, candidate });
+const { computer } = buildState(fleet, 'mini');
+const before = computer.snapshot();
+const run = computer.terminal(['update'], { npx: 'latest', otherwise: '\r' });
+assert.equal(run.questions.length, 1);
+fleet.remove();
+```
+
+- `computer.makeDocs(args, { copy, npx, stop })` runs one copy or `npx`. `stop: { project, after, mode }` ends the process right before a project write: `kill` acts as a power loss, and `fail` gives a disk error.
+- `computer.terminal(args, { answers, otherwise })` runs a real terminal, sends keys, and returns the questions. Without `otherwise`, a question with no answer ends the run and is in `unexpected`.
+- `computer.snapshot()` gives a digest of every file, for a check that nothing changed.
+- `computer.storeFacts()` reads the Store with SQLite. No Make Docs code runs.
+- `fleet.setRegistry({ tags, deprecated, mode })` changes what npm sees. `mode: 'no-make-docs'` turns Make Docs off. `fleet.makeDocsRequests()` lists each request for Make Docs.
+
+## Folder safety
+
+- A fleet works only in a folder with a name that starts with `make-docs-fleet`, inside the system temporary folder, outside every Git repository. It refuses a folder with files that no fleet made.
+- Each command gets its environment from a short list. The home, the Store, npm, Git, and agent folders must all be inside the fleet. An empty value stops the command.
+- Each Git command uses `git -C` with a full path that was checked.
+- Each install folder has its own copy of Node and npm, so `npm install -g` can change only that folder.
+
+A fleet cannot hide fixed system folders from a command that looks for them by their full path, such as `/opt/homebrew` or `/usr/local`. A command that searches those folders needs a test input that limits the search to the fleet. Do not run such a command in a fleet before it has that input.
+
+## States made by hand
+
+Two facts in `every-project-row` come from a direct change of the test Store, because no published command makes them: the folder on a drive that is not connected, and the unverified records.
