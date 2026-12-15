@@ -81,6 +81,7 @@ export async function createInstallPlan(options: {
   systemAssetMaterializationMode?: SystemAssetMaterializationMode;
   skillRegistry?: SkillRegistry;
   preserveExistingSkills?: boolean;
+  skipPreviousSkillContent?: boolean;
   operation?: "setup" | "setup.reconfigure" | "setup.sync";
   adopt?: boolean;
 }): Promise<InstallPlan> {
@@ -182,7 +183,9 @@ export async function createInstallPlan(options: {
     ? [...(existingManifest?.skillFiles ?? [])]
     : desiredSkillAssets.map((asset) => asset.relativePath);
   const desiredSkillFileSet = new Set(desiredSkillFiles);
-  const previousSkillContent = await getPreviousSkillContentByPath(existingManifest);
+  const previousSkillContent = options.skipPreviousSkillContent
+    ? new Map<string, FileContent>()
+    : await getPreviousSkillContentByPath(existingManifest);
   const allDesiredAssets: ResolvedInstallAsset[] = [
     ...desiredAssets,
     ...desiredSkillAssets,

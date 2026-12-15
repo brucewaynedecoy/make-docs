@@ -67,6 +67,8 @@ export async function planInstall(options: {
   systemAssetMaterializationMode?: SystemAssetMaterializationMode;
   skillRegistry?: SkillRegistry;
   preserveExistingSkills?: boolean;
+  /** Do not resolve earlier Skill bodies. A Skill source can be on the network. */
+  skipPreviousSkillContent?: boolean;
   operation?: "setup" | "setup.reconfigure" | "setup.sync";
   adopt?: boolean;
 }): Promise<InstallPlan> {
@@ -90,6 +92,7 @@ export async function planInstall(options: {
     systemAssetMaterializationMode: options.systemAssetMaterializationMode ?? (options.resourceSelectionSource === "unset" && options.selections.resourceProjection === undefined ? "provider-backed" : undefined),
     skillRegistry: options.skillRegistry,
     preserveExistingSkills: options.preserveExistingSkills,
+    skipPreviousSkillContent: options.skipPreviousSkillContent,
     operation: options.operation,
     adopt: options.adopt,
   });
