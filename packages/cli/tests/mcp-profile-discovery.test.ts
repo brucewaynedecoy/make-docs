@@ -66,7 +66,7 @@ describe("W24 R0 P2 filtered MCP discovery", () => {
     });
   });
 
-  test("all is the union of the five intent profiles, without duplicate tools", async () => {
+  test("all is the union of the six intent profiles, without duplicate tools", async () => {
     const names = new Set<string>();
     for (const profile of MCP_PROFILES) {
       await withClient({ profile }, async (client) => {

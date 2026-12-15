@@ -232,6 +232,8 @@ Reason code: model-not-in-catalog. Nothing changed.
 
 An effort that the tool doesn't offer gives `effort-not-supported` with the same list. Select one of the listed choices. A role with no choice uses the usual model of its tool.
 
+<a id="use-a-workflow-plan-in-another-project"></a>
+
 ## Use a saved workflow in another project
 
 A saved workflow (`factory pattern`) is the part of a workflow that you can move. It holds the shared settings (the `factory:` block in `.make-docs/config.yaml`) of one workflow: the type and the roles. It holds no part of your setup (this computer's part, in the Store): no tools, no proofs, no grants, and no test results. Each project proves its own tools. Saved workflows need 2.2.0 or later.

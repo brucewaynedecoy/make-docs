@@ -87,7 +87,7 @@ DDL lives in `STORE_MIGRATIONS` (`database.ts`); `PRAGMA user_version` records t
 | `factory file-backup save` | `factory_backups` |
 | `factory restore` | No table row is added. Its cleanup deletes `factory_backups` rows with their files. |
 | `factory workflow clean` | With a review digest it deletes one workflow's rows in `factory_backups`, `factory_assignments`, `factory_grant_uses`, `factory_grants`, `factory_proof_results`, `factory_workflow_plans`, and `factory_workflow_bindings`, in that order. Without one it writes nothing. |
-| `factory pattern save` | `factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, `store_request_receipts` | Saves portable definitions and their closure; unchanged latest manifests are no-ops. |
+| `factory pattern save` | `factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, `store_request_receipts` | Saves shared settings (the `factory:` block in `.make-docs/config.yaml`) and their closure; unchanged latest manifests are no-ops. |
 | `factory pattern import` | `factory_patterns`, `factory_pattern_revisions`, `factory_pattern_blobs`, `store_request_receipts` | Validates the closure before its insert transaction. |
 | `factory pattern remove` | `factory_patterns`, `factory_pattern_revisions` | Reviewed removal keeps pinned revisions. |
 | `factory pattern export` | None | Reads pinned texts and writes a new external file. |

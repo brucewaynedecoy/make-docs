@@ -90,7 +90,7 @@ These commands work with saved workflows (`factory pattern`). All of them need 2
 | `make-docs factory pattern save` | Makes a saved workflow from a workflow of a project. | Yes |
 | `make-docs factory pattern export <selector> --out <new-file>` | Writes one revision of a saved workflow to a new file. | Yes |
 | `make-docs factory pattern import <file>` | Reads a saved workflow from a file. | Yes |
-| `make-docs factory pattern remove <selector>` | Removes a saved workflow. Review the plan revisions that it affects before you remove it. | Yes |
+| `make-docs factory pattern remove <selector>` | Reviews which saved workflow revisions can be removed. Repeat with `--review <digest>` to remove only revisions that no retained plan uses. | Yes |
 
 A saved workflow holds shared settings only. In each project that uses it, you still connect the tools of that computer, give the grants, and pass the test task.
 

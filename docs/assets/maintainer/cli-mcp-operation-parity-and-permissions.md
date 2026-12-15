@@ -95,7 +95,7 @@ For a task-focused host launch example, use [Choose MCP tools for a task](../use
 
 Native `resources/list` and `resources/read` use the same selected profile as the server. Lists include only assigned resources. A native read outside that profile fails before resource bytes are resolved or returned. Allowed reads keep the same bytes, media type, and provenance as `all`.
 
-The shipped catalog at `packages/docs/template/.make-docs/system-resources.catalog.json` owns `mcpResources: [{ uri, profiles }]`. Each current system URI occurs once and has a nonempty array of the five intent profile values. `all` is their exact union. The native MCP metadata check rejects missing or extra URIs, duplicates, empty assignments, and unknown profiles. It checks the complete system-provider inventory. Do not derive assignments from file names or URI paths.
+The shipped catalog at `packages/docs/template/.make-docs/system-resources.catalog.json` owns `mcpResources: [{ uri, profiles }]`. Each current system URI occurs once and has a nonempty array of the six intent profile values. `all` is their exact union. The native MCP metadata check rejects missing or extra URIs, duplicates, empty assignments, and unknown profiles. It checks the complete system-provider inventory. Do not derive assignments from file names or URI paths.
 
 Author catalog and schema changes upstream, validate their source inventory, then copy the exact validated bytes into the dogfood instance. The [System Resource Contract](../../../.make-docs/system/contracts/system-resource-contract.md#native-mcp-profiles) owns these metadata rules. A legacy or custom fixture catalog may omit the metadata for CLI use. Native MCP requires complete metadata and refuses that omission.
 
