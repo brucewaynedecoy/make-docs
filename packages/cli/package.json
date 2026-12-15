@@ -37,8 +37,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.7.2",
-    "tsup": "^8.5.0",
-    "tsx": "^4.20.6",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.0.5"
   },
@@ -46,7 +46,7 @@
     "@clack/core": "1.5.1",
     "@clack/prompts": "1.8.1",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "smol-toml": "1.6.1",
+    "smol-toml": "1.9.1",
     "yaml": "^2.9.0",
     "zod": "^4.6.7"
   }

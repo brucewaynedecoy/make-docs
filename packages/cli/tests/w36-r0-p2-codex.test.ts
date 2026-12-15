@@ -26,6 +26,17 @@ it("MD12-R15/R33: duplicate definitions are malformed; hidden representations ar
   ])
     expect(() => inspectCodex(source)).toThrow("unsupported");
 });
+it.each(["07:32:00Z", "1979-05-27Z", "07:32:00+01:00"])("an invalid TOML date or time is malformed, as in Codex itself: %s", (value) => {
+  // smol-toml 1.6.1 accepted these values. TOML does not allow them, and Codex does not start with such a file.
+  const source = `bad = ${value}\n${rendered}\n`;
+  for (const run of [() => inspectCodex(source), () => editCodex(source, rendered.replace("/bin/make-docs", "/new"))])
+    expect(run).toThrow(expect.objectContaining({ state: "malformed", line: 1 }));
+});
+it.each(["07:32:00", "1979-05-27", "1979-05-27T07:32:00Z", "1979-05-27 07:32:00", "1979-05-27T00:32:00.999999-07:00", "9223372036854775807", "0xDEADBEEF", "inf"])("a valid TOML date, time, or number next to the entry stays as it is: %s", (value) => {
+  const source = `good = ${value}\n${rendered}\n`;
+  expect(inspectCodex(source).value).toEqual(inspectCodex(rendered).value);
+  expect(editCodex(source, rendered.replace("/bin/make-docs", "/new"))).toBe(source.replace("/bin/make-docs", "/new"));
+});
 it("MD12-R10: inline env matches standard env", () => {
   const inline = rendered.replace(
     '[mcp_servers.make_docs.env]\nMAKE_DOCS_MCP_CONNECTION_ID = "id"\nMAKE_DOCS_MCP_CONNECTION_KEY = "key"',
