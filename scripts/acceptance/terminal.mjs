@@ -6,7 +6,7 @@ import { save } from './candidate.mjs';
 
 const KEYS = { yes: '\r', no: '\x1b[B\r', cancel: '\x03', eof: '', review: '\x03' };
 
-export function terminal(computer, name, { answer, before, args = ['update'], cwd = computer.home, installed = false, observe = {} }) {
+export function terminal(computer, name, { answer, before, args = ['update'], cwd = computer.home, installed = false, observe = {}, timeout = 90 }) {
   const { fleet } = computer;
   const env = { ...computer.env, ...observe };
   assert.equal(env.MAKE_DOCS_UPDATE_SEARCH_LIMIT, fleet.root);
@@ -14,7 +14,7 @@ export function terminal(computer, name, { answer, before, args = ['update'], cw
   const command = [...computer.commandLine(installed ? {} : { npx: 'latest' }), ...args];
   const specification = path.join(fleet.root, 'tmp', 'acceptance.json');
   const spec = {
-    command, cwd: assertFolder(fleet.root, cwd), timeout: 90, maxQuestions: answer ? 1 : 0,
+    command, cwd: assertFolder(fleet.root, cwd), timeout, maxQuestions: answer ? 1 : 0,
     closeInput: answer === 'eof',
     answers: answer ? [{ match: answer === 'review' ? '^(?!Ok to proceed)' : '(?i)update|upgrade|apply these changes', keys: KEYS[answer] }] : [],
     ...before && {
@@ -23,7 +23,7 @@ export function terminal(computer, name, { answer, before, args = ['update'], cw
     },
   };
   writeFile(fleet.root, specification, JSON.stringify(spec));
-  const result = fleet.run('/usr/bin/env', ['python3', path.resolve(import.meta.dirname, '../fleet/terminal.py'), specification],
+  const result = fleet.run('/usr/bin/env', ['python3', '-B', path.resolve(import.meta.dirname, '../fleet/terminal.py'), specification],
     { cwd, env, timeout: 120_000, check: false });
   save(fleet.root, name + '/driver.log', result.stderr);
   assert.equal(result.status, 0, result.stderr);
