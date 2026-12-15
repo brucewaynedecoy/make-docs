@@ -414,8 +414,10 @@ export async function schemaTen(p, candidate, old210, old211, tarball) {
         });
         reports.push({ cases: ['W36-I14', 'MD10-K14/K16/K17/K23/K25'], aliases: win ? ['drive', 'junction', 'UNC', 'case-insensitive', 'recreated'] : ['symlink', 'recreated', process.platform === 'linux' ? 'case-sensitive' : 'case-insensitive'], oldClients: ['2.1.0', '2.1.1'], profiles: ['setup', 'all', 'core', 'backlog'] });
     }
+    // The input contract only: a schema's own `description` is text for people. A field named `description` is an object and stays.
+    const contract = tool => JSON.stringify(tool?.inputSchema, (key, value) => key === 'description' && typeof value === 'string' ? undefined : value);
     const changed = allTools.filter(t => !['setup_plan', 'setup_status'].includes(t.name) &&
-        JSON.stringify(t.inputSchema) !== JSON.stringify(publishedTools.find(v => v.name === t.name)?.inputSchema)).map(t => t.name);
+        contract(t) !== contract(publishedTools.find(v => v.name === t.name))).map(t => t.name);
     for (const name of [...changed, 'project_move_preview']) assert(covered.has(name), name);
     reports.push({ changed, authenticatedCalls: Object.fromEntries(covered) });
 }
