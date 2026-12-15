@@ -39,7 +39,7 @@ import {
 } from "../src/harness-access/index.js";
 import { resolveCliLaunchArgv, runCli } from "../src/cli.js";
 import { __setHarnessNativeMutationHookForTests, readNativeMcpConnection } from "../src/harness-access/native.js";
-import { MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection.js";
+import { createMcpConnection, MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection.js";
 import {
   listHarnessCommandRules,
   validateRegistryHarnessCommandRules,
@@ -714,6 +714,17 @@ describe("Codex native access lifecycle", () => {
       writeFileSync(file, original);
       expect(adapter.plan({ ...base, receipt: refreshed.receipt, mcpKeyValid: true }), adapter.harnessId)
         .toMatchObject({ state: "current", entryState: "current", changes: [{ action: "none" }] });
+
+      // Without the key proof, a profile that the receipt records cannot be taken away or changed. This is also
+      // true when setup has a new key ready: setup must not write that key into a launch the receipt does not hold.
+      for (const args of [["mcp"], ["mcp", "--profile", "all"]]) {
+        writeFileSync(file, withLaunch(args));
+        for (const extra of [{}, { mcpKeyValid: false }, { mcpKeyValid: false, mcpConnection: createMcpConnection(adapter.harnessId) }]) {
+          const blocked = adapter.plan({ ...base, receipt: refreshed.receipt, ...extra });
+          expect(blocked.state, `${adapter.harnessId} ${args.join(" ")} no key`).not.toBe("current");
+          expect(blocked.changes[0], `${adapter.harnessId} ${args.join(" ")} no key`).toMatchObject({ action: "none" });
+        }
+      }
 
       for (const [args, command] of [
         [["mcp", "--profile", "not-a-profile"], undefined],

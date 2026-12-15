@@ -138,12 +138,13 @@ To use a profile, change only the `args` list of the `make-docs` entry in the se
 
 Keep the `command` and the `env` of the entry as they are. The `env` holds `MAKE_DOCS_MCP_CONNECTION_ID` and `MAKE_DOCS_MCP_CONNECTION_KEY`. An entry that lacks them can list the tools, but each tool that needs the Store answers `store-denied`.
 
-Five facts about profiles:
+Six facts about profiles:
 
 - A profile changes only which tools and resources the agent sees. It gives no access to the Store or to a project.
 - A new entry from setup always has all tools. You add a profile by hand.
 - After you add a profile, setup continues to report that entry as `current`. Setup keeps your profile, also when it writes the entry again for a new path of Make Docs or for a new key.
-- For this, the `args` must be exactly `"mcp"`, `"--profile"`, and one profile name from the table. The `command` and the connection key must be as setup wrote them. After any other change of the `command` or the `args`, setup reports the entry as `blocked` and leaves it as it is.
+- For this, the `args` must be exactly `"mcp"`, `"--profile"`, and one profile name from the table. The `command` must be as setup wrote it, and the connection key must be valid for this Store and for this agent tool. After any other change of the `command` or the `args`, setup reports the entry as `blocked` and leaves it as it is.
+- With a key that is not valid, you cannot remove or change a profile that setup recorded. Setup reports that entry as `blocked` and does not write a new key into it. To replace the entry with the default arguments and a new key, run `make-docs setup system --rotate-mcp --replace-mcp-entry <tool>` and approve the change. `<tool>` is `codex`, `claude-code`, or `github-copilot`. Then add your profile again.
 - A smaller set saves text only when your agent tool connects to one profile at a time.
 
 Run `make-docs mcp --help` to see the profiles of your version.

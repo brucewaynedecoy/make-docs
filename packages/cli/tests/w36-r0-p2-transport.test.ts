@@ -971,4 +971,33 @@ for (const harness of ["codex", "claude-code", "github-copilot"] as const) {
     expect(f.row(f.run(["--dry-run"], CLI, false, { MAKE_DOCS_HOME: other.store }))).toMatchObject({ state: "blocked" });
     expect(f.snapshot()).toEqual(snap);
   }, 180000);
+
+  it(`a recorded profile cannot be removed or changed for ${harness} with a key that this Store does not know`, async () => {
+    const f = fixture(harness);
+    expect(f.run([], CLI, true).status).toBe("complete");
+    setNativeArgs(f, ["mcp", "--profile", "backlog"]);
+    expect(f.row(f.run())).toMatchObject({ state: "current" });
+    const receipt = () => readCurrentHarnessIntegrationReceipt(f.project, f.store, "machine", harness, "mcp")!;
+    expect(mcpArgsOf(receipt().entries[0]!.value)).toEqual(["mcp", "--profile", "backlog"]);
+    const recorded = JSON.stringify(receipt());
+    const withProfile = readFileSync(f.file, "utf8");
+    const known = f.connection();
+    for (const args of [["mcp"], ["mcp", "--profile", "all"]]) {
+      // The key has a correct form, but this Store did not make it.
+      writeFileSync(f.file, withProfile.replace(known.key, createMcpConnection(harness).key));
+      setNativeArgs(f, args);
+      expect(f.connection().key).not.toBe(known.key);
+      const snap = f.snapshot();
+      // Setup makes a new key only for the launch that the receipt records. This launch differs, so setup stops.
+      await both(f, { state: "blocked", keyDecision: "none" });
+      f.run();
+      expect(f.snapshot()).toEqual(snap);
+      expect(JSON.stringify(receipt())).toBe(recorded);
+    }
+    // The explicit, reviewed replacement is the way out. It writes the default launch with a new key.
+    expect(f.run(["--rotate-mcp", "--replace-mcp-entry", harness]).status).toBe("configured");
+    expect(nativeArgs(f)).toEqual(["mcp"]);
+    expect(f.connection().key).not.toBe(known.key);
+    await both(f, { state: "current", keyDecision: "keep" });
+  }, 180000);
 }
