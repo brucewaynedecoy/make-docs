@@ -116,6 +116,13 @@ function copyLines(plan: UpdatePlan): string[] {
     if (copy.reason) lines.push(`    ${copy.reason}`);
     if (copy.nextAction) lines.push(`    ${homePath(plan, copy.nextAction)}`);
   }
+  lines.push(...agentEntryLines(plan));
+  return [...lines, ""];
+}
+
+/** Entries of agent tools that start Make Docs in a wrong way, each with its repair. */
+export function agentEntryLines(plan: UpdatePlan): string[] {
+  const lines: string[] = [];
   for (const entry of plan.agentEntryProblems) {
     if (entry.problem === "unknown") {
       lines.push(`  ${entry.agent} starts Make Docs in a way that Make Docs does not know. This update cannot check that copy.`, "    Look at the Make Docs entry in the settings file.", `    Settings file: ${homePath(plan, entry.file)}`);
@@ -130,7 +137,7 @@ function copyLines(plan: UpdatePlan): string[] {
     );
   }
   for (const entry of plan.unreadableAgentFiles) lines.push(`  Make Docs cannot read this ${entry.agent} settings file: ${homePath(plan, entry.file)}`);
-  return [...lines, ""];
+  return lines;
 }
 
 function storeLines(plan: UpdatePlan): string[] {
@@ -223,7 +230,7 @@ function projectRow(plan: UpdatePlan, project: PlannedProject, files: string | n
 }
 
 /** A project that this run does not change: one reason and one next step. */
-function personRow(plan: UpdatePlan, project: PlannedProject, steps: boolean): string[] {
+export function personRow(plan: UpdatePlan, project: PlannedProject, steps: boolean): string[] {
   const next = project.nextStep ? resolveStep(plan, project.nextStep) : null;
   return [
     `  ${project.name}   ${homePath(plan, project.root)}`,
@@ -249,20 +256,20 @@ function fileCount(project: PlannedProject): string {
   return `${count(total, "file")}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
 }
 
-function stepLines(plan: UpdatePlan, command: string, purpose: string): string[] {
+export function stepLines(plan: UpdatePlan, command: string, purpose: string): string[] {
   const next = resolveStep(plan, { command, text: purpose });
   return [...(next.first ? [next.first] : []), next.command ? `Run \`${next.command}\` ${next.text}` : next.text];
 }
 
-function count(number: number, one: string, many = `${one}s`): string {
+export function count(number: number, one: string, many = `${one}s`): string {
   return `${number} ${number === 1 ? one : many}`;
 }
 
-function list(values: readonly string[]): string {
+export function list(values: readonly string[]): string {
   return values.length > 1 ? `${values.slice(0, -1).join(", ")} and ${values.at(-1)}` : values[0] ?? "";
 }
 
-function names(projects: readonly PlannedProject[]): string {
+export function names(projects: readonly PlannedProject[]): string {
   return projects.map((project) => project.name).join(", ");
 }
 
@@ -272,6 +279,6 @@ export function homePath(plan: UpdatePlan, text: string): string {
   return [...plan.homes].sort((left, right) => right.length - left.length).filter((folder) => path.dirname(folder) !== folder).reduce((result, folder) => result.replaceAll(`${folder}${path.sep}`, `~${path.sep}`), text);
 }
 
-function finish(lines: string[]): string {
+export function finish(lines: string[]): string {
   return `${lines.filter((line, index) => line !== "" || lines[index - 1] !== "").join("\n")}\n`;
 }
