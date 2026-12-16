@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
 import os from "node:os";
 import { SELF_PACKAGE_NAME } from "../install-manager";
-import { findNpm, packageManagerEnv, runProgram, type RunProgram } from "./programs";
+import { findNpm, packageManagerEnv } from "./manager-command";
+import { runProgram, type RunProgram } from "./programs";
 import type { SearchScope } from "./search-scope";
 import { compareVersions } from "./version";
 

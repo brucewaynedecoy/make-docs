@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -11,10 +11,11 @@ import { applyUpdate, outcomeExitCode } from "../src/self/update/apply";
 import { applyCopies } from "../src/self/update/apply-copies";
 import { applyStore } from "../src/self/update/apply-store";
 import type { ApprovedPlan } from "../src/self/update/apply-types";
-import { runUpdateCommand } from "../src/self/update/command";
+import { runUpdateCommand, runUpdatePlanCommand } from "../src/self/update/command";
 import { handOverToNewerVersion, HANDOVER_ENV } from "../src/self/update/handover";
-import { buildUpdatePlan } from "../src/self/update/plan";
-import { packageManagerWorks, type ProgramResult, type RunProgram } from "../src/self/update/programs";
+import { buildUpdatePlan, readBlockersAgain } from "../src/self/update/plan";
+import { packageManagerWorks } from "../src/self/update/manager-command";
+import { runProgram, stopProgram, type ProgramResult, type RunProgram } from "../src/self/update/programs";
 import { createSearchScope, type SearchScope } from "../src/self/update/search-scope";
 import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
 import { readPackageMeta } from "../src/utils";
@@ -66,7 +67,7 @@ function withDb<T>(fn: (db: DatabaseSync) => T): T {
   try { return fn(db); } finally { db.close(); }
 }
 
-function makeStore(schema: 9 | 10): void {
+function makeStore(schema: 6 | 9 | 10): void {
   mkdirSync(store);
   withDb((db) => {
     for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= schema)) for (const sql of migration.statements) db.exec(sql);
@@ -79,7 +80,7 @@ const toolRows = (): { status: string; pid: number; operation_id: string; metada
 const schema = (): number => withDb((db) => Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version));
 const deadProcess = (): number => spawnSync(process.execPath, ["-e", ""]).pid;
 
-const records = { run, managerWorks: () => false };
+const records = { managerWorks: () => false };
 const plan = () => buildUpdatePlan({ scope, storeRoot: store, currentFolder: root, runningScript: "", toolRecords: records });
 const approve = async (): Promise<ApprovedPlan> => ({ plan: await plan(), storeRoot: store, approvedAt: "2026-12-15T00:00:00Z" });
 
@@ -146,13 +147,46 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
     expect(toolRows()).toMatchObject([{ status: "pending" }]);
 
     withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
-    const next = await plan();
-    expect(next.store.blockers).toMatchObject([{ kind: "tool-update", text: expect.stringContaining("not known"), nextAction: expect.stringContaining("npm install --global") }]);
+    // The files still say 2.1.2, and the plan may not start the copy. So only the Yes shows that it is broken.
+    const next = await approve();
+    expect(next.plan.store.blockers).toEqual([]);
+    expect(next.plan.toolRecords).toMatchObject([{ result: "unchanged", versionInFiles: "2.1.2" }]);
+    const rows = toolRows();
+    expect(await applyCopies(next, { scope, run } as never)).toMatchObject([
+      { result: "unknown", versionNow: null, reason: expect.stringContaining("does not answer"), nextAction: expect.stringContaining("npm install --global") },
+      { result: "not-run" },
+    ]);
+    expect(toolRows()).toEqual(rows);
     expect(calls).toHaveLength(1);
+
     // The person ran the command. Now the copy answers with the target version.
     setVersion(folder, VERSION);
     spawnSync("rm", [path.join(folder, "broken")]);
-    expect((await plan()).toolRecords).toMatchObject([{ result: "finished", versionNow: VERSION }]);
+    const last = await approve();
+    expect(last.plan.toolRecords).toMatchObject([{ result: "finished", versionInFiles: VERSION }]);
+    expect(await applyCopies(last, { scope, run } as never)).toMatchObject([{ result: "current" }, { result: "updated" }]);
+    expect(toolRows().map((row) => row.status)).toEqual(["completed", "completed"]);
+    expect(calls).toHaveLength(2);
+  });
+
+  test("files that give no version stop the run before the question", async () => {
+    makeStore(10);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    npm["v24.1.0"] = (place) => { writeFileSync(path.join(place, "broken"), ""); return { exitCode: null }; };
+    await applyCopies(await approve(), { scope, run } as never);
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    spawnSync("rm", [path.join(folder, "package.json")]);
+    expect((await plan()).store.blockers).toMatchObject([{ kind: "tool-update", text: expect.stringContaining("Its files give no version"), nextAction: expect.stringContaining("npm install --global") }]);
+  });
+
+  test("schema 6: a copy that does not answer after the Yes stops npm for every copy", async () => {
+    makeStore(6);
+    for (const name of ["v24.1.0", "v24.2.0"]) addCopy(name, "2.1.2");
+    writeFileSync(path.join(prefixOf("v24.1.0"), PACKAGE, "broken"), "");
+    const approved = await approve();
+    expect(approved.plan.store.blockers).toEqual([]);
+    expect(await applyCopies(approved, { scope, run } as never)).toMatchObject([{ result: "unknown" }, { result: "not-run" }]);
+    expect(calls).toEqual([]);
   });
 
   test.each([["after npm finished", VERSION, "finished", "completed", 0], ["before npm changed a file", "2.1.2", "unchanged", "failed", 1]])("a stop %s", async (_name, now, result, status, runs) => {
@@ -167,12 +201,72 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
 
     const approved = await approve();
     expect(approved.plan.store.blockers).toEqual([]);
-    expect(approved.plan.toolRecords).toMatchObject([{ result, versionNow: now }]);
+    expect(approved.plan.toolRecords).toMatchObject([{ result, versionInFiles: now }]);
     expect(toolRows()[0]!.status).toBe("pending");
     await applyCopies(approved, { scope, run } as never);
     expect(toolRows().some((row) => row.status === status && row.metadata.versionBefore === "2.1.2")).toBe(true);
     expect(toolRows().every((row) => row.status !== "pending")).toBe(true);
     expect(calls).toHaveLength(runs);
+  });
+
+  test("before the Yes no copy starts: --json, --dry-run, the screen, and No (R-UPDATE-2)", async () => {
+    makeStore(10);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    npm["v24.1.0"] = () => { throw new Error("the process ended here"); };
+    await expect(applyCopies(await approve(), { scope, run } as never)).rejects.toThrow("ended here");
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    // A real program: each start of this copy leaves a file.
+    const mark = path.join(root, "started");
+    writeFileSync(path.join(folder, "dist", "index.js"), `require("node:fs").writeFileSync(${JSON.stringify(mark)}, ""); console.log("2.1.2");\n`);
+    spawnSync("rm", [path.join(prefixOf("v24.1.0"), "bin", "node")]);
+    const build = { scope, storeRoot: store, currentFolder: root, runningScript: "", toolRecords: records, write: () => {} };
+    expect(await runUpdatePlanCommand({ ...build, dryRun: false, json: true })).toBe(2);
+    expect(await runUpdatePlanCommand({ ...build, dryRun: true, json: false })).toBe(0);
+    expect(await runUpdateCommand({ ...build, terminal: false })).toBe(2);
+    expect(await runUpdateCommand({ ...build, terminal: true, ask: async () => false, handover: { run: async () => ({ exitCode: 1, stdout: "", stderr: "" }) } })).toBe(1);
+    expect(existsSync(mark)).toBe(false);
+    npm = {};
+    const real: RunProgram = (file, args, options) => args.includes("install") ? run(file, args, options) : runProgram(file, args, options);
+    await applyCopies(await approve(), { scope, run: real } as never);
+    expect(existsSync(mark)).toBe(true);
+  });
+
+  test("the plan loads no code that starts a copy", () => {
+    const source = path.resolve(import.meta.dirname, "../src");
+    const seen = new Set<string>();
+    const visit = (file: string): void => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(/^(?:import|export)(?! type\b)[^;]*?["'](\.[^"']+)["'];|\bimport\(\s*["'](\.[^"']+)["']\s*\)/gm)) {
+        const target = path.resolve(path.dirname(file), match[1] ?? match[2]!);
+        const found = [`${target}.ts`, path.join(target, "index.ts"), target].find((entry) => /\.ts$/.test(entry) && existsSync(entry));
+        if (found) visit(found);
+      }
+    };
+    visit(path.join(source, "self/update/plan.ts"));
+    const loaded = [...seen].map((file) => path.relative(source, file).split(path.sep).join("/"));
+    expect(loaded).toContain("self/update/manager-command.ts");
+    expect(loaded.filter((file) => /^self\/update\/(?:programs|apply|handover|command)/.test(file))).toEqual([]);
+  });
+
+  test("a program that is stopped is the leader of its own group, and an ended one gets no signal", async () => {
+    const mark = path.join(root, "child");
+    const script = `const c = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); require("node:fs").writeFileSync(${JSON.stringify(mark)}, JSON.stringify({ pid: process.pid, child: c.pid })); setInterval(() => {}, 1000);`;
+    const ended = runProgram(process.execPath, ["-e", script], { timeoutMs: 3_000 });
+    const facts = await vi.waitFor(() => JSON.parse(readFileSync(mark, "utf8")) as { pid: number; child: number }, { timeout: 2_500 });
+    // Only the leader gives its number to a group, so a signal to this group proves it.
+    expect(process.kill(-facts.pid, 0)).toBe(true);
+    expect(() => process.kill(-facts.child, 0)).toThrow("ESRCH");
+    expect(await ended).toMatchObject({ exitCode: null });
+    const lives = (pid: number): boolean => { try { process.kill(pid, 0); return true; } catch { return false; } };
+    await vi.waitFor(() => expect([facts.pid, facts.child].filter(lives)).toEqual([]));
+
+    const signal = vi.fn((): true => true);
+    for (const state of [{ exitCode: 0, signalCode: null }, { exitCode: null, signalCode: "SIGTERM" as const }, { pid: undefined, exitCode: null, signalCode: null }]) stopProgram({ pid: 4242, kill: () => true, ...state }, "linux", signal);
+    expect(signal).not.toHaveBeenCalled();
+    stopProgram({ pid: 4242, kill: () => true, exitCode: null, signalCode: null }, "linux", signal);
+    expect(signal).toHaveBeenCalledExactlyOnceWith(-4242, "SIGKILL");
   });
 
   test("only a run that installs or removes Make Docs counts as a working package manager", () => {
@@ -206,6 +300,25 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
     expect((await plan()).store.blockers).toMatchObject([{ kind: "setup-running" }]);
     expect(await applyStore(approved, [])).toMatchObject({ result: "blocked", schemaVersion: 9 });
     expect(schema()).toBe(9);
+  });
+
+  test("a Store file with a second name stops the run, and the step on the screen works", async () => {
+    makeStore(9);
+    const file = path.join(store, "store.db");
+    const other = path.join(root, "other.db");
+    linkSync(file, other);
+    const before = readFileSync(other);
+    expect((await plan()).store.blockers).toMatchObject([{ kind: "hard-link", text: expect.stringContaining("store.db"), nextAction: expect.stringContaining("copy each of these files") }]);
+    copyFileSync(file, `${file}.copy`);
+    rmSync(file);
+    renameSync(`${file}.copy`, file);
+    const approved = await approve();
+    expect(approved.plan.store.blockers).toEqual([]);
+    linkSync(file, path.join(root, "again.db"));
+    expect(await readBlockersAgain(approved.plan, store)).toMatchObject([{ kind: "hard-link" }]);
+    rmSync(path.join(root, "again.db"));
+    expect(await applyStore(approved, [])).toMatchObject({ result: "converted" });
+    expect(readFileSync(other)).toEqual(before);
   });
 
   test("a copy that stays too old keeps the Store and the projects as they are", async () => {

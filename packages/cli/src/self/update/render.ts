@@ -153,7 +153,7 @@ function storeLines(plan: UpdatePlan): string[] {
       "  If another computer uses this same Store folder, update Make Docs there first.",
     );
   }
-  if (store.unfinishedToolUpdates > 0) lines.push(`  ${count(store.unfinishedToolUpdates, "earlier update")} of the tool did not save ${store.unfinishedToolUpdates === 1 ? "its" : "their"} result. The versions above are the real ones.`);
+  if (store.unfinishedToolUpdates > 0) lines.push(`  ${count(store.unfinishedToolUpdates, "earlier update")} of the tool did not save ${store.unfinishedToolUpdates === 1 ? "its" : "their"} result. The versions above come from the files. After your Yes, Make Docs first asks ${store.unfinishedToolUpdates === 1 ? "that copy" : "those copies"} for the real version.`);
   return [...lines, ""];
 }
 

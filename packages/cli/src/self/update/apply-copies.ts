@@ -2,9 +2,11 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { finishToolUpdate, saveToolUpdateIntent, ToolRecordError } from "../../store/tool-operations";
 import type { ApplyCopies, ApprovedPlan, CopyResult } from "./apply-types";
-import { findToolCopies, planToolCopies, type PlannedCopy } from "./copies";
-import { askVersion, managerCommand, personCommand, runProgram, type ProgramResult, type RunProgram } from "./programs";
+import { findToolCopies, planToolCopies, type PlannedCopy, type ToolCopy } from "./copies";
+import { managerCommand, personCommand } from "./manager-command";
+import { askVersion, runProgram, type ProgramResult, type RunProgram } from "./programs";
 import { createSearchScope, type SearchScope } from "./search-scope";
+import { hasNoIntentTable } from "./tool-records";
 import { compareVersions } from "./version";
 
 /**
@@ -32,19 +34,36 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
   let stop: string | null = null;
   const loseStore = (reason: string): void => { stop = "The Store could not save a record."; options.onStoreLost?.(reason); };
 
-  // The person said Yes, so the earlier runs get their results first (R-LIFE-14).
-  try {
-    for (const record of approved.plan.toolRecords) {
-      finishToolUpdate(approved.storeRoot, record.operationId, {
-        status: record.result === "finished" ? "completed" : "failed",
-        details: { versionAfter: record.versionNow, outcome: record.result === "finished" ? "found-after-stop" : record.result === "unchanged" ? "stopped-before-change" : "abandoned" },
-      });
+  // The person said Yes, so a copy can start now. First each copy of an earlier run must say what
+  // its files say. When one answer is not clear, nothing changes (R-LIFE-14, R-LIFE-15).
+  const unclear = await askEarlierCopies(approved, scope, run, options.signal);
+  if (unclear.length > 0) {
+    stop = "The result of another copy is not known.";
+    for (const { copy, versionNow } of unclear) {
+      const planned = approved.plan.copies.find((entry) => entry.packageRoot === copy.packageRoot);
+      const entry: CopyResult = {
+        copy: planned ?? { ...copy, action: "named-only", target: approved.plan.version, reason: null, nextAction: null },
+        result: "unknown", versionNow, nextAction: personCommand(copy, approved.plan.version),
+        reason: `An earlier update of this copy can be half done. Its files say ${copy.version ?? "no version"}, and ${versionNow === null ? "the copy does not answer" : `the copy says ${versionNow}`}. Make Docs did not touch it.`,
+      };
+      results.push(entry);
+      options.onResult?.(entry);
     }
-  } catch (error) {
-    loseStore(message(error));
+  } else if (!options.signal?.aborted) {
+    try {
+      for (const record of approved.plan.toolRecords) {
+        finishToolUpdate(approved.storeRoot, record.operationId, {
+          status: record.result === "finished" ? "completed" : "failed",
+          details: { versionAfter: record.result === "no-target" ? null : record.versionInFiles, outcome: record.result === "finished" ? "found-after-stop" : record.result === "unchanged" ? "stopped-before-change" : "abandoned" },
+        });
+      }
+    } catch (error) {
+      loseStore(message(error));
+    }
   }
 
   for (const copy of approved.plan.copies) {
+    if (unclear.some((entry) => entry.copy.packageRoot === copy.packageRoot)) continue;
     const done = (result: CopyResult["result"], versionNow: string | null, reason: string | null = null, nextAction: string | null = null): void => {
       const entry: CopyResult = { copy, result, versionNow, reason, nextAction };
       results.push(entry);
@@ -105,6 +124,24 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
   }
   return results;
 };
+
+interface UnclearCopy { copy: ToolCopy; versionNow: string | null }
+
+/** The copies whose answer is not the version in their files. It starts each copy one time and changes nothing. */
+async function askEarlierCopies(approved: ApprovedPlan, scope: SearchScope, run: RunProgram, signal: AbortSignal | undefined): Promise<UnclearCopy[]> {
+  const { plan } = approved;
+  const copies = new Map<string, ToolCopy>();
+  for (const record of plan.toolRecords) if (record.result !== "no-target") copies.set(record.copy.packageRoot, record.copy);
+  // Nothing says if an earlier npm run left such a copy whole, so only the copy can say it.
+  if (hasNoIntentTable(plan.store.from)) for (const copy of plan.copies) if (copy.action === "update") copies.set(copy.packageRoot, copy);
+  const unclear: UnclearCopy[] = [];
+  for (const copy of copies.values()) {
+    if (signal?.aborted) break;
+    const versionNow = await askVersion(scope, copy, run);
+    if (versionNow === null || (copy.version !== null && versionNow !== copy.version)) unclear.push({ copy, versionNow });
+  }
+  return unclear;
+}
 
 const message = (error: unknown): string => error instanceof ToolRecordError || error instanceof Error ? error.message : String(error);
 

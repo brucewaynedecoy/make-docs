@@ -231,7 +231,7 @@ function modulesFolders(scope: SearchScope, folder: SearchScope["folders"][numbe
   });
 }
 
-function readPackage(scope: SearchScope, packageRoot: string): { version: string | null } | null {
+export function readPackage(scope: SearchScope, packageRoot: string): { version: string | null } | null {
   const text = scope.readFile(path.join(packageRoot, "package.json"));
   if (text === null) return null;
   try {

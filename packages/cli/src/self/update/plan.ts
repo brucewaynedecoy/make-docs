@@ -71,7 +71,7 @@ export interface BuildUpdatePlanOptions {
   /** Where the search for copies looks. A caller can give another scope. */
   scope?: SearchScope;
   runningScript?: string;
-  /** How the review of a stopped tool update asks a copy and the computer. A test can replace it. */
+  /** How the review of a stopped tool update looks for a package manager that works now. A test can replace it. */
   toolRecords?: ToolRecordOptions;
 }
 
@@ -87,7 +87,7 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
     const folders = [...new Set([currentFolder, ...facts.checkouts.map((checkout) => checkout.rootPath)])].filter((folder) => existsSync(folder));
     const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1] });
     const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version));
-    const records = await reviewToolRecords(scope, facts, copies, options.toolRecords);
+    const records = reviewToolRecords(scope, facts, copies, options.toolRecords);
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     const plan: UpdatePlan = {
       schemaVersion: 1, version: packageMeta.version,
