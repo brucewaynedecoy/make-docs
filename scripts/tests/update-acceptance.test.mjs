@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { hash, snapshot } from '../acceptance/bytes.mjs';
-import { refusedWithoutWrites } from ../acceptance/mcp.mjs;
+import { refusedWithoutWrites } from '../acceptance/mcp.mjs';
 import { checkTerminal, terminal } from '../acceptance/terminal.mjs';
 import { Fleet } from '../fleet/fleet.mjs';
 import { makeLink, setMode } from '../fleet/guard.mjs';
