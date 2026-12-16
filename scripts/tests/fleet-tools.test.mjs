@@ -70,13 +70,19 @@ test('a command stops when one folder is empty or outside the fleet', () => {
 
 const ENVIRONMENT_KEYS = ['HOME', 'USERPROFILE', 'MAKE_DOCS_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR', 'COPILOT_HOME', 'XDG_CONFIG_HOME', 'NPM_CONFIG_USERCONFIG', 'NPM_CONFIG_CACHE', 'GIT_CONFIG_GLOBAL', 'TMPDIR', 'TMP', 'TEMP', ...(process.platform === 'win32' ? ['APPDATA', 'LOCALAPPDATA'] : [])];
 
-/** Every file, folder, and link of a folder, with the bytes. */
-function contents(folder) {
-  return Object.fromEntries(readdirSync(folder, { recursive: true }).sort().map(name => {
-    const target = path.join(folder, name);
-    const found = lstatSync(target);
-    return [name, found.isSymbolicLink() ? `link:${readlinkSync(target)}` : found.isFile() ? readFileSync(target, 'base64') : 'folder'];
-  }));
+/**
+ * Every file, folder, and link of a folder, with a digest of the bytes. It never follows a link:
+ * a recursive `readdirSync` does, and a fleet has links to the commands of the system.
+ */
+function contents(folder, name = '', found = {}) {
+  for (const item of readdirSync(path.join(folder, name), { withFileTypes: true })) {
+    const place = path.join(name, item.name);
+    const target = path.join(folder, place);
+    if (item.isSymbolicLink()) found[place] = `link:${readlinkSync(target)}`;
+    else if (item.isDirectory()) { found[place] = 'folder'; contents(folder, place, found); }
+    else found[place] = item.isFile() ? `${lstatSync(target).size} ${createHash('sha256').update(readFileSync(target)).digest('hex')}` : 'other';
+  }
+  return found;
 }
 
 /**
