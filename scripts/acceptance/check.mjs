@@ -6,7 +6,8 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { assertDatabase, assertInside, copyFile, removePlace } from '../fleet/guard.mjs';
 import { PACKAGE_NAME } from '../fleet/packages.mjs';
-import { assertCopies } from '../tests/fleet-proof.mjs';
+import { assertCopies, assertFolderText } from '../tests/fleet-proof.mjs';
+import { unpluggedFolder } from '../fleet/states.mjs';
 import { digest, hash, snapshot } from './bytes.mjs';
 import { save } from './candidate.mjs';
 
@@ -58,6 +59,11 @@ export function observe(c) {
   const copies = {};
   for (const copy of c.copies) {
     const pkg = path.join(copy.modules, PACKAGE_NAME, 'package.json');
+    if (!existsSync(pkg)) {
+      assert(!lstatSync(copy.command, { throwIfNoEntry: false }));
+      copies[copy.name] = null;
+      continue;
+    }
     const manifest = JSON.parse(readFileSync(assertInside(root, pkg)));
     assert.equal(manifest.name, PACKAGE_NAME);
     assert.equal(realpathSync(copy.command), assertInside(root, copy.script));
@@ -69,6 +75,10 @@ export function observe(c) {
   for (const name of readdirSync(c.store).filter(name => name.endsWith('.backup'))) backups[name] = database(c, name);
   const projects = {};
   for (const row of store.checkouts) {
+    if (row.root_path === unpluggedFolder()) {
+      projects.unplugged = { exists: false, row };
+      continue;
+    }
     const name = path.relative(c.work, row.root_path);
     const folder = assertInside(root, c.project(name));
     const blocks = Object.fromEntries(ROUTERS.map(file => [file, router(assertInside(root, path.join(folder, file)))]));
@@ -97,9 +107,10 @@ export function unchanged(before, after) {
   assert.equal(digest(after), digest(before), 'Computer or Store changed');
 }
 
-function checkCopies(c, state, version) {
-  const copies = { nvm: version, homebrew: version };
-  for (const name of Object.keys(copies)) assert.deepEqual(state.copies[name], { version, printed: version }, name);
+function checkCopies(c, state, version, copies = { nvm: version, homebrew: version }) {
+  for (const [name, expected] of Object.entries(copies)) {
+    assert.deepEqual(state.copies[name], expected && { version: expected, printed: expected }, name);
+  }
   assertCopies(c, copies);
 }
 
@@ -179,9 +190,11 @@ export function starting(c, before, plan) {
 
 export function finished(c, before, after, plan) {
   if (plan.skip.includes('hard-link')) checkLinks(c, after);
-  checkCopies(c, after, c.fleet.newest);
+  const installed = Object.entries(before.copies);
+  const changed = c.copies.filter(copy => before.copies[copy.name] && before.copies[copy.name].version !== c.fleet.newest);
+  checkCopies(c, after, c.fleet.newest, Object.fromEntries(installed.map(([name, copy]) => [name, copy && c.fleet.newest])));
   assert.equal(after.store.schema, 10);
-  assert.deepEqual(after.store.locks, []);
+  assert.deepEqual(after.store.locks, before.store.locks);
   assert.equal(after.remotes, before.remotes, 'A Git remote changed');
   assert.deepEqual(Object.keys(after.projects), Object.keys(before.projects));
   for (const table of ['installation_operations', 'installation_steps', 'tool_operations']) {
@@ -189,14 +202,15 @@ export function finished(c, before, after, plan) {
     assert(before.store.rows[table].every(h => kept.has(h)), table + ' lost history');
   }
   const added = after.store.tools.filter(row => !before.store.tools.some(old => old.operation_id === row.operation_id));
-  assert.equal(added.length, 2, 'One saved npm operation per copy');
+  assert.equal(added.length, plan.schema === 6 ? 0 : changed.length, 'One saved npm operation per changed copy on schema 9+');
   assert(added.every(row => row.status === 'completed'), 'Unfinished npm operation');
-  assert(after.store.operations.every(row => row.status === 'completed'), 'Unfinished project operation');
+  const unfinished = state => state.store.operations.filter(row => row.status !== 'completed');
+  assert.deepEqual(unfinished(after), unfinished(before), 'Unfinished project operation');
   const backups = Object.entries(after.backups).filter(([name]) => !(name in before.backups));
-  if (plan.schema === 9) {
-    assert(backups.length > 0, 'Missing schema 9 backup');
+  if (plan.schema < 10) {
+    assert(backups.length > 0, 'Missing Store backup');
     for (const [name, backup] of backups) {
-      assert.equal(backup.schema, 9, name);
+      assert.equal(backup.schema, plan.schema, name);
       for (const [table, rows] of Object.entries(before.store.rows)) {
         const saved = new Set(backup.rows[table]);
         assert(rows.every(h => saved.has(h)), name + ' lost rows in ' + table);
@@ -206,9 +220,9 @@ export function finished(c, before, after, plan) {
   for (const [name, old] of Object.entries(before.backups)) assert.equal(digest(after.backups[name]), digest(old), name);
 
   const write = [...plan.update, ...plan.branch];
-  const allowed = new Set(write.flatMap(name => ROUTERS.map(file => 'work/' + name + '/' + file)));
+  const allowed = new Set(write.flatMap(name => (plan.files ?? ROUTERS).map(file => 'work/' + name + '/' + file)));
   for (const file of changes(before.files, after.files)) {
-    if (file.startsWith('home/.make-docs/store.db') || c.copies.some(copy => file.startsWith(path.relative(c.root, copy.prefix) + '/'))) continue;
+    if (file.startsWith('home/.make-docs/store.db') || changed.some(copy => file.startsWith(path.relative(c.root, copy.prefix) + '/'))) continue;
     if (write.some(name => file.startsWith('work/' + name + '/.make-docs/backup/operations/') && !(file in before.files))) continue;
     assert(allowed.has(file), 'Unexpected change: ' + file);
     assert.equal(before.files[file].split(':')[0], after.files[file].split(':')[0], file + ' mode');
@@ -220,6 +234,7 @@ export function finished(c, before, after, plan) {
       continue;
     }
     checkProject(project, NEW, c.fleet.newest, name);
+    if (plan.schema === 6) assertFolderText(file => readFileSync(assertInside(c.fleet.root, path.join(c.project(name), file))), 'new', name);
     assert.equal(project.row.checkout_id, old.row.checkout_id, name);
     assert.equal(project.row.project_id, old.row.project_id, name);
     const manifest = row => JSON.parse(row.manifest_json);

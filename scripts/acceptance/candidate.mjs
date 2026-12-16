@@ -14,7 +14,6 @@ export function save(root, name, value) {
 }
 
 export function pack() {
-  if (process.platform === 'win32') throw new Error('Acceptance needs a Unix PTY. Windows still needs ConPTY.');
   const requested = path.join(os.tmpdir(), `make-docs-fleet-acceptance-${Date.now()}-${process.pid}`);
   assert(!existsSync(requested), 'Use a fresh fleet.');
   const build = new Fleet({ root: requested, offline: true });
@@ -27,6 +26,17 @@ export function pack() {
     cwd: assertFolder(root, cwd), env, maxBuffer: 128 * 1024 * 1024,
   });
   const commit = git('rev-parse', 'HEAD').toString().trim();
+  // Shards and release checks can consume the exact same reviewed bytes.
+  if (process.env.MAKE_DOCS_FLEET_CANDIDATE) {
+    const candidate = path.resolve(process.env.MAKE_DOCS_FLEET_CANDIDATE);
+    const sha256 = createHash('sha256').update(readFileSync(candidate)).digest('hex');
+    assert.equal(sha256, process.env.MAKE_DOCS_FLEET_SHA256, 'Set MAKE_DOCS_FLEET_SHA256 to the reviewed SHA-256');
+    const { version, integrity } = describeTarball(candidate);
+    const metadata = { root, runnerCommit: commit, candidate, sha256, version, integrity, node: process.version, platform: process.platform };
+    save(root, 'candidate.json', metadata);
+    return metadata;
+  }
+  assert.notEqual(process.platform, 'win32', 'Use MAKE_DOCS_FLEET_CANDIDATE and MAKE_DOCS_FLEET_SHA256 on Windows');
   const input = git('archive', commit, 'package.json', 'package-lock.json', 'tsconfig.base.json', 'packages', 'scripts');
   build.run('tar', ['-xf', '-'], { cwd, env, input });
   const cli = assertFolder(root, path.join(cwd, 'packages/cli'));

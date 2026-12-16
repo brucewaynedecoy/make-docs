@@ -12,11 +12,11 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 export const ROUTERS = ['AGENTS.md', 'CLAUDE.md'];
 const FOLDERS = ['.make-docs', '.make-docs/system', ...['contracts', 'prompts', 'references', 'templates'].map(name => `.make-docs/system/${name}`), 'docs', ...['designs', 'plans', 'prd', 'work'].map(name => `docs/${name}`)];
 /** The 22 managed files in the folders of a project. AGENTS.md and CLAUDE.md of the project are not here. */
-const FOLDER_FILES = FOLDERS.flatMap(folder => ROUTERS.map(file => `${folder}/${file}`)).sort();
+export const FOLDER_FILES = FOLDERS.flatMap(folder => ROUTERS.map(file => `${folder}/${file}`)).sort();
 
 // SHA-256 of the files that the published packages write. AGENTS.md and CLAUDE.md have the same text.
 const FOLDER_TEXT = { old: '0fcb3262d3c6ed5bb1a5601f601835499a1ccd3964d3c2fa1a8c060e2894ebc0', new: '4473b29a1b1c5dab751a26f815b66721a8b09689b734ecf584cf0abcf060f411' };
-const ROUTER_TEXT = {
+export const ROUTER_TEXT = {
   '2.0.9': 'f853bac8cea8de2d342d5f97412e2be8a31537813fd0872d35e73d1b3828793c',
   '2.1.1': '0a63d3e91837b248ef85388701091ff86e26be9f1955ea36a3dac553148e54f1',
   '2.1.2': 'dcf216521d0264ee552bd8269ff618e12d8da94f956c2a40ff587dc4e56f1426',
@@ -29,6 +29,10 @@ const ROUTER_TEXT = {
 };
 /** The project config with its own ID and name taken out. */
 const CONFIG_TEXT = { old: '46e45111bd2b559d383da143eb8b4f686b42bc3c9b1e2b98d661867843ebccbf', new: '978cd621a3986b910ffedb89dadfc62d7b8a72847298b3d6c838696875421e2c' };
+
+export function assertFolderText(bytes, age, label) {
+  assert.equal(digest(FOLDER_FILES.map(name => `${name} ${digest(bytes(name))}\n`).join('')), FOLDER_TEXT[age], `${label}a managed file in a folder has other bytes.`);
+}
 
 const SETUP = 'Set up Make Docs';
 const UPDATE = 'Update Make Docs';
@@ -114,7 +118,7 @@ export function assertProject(computer, facts, project, expected, { read } = {})
   }
   if (expected.record !== null) {
     const age = expected.text[1] === '2.0.9' ? 'old' : 'new';
-    assert.equal(digest(FOLDER_FILES.map(name => `${name} ${digest(bytes(name))}\n`).join('')), FOLDER_TEXT[age], `${label}a managed file in a folder has other bytes.`);
+    assertFolderText(bytes, age, label);
     const config = bytes('.make-docs/config.yaml').toString('utf8');
     const id = /projectId: ([0-9a-f-]{36})/.exec(config)?.[1];
     assert(id, `${label}the config has no project ID.`);
