@@ -1929,7 +1929,7 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **Resolution**: Closed on 2026-12-15. No agent, access rule, MCP tool, or `--yes` can approve the update. The limit is open in the guides: a terminal alone cannot prove that a person typed the answer. [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-12 has the rule.
 
-### D-102 Test Runs Could Leave Unfinished Installations in a User Store
+### D-103 Test Runs Could Leave Unfinished Installations in a User Store
 
 | Status | Decision | Follow-Up |
 | --- | --- | --- |
