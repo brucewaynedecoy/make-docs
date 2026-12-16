@@ -865,7 +865,7 @@ function runLocalPackedSmoke() {
       if (plan.tools.length !== 1 || plan.tools[0].result !== "named-only" || !plan.tools[0].nextAction) throw new Error(`${label} did not only name the one detached copy: ${JSON.stringify(plan.tools)}`);
     } else {
       assertOutputContains(run.stdout, "Make Docs tool: 1 copy", `${label} did not find the one detached copy.`);
-      assertOutputContains(run.stdout, process.platform === "win32" ? "Make Docs cannot tell what installed this copy." : "This copy is a link to a source folder.", `${label} did not name the detached copy as a copy that it leaves alone.`);
+      assertOutputContains(run.stdout, "This copy is a link to a source folder.", `${label} did not name the detached copy as a copy that it leaves alone.`);
       assertOutputContains(run.stdout, "Nothing changed.", `${label} did not say that nothing changed.`);
     }
     if (existsSync(updateNpmMark)) throw new Error(`${label} started a package manager.`);
