@@ -1,6 +1,7 @@
 import { commandPathWord } from "../../project-folder-next-action";
 import { SELF_PACKAGE_NAME } from "../install-manager";
 import type { CopyResult, ProjectCommit, ProjectResult, RenderEnd, UpdateOutcome } from "./apply-types";
+import { behindGuidance, behindNote } from "./behind-guidance";
 import type { UpdatePlan } from "./plan";
 import type { PlannedProject } from "./projects";
 import { agentEntryLines, count, finish, homePath, list, names, olderSkillLines, personRow, stepLines } from "./render";
@@ -119,6 +120,7 @@ const commitMessage = (plan: UpdatePlan): string => `Update Make Docs to ${plan.
 
 function commitStep(plan: UpdatePlan, commits: readonly RepositoryCommit[]): string[] {
   const lines = [
+    ...behindGuidance(commits.filter((commit) => commit.files.length > 0), "person"),
     "Save the change in Git. Make Docs does not commit. Each command names only the files that this run changed.",
     "The old files are also in `.make-docs/backup` of each project. You do not have to commit that folder.",
   ];
@@ -148,7 +150,7 @@ function commitNotes(commit: RepositoryCommit): string[] {
   const own = commit.ownText.filter((file) => !commit.add.includes(file));
   return [
     ...(commit.branch === null ? ["No branch is open here. Open a branch before you commit."] : []),
-    ...(commit.behind ? [`Branch ${commit.branch} is ${count(commit.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
+    ...behindNote(commit),
     ...(own.length > 0 ? [`Careful: ${list(own)} also ${own.length === 1 ? "has" : "have"} your own text that is not committed. This command commits it too.`] : []),
     ...(whole.length > 0 ? [`Careful: ${list(whole)} ${whole.length === 1 ? "was" : "were"} here before, but Git does not have ${whole.length === 1 ? "it" : "them"} yet. This command commits the whole file, also your own text.`] : []),
   ];
@@ -169,6 +171,7 @@ function commitCommand(plan: UpdatePlan, commit: RepositoryCommit): string[] {
 function agentText(plan: UpdatePlan, commits: readonly RepositoryCommit[]): string[] {
   return [
     "Or paste this text to your agent:",
+    ...behindGuidance(commits, "agent").map((line) => `  ${line}`),
     `  Commit the Make Docs update. Make one commit in each folder below, with the message "${commitMessage(plan)}". Commit only the files that I name, and keep all other changes as they are. Use \`git add\` first for a file that is new. Do not push.`,
     ...commits.flatMap((commit) => [
       `  Folder: ${homePath(plan, commit.repository)}`,
@@ -176,7 +179,7 @@ function agentText(plan: UpdatePlan, commits: readonly RepositoryCommit[]): stri
         ? [`    Files: ${commit.files.map((file) => `${file}${commit.add.includes(file) ? " (new)" : ""}`).join(", ")}`]
         : ["    Files, one on each line:", ...commit.files.map((file) => `      ${file}${commit.add.includes(file) ? "   (new)" : ""}`)]),
       ...(commit.branch === null ? ["    No branch is open here. Ask me which branch to use."] : []),
-      ...(commit.behind ? ["    Run `git pull` first. Stop and tell me if it does not work."] : []),
+      ...behindNote(commit).map((line) => `    ${line}`),
       ...(commit.ownText.length > 0 ? [`    ${list(commit.ownText)} also ${commit.ownText.length === 1 ? "has" : "have"} my own text. Ask me before you commit ${commit.ownText.length === 1 ? "it" : "them"}.`] : []),
     ]),
   ];

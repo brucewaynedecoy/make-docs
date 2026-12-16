@@ -235,7 +235,7 @@ function projectRow(plan: UpdatePlan, project: PlannedProject, files: string | n
     `  ${project.name.padEnd(width)}   ${homePath(plan, project.root)}   ${branch}${files ? `   ${files}` : ""}`,
     ...(project.otherWork ? ["      You have other uncommitted work here. It stays as it is."] : []),
     ...(own.length > 0 ? [`      ${list(own)} also ${own.length === 1 ? "has" : "have"} a change that is not committed. It stays.`] : []),
-    ...(project.git?.behind ? [`      ${count(project.git.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
+    ...(project.git?.behind ? [`      ${count(project.git.behind, "commit")} behind (last known). Local Git data may be stale. Follow the checks in the update results before committing.`] : []),
   ];
 }
 

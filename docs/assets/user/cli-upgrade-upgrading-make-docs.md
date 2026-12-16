@@ -256,7 +256,7 @@ The update changes the branch that is open now. The screen names it. Your other 
 
 After you change to a branch with the old files, Make Docs commands can stop with `upgrade-required`. Merge the updated branch, or run `make-docs update` again.
 
-When a branch is behind its remote, the screen says how many commits, as last known. Run `git pull` before you commit. Make Docs never runs `git pull` or `git fetch`.
+When a branch is behind its remote, the screen says how many commits, as last known. This count can be old. Before you commit, follow the checks on the end screen: fetch, then compare the branch with its remote and with your local work. If a check fails, stop and skip that folder. If every check passes and the branch is still behind, only you can fast-forward it, and only to the commit hash that you checked. Then check the planned files again. An agent asks you before it fetches, and it never merges or pulls. Make Docs never runs `git pull` or `git fetch`.
 
 ## Scripts
 
