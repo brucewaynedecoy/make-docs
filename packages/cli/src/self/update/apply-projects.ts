@@ -4,7 +4,7 @@ import { prepareSetupProjectRecoveryReview } from "../../setup-project-recovery"
 import { readInstallationStatus, recoverInstallationOperation } from "../../store/installation-state";
 import { withStoreReadCopyRoot } from "../../store/paths";
 import { ProjectNameInvalidError, ProjectNameTakenError } from "../../store/project-register";
-import { withStoreReadCopy } from "../../store/store-read-copy";
+import { isSameStoreFile, withStoreReadCopy } from "../../store/store-read-copy";
 import type { InstallPlan } from "../../types";
 import { readPackageMeta } from "../../utils";
 import type { ApplyProjects, ProjectCommit, ProjectResult } from "./apply-types";
@@ -69,7 +69,7 @@ async function applyProject(storeRoot: string, shown: PlannedStore, approved: Pl
     const answer = await withStoreReadCopy(storeRoot, async (facts, folder) => {
       if (facts.state === "absent") return storeLost("it is not there.");
       if (facts.needsChange) return storeLost("it still has the old format.");
-      if (facts.identity !== shown.identity) return storeLost("another Store is in the Store folder now.");
+      if (!isSameStoreFile(facts.identity, shown.identity)) return storeLost("another Store is in the Store folder now.");
       if (facts.pendingToolOperations.length > 0) return { reason: "An update of the tool has no saved result. The Store refuses every project change until then.", nextStep: AGAIN };
       try {
         return { again: await planProjectAgain(facts, approved.checkoutId!, { packageMeta: readPackageMeta(), privateFolder: folder.git }) };

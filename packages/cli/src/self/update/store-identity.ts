@@ -1,11 +1,12 @@
 import { lstatSync } from "node:fs";
 import { classifyStoreCheckpoint9State } from "../../store/database";
 import { getStoreDatabasePath } from "../../store/paths";
+import { isSameStoreFile, storeFileIdentity } from "../../store/store-read-copy";
 import { storeFilesWithSecondName } from "./hard-links";
 
 /** The Store that the screen showed. */
 export interface StoreMark {
-  /** The number of the database file on its disk. Null: there is no Store. */
+  /** The number and the creation time of the database file. Null: there is no Store. */
   identity: string | null;
   schemaVersion: number | null;
 }
@@ -16,7 +17,7 @@ export interface StoreMark {
  */
 export function storeDifference(storeRoot: string, shown: StoreMark): string | null {
   const stat = lstatSync(getStoreDatabasePath(storeRoot), { bigint: true, throwIfNoEntry: false });
-  const now = markDifference({ identity: stat ? `${stat.dev}:${stat.ino}` : null, schemaVersion: shown.schemaVersion }, shown);
+  const now = markDifference({ identity: stat ? storeFileIdentity(stat) : null, schemaVersion: shown.schemaVersion }, shown);
   if (now !== null || !stat) return now;
   const linked = storeFilesWithSecondName(storeRoot);
   if (linked.length > 0) return `${linked.join(", ")} in the Store folder now has a second name in another place (a hard link).`;
@@ -28,7 +29,7 @@ export function storeDifference(storeRoot: string, shown: StoreMark): string | n
 export function markDifference(now: StoreMark, shown: StoreMark): string | null {
   if (now.identity === null && shown.identity !== null) return "The Store is not there any more.";
   if (now.identity !== null && shown.identity === null) return "There is a Store now, and the screen showed none.";
-  if (now.identity !== shown.identity) return "Another Store is in the Store folder now.";
+  if (!isSameStoreFile(now.identity, shown.identity)) return "Another Store is in the Store folder now.";
   if (now.schemaVersion !== shown.schemaVersion) return `The Store has schema ${now.schemaVersion} now, and the screen showed schema ${shown.schemaVersion}.`;
   return null;
 }

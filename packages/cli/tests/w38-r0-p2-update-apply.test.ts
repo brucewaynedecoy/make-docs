@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync, type BigIntStats } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -19,6 +19,7 @@ import { packageManagerWorks } from "../src/self/update/manager-command";
 import { runProgram, stopProgram, type ProgramResult, type RunProgram } from "../src/self/update/programs";
 import { createSearchScope, type SearchScope } from "../src/self/update/search-scope";
 import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
+import { isSameStoreFile, storeFileIdentity } from "../src/store/store-read-copy";
 import { readPackageMeta } from "../src/utils";
 import { cleanupTempDir, createTempDir } from "./helpers";
 
@@ -441,6 +442,16 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
     expect(results).toMatchObject([{ result: "not-run" }]);
     expect(calls).toEqual([]);
     expect(toolRows()).toMatchObject([{ status: "pending" }]);
+  });
+
+  test("a new Store file that gets the number of the deleted one is another Store", () => {
+    const file = (birthtimeNs: bigint, ctimeNs: bigint) => storeFileIdentity({ dev: 1n, ino: 7n, birthtimeNs, ctimeNs } as BigIntStats);
+    expect(isSameStoreFile(file(10n, 90n), file(10n, 50n))).toBe(true);
+    expect(isSameStoreFile(file(60n, 90n), file(10n, 50n))).toBe(false);
+    expect(isSameStoreFile(file(60n, 60n), file(10n, 50n))).toBe(false);
+    // A disk without a creation time: the system gives the time of the last change, and each write moves it.
+    expect(isSameStoreFile(file(90n, 90n), file(50n, 50n))).toBe(true);
+    expect(isSameStoreFile(null, file(10n, 50n))).toBe(false);
   });
 
   test("a copy that only the person can update gets the saved newer version in its step", async () => {

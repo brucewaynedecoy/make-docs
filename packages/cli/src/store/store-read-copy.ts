@@ -41,7 +41,7 @@ export interface StoreReadFacts {
   state: "absent" | "ready";
   storeRoot: string;
   databasePath: string;
-  /** The number of the database file on its disk, to see later that it is the same Store. Null: there is no Store. */
+  /** The number and the creation time of the database file, to see later that it is the same Store. Null: there is no Store. */
   identity: string | null;
   /** The format of the real Store. Null: there is no Store. */
   schemaVersion: number | null;
@@ -84,10 +84,27 @@ export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreR
       if (readStat(path.join(storeRoot, name))?.isFile()) copyPrivate(path.join(storeRoot, name), path.join(copyRoot, name));
     }
     const facts = prepareCopy(storeRoot, copyRoot);
-    facts.identity = `${real.dev}:${real.ino}`;
+    facts.identity = storeFileIdentity(real);
     folder.assertOutside(facts.checkouts.map((checkout) => checkout.rootPath));
     return await withStoreReadCopyRoot(copyRoot, () => fn(facts, folder));
   }, yieldToEventLoop, options);
+}
+
+/**
+ * The number of a file alone is not enough: Linux can give the number of a deleted file to the next
+ * new file. So the creation time is also in it. Some disks do not save that time, and the system can
+ * then give the time of the last change. That moves with each write, so it stays out.
+ */
+export function storeFileIdentity(stat: BigIntStats): string {
+  const number = `${stat.dev}:${stat.ino}`;
+  return stat.birthtimeNs === stat.ctimeNs ? number : `${number}:${stat.birthtimeNs}`;
+}
+
+/** The creation time counts only when the first look could read it. */
+export function isSameStoreFile(now: string | null, shown: string | null): boolean {
+  if (now === null || shown === null) return now === shown;
+  const numberOf = (identity: string): string => identity.split(":").slice(0, 2).join(":");
+  return shown === numberOf(shown) ? numberOf(now) === shown : now === shown;
 }
 
 /** A copy keeps the rights of its source, so the copy gets owner-only rights of its own. */
