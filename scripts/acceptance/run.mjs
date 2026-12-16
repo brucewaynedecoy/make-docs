@@ -100,7 +100,8 @@ const demos = {
 const [selection = 'all', ...extra] = process.argv.slice(2);
 assert(!extra.length && ['all', 'pack', ...Object.keys(demos)].includes(selection), 'Choose pack, all, or D1 to D5');
 const started = Date.now();
-const { root, candidate, integrity } = pack();
+const metadata = pack();
+const { root, candidate, integrity } = metadata;
 const fleet = new Fleet({ root, candidate });
 const results = {};
 try {
@@ -120,7 +121,7 @@ try {
     }
     results[id].seconds = (Date.now() - begin) / 1000;
     console.log(id, results[id].status, results[id].seconds, 's');
-    save(root, 'results.json', results);
+    save(root, 'results.json', { ...metadata, evidence: path.join(root, 'evidence'), results });
   }
   save(root, 'requests.jsonl', readFileSync(fleet.server.log, 'utf8'));
 } finally { fleet.stop(); }

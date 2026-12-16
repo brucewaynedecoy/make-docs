@@ -4,6 +4,15 @@ Run from the repository root on macOS or Linux with Git, tar, Node 24+, npm,
 Python 3.9+, access to the public npm registry, and one free loopback port.
 The driver creates real pseudo-terminals. The caller can be a CI job.
 Windows still needs a ConPTY driver, Windows command shims and lock checks.
+On a GitHub Linux runner, check out the commit and select Node 24 or newer.
+Use this single step from the repository root. It builds its own dependencies.
+
+```yaml
+- run: node scripts/acceptance/run.mjs all
+  env:
+    TMPDIR: ${{ runner.temp }}
+```
+
 Run the demonstrations serially. During D4 a concurrent Make Docs install
 anywhere on the host can correctly block recovery, even in another fleet.
 
@@ -38,7 +47,7 @@ A partial mapping leaves the variants named in the last column open.
 ## Read the evidence
 
 The first line names a fresh temporary fleet's `evidence` folder. Start with
-`candidate.json` (commit and SHA-256), then open a case's `terminal.txt`,
+`results.json` (commit, SHA-256, evidence path and times), then open a case's `terminal.txt`,
 `terminal.json` (keys requested, question count and exit), `changes.json`,
 `before.json` and `after.json`. D4 also saves npm starts, exits and kill
 points in `trace.jsonl`. Keep the fleet private. It contains disposable

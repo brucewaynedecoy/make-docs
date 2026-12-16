@@ -105,13 +105,14 @@ export class Fleet {
     this.node = path.join(tools, WINDOWS ? 'node.exe' : 'node');
     if (!existsSync(this.node)) copyFile(this.root, realpathSync(process.execPath), this.node, constants.COPYFILE_FICLONE);
     const npm = path.join(tools, 'npm');
-    if (!existsSync(npm)) copyFolder(this.root, realNpmPackage(), npm, { dereference: true, mode: constants.COPYFILE_FICLONE });
+    if (!existsSync(npm)) copyFolder(this.root, realNpmPackage(), npm, { verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
     this.npm = { file: this.node, args: [path.join(npm, 'bin', 'npm-cli.js')] };
     // The system folders can hold a real npm or make-docs. Link every other command instead.
     if (!WINDOWS && !existsSync(this.systemPath)) {
       makeFolder(this.root, this.systemPath);
       makeLink(this.root, this.git, path.join(this.systemPath, 'git'), { system: true });
       for (const folder of ['/usr/bin', '/bin']) {
+        if (!lstatSync(folder).isDirectory()) continue; // /bin often aliases /usr/bin on Linux.
         for (const name of readdirSync(folder)) {
           const link = path.join(this.systemPath, name);
           if (!REPLACED_TOOLS.has(name) && !lstatSync(link, { throwIfNoEntry: false })) makeLink(this.root, path.join(folder, name), link, { system: true });
@@ -315,7 +316,7 @@ export class Computer {
     // a real computer. No copy can reach the real install folder.
     const node = path.join(bin, WINDOWS ? 'node.exe' : 'node');
     linkFile(root, this.fleet.node, node);
-    copyFolder(root, path.join(root, 'tools', 'npm'), path.join(modules, 'npm'), { mode: constants.COPYFILE_FICLONE });
+    copyFolder(root, path.join(root, 'tools', 'npm'), path.join(modules, 'npm'), { verbatimSymlinks: true, mode: constants.COPYFILE_FICLONE });
     for (const tool of ['npm', 'npx']) {
       if (WINDOWS) copyFile(root, path.join(modules, 'npm', 'bin', `${tool}.cmd`), path.join(bin, `${tool}.cmd`));
       else makeLink(root, path.join('..', 'lib', 'node_modules', 'npm', 'bin', `${tool}-cli.js`), path.join(bin, tool));

@@ -7,6 +7,7 @@ import { snapshot } from '../acceptance/bytes.mjs';
 import { checkTerminal, terminal } from '../acceptance/terminal.mjs';
 import { Fleet } from '../fleet/fleet.mjs';
 import { makeLink, setMode } from '../fleet/guard.mjs';
+import { packageFiles } from './fleet-proof.mjs';
 
 test('approval driver fails closed and really closes input', { skip: process.platform === 'win32' }, t => {
   const fleet = new Fleet({ root: path.join(os.tmpdir(), 'make-docs-fleet-controls-' + process.pid), offline: true });
@@ -20,6 +21,10 @@ test('approval driver fails closed and really closes input', { skip: process.pla
   assert.notEqual(initial['work/example/note'], read()['work/example/note']);
   makeLink(fleet.root, 'note', path.join(c.project('example'), 'link'));
   assert.match(read()['work/example/link'], /^link:.*:note$/);
+  c.write('pkg', 'index.js', '');
+  makeLink(fleet.root, fleet.systemPath, path.join(c.project('pkg'), 'commands'), { type: 'dir' });
+  assert.throws(() => packageFiles(fleet.root, c.project('pkg')), /Unexpected package link/);
+  assert.equal(read()['work/pkg/commands/git'], undefined);
 
   const prompt = `
     if (!process.stdin.isTTY || !process.stdout.isTTY) process.exit(10);

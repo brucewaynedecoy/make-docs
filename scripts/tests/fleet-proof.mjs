@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describeTarball, PACKAGE_NAME, PUBLISHED } from '../fleet/packages.mjs';
+import { assertFolder } from '../fleet/guard.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const ROUTERS = ['AGENTS.md', 'CLAUDE.md'];
@@ -61,18 +62,29 @@ const gitText = (computer, project, ...args) => {
 
 /** Each installed copy has exactly the files of the package, not only its version number. */
 const packages = new Map();
-function packageFiles(folder) {
-  return Object.fromEntries(readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter(item => item.isFile()).map(item => path.join(item.parentPath, item.name))
-    .map(file => [path.relative(folder, file).split(path.sep).join('/'), file]).filter(([name]) => !name.startsWith('node_modules/'))
-    .sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, file]) => [name, digest(readFileSync(file))]));
+export function packageFiles(root, folder) {
+  const files = {};
+  function visit(dir) {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, item.name);
+      assert(!item.isSymbolicLink(), 'Unexpected package link: ' + file);
+      if (dir === folder && item.name === 'node_modules') continue;
+      if (item.isDirectory()) visit(file);
+      else {
+        assert(item.isFile(), file);
+        files[path.relative(folder, file).split(path.sep).join('/')] = digest(readFileSync(file));
+      }
+    }
+  }
+  visit(assertFolder(root, folder));
+  return files;
 }
 function expectedPackage(fleet, version) {
   const key = `${fleet.root} ${version}`;
   if (!packages.has(key)) {
     const { file } = fleet.packages.find(item => item.version === version);
     describeTarball(file, PUBLISHED[version]?.integrity);
-    packages.set(key, packageFiles(fleet.unpack(version)));
+    packages.set(key, packageFiles(fleet.root, fleet.unpack(version)));
   }
   return packages.get(key);
 }
@@ -82,7 +94,7 @@ export function assertCopies(computer, copies) {
   for (const [name, version] of Object.entries(copies)) {
     if (!version) continue;
     const folder = path.join(computer.copy(name).modules, ...PACKAGE_NAME.split('/'));
-    assert.deepEqual(packageFiles(folder), expectedPackage(computer.fleet, version), `The files of the copy ${name} are not the files of ${version}.`);
+    assert.deepEqual(packageFiles(computer.fleet.root, folder), expectedPackage(computer.fleet, version), `The files of the copy ${name} are not the files of ${version}.`);
   }
 }
 
