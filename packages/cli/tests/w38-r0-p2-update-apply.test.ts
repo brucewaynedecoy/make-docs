@@ -258,8 +258,8 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
 
   test("a program that is stopped is the leader of its own group, and an ended one gets no signal", async () => {
     const mark = path.join(root, "child");
-    const script = `const c = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); require("node:fs").writeFileSync(${JSON.stringify(mark)}, JSON.stringify({ pid: process.pid, child: c.pid })); setInterval(() => {}, 1000);`;
-    const ended = runProgram(process.execPath, ["-e", script], { timeoutMs: 3_000 });
+    const script = `const c = require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" }); require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ pid: process.pid, child: c.pid })); setInterval(() => {}, 1000);`;
+    const ended = runProgram(process.execPath, ["-e", script, mark], { timeoutMs: 3_000 });
     const facts = await vi.waitFor(() => JSON.parse(readFileSync(mark, "utf8")) as { pid: number; child: number }, { timeout: 2_500 });
     // Only the leader gives its number to a group, so a signal to this group proves it.
     expect(process.kill(-facts.pid, 0)).toBe(true);
@@ -277,6 +277,9 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
 
   test("only a run that installs or removes Make Docs counts as a working package manager", () => {
     expect(packageManagerWorks(["npm install @brucewaynedecoy/make-docs@2.2.2"])).toBe(true);
+    expect(packageManagerWorks(["pnpm -g --silent add @brucewaynedecoy/make-docs"])).toBe(true);
+    expect(packageManagerWorks(["bun --global remove @brucewaynedecoy/make-docs"])).toBe(true);
+    expect(packageManagerWorks(["npm --silent view @brucewaynedecoy/make-docs"])).toBe(false);
     expect(packageManagerWorks(["/n/node /n/npm-cli.js install --global --prefix /a b/c @brucewaynedecoy/make-docs@2.2.2"])).toBe(true);
     expect(packageManagerWorks(["npm exec @brucewaynedecoy/make-docs@latest update", "npm install left-pad", "node /x/make-docs mcp"])).toBe(false);
     expect(packageManagerWorks(null)).toBeNull();

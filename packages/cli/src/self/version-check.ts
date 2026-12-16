@@ -115,7 +115,7 @@ function save(file: string, value: SavedCheck): void {
 /** One small read from the npm registry. It sends the package name and nothing else about this computer. */
 async function askNpm(env: NodeJS.ProcessEnv, signal: AbortSignal): Promise<string | null> {
   const registry = env.npm_config_registry || env.NPM_CONFIG_REGISTRY || "https://registry.npmjs.org/";
-  const address = new URL(`${SELF_PACKAGE_NAME.replace("/", "%2f")}/latest`, registry.endsWith("/") ? registry : `${registry}/`);
+  const address = new URL(`${SELF_PACKAGE_NAME.replaceAll("/", "%2f")}/latest`, registry.endsWith("/") ? registry : `${registry}/`);
   const response = await fetch(address, { signal, headers: { accept: "application/json", "user-agent": "make-docs" } });
   if (!response.ok) return null;
   const value = await response.json() as { version?: unknown };

@@ -103,7 +103,8 @@ function onPath(scope: SearchScope, program: string): string | null {
   return scope.pathFolders.flatMap((folder) => names.map((name) => path.join(folder, name))).find((file) => scope.realpath(file) !== null) ?? null;
 }
 
-const INSTALL_RUN = /(?:^|[\s/\\"'])(?:npm|pnpm|bun)(?:-cli)?(?:\.c?js|\.cmd|\.exe)?["']?\s+(?:--?\S+\s+)*(?:install|i|add|update|up|upgrade|uninstall|remove|rm)\s(?:.*[\s"'])?@brucewaynedecoy\/make-docs(?:@|["'\s]|$)/;
+// Match each option as one token. A second dash is already part of the non-space suffix.
+const INSTALL_RUN = /(?:^|[\s/\\"'])(?:npm|pnpm|bun)(?:-cli)?(?:\.c?js|\.cmd|\.exe)?["']?\s+(?:-\S+\s+)*(?:install|i|add|update|up|upgrade|uninstall|remove|rm)\s(?:.*[\s"'])?@brucewaynedecoy\/make-docs(?:@|["'\s]|$)/;
 
 /**
  * True when a package manager changes Make Docs on this computer now. The folder is not in each
