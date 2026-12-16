@@ -141,11 +141,27 @@ it("reviews only independently confirmed fixtures and preserves history across c
     expect(() => reviewInstallations(store, [{ ...confirmations[0], evidence: 1 }])).toThrow();
     const evidence = path.join(store, "confirmations.json");
     writeFileSync(evidence, JSON.stringify(confirmations));
+    const malformed = path.join(project, "malformed.json");
+    writeFileSync(malformed, "[");
     const surfaces = async () => {
+      const schema = readUserVersion(db);
       db.close();
       expect(readdirSync(store)).not.toContain("store.db-wal");
       const before = snapshot();
       try {
+        if (schema === 9) {
+          for (const [args, message] of [
+            [["--confirmations", evidence], "--confirmations requires --installations"],
+            [["--installations", "--confirmations"], "Supply a JSON file"],
+            [["--installations", "--confirmations", malformed], "Cannot read the confirmations file as JSON"],
+          ] as const) {
+            const result = spawnSync(process.execPath, [cli, "setup", "store", "check", ...args],
+              { encoding: "utf8", cwd: project, timeout: 5000 });
+            expect(result.status).toBe(1);
+            expect(result.stderr).toContain(message);
+            expect(snapshot()).toEqual(before);
+          }
+        }
         const preview = execFileSync(process.execPath, [
           cli, "setup", "store", "check", "--installations", "--confirmations", evidence,
         ], { encoding: "utf8", cwd: project, timeout: 5000 });
