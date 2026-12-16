@@ -11,9 +11,10 @@ const home = mkdtempSync(path.join(os.tmpdir(), "make-docs-home-test-"));
 process.env.HOME = process.env.USERPROFILE = home;
 process.env.LOCALAPPDATA = path.join(home, "AppData", "Local");
 process.env.APPDATA = path.join(home, "AppData", "Roaming");
-process.env.CODEX_HOME = path.join(home, ".codex");
-process.env.CLAUDE_CONFIG_DIR = path.join(home, ".claude");
-process.env.COPILOT_HOME = path.join(home, ".copilot");
+// Drop inherited overrides so agent defaults follow the sandbox or a test's own home.
+delete process.env.CODEX_HOME;
+delete process.env.CLAUDE_CONFIG_DIR;
+delete process.env.COPILOT_HOME;
 process.env.XDG_CONFIG_HOME = path.join(home, ".config");
 process.env.MAKE_DOCS_HOME = mkdtempSync(path.join(os.tmpdir(), "make-docs-store-test-"));
 trackTempDir(home);

@@ -11,7 +11,7 @@ import { resolveStoreRoot } from "../src/store/paths";
 it("isolates root Vitest runs and children from both inherited Stores", () => {
   if (process.env.ISSUE_98_CHILD === "1") {
     for (const key of ["CODEX_HOME", "CLAUDE_CONFIG_DIR", "COPILOT_HOME"]) {
-      expect(path.dirname(process.env[key]!)).toBe(process.env.HOME);
+      expect(process.env[key]).toBeUndefined();
     }
     for (const fallback of [false, true]) {
       const env = { ...process.env };
