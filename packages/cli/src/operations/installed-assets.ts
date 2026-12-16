@@ -14,6 +14,7 @@ import { getManifestFileHash, loadManifest } from "../manifest";
 import { getDesiredAssetsForMaterializationMode } from "../catalog";
 import { createThinRouterAssets, getThinRouterManagedBody } from "../project-projection";
 import { resolveInstallProfile } from "../profile";
+import { skillExposureProblem } from "../skill-exposure-proof";
 import { hashText, readPackageMeta } from "../utils";
 import { loadInstalledSystemResourceProvider } from "./resource/provider";
 import type { InstallManifest, ManifestFileEntry } from "../types";
@@ -122,6 +123,20 @@ function hasSkillOwnership(file: ManifestFileEntry): boolean {
   return file.ownershipClass === "selected-skill" || (file.ownershipClass === "managed-snapshot" && !file.skillExposure && !file.agenticOwnership);
 }
 
+/** The missing proof of a Skill link that points to another place, and of a copy with other files. */
+const SKILL_EXPOSURE_PROOF = { link: "skillExposure.linkTarget", copy: "skillExposure.copyFiles" } as const;
+
+/** True for the link or the copy of a Skill that is not the one that Make Docs recorded. */
+export function isWrongSkillExposure(item: InstalledAssetClassification): boolean {
+  return item.trust === "untrusted" && Object.values(SKILL_EXPOSURE_PROOF).some((proof) => item.missingProof.includes(proof));
+}
+
+function untrustedReason(item: InstalledAssetClassification): string {
+  return item.missingProof.includes(SKILL_EXPOSURE_PROOF.link) ? "This Skill link does not point to the place that Make Docs recorded."
+    : item.missingProof.includes(SKILL_EXPOSURE_PROOF.copy) ? "This Skill copy does not have the files that Make Docs recorded."
+    : `The Make Docs record is not verified: ${item.missingProof.join(", ")}.`;
+}
+
 /** Read-only: inspect every ancestor before reading bytes, and never dereference links. */
 export function classifyInstalledAssets(targetRoot: string, manifest: InstallManifest) {
   const runningVersion = readPackageMeta().version;
@@ -159,7 +174,11 @@ export function classifyInstalledAssets(targetRoot: string, manifest: InstallMan
       }
     }
     if (!safe) continue;
-    if (file?.skillExposure) continue;
+    if (file?.skillExposure) {
+      const problem = item.trust === "trusted" ? skillExposureProblem(inspectionRoot, relativePath, manifest) : null;
+      if (problem) { item.trust = "untrusted"; item.missingProof = [SKILL_EXPOSURE_PROOF[problem]]; }
+      continue;
+    }
     const content = readFileSync(path.resolve(inspectionRoot, inspectedPath), "utf8");
     const digest = getManifestFileHash(relativePath, content);
     item.trust = installedAssetTrust(manifest, relativePath, digest);
@@ -186,7 +205,7 @@ export function classifyInstalledAssets(targetRoot: string, manifest: InstallMan
   }
   for (const item of items) {
     item.protected = item.integrity === "edited";
-    item.reason = item.integrity === "unsafe" ? "A symbolic link or unexpected file form makes this path unsafe." : item.integrity === "missing" ? "The file is missing." : item.trust === "project-owned" ? "Kept as your file." : item.trust === "untracked" ? `Make Docs has no record for this file.${item.knownText === "running" ? " It has the text of this version." : item.knownText === "published" ? ` It has older Make Docs text (first in ${item.knownTextVersion}).` : ""}` : item.trust === "untrusted" ? `The Make Docs record is not verified: ${item.missingProof.join(", ")}.` : item.integrity === "edited" ? changedTextReason(item, "You edited the Make Docs block or managed file.") : item.integrity === "malformed" ? "The managed block markers are broken." : item.freshness === "stale" ? "The installed instructions differ from this version." : item.freshness === "fresh" ? "The recorded baseline is intact and matches this version." : "Freshness is not checked for this recorded asset.";
+    item.reason = item.integrity === "unsafe" ? "A symbolic link or unexpected file form makes this path unsafe." : item.integrity === "missing" ? "The file is missing." : item.trust === "project-owned" ? "Kept as your file." : item.trust === "untracked" ? `Make Docs has no record for this file.${item.knownText === "running" ? " It has the text of this version." : item.knownText === "published" ? ` It has older Make Docs text (first in ${item.knownTextVersion}).` : ""}` : item.trust === "untrusted" ? untrustedReason(item) : item.integrity === "edited" ? changedTextReason(item, "You edited the Make Docs block or managed file.") : item.integrity === "malformed" ? "The managed block markers are broken." : item.freshness === "stale" ? "The installed instructions differ from this version." : item.freshness === "fresh" ? "The recorded baseline is intact and matches this version." : "Freshness is not checked for this recorded asset.";
   }
   const state = items.some(item => item.integrity === "unsafe") ? "unsafe" : items.some(item => item.trust === "untrusted" || item.trust === "untracked" || ["missing", "malformed", "edited"].includes(item.integrity)) ? "conflict" : items.some(item => item.freshness === "stale") ? "upgrade-required" : "compatible";
   return { state, runningVersion, items };
@@ -249,7 +268,16 @@ function needsAttention(item: InstalledAssetClassification): boolean {
   return item.integrity === "unsafe" || item.trust === "untrusted" || item.trust === "untracked" || ["missing", "malformed", "edited"].includes(item.integrity) || item.freshness === "stale";
 }
 
+/** `setup reconfigure` does not change Skills, so it cannot repair this state. */
+function onlyWrongSkillExposures(result: AssetsResult): boolean {
+  return result.items.filter(needsAttention).every(isWrongSkillExposure);
+}
+
 function nextActionText(targetRoot: string, manifest: InstallManifest, result: AssetsResult, recovery: ReturnType<typeof installedAssetRecovery> | null): string {
+  if (result.state !== "unsafe" && onlyWrongSkillExposures(result)) {
+    const paths = result.items.filter(needsAttention).map(item => item.path);
+    return `First move ${paths.join(", ")} to another place. ${projectFolderNextAction(`${makeDocsInvocation()} setup skills`, "to make the Make Docs link or copy again. Then run your command again.", targetRoot)}`;
+  }
   if (!recovery) return "Restore a plain file at each unsafe path before retrying.";
   const advice = updateAdvice(targetRoot, result.items.filter(needsAttention), manifest);
   if (advice?.gitFirst) return `${advice.text} Then run your command again. Project folder: ${targetRoot}`;
@@ -275,8 +303,8 @@ export function assertInstalledAssetsCompatible(targetRoot: string, manifest = l
   const code = result.state === "unsafe" ? "managed-asset-unsafe" : result.state === "conflict" ? "managed-asset-conflict" : "upgrade-required";
   const assets = result.items.filter(needsAttention);
   const lower = (text: string) => `${text.charAt(0).toLowerCase()}${text.slice(1).replace(/\.$/, "")}`;
-  const reason = (item: InstalledAssetClassification) => item.integrity === "unsafe" ? "a symbolic link or an unexpected file form makes this path unsafe" : item.trust === "untracked" ? "Make Docs has no record for this file" : item.trust === "untrusted" ? `the Make Docs record is not verified (${item.missingProof.join(", ")})` : item.integrity === "edited" ? lower(changedTextReason(item, "you edited the Make Docs block")) : item.integrity === "malformed" ? "the block markers are broken" : item.integrity === "missing" ? "the file is missing" : "instructions differ from this version";
-  const recovery = result.state === "unsafe" ? null : installedAssetRecovery(targetRoot, manifest, result.state === "conflict");
+  const reason = (item: InstalledAssetClassification) => item.integrity === "unsafe" ? "a symbolic link or an unexpected file form makes this path unsafe" : item.trust === "untracked" ? "Make Docs has no record for this file" : isWrongSkillExposure(item) ? lower(untrustedReason(item)) : item.trust === "untrusted" ? `the Make Docs record is not verified (${item.missingProof.join(", ")})` : item.integrity === "edited" ? lower(changedTextReason(item, "you edited the Make Docs block")) : item.integrity === "malformed" ? "the block markers are broken" : item.integrity === "missing" ? "the file is missing" : "instructions differ from this version";
+  const recovery = result.state === "unsafe" || onlyWrongSkillExposures(result) ? null : installedAssetRecovery(targetRoot, manifest, result.state === "conflict");
   const compatibility = {...result, assets, recordedSourceVersions: [...new Set(assets.map(item => item.recordedSourceVersion))]};
   const message = `${code}: Make Docs is running ${result.runningVersion}. ${assets.map(item => `${item.path}: ${reason(item)}${item.recordedSourceVersion !== "unknown" ? ` (recorded source ${item.recordedSourceVersion})` : ""}`).join("; ")}. Nothing was changed. ${nextActionText(targetRoot, manifest, result, recovery)}`;
   throw Object.assign(new OperationError(message), { code, compatibility, recovery });

@@ -7,7 +7,7 @@ import { classifyCompatibilityState, scopeCompatibilityToInstallPlan, type Compa
 import { planInstall, validatePlannedInstallationLedger } from "../../install";
 import { parseManagedBlock } from "../../managed-block";
 import { getManifestFileHash, loadManifest } from "../../manifest";
-import { classifyInstalledAssets, type InstalledAssetClassification } from "../../operations/installed-assets";
+import { classifyInstalledAssets, isWrongSkillExposure, type InstalledAssetClassification } from "../../operations/installed-assets";
 import { platform } from "../../platform";
 import { cloneSelections } from "../../profile";
 import { resolveResourceSelection } from "../../resource-selection";
@@ -19,6 +19,7 @@ import { readDeclaredProjectName } from "../../store/project-register";
 import type { StoreReadCheckout, StoreReadFacts } from "../../store/store-read-copy";
 import type { InstallManifest, InstallPlan, ManagedFileConflictResolutions, PackageMeta } from "../../types";
 import { detectPreV2Install } from "../pre-v2";
+import { hasSecondName } from "./hard-links";
 import { hasOlderSkills } from "./older-skills";
 import { compareVersions } from "./version";
 import { GitReader, type GitRepository, type GitState } from "./git-state";
@@ -47,7 +48,7 @@ export type ProjectReasonCode =
   | "agent-work" | "setup-running"
   | "foreign-claim" | "unfinished-operation" | "dead-lock" | "no-record" | "newer-project" | "not-in-store" | "before-version-2" | "unreadable"
   | "unfinished-merge" | "file-conflict" | "git-unreadable" | "pull-first" | "linked-worktree"
-  | "unsafe-path" | "edited" | "older-text-not-committed" | "missing-file" | "unverified-record" | "no-file-record" | "broken-markers"
+  | "unsafe-path" | "hard-link" | "edited" | "older-text-not-committed" | "missing-file" | "unverified-record" | "no-file-record" | "broken-markers"
   | "skill-files" | "resource-choice" | "conflict";
 
 /** What happens to one file. `record`: only its record changes. `replace`: new text over older Make Docs text. */
@@ -324,6 +325,8 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     findings.problem = { code: "conflict", reason: `Make Docs cannot change ${action.relativePath} without your choice.`, paths: [action.relativePath], next: RECONFIGURE };
     return findings;
   }
+  findings.problem = hardLinkProblem(root, findings.changes);
+  if (findings.problem) return findings;
   // Every old file must get its new text. Otherwise guarded commands still refuse after the update.
   const planned = new Set(findings.changes.map((change) => change.path));
   const left = [...items.values()].filter((item) => item.freshness === "stale" && !planned.has(item.path));
@@ -331,6 +334,18 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     findings.problem = { code: "resource-choice", reason: "Make Docs does not know which local resource files you want in this project.", paths: left.map((item) => item.path), next: step("setup reconfigure", "to choose the local resource files.") };
   }
   return findings;
+}
+
+/** The other name of the file can be anywhere, also in another project. A write here would change the text there too. */
+export function hardLinkProblem(root: string, changes: readonly ProjectFileChange[]): Problem | null {
+  const paths = changes.filter((change) => change.change !== "record" && hasSecondName(path.resolve(root, change.path))).map((change) => ({ path: change.path }));
+  if (paths.length === 0) return null;
+  const one = paths.length === 1;
+  return {
+    code: "hard-link", paths: paths.map((entry) => entry.path),
+    reason: `${fileList(paths)} ${one ? "has" : "have"} a second name in another place (a hard link). A change here would also change the text there, so Make Docs does not write ${one ? "this file" : "these files"}.`,
+    next: { command: null, text: `${one ? "Copy this file" : "Copy each of these files"} to a new name in the same folder. Delete the old file, and give the copy the old name. ${AGAIN}` },
+  };
 }
 
 function differsFromRecord(item: InstalledAssetClassification): boolean {
@@ -358,7 +373,7 @@ function itemProblem(items: ReadonlyMap<string, InstalledAssetClassification>, m
     ?? problem("no-file-record", file((item) => item.trust === "untracked" && item.integrity !== "missing" && (item.knownText ?? "none") === "none"), (files, one) => `${files} ${one ? "is" : "are"} already here, and Make Docs has no record of ${one ? "it" : "them"}.`, RECONFIGURE)
     ?? problem("skill-files", skills, (files, one) => `${skills.length} Skill ${one ? "file does" : "files do"} not match ${one ? "its" : "their"} record: ${files}.`,
       // Setup keeps an edited Skill file, so the same step would stay. It makes a file that is not there.
-      step("setup skills", skills.every((item) => item.integrity === "edited") ? "after you move your own version of each of these files to another place. It puts the Make Docs version back." : "to review the Skills of this project."));
+      step("setup skills", skills.every((item) => item.integrity === "edited" || isWrongSkillExposure(item)) ? "after you move your own version of each of these files to another place. It puts the Make Docs version back." : "to review the Skills of this project."));
 }
 
 /**

@@ -103,7 +103,7 @@ The requirements below are the normative authority. Their stable identifiers pre
 These requirements define `make-docs update` from version 2.2.2. They are target requirements. [PRD 07](07-cli-command-surface-and-lifecycle.md) owns the screens, [PRD 38](38-global-store-and-project-state.md) the Store, [PRD 18](18-compatibility-classification-and-migration-safety.md) the project classes, and [PRD 05](05-installation-profile-and-manifest-lifecycle.md) the file changes. The cases are in the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases).
 
 - R-UPDATE-1 (MUST): one command upgrades one computer. The command for the first time is `npx -y @brucewaynedecoy/make-docs@latest update`, because an older installed version cannot do this work. From version 2.2.2 on, the command is `make-docs update`. The order is: read everything, stop when the Store must change and cannot change now, show one screen and ask one question, update the copies of the tool, change the Store, update the projects, show the result.
-- R-UPDATE-2 (MUST): before the person answers Yes, the run changes no copy of the tool, no Store row or Store file, no project file, and no agent file. The run asks at most one question. It asks none when nothing is left to do, when only projects that need the person are left, or when it must stop. It never asks about a finished project. No, Ctrl+C, and a closed input change nothing.
+- R-UPDATE-2 (MUST): before the person answers Yes, the run changes no copy of the tool, no Store row or Store file, no project file, and no agent file. It starts no copy of the tool that it found. The version on the screen comes from the files of the copy, and the code of the plan has no way to start a copy. The run asks at most one question. It asks none when nothing is left to do, when only projects that need the person are left, or when it must stop. It never asks about a finished project. No, Ctrl+C, and a closed input change nothing.
 - R-UPDATE-3 (MUST): the command reads the real state on each run and does only what is left. It saves no update session. It works from every starting point of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases), also after it stopped at any step. A repeat after a complete run asks nothing and changes nothing. A newest tool never ends the run early when the Store or a project is left.
 - R-UPDATE-4 (MUST): when npm has a newer stable version, the running version starts that exact version from npm's temporary folder before the question, and the newest code does all steps. This handover happens one time in a run and never goes to a lower version. With no answer from npm, the command says so and continues with its own version. The version on the screen is the version that it installs. After the question, nothing reads `latest` again.
 - R-UPDATE-5 (MUST): the command looks for copies in PATH, nvm versions, both Homebrew folders, `/usr/local`, pnpm, Bun, Volta, fnm, asdf, mise, and the launch path of each Make Docs agent entry. On Windows it looks in the npm global folder and nvm-windows. It lists each physical copy one time. A runner cache is never a copy. It runs no file only because it found the file, and it reads no key from an agent entry. The fixed folders come from one list that a test can replace.
@@ -126,7 +126,8 @@ These requirements define `make-docs update` from version 2.2.2. They are target
 | Nested project with its own ID | Its own row |
 | Linked Git worktree | Its files are never written. Not in the Store: one line with the count. In the Store with the new files: the same record update as after a pull. Else: "merge the updated branch, then run update again" |
 | An agent works in it now | Skipped, when the Store needs no change |
-| Edited block, unverified record, foreign path claim, no evidence, unfinished operation, or a recorded file that is missing | Needs the person |
+| Edited block, unverified record, foreign path claim, no evidence, unfinished operation, a recorded file that is missing, or a Skill link or copy that is not the recorded one | Needs the person |
+| A file that the update would change has a second name (a hard link) | Needs the person, with the steps that make it a file with one name |
 | Folder gone | One line with the count |
 | Drive not connected | Its own line |
 | On disk, not in the Store | Not searched. The current folder or `--target` is checked, and the end screen says how to add other folders |
@@ -140,6 +141,7 @@ These requirements define `make-docs update` from version 2.2.2. They are target
 - R-UPDATE-15 (MUST): the project list comes from the bound checkouts of the Store and the current folder. The command never searches a disk.
 - R-UPDATE-16 (MUST): when a person runs bare `make-docs` in a terminal, the command asks npm at most once in 24 hours for the newest stable version. When it is newer, one line after the normal output names the version and the update command. The request names only the package, so it holds no project data. The check never runs in an agent, MCP, script, or CI run, or with no terminal. The environment value `MAKE_DOCS_UPDATE_CHECK=off` turns it off. The check waits at most one second, and a failure shows nothing and changes no exit code. A later run in the same 24 hours shows the line again from the saved version and asks nobody. Bare `make-docs` with any option does not check. [PRD 38](38-global-store-and-project-state.md) R-LIFE-13 owns the saved time and version.
 - R-UPDATE-17 (MUST): an old `make-docs update` that can still run installs the new tool. The next Make Docs message then says to run `make-docs update` one more time. Make Docs does not claim that it can repair an older version.
+- R-UPDATE-19 (MUST NOT): `update` never writes, replaces, or removes a file with more than one hard link, because the text under the other name would change too. In a project, such a file sends the project to the person. A Store file with a second name stops the run before the question. The command checks this in the plan and again right before the write. A package manager replaces the files of a copy of the tool itself, so this rule does not cover them.
 - R-UPDATE-18 (MUST): the proof is cases A1 to A72 of the [W38 R0 backlog](../work/2026-12-15-w38-r0-one-command-update/00-index.md#acceptance-cases), with the real published packages and the fleet of [PRD 10](10-packaging-validation-and-release-reference.md) R-FLEET-1. A case counts the commands and the questions in a real terminal.
 
 ### The Operation Registry and Shared Core (R-REG, R-CORE, R-SURF)
@@ -1148,6 +1150,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: Only a proven older Skill file counts, and the count never changes the group of a project.
 - Rationale: A file that a person changed is not an older file.
 - Source: [W38 R0 P3](../work/2026-12-15-w38-r0-one-command-update/03-projects.md).
+
+### 2026-12-15 — W38 R0 P3, Combined Review
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P3
+- Affected requirement or section: R-UPDATE-2; R-UPDATE-8; new R-UPDATE-19.
+- Previous contract: Not specified: hard links. A copy with a stopped tool update was started before the question to ask for its version.
+- Replacement contract: `update` writes no file with a second name, and it starts no found copy before the Yes.
+- Rationale: A write through one name changed a file in another place. Before the Yes, the command only looks.
+- Source: [W38 R0 P3](../work/2026-12-15-w38-r0-one-command-update/03-projects.md) and [W38 R0 P2](../work/2026-12-15-w38-r0-one-command-update/02-approval-tools-and-store.md).
 
 ## Source Anchors
 

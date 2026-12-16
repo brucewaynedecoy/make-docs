@@ -1,4 +1,5 @@
 import { publishedTextVersion } from "./self/update/published-texts";
+import { isCleanOwnedSkillCopy } from "./skill-exposure-proof";
 import { classifyInstalledAssets, installedAssetTrust, installedAssetMissingProof, installedAssetRecovery } from "./operations/installed-assets";
 import { planRetiredPathHelper, RETIRED_PATH_HELPER } from "./retired-path-helper";
 import { isDeepStrictEqual } from "node:util";
@@ -1322,29 +1323,6 @@ function planDesiredSkillExposure(options: {
     reason:
       "Existing harness skill path is not a managed native exposure and will not be replaced automatically.",
   };
-}
-
-function isCleanOwnedSkillCopy(targetDir: string, asset: Pick<ResolvedSkillExposureAsset,"relativePath"|"skillExposure">, manifest: InstallManifest | null): boolean {
-  const absolute = relativePathToTarget(targetDir, asset.relativePath);
-  if (!manifest || !lstatSync(absolute).isDirectory()) return false;
-  const canonicalRoot = asset.skillExposure.canonicalPayloadPath;
-  const expected = Object.keys(manifest.files).filter(p => p.startsWith(canonicalRoot + "/"));
-  const files: string[] = [];
-  const visit = (directory: string): boolean => readdirSync(directory,{withFileTypes:true}).every(entry => {
-    const target=path.join(directory,entry.name);
-    const ownedPath=canonicalRoot+"/"+path.relative(absolute,target).split(path.sep).join("/");
-    if (entry.isDirectory()) return expected.some(p=>p.startsWith(ownedPath+"/")) && visit(target);
-    if (!entry.isFile()) return false;
-    files.push(target); return true;
-  });
-  if (!visit(absolute)) return false;
-  if (files.length !== expected.length) return false;
-  return files.every(p => {
-    if (!lstatSync(p).isFile()) return false;
-    const canonicalPath = canonicalRoot + "/" + path.relative(absolute, p).split(path.sep).join("/");
-    const entry = manifest.files[canonicalPath];
-    return entry !== undefined && hashText(readFileSync(p)) === entry.hash;
-  });
 }
 
 function planStaleSkillFile(options: {

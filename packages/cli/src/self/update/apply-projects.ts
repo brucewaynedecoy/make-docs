@@ -9,7 +9,7 @@ import type { InstallPlan } from "../../types";
 import { readPackageMeta } from "../../utils";
 import type { ApplyProjects, ProjectCommit, ProjectResult } from "./apply-types";
 import { WORK_GROUPS } from "./plan";
-import { fileDigest, planProjectAgain, unfinishedOperation, type NextStep, type PlannedProject, type ProjectWrite } from "./projects";
+import { fileDigest, hardLinkProblem, planProjectAgain, unfinishedOperation, type NextStep, type PlannedProject, type ProjectWrite } from "./projects";
 
 /**
  * Update the approved projects, one after the other (W38 R0 P3; PRD 39 R-UPDATE-10, PRD 05
@@ -117,6 +117,9 @@ function branchName(project: PlannedProject): string {
 }
 
 function writeProject(storeRoot: string, project: PlannedProject, write: ProjectWrite): Applied {
+  // The plan looked at this too. This look has nothing between it and the write.
+  const linked = hardLinkProblem(project.root, project.files);
+  if (linked) return { result: outcome(project, "skipped", linked.reason, linked.next), stop: null };
   try {
     applyProjectPlan({
       targetDir: project.root, storeRoot, plan: withoutExtraCopies(write.installPlan), existingManifest: write.manifest, compatibility: write.compatibility,

@@ -7,6 +7,7 @@ import { readPackageMeta } from "../../utils";
 import { SELF_PACKAGE_NAME } from "../install-manager";
 import type { UnreadableAgentFile } from "./agent-entries";
 import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
+import { storeFilesWithSecondName } from "./hard-links";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
 import { nameCopiesWithoutManager, reviewToolRecords, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
@@ -54,7 +55,7 @@ export interface PlannedStore {
 }
 
 export interface StoreBlocker {
-  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails" | "tool-update";
+  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails" | "tool-update" | "hard-link";
   text: string;
   nextAction: string;
 }
@@ -95,10 +96,20 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
     };
+    if (hasWork(plan)) plan.store.blockers.push(...storeLinkBlockers(facts.storeRoot));
     const machineSetup = facts.pendingToolOperations.find((operation) => !operation.operation.startsWith("tool."));
     if (machineSetup && plan.store.action === "current" && plan.projects.some((project) => WORK_GROUPS.includes(project.group))) plan.store.blockers.push(machineSetupBlocker(plan, machineSetup.liveness));
     return plan;
   });
+}
+
+/** Each part of the work saves a record in the Store, so a Store file with a second name stops the run. */
+function storeLinkBlockers(storeRoot: string): StoreBlocker[] {
+  const files = storeFilesWithSecondName(storeRoot);
+  return files.length === 0 ? [] : [{
+    kind: "hard-link", text: `${files.join(", ")} in the Store folder ${files.length === 1 ? "has" : "have"} a second name in another place (a hard link). A change of the Store would also change the file there.`,
+    nextAction: "Close your agent apps. In the Store folder, copy each of these files to a new name, delete the old file, and give the copy the old name. Then run this command again.",
+  }];
 }
 
 /** The Store refuses every project change while a setup of the agent tools has no result. */
@@ -123,6 +134,7 @@ export function isProtectedCopy(copies: readonly PlannedCopy[], copy: PlannedCop
 export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Promise<StoreBlocker[]> {
   return withStoreReadCopy(storeRoot, (facts) => {
     const now = planStore(facts, plan.copies, { records: [], problems: [] }).blockers;
+    now.push(...storeLinkBlockers(facts.storeRoot));
     const known = new Set(plan.toolRecords.map((record) => record.operationId));
     if (facts.pendingToolOperations.some((operation) => operation.operation.startsWith("tool.") && !known.has(operation.operationId))) {
       now.push({ kind: "tool-update", text: "Another update or removal of Make Docs started.", nextAction: "Let it finish. Then run this command again." });
