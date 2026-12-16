@@ -55,10 +55,16 @@ An agent never passes one of these gates for the owner. Each gate needs the owne
 
 | Gate | When | What the owner does | What waits |
 | --- | --- | --- | --- |
-| OG-1 | After P1 | Runs the read-only mode on the Mini, the Air, and the Studio, and looks at the real lists | P2 and everything after it |
+| OG-1 | Open. It came after P1 at first. Since 2026-12-15 it is not a gate before P2 and P3 | Runs the read-only mode on the Mini, the Air, and the Studio, and looks at the real lists | The release. Until then, nobody runs the new update on a real Mac |
 | OG-2 | After the phase reviews | Approves the pull request | The pull request |
 | OG-3 | After the checks of the pull request | Approves the merge | The merge |
 | OG-4 | After the merge and the proof of the final package | Does the walk on each Mac, then approves the release and the npm stage | The public version and the deprecation of 2.2.1 |
+
+### The order changed on 2026-12-15
+
+The owner said on 2026-12-15: finish the working update now, and pause broad testing and release planning. Five demonstrations with a packed candidate come first, and another agent does the release qualification. This is row 24 of the W38 R0 decision log. From it follows row 25: OG-1 is not a gate before P2 and P3 any more, because all work stays in isolated test computers. Nobody runs the new update on a real Mac.
+
+No gate and no case is dropped. These are still open: OG-1 to OG-4, the proof on Windows, the real upgrade on the owner's computers, and the release steps.
 
 ## Standing Rules
 
@@ -68,7 +74,8 @@ An agent never passes one of these gates for the owner. Each gate needs the owne
 4. Tests and proofs use the [fleet](../../../scripts/fleet/README.md) or another isolated folder. An empty `MAKE_DOCS_HOME` means the real Store, so a run stops when it is empty. No run touches the real Store, real projects, or real agent files. Gates OG-1 and OG-4 are the only exceptions, and the owner does them.
 5. Docs and PRDs move with the code in the same commit.
 6. A test names its case as `W38-A<number>`.
-7. A phase starts after the review of the phase before it passes.
+7. A phase starts after the review of the phase before it passes. Since the change of 2026-12-15, P2, P3, and P4 are built at the same time, and one combined review covers them.
+8. A ticked task is written, and a test of this repository proves the whole task. A tick is not the pass of a review or of an acceptance case.
 
 ## Acceptance Cases
 
@@ -173,6 +180,19 @@ The fleet state `other-copies` has the copies of A41.
 - Each phase file links its PRD requirements in `## Source PRD Docs`.
 - Keep evidence for acceptance in `evidence.md` of this folder. The first phase that has evidence to keep creates that file and links it here.
 - No deferred obligation or Unassisted Goal Testing scenario is in scope: `not-needed-now`.
+
+## Change History
+
+### 2026-12-15 — W38 R0
+
+- Kind: `edit`
+- Affected scope: Owner Gates, OG-1; Standing Rules 7 and 8.
+- Previous scope: OG-1 came after P1, and P2 waited for it. Each phase waited for the review of the phase before it.
+- Replacement scope: OG-1 is not a gate before P2 and P3. It stays open for the release. One combined review covers P2, P3, and P4.
+- Rationale: The owner wants a complete update first. All work stays in isolated test computers.
+- PRD decision: `none` — no product behavior changes.
+- Owner approval: 2026-12-15, rows 24 and 25 of the W38 R0 decision log.
+- Source: [W38 R0 plan](../../plans/2026-12-15-w38-r0-one-command-update/00-overview.md#owner-gates)
 
 ## Intended Follow-On
 

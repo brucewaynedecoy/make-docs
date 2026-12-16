@@ -85,7 +85,7 @@ None.
 
 ## Dependencies
 
-- The review of [P3](03-projects.md) passes.
+- The review of [P3](03-projects.md) passes. Since 2026-12-15, P2, P3, and P4 are built at the same time, with one combined review ([the order changed](00-index.md#the-order-changed-on-2026-12-15)).
 
 ## Closeout Notes
 
@@ -95,4 +95,5 @@ Open: T3, the review of this phase, and the acceptance cases on a packed candida
 - Setup in 2.2.1 asked up to six more questions after Ctrl+C. Now each of the eight questions of a first setup ends the run, and no file changes. With an older Store, the text names the Store change that the person approved before the stop.
 - The keys came through a pipe that acts as a terminal. A check in a real terminal is part of the acceptance cases.
 - `setup --target --dry-run` took the flag as a folder name, so the look became a write. The value flags of setup now refuse it.
+- T5: the [upgrade guide](../../assets/user/cli-upgrade-upgrading-make-docs.md) explains each reason that the plan, the stop screen, and the end screen can give. The [command reference](../../assets/user/cli-reference-setup-projects-and-mcp.md) lists each reason code of `--json`.
 - Tests: [w38-r0-p4-words.test.ts](../../../packages/cli/tests/w38-r0-p4-words.test.ts).

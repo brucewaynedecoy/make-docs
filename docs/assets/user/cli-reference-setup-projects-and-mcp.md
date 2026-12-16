@@ -86,8 +86,52 @@ A script can read the exit code:
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The update is done, the plan is complete with `--dry-run`, or nothing is left that an update can do. Some projects can still need you. |
-| 1 | A step failed, or a person answered No. Or the Store must change and can't change now, also with `--dry-run`. Or the command couldn't make the plan. |
+| 1 | A step failed, or a person answered No. Or something stops the update now, also with `--dry-run`. Or the command couldn't make the plan. |
 | 2 | Work is left, and a person must approve it in a terminal. |
+
+With `--json`, each copy of the tool has its result, its reason, and its next step in `tools`. Each project has its `group`. A project in the group `needs-you` or `busy` also has a `reasonCode`:
+
+| `reasonCode` | Meaning | Next step |
+| --- | --- | --- |
+| `agent-work` | An agent works in this project now. | Let it finish. |
+| `setup-running` | Setup runs in this project, or Make Docs can't tell if it still runs. | Let it finish. |
+| `unfinished-operation` | A setup, an update, or another change did not finish. | The `make-docs project state recover` or `make-docs project layout apply` command in `nextAction` |
+| `dead-lock` | A setup or an update stopped and left its lock. | `make-docs setup store clean` |
+| `foreign-claim` | The folder holds a different project than the Store lists. | `make-docs project release preview` |
+| `no-record` | The Store has no full record of this project. | `make-docs setup` |
+| `not-in-store` | The current folder has Make Docs files, and the Store doesn't list it. | `make-docs setup` |
+| `before-version-2` | The install is from before version 2. | `make-docs setup` |
+| `newer-project` | A newer Make Docs updated this project. | Update Make Docs to that version or a newer one. |
+| `unreadable` | Make Docs can't read the folder or its record, or can't make a plan. | Check the access rights, or run `make-docs project state status`. |
+| `edited` | The Make Docs part of a file isn't the text that Make Docs wrote. | `make-docs setup reconfigure` |
+| `older-text-not-committed` | A file has older Make Docs text, and Git doesn't have the same text committed. | `make-docs setup reconfigure` |
+| `unverified-record` | Make Docs can't prove who wrote a file. | `make-docs setup reconfigure` |
+| `no-file-record` | A file is already there, and Make Docs has no record of it. | `make-docs setup reconfigure` |
+| `missing-file` | A managed file is missing. | `make-docs setup reconfigure`. When the project config is missing, restore it from Git. |
+| `conflict` | A file needs your choice, or it isn't UTF-8 text. | `make-docs setup reconfigure`, or save the file as UTF-8 text. |
+| `resource-choice` | Make Docs doesn't know which local resource files you want. | `make-docs setup reconfigure` |
+| `broken-markers` | The Make Docs markers in a file are broken. | Repair the markers, or restore the file from Git. |
+| `hard-link` | A file has a second name in another place. | Copy the file, delete the old file, and give the copy the old name. |
+| `unsafe-path` | A link or an unexpected file is in the place of a managed file, or the Store is inside the project. | Put a plain file there, or move the Store. |
+| `skill-files` | A Skill file, link, or copy doesn't match its record. | `make-docs setup skills` |
+| `pull-first` | The remote branch changed the same files, as last known, or Git can't tell. | `git pull` |
+| `unfinished-merge` | A Git merge, rebase, cherry-pick, or revert isn't finished. | Finish it or stop it in Git. |
+| `file-conflict` | A managed file is in a Git merge conflict. | Finish the merge in Git. |
+| `linked-worktree` | The folder is a linked Git worktree. | Update the main folder, commit it, and merge that branch. |
+| `git-unreadable` | Make Docs can't read the Git state, for example because of a split Git index. | The Git step in `nextAction` |
+
+`store.blockers` is empty when the update can run. Each entry has a text, a next step, and one of these kinds:
+
+| `kind` | Meaning |
+| --- | --- |
+| `agent-work` | The Store must change, and an agent holds work. |
+| `setup-running` | A setup runs, can still run, or stopped with no result. This is a setup of one project or of the agent tools. |
+| `tool-update` | Another update or removal of Make Docs runs, or the result of an earlier one isn't known. |
+| `old-copy` | A copy that can't be updated would stop working after the Store change. |
+| `hard-link` | A file of the Store has a second name in another place. |
+| `change-fails` | The Store change does not work on a test copy. |
+
+[Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md#projects-that-need-you) explains each reason with its text on the screen.
 
 `make-docs uninstall` keeps the Store unless you add `--remove-store`. To remove Make Docs from one project, use `make-docs setup remove`.
 

@@ -77,4 +77,7 @@ None.
 
 ## Closeout Notes
 
-Not started.
+Not started. Every task is open. The owner paused broad testing and release planning on 2026-12-15, and another agent does the release qualification ([the order changed](00-index.md#the-order-changed-on-2026-12-15)).
+
+- Open: the proof on Windows, the owner's read-only run of OG-1, the real upgrade of OG-4, and each release step.
+- The five demonstrations of [scripts/acceptance](../../../scripts/acceptance/README.md) are not the proof of this phase. D1 to D4 have a recorded pass and D5 has a recorded failure, all on older commits. They must run again on one final commit.

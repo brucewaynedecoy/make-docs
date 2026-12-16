@@ -113,6 +113,10 @@ The owner approved these parts with the plan. None of them was in a PRD, a desig
 
 These details came after that approval, so they are also marked NEW: the switch, the time limit, and the cache of the version check.
 
+### The order of the gates
+
+The first plan had the owner's read-only run on three Macs before any write code. On 2026-12-15 the owner said: finish the working update now, and pause broad testing and release planning (row 24 of the W38 R0 decision log). From it follows row 25: that run is not a gate before the write code any more, because all work stays in isolated test computers. Nobody runs the new update on a real Mac. The read-only run and the walk on each Mac stay open, and both come before the npm approval.
+
 ## Alternatives Considered
 
 | Alternative | Why not |

@@ -54,7 +54,7 @@ None.
 ### Tasks
 
 - [ ] T1: Move the apply part of setup out of `packages/cli/src/cli.ts` with no change in behavior. Run all setup tests. Commit this alone.
-- [ ] T2: Use it in `update`, with the second check right before each write.
+- [x] T2: Use it in `update`, with the second check right before each write.
 
 ### Acceptance criteria
 
@@ -128,17 +128,18 @@ None.
 
 ## Dependencies
 
-- The review of [P2](02-approval-tools-and-store.md) passes.
+- The review of [P2](02-approval-tools-and-store.md) passes. Since 2026-12-15, P2, P3, and P4 are built at the same time, with one combined review ([the order changed](00-index.md#the-order-changed-on-2026-12-15)).
 
 ## Closeout Notes
 
-The code of this phase is written. The tasks stay open until the review passes, and no acceptance case is proven by this note.
+The code of this phase is written. The combined review and its short re-check are done, and the last three points are repaired with a test for each (row 44 of the W38 R0 decision log). The status stays `active`, because tasks are open. This note proves no acceptance case. Only T2 is ticked.
 
-- T1: `packages/cli/src/project-apply.ts` holds the shared function. Setup and update use it.
-- T2 to T4: `packages/cli/src/self/update/apply-projects.ts` plans each project again right before its write, compares it with the approved plan, and writes that same new plan.
-- T5 and T6: the plan of [P1](01-read-only-plan.md) lists these cases, and the end screen repeats them.
-- T7: `packages/cli/src/self/update/render-end.ts` makes the end screen.
-- T8 belongs to the acceptance tests.
+- T1: `packages/cli/src/project-apply.ts` holds the shared function. Setup and update use it. The task is open, because no full run with all setup tests is recorded as a pass after the move (A64).
+- T2 to T4: `packages/cli/src/self/update/apply-projects.ts` plans each project again right before its write, compares it with the approved plan, and writes that same new plan. The tests of T2 are in [w38-r0-p3-apply-projects.test.ts](../../../packages/cli/tests/w38-r0-p3-apply-projects.test.ts) and [w38-r0-p3-links.test.ts](../../../packages/cli/tests/w38-r0-p3-links.test.ts).
+- T3 and T4 are open: the demonstrations cover a part of the groups, and not on the final commit.
+- T5 and T6 are open, because no test covers them (A62, A51). Their code: the plan of [P1](01-read-only-plan.md) lists these cases, and the end screen repeats them.
+- T7: `packages/cli/src/self/update/render-end.ts` makes the end screen. Tests cover the commit command and the lists. The task is open, because no test covers the text for an agent.
+- T8 belongs to the acceptance tests and is open.
 - After a hard stop, the next run lists that project with one step: `project state recover` with `--resume` when the plan was saved whole, or with `--rollback` when it was not, and `setup store clean` when only the lock is left. A failed write in a run that goes on gets its old files back at once.
 - Two old faults stood in the way and are repaired: the ownership rule did not accept the record that setup writes for a Skill body ([PRD 18](../../prd/18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-2), and `make-docs setup skills` failed in a project that was not updated yet.
 - After the combined review: `update` writes no file with a second name ([PRD 39](../../prd/39-cli-command-model-and-operation-registry.md) R-UPDATE-19), and a Skill link or copy must be exactly the recorded one. `setup` still writes through a hard link, as before.

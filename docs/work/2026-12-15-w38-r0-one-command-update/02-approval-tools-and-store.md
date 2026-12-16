@@ -52,8 +52,8 @@ None.
 ### Tasks
 
 - [ ] T1: Add the question with "Yes" as the first choice. Refuse approval from `--yes`, from no terminal, and from a known agent context. Make sure that Ctrl+C stops the run at once. [P4](04-words-and-docs.md) T6 fixes the same fault in setup.
-- [ ] T2: Add the handover to an exact newer version, one time only, before the question.
-- [ ] T3: Add a test that no access rule and no MCP tool can run `update`, also with `--dry-run`.
+- [x] T2: Add the handover to an exact newer version, one time only, before the question.
+- [x] T3: Add a test that no access rule and no MCP tool can run `update`, also with `--dry-run`.
 
 ### Acceptance criteria
 
@@ -65,10 +65,10 @@ None.
 
 ### Tasks
 
-- [ ] T4: Update each npm copy with its own npm, its own folder, and the exact version. Check it with `--version`.
+- [x] T4: Update each npm copy with its own npm, its own folder, and the exact version. Check it with `--version`.
 - [ ] T5: Keep the pnpm and Bun delegation where the exact version works. Name every other copy with its exact command.
 - [ ] T6: Stop before the question when a copy that R-UPDATE-7 protects cannot be updated.
-- [ ] T7: Save the intent before npm starts and the result after it, with no schema change, also at schema 9. After a stop, compare the saved target, the manager, and the real version first.
+- [x] T7: Save the intent before npm starts and the result after it, with no schema change, also at schema 9. After a stop, compare the saved target, the manager, and the real version first.
 
 ### Acceptance criteria
 
@@ -98,11 +98,22 @@ None.
 ## Dependencies
 
 - The review of [P1](01-read-only-plan.md) passes.
-- Owner gate OG-1: the owner looked at the read-only lists on 3 Macs.
+- Owner gate OG-1 is not a gate before this phase since 2026-12-15 ([the order changed](00-index.md#the-order-changed-on-2026-12-15)). All work stays in isolated test computers.
 
 ## Closeout Notes
 
-The code of this phase is written. The tasks stay open until the review passes, and no acceptance case is proven by this note. After the combined review:
+The code of this phase is written. The combined review and its short re-check are done, and the last three points are repaired with a test for each (row 44 of the W38 R0 decision log). The status stays `active`, because tasks are open. This note proves no acceptance case.
+
+- Ticked: T2, T3, T4, and T7. The tests are in [w38-r0-p2-update-apply.test.ts](../../../packages/cli/tests/w38-r0-p2-update-apply.test.ts). They use a stand-in for npm. They do not run on Windows, except the tests of the handover.
+- T1 is open: Ctrl+C and a closed input need a real terminal. The recorded demonstration failed on a closed input. The repair came later and has no recorded run.
+- T5 is open: no test covers pnpm or Bun (A42).
+- T6 is open: no test covers a folder that needs admin rights (A48).
+- T8 is open: no test covers live claims and running factory work before the Store change (A21).
+- T9 and T11 are open: tests prove that the Store change passes a lock that is proven dead and refuses each other lock. No test runs the recovery step of that project after the change (A10, A58).
+- T10 is open: demonstration D1 now keeps a 2.1.2 MCP server open, but no pass of it is recorded (A63).
+
+After the combined review:
+
 
 - The plan reads the version of each copy from its files. `packages/cli/src/self/update/programs.ts` starts programs, and the plan never loads it.
 - After the Yes, each copy must print the version of its files before anything changes. The acceptance check that expects an unknown npm result to stop before the question must now expect the stop after the Yes.
@@ -110,6 +121,17 @@ The code of this phase is written. The tasks stay open until the review passes, 
 - A stopped setup of the agent tools stops the run with a step that was run at schema versions 9 and 10 ([PRD 38](../../prd/38-global-store-and-project-state.md) R-LIFE-16).
 
 ## Change History
+
+### 2026-12-15 — W38 R0 P2, Order of the Gates
+
+- Kind: `edit`
+- Affected scope: Dependencies.
+- Previous scope: This phase waited for owner gate OG-1.
+- Replacement scope: This phase does not wait for OG-1. The gate stays open for the release.
+- Rationale: The owner wants a complete update first, and all work stays in isolated test computers.
+- PRD decision: `none` — no product behavior changes.
+- Owner approval: 2026-12-15, rows 24 and 25 of the W38 R0 decision log.
+- Source: [W38 R0 backlog](00-index.md#the-order-changed-on-2026-12-15)
 
 ### 2026-12-15 — W38 R0 P2
 

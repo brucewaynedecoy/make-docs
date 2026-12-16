@@ -31,4 +31,4 @@ Show the real plan of a computer and change nothing. The owner can then look at 
 
 ## Done
 
-A39, A45, A55, A70, and A71 pass. The owner did gate OG-1.
+A39, A45, A55, A70, and A71 pass. Gate OG-1 is not a part of this phase since 2026-12-15. It stays open for the release ([Owner Gates](00-overview.md#owner-gates)).

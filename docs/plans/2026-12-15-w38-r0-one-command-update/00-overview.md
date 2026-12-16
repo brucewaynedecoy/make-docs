@@ -88,16 +88,18 @@ Each changed PRD gets a requirement history entry. The texts say what the produc
 | [04-words-and-docs.md](04-words-and-docs.md) | P4: messages, help, guides, and the version check |
 | [05-proof-and-release.md](05-proof-and-release.md) | P5: the full proof, the walk, and the release |
 
-A phase starts after the review of the phase before it passes.
+A phase starts after the review of the phase before it passes. This order changed on 2026-12-15: see [Owner Gates](#owner-gates).
 
 ## Owner Gates
 
 | Gate | When | What the owner does |
 | --- | --- | --- |
-| OG-1 | After P1, before any write code runs on a real computer | Run the read-only mode on the Mini, the Air, and the Studio, and look at the real lists |
+| OG-1 | Before any write code runs on a real computer. It came after P1 at first | Run the read-only mode on the Mini, the Air, and the Studio, and look at the real lists |
 | OG-2 | Before the pull request | Approve the pull request |
 | OG-3 | Before the merge | Approve the merge |
 | OG-4 | Before the release | Do the walk with the final package on each Mac, then approve the release and the npm stage |
+
+**The order changed on 2026-12-15.** The owner said: finish the working update now, and pause broad testing and release planning (row 24 of the W38 R0 decision log). From it follows row 25: OG-1 is not a gate before P2 and P3 any more, because all work stays in isolated test computers. Nobody runs the new update on a real Mac. P2, P3, and P4 are built at the same time, and one combined review covers them. Another agent does the release qualification. All four gates stay open.
 
 ## Not In This Version
 

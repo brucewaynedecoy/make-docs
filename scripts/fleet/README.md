@@ -62,11 +62,7 @@ A fleet cannot hide fixed system folders from a command that looks for them by t
 
 Each value must be the full path of a folder that exists, and not a whole drive. A value that cannot be used stops the command with exit code 1 before it reads anything. It never means "search the whole computer".
 
-The fleet does not set these values by itself yet. Set the limit in the test before the command runs, and after the last `orderPath`, because `orderPath` makes a new environment:
-
-```js
-computer.env.MAKE_DOCS_UPDATE_SEARCH_LIMIT = computer.root;
-```
+`Fleet.environment` in [fleet.mjs](fleet.mjs) sets both values for each command. The limit is the fleet folder, and the fixed system folders start in the folder of that computer.
 
 The limit is only for this search. It does not limit the projects in the Store or Git. The published packages up to 2.2.1 do not know these values. Never run a command with this search in a fleet without the limit.
 

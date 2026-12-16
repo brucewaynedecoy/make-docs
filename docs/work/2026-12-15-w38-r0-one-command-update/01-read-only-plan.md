@@ -87,14 +87,14 @@ None.
 ## Dependencies
 
 - The review of file [06](06-records-and-test-computers.md) (approved phase P0) passes.
-- After this phase: owner gate OG-1. The owner runs the read-only mode on the Mini, the Air, and the Studio and looks at the real lists. P2 waits for this gate.
+- Owner gate OG-1 is open: the owner runs the read-only mode on the Mini, the Air, and the Studio and looks at the real lists. Since 2026-12-15, P2 and P3 do not wait for it ([the order changed](00-index.md#the-order-changed-on-2026-12-15)).
 
 ## Closeout Notes
 
-The code of `make-docs update --dry-run` and `make-docs update --json` is written. The first review of the code found 6 blockers, and the repair is open. The scenario tests and gate OG-1 are open too, so the status stays `active`. No acceptance case of this phase is proven yet.
+The code of `make-docs update --dry-run` and `make-docs update --json` is written. The first review of the code found 6 blockers. They are repaired, and the combined review checked them again. The scenario tests and gate OG-1 are open, so the status stays `active`. No acceptance case of this phase is proven yet.
 
-- T1 is open. The list of search folders and its limit are written. The fleet does not set the limit by itself yet. The [fleet guide](../../../scripts/fleet/README.md#limit-the-search-for-copies) says how a test sets it.
-- T2, T3, T6, and T7 have code. They stay open until the repair passes its review.
+- T1 is open. The list of search folders and its limit are written, and the fleet sets the limit for each command ([fleet guide](../../../scripts/fleet/README.md#limit-the-search-for-copies)). No test proves yet that nothing outside the fleet is read (A70).
+- T2, T3, T6, and T7 have code. They stay open, because no test proves the whole task: equal bytes at schemas 6, 9, and 10 (A45), each copy one time (A39), the exit codes and the JSON object (A55), and the full table of groups (A71).
 - T2: the reader copies the database and its log to a private temporary folder and opens only the copy. SQLite can make side files next to a Store that it only reads.
-- T4 is open. At schema version 9, version 2.2.1 has no way out of a dead setup lock: setup, recovery, and `setup store clean` all refuse. [P2](02-approval-tools-and-store.md) T11 makes the Store change pass a lock that is proven dead. Until then, the plan at schema version 9 can name `setup store clean`, and that command refuses before the Store change. The proof at schema version 10 is also open.
+- T4 is open. At schema version 9, version 2.2.1 has no way out of a dead setup lock: setup, recovery, and `setup store clean` all refuse. [P2](02-approval-tools-and-store.md) T11 makes the Store change pass a lock that is proven dead. At schema version 9, the plan says to do the step of such a project after the Store change. The demonstrations ran the named step after a stop at schema version 10, but not on the final commit.
 - T5: the list has the texts of the 14 published versions up to 2.2.1. [RELEASING.md](../../../RELEASING.md#each-release) says when to make it again.
