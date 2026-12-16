@@ -69,8 +69,8 @@ These requirements apply to every supported installation, platform, harness, and
 - R-CODEX-ENTRY-6 (MUST): machine output carries one `entryState` per harness: `current`, `update`, `missing`, `owned-user-changed`, `untrusted`, `malformed`, `unsupported`, or `changed-since-plan`. Each blocked state carries `file`, `line` (or null), and `nextAction`. [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-27 owns the message for each state.
 - R-CODEX-ENTRY-7 (MUST): the shipped text that tells an agent how to handle harness access without the CLI says: never write or copy an MCP key; never add a `make_docs` table when one exists in any form; report the entry state and next step in the person's words; and ask the person to run the CLI command. CLI `setup`, `setup system`, `setup remove`, and the MCP setup tools share one plan builder and give the same `keyDecision`, `keyReason`, `entryState`, and `nextAction`. A change to the key rules, entry states, or messages triggers review of that agentic text, and the reverse.
 
-- R-HARNESS-24 (MUST): `make-docs update` writes no native agent file and runs no machine step of setup. An update of a copy in its own folder keeps the launch path, so each entry stays right with the same bytes. Machine and project method records also stay. This is a target requirement ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE-11).
-- R-HARNESS-25 (MUST): when an agent entry names a runner cache or a file that is gone, `update` says so before the question and gives the repair step. It does not repair the entry. A repair step for a person with no installed copy never saves a temporary runner path. This is a target requirement.
+- R-HARNESS-24 (MUST): `make-docs update` writes no native agent file and runs no machine step of setup, with one exception: the approved repair of a missing launch path in the Codex command rules that Make Docs owns (`.codex/rules/make-docs.rules` in the home folder). `update` offers this repair only when all of these are true: command rules are the saved Codex method; `CODEX_HOME` names no other folder; the file matches its ownership receipt; every rule starts the same missing file; only the program identity in the rules changes, and the allowed commands stay the same; and the replacement is the permanent npm copy that runs this update and already has its version. The plan reads files only and starts no copy. It shows the settings file, the missing path, and the replacement, and the question names the repair. After the Yes, the replacement must print the right version, and the same review must give the same result. Then the write, receipt, and check of setup do the repair. The saved method, other rule files, MCP entries, keys, and hooks stay the same. An update of a copy in its own folder keeps the launch path, so each entry stays right with the same bytes. Machine and project method records also stay; only the approved repair writes a new ownership receipt. This is a target requirement ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE-11).
+- R-HARNESS-25 (MUST): when an agent entry names a runner cache or a file that is gone, `update` says so before the question and gives the repair step. It repairs only the entry that R-HARNESS-24 allows, and it leaves each other entry the same. For a missing file that it does not repair, it also says why setup must review the entry. A run from a temporary runner never offers the repair. A repair step for a person with no installed copy never saves a temporary runner path. This is a target requirement.
 
 ### Current Caller Trust
 
@@ -387,6 +387,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: `update` never changes an agent file. It names an entry that points to a temporary or missing file, with a repair step that works.
 - Rationale: A real test showed that entries stay right after an update in place, and that setup from `npx` saves a path that goes away. These are target requirements.
 - Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
+### 2026-12-16 — Approved Repair of a Codex Launch Path
+
+- Date: 2026-12-16
+- Coordinate: Not assigned
+- Affected requirement or section: R-HARNESS-24; R-HARNESS-25.
+- Previous contract: `update` never changed an agent file. It named an entry that points to a missing file and gave the setup step.
+- Replacement contract: `update` can repair the missing launch path in the Codex command rules that Make Docs owns, after the same Yes. Each entry that it cannot prove keeps its bytes and gets the setup step with a reason.
+- Rationale: After an upgrade, a rule of a removed Node.js version still needed a second command, although the plan already showed the problem and setup could prove the owner.
+- Source: [issue 97](https://github.com/brucewaynedecoy/make-docs/issues/97), [agent-repair.ts](../../packages/cli/src/self/update/agent-repair.ts), [apply-agent-repair.ts](../../packages/cli/src/self/update/apply-agent-repair.ts), and [update-agent-repair.test.ts](../../packages/cli/tests/update-agent-repair.test.ts).
 
 ## Source Anchors
 

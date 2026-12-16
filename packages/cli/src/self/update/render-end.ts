@@ -18,14 +18,19 @@ export const renderEnd: RenderEnd = (outcome) => {
   const results = outcome.projects;
   const commits = commitsByRepository(results);
   const open = isOpen(outcome);
-  const changed = outcome.copies.some((copy) => copy.result === "updated") || outcome.store.result === "converted" || results.some((result) => result.result === "updated" || result.result === "recorded");
+  const changed = outcome.agentRepair === "verified" || outcome.copies.some((copy) => copy.result === "updated") || outcome.store.result === "converted" || results.some((result) => result.result === "updated" || result.result === "recorded");
   const steps: string[][] = [];
   if (changed) steps.push(restartStep(outcome));
   if (commits.length > 0) steps.push(commitStep(plan, commits), otherComputersStep());
   return finish([
     ...(open ? openLines(plan, outcome) : [doneLine(plan, results)]),
+    ...(!open && outcome.agentRepair === "verified" ? ["Repaired and verified the Codex command rules."] : []),
     ...(steps.length > 0 ? ["", "Do this now", ...steps.flatMap((lines, index) => lines.map((line, row) => row === 0 ? `  ${index + 1}. ${line}` : line === "" ? "" : `     ${line}`))] : []),
     "",
+    ...(outcome.agentRepair === "failed" || outcome.agentRepair === "unconfirmed" ? [
+      `Check the Codex command rules in ${homePath(plan, plan.agentRepair!.file)}.`,
+      ...stepLines(plan, "setup system", "to review the rules and finish any interrupted repair."),
+    ] : []),
     ...needsYouLines(plan, outcome),
     "",
     // The command needs a project with no open change, so a project that did not finish is not named.
@@ -40,7 +45,7 @@ export const renderEnd: RenderEnd = (outcome) => {
 
 /** Work of the approved plan that this run did not do. */
 function isOpen(outcome: UpdateOutcome): boolean {
-  return outcome.stopped
+  return outcome.stopped || (outcome.agentRepair !== undefined && outcome.agentRepair !== "verified")
     || outcome.copies.some((copy) => ["failed", "unknown", "not-run"].includes(copy.result))
     || ["blocked", "failed", "not-run"].includes(outcome.store.result)
     || outcome.projects.some((result) => ["failed", "not-run"].includes(result.result));
@@ -72,6 +77,7 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
   return [
     `${outcome.stopped ? "You stopped the run." : "Not finished."} What is done stays done.`,
     ...group("Done", [
+      ...(outcome.agentRepair === "verified" ? ["    Repaired and verified the Codex command rules."] : []),
       ...row(`Make Docs ${plan.version}`, copies("updated", "current")),
       ...(store.result === "converted" ? ["    The Store has the new format."] : []),
       ...projectRow("Projects updated", projects("updated")),
@@ -79,12 +85,23 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
       ...projectRow("Projects that were done already", projects("unchanged")),
     ]),
     ...group("Failed", [
+      ...(outcome.agentRepair === "unconfirmed" ? ["    Codex rules may have changed. Make Docs could not confirm the change and its receipt."] : []),
+      ...(outcome.agentRepair === "failed" ? ["    Codex command rule repair"] : []),
       ...row("Make Docs copies", copies("failed", "unknown")),
       ...(store.result === "failed" || store.result === "blocked" ? ["    The change of the Store"] : []),
       ...projectRow("Projects", projects("failed")),
     ]),
     ...group("Not changed, because something is different now", projectRow("Projects", projects("skipped"))),
     ...group("Not run", [
+      ...(outcome.agentRepair === "not-run" ? [
+        "    Codex command rule repair",
+        `      Settings file: ${homePath(plan, plan.agentRepair!.file)}`,
+        `      Missing: ${homePath(plan, plan.agentRepair!.launch)}`,
+        ...(outcome.stopped ? ["      You stopped the run before the repair. Run the update again when you are ready."]
+          : outcome.agentRepairBlockers?.length
+            ? outcome.agentRepairBlockers.flatMap(({ text, nextAction }) => [`      ${homePath(plan, text)}`, `      ${homePath(plan, nextAction)}`])
+            : ["      The Store is not ready. Follow the Store steps below, then run the update again."]),
+      ] : []),
       ...row("Make Docs copies", copies("not-run")),
       ...(store.result === "not-run" ? ["    The change of the Store"] : []),
       ...projectRow("Projects", projects("not-run")),
@@ -94,7 +111,9 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
 }
 
 function restartStep(outcome: UpdateOutcome): string[] {
-  const agents = [...new Set(outcome.plan.copies.flatMap((copy) => copy.usedBy))].sort();
+  const usedBy = new Set(outcome.plan.copies.flatMap((copy) => copy.usedBy));
+  if (outcome.agentRepair === "verified") usedBy.add("Codex");
+  const agents = [...usedBy].sort();
   return [`Restart your agent apps${agents.length > 0 ? ` (${list(agents)})` : ""}. Open sessions still use the old version.`];
 }
 

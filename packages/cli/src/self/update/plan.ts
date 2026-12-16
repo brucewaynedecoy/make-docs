@@ -6,6 +6,7 @@ import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
 import { SELF_PACKAGE_NAME } from "../install-manager";
+import { planAgentRepair, type AgentRepair } from "./agent-repair";
 import type { UnreadableAgentFile } from "./agent-entries";
 import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { storeFilesWithSecondName } from "./hard-links";
@@ -30,6 +31,7 @@ export interface UpdatePlan {
   /** The home folder as the environment spells it, and its real path. */
   homes: string[];
   copies: PlannedCopy[];
+  agentRepair?: AgentRepair;
   agentEntryProblems: AgentEntryProblem[];
   unreadableAgentFiles: UnreadableAgentFile[];
   store: PlannedStore;
@@ -102,6 +104,7 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
     };
+    planAgentRepair(plan, scope, folder.store);
     // The step of a stopped machine setup fits the copies of now, so it comes before a step that updates a copy.
     if (hasWork(plan)) plan.store.blockers = [...machineSetupBlockers(plan, facts), ...plan.store.blockers, ...storeLinkBlockers(facts.storeRoot)];
     return plan;
@@ -222,7 +225,7 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
 
 /** Work that one Yes can approve. A project that needs the person or that is busy is not such work. */
 export function hasWork(plan: UpdatePlan): boolean {
-  return plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.toolRecords.length > 0 || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
+  return !!plan.agentRepair || plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.toolRecords.length > 0 || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
 }
 
 export interface ResolvedStep {
@@ -274,7 +277,10 @@ export function planToJson(plan: UpdatePlan, dryRun: boolean): Record<string, un
       nodeVersion: copy.nodeVersion, firstOnPath: copy === plan.copies.find((entry) => entry.onPath !== null), onPath: copy.onPath !== null, usedBy: copy.usedBy,
       result: copy.action, reason: copy.reason, nextAction: copy.nextAction,
     })),
-    agentEntries: plan.agentEntryProblems.map((entry) => ({ agent: entry.agent, file: entry.file, launch: entry.launch, problem: entry.problem })),
+    agentEntries: plan.agentEntryProblems.map((entry) => ({
+      agent: entry.agent, file: entry.file, launch: entry.launch, problem: entry.problem,
+      reviewReason: entry.reviewReason, replacement: plan.agentRepair?.file === entry.file ? plan.agentRepair.replacement : undefined,
+    })),
     unreadableAgentFiles: plan.unreadableAgentFiles,
     store: {
       path: plan.store.root, from: plan.store.from, to: plan.store.action === "absent" ? null : plan.store.to,

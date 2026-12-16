@@ -145,7 +145,7 @@ These requirements own what a person sees in `make-docs update`. They are target
 | --- | --- |
 | `schemaVersion`, `operation`, `version`, `status` | `1`, `update`, the exact version that the plan installs, and the status |
 | `tools` | One entry for each copy: `path`, `packageRoot`, `manager`, `foundIn`, `from`, `to`, `nodeVersion`, `firstOnPath`, `onPath`, `usedBy`, `result` (`update`, `current`, `newer`, or `named-only`), `reason`, and `nextAction` |
-| `agentEntries` | Each agent entry that starts no installed copy: `agent`, `file`, `launch`, and `problem` (`runner-cache`, `missing`, or `unknown`). With `unknown`, the entry has a form that Make Docs does not know, `launch` is null, and no text of the entry is shown |
+| `agentEntries` | Each agent entry that starts no installed copy: `agent`, `file`, `launch`, and `problem` (`runner-cache`, `missing`, or `unknown`). With `unknown`, the entry has a form that Make Docs does not know, `launch` is null, and no text of the entry is shown. A `missing` entry also has one of two fields: `replacement`, the path that one Yes can write ([PRD 28](28-shared-agentics-installation-and-harness-exposure.md) R-HARNESS-24), or `reviewReason`, the reason why setup must review the entry. A field that does not apply is absent |
 | `unreadableAgentFiles` | Each agent settings file that Make Docs cannot read |
 | `store` | `path`, `from`, `to`, `result` (`absent`, `current`, `convert`, or `blocked`), `blockers`, and `unfinishedToolUpdates`. Each blocker has `kind` (`agent-work`, `setup-running`, `old-copy`, or `change-fails`), `text`, and `nextAction` |
 | `projects` | One entry for each project: `name`, `projectId`, `checkoutId`, `root`, `group` (`update`, `already-new`, `older-text`, `done`, `busy`, or `needs-you`), `files`, `reasonCode`, `reason`, `reasonPaths`, `nextAction`, `branch`, `commitsBehindLastKnown`, `linkedWorktree`, and `otherUncommittedWork` |
@@ -644,6 +644,16 @@ Code and documentation anchors:
 - Replacement contract: Setup refuses a target folder that holds the Store before the conversion. The end screen shows the checksum of the backup, what changed, and what cannot come back.
 - Rationale: A text about a change must be true, and both ways to change the Store must tell the person the same facts.
 - Source: [W38 R0 P2](../work/2026-12-15-w38-r0-one-command-update/02-approval-tools-and-store.md).
+
+### 2026-12-16 — Approved Repair of a Codex Launch Path
+
+- Date: 2026-12-16
+- Coordinate: Not assigned
+- Affected requirement or section: R-SETUP-CLI-45, the field `agentEntries`.
+- Previous contract: An entry had only `agent`, `file`, `launch`, and `problem`.
+- Replacement contract: A `missing` entry also has `replacement` when `update` can repair it, or `reviewReason` when setup must review it.
+- Rationale: A script must see if the Yes repairs the entry or if the person must run setup.
+- Source: [issue 97](https://github.com/brucewaynedecoy/make-docs/issues/97), [agent-repair.ts](../../packages/cli/src/self/update/agent-repair.ts), [apply-agent-repair.ts](../../packages/cli/src/self/update/apply-agent-repair.ts), and [update-agent-repair.test.ts](../../packages/cli/tests/update-agent-repair.test.ts).
 
 ## Source Anchors
 

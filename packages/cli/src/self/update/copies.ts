@@ -57,6 +57,7 @@ export interface PlannedCopy extends ToolCopy {
 
 /** An agent entry that starts no installed copy. */
 export interface AgentEntryProblem {
+  reviewReason?: string;
   agent: string;
   file: string;
   /** Null: the entry has a form that Make Docs does not know, so its text is not shown. */
