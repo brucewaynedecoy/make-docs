@@ -162,7 +162,24 @@ function ursaUpdated(fleet, name) {
   return { ...built, done: ['lanyard', ...built.nested] };
 }
 
-function everyProjectRow(fleet, name) {
+// The published starts stay on schema 10. Acceptance also needs a current
+// Store before claiming work, or the claim blocks conversion for everyone.
+function prepareCurrentStore(computer, done) {
+  installAll(computer, computer.fleet.newest);
+  setup(computer, done);
+  if (computer.storeFacts().schema !== 11) throw new Error('Expected schema 11 before claiming work');
+}
+
+export function currentBusyState(fleet, name) {
+  if (name === 'every-project-row') return everyProjectRow(fleet, name, true);
+  if (name !== 'live-work-schema-11') throw new Error('Unknown busy state: ' + name);
+  const built = partlyDone(fleet, name, { projects: ['alpha', 'beta', 'gamma'] });
+  prepareCurrentStore(built.computer, 'alpha');
+  claimWork(built.computer, 'beta');
+  return built;
+}
+
+function everyProjectRow(fleet, name, current = false) {
   const first = firstComputer(fleet, `${name}-first`, ['pulled', 'behind', 'same-files', 'occupant', 'unlisted']);
   const computer = fleet.computer(name, TWO_COPIES('2.1.2'));
   const own = ['safe', 'done', 'older-text', 'restored-text', 'other-work', 'merge', 'file-conflict', 'branches', 'family', 'tree', 'busy', 'edited', 'unverified', 'foreign', 'no-evidence', 'missing-file', 'gone', 'unplugged', 'failed'];
@@ -215,6 +232,7 @@ function everyProjectRow(fleet, name) {
   computer.clone(first.remote('unlisted'), 'unlisted');
   removeFolder(computer, 'gone');
   computer.makeDocs(['setup', 'remove', '--yes', '--target', computer.project('no-evidence')], { cwd: computer.project('no-evidence') });
+  if (current) prepareCurrentStore(computer, 'done');
   claimWork(computer, 'busy');
   setup(computer, 'failed', { stop: { project: computer.project('failed'), after: 1, mode: 'fail' } });
 
@@ -307,10 +325,10 @@ export const STATES = {
   'stopped-after-project-3': { acceptance: 'A17', title: 'A run stopped after the third project', build: (fleet, name) => { const built = partlyDone(fleet, name, { done: ['alpha', 'beta', 'gamma'] }); installAll(built.computer, fleet.newest); return built; } },
   'old-update-first': { acceptance: 'A18', title: 'The person ran the old `make-docs update` first', build: (fleet, name) => { const built = oldComputer(fleet, name, '2.1.2'); built.update = built.computer.makeDocs(['update'], { check: false }); return built; } },
   'old-update-wrong-copy': { acceptance: 'A18', title: 'The old `update` of one copy changed the other copy', build: (fleet, name) => { const built = oldComputer(fleet, name, '2.1.2', ['alpha']); built.update = built.computer.makeDocs(['update'], { copy: 'homebrew', check: false }); return built; } },
-  'only-problems': { acceptance: 'A19', title: 'Only projects that need the person are left', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'] }); replaceText(built.computer, 'beta', '# Agent Instructions', '# My Agent Instructions'); installAll(built.computer, fleet.newest); return { ...built, edited: ['beta'] }; } },
-  'all-done': { acceptance: 'A20', title: 'Every copy, the Store, and every project are done', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'], done: ['alpha', 'beta'] }); installAll(built.computer, fleet.newest); return built; } },
+  'only-problems': { acceptance: 'A19', title: 'Only an edited project and Store conversion remain', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'] }); replaceText(built.computer, 'beta', '# Agent Instructions', '# My Agent Instructions'); installAll(built.computer, fleet.newest); return { ...built, edited: ['beta'] }; } },
+  'all-done': { acceptance: 'A20', title: 'Every copy and project is done before Store conversion', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta'], done: ['alpha', 'beta'] }); installAll(built.computer, fleet.newest); return built; } },
   'live-work-schema-9': { acceptance: 'A21', title: 'An agent holds work, and the Store must change', build: (fleet, name) => { const built = oldComputer(fleet, name, '2.1.2', ['alpha', 'beta']); claimWork(built.computer, 'alpha'); return { ...built, busy: ['alpha'] }; } },
-  'live-work-schema-10': { acceptance: 'A22', title: 'An agent holds work, and the Store is done', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta', 'gamma'] }); claimWork(built.computer, 'beta'); return { ...built, busy: ['beta'] }; } },
+  'live-work-schema-10': { acceptance: 'A22', title: 'An agent holds work on schema 10 before conversion', build: (fleet, name) => { const built = partlyDone(fleet, name, { projects: ['alpha', 'beta', 'gamma'] }); claimWork(built.computer, 'beta'); return { ...built, busy: ['beta'] }; } },
   'every-project-row': { acceptance: 'A23-A38', title: 'One project for each row of the project table', build: everyProjectRow },
   'other-copies': {
     acceptance: 'A41', title: 'Copies that the command only names: a source link, a folder with no write access, a project dependency',

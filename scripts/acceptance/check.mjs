@@ -196,7 +196,7 @@ export function finished(c, before, after, plan) {
   const installed = Object.entries(before.copies);
   const changed = c.copies.filter(copy => before.copies[copy.name] && before.copies[copy.name].version !== c.fleet.newest);
   checkCopies(c, after, c.fleet.newest, Object.fromEntries(installed.map(([name, copy]) => [name, copy && c.fleet.newest])));
-  assert.equal(after.store.schema, 10);
+  assert.equal(after.store.schema, 11);
   assert.deepEqual(after.store.locks, before.store.locks);
   assert.equal(after.remotes, before.remotes, 'A Git remote changed');
   assert.deepEqual(Object.keys(after.projects), Object.keys(before.projects));
@@ -211,7 +211,7 @@ export function finished(c, before, after, plan) {
   const unfinished = state => state.store.operations.filter(row => row.status !== 'completed');
   assert.deepEqual(unfinished(after), unfinished(before), 'Unfinished project operation');
   const backups = Object.entries(after.backups).filter(([name]) => !(name in before.backups));
-  if (plan.schema < 10) {
+  if (plan.schema < after.store.schema) {
     assert(backups.length > 0, 'Missing Store backup');
     for (const [name, backup] of backups) {
       assert.equal(backup.schema, plan.schema, name);

@@ -73,7 +73,7 @@ export async function schemaTen(p, candidate, old210, old211, tarball) {
         const refusal = cli(f, old211, ...evidence, 'read', target);
         assert.notEqual(refusal.status, 0);
         assert.equal(refusal.value.code, 'store-unsafe');
-        assert.match(refusal.value.message, /newer schema.*10.*9/);
+        assert.match(refusal.value.message, /newer schema.*11.*9/);
         assert.deepEqual(rows(store), unchanged);
         await sdk(f, async call => {
             const base = { repoRoot, target }, write = { ...base, allowWrite: true };

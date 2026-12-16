@@ -74,7 +74,8 @@ export function guidance(fleet) {
   }
   for (const guide of ['getting-started-installing-make-docs', 'cli-lifecycle-managing-installations']) {
     const text = readFileSync(path.resolve(import.meta.dirname, '../../docs/assets/user', guide + '.md'), 'utf8');
-    assert(text.includes(first), guide);
+    const expected = guide.startsWith('cli-') ? first : `npx -y "${PACKAGE_NAME}@latest" update`;
+    assert(text.includes(expected), guide);
     if (guide.startsWith('cli-')) assert(text.includes(next), guide);
   }
 }

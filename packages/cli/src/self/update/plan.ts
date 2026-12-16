@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { projectFolderNextAction } from "../../project-folder-next-action";
 import { unverifiedWriterAction } from "../../store/writer-guidance";
+import { SCHEMA_ELEVEN_MINIMUM_VERSION } from "../../store/database";
 import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
@@ -99,7 +100,7 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       schemaVersion: 1, version: packageMeta.version,
       invocation: { command: installed ? "make-docs" : `npx -y ${SELF_PACKAGE_NAME}@latest`, installed },
       homes: [...new Set([scope.home, scope.realpath(scope.home) ?? scope.home])], copies, agentEntryProblems: search.entryProblems, unreadableAgentFiles: search.unreadableAgentFiles,
-      store: planStore(facts, copies, records), toolRecords: records.records,
+      store: planStore(facts, copies, records, packageMeta.version), toolRecords: records.records,
       ...survey,
     };
     // The step of a stopped machine setup fits the copies of now, so it comes before a step that updates a copy.
@@ -133,18 +134,27 @@ function machineSetupBlockers(plan: UpdatePlan, facts: StoreReadFacts): StoreBlo
 /** The command that ends a stopped setup of the agent tools. It must be able to open the Store as it is now. */
 function machineSetupStep(plan: UpdatePlan): string {
   const first = plan.copies.find((copy) => copy.onPath !== null);
-  const oldCopy = first !== undefined && first.version !== null && !canOpenNewStore(first.version);
-  // Before the change of the Store, only a version before 2.2.0 can run `setup system`. A newer one needs the whole setup.
-  const next = plan.store.action === "convert" && !oldCopy
+  // Recovery must use a copy that understands the schema on disk before conversion.
+  const version = first?.version;
+  const onDisk = plan.store.from ?? plan.store.to;
+  const reader = !version || canOpenNewStore(version) ? plan.store.to
+    : (compareVersions(version, STORE_TEN_VERSION) ?? -1) >= 0 ? 10 : Math.min(onDisk, 9);
+  const oldCopy = reader < onDisk;
+  const next = reader > onDisk
     ? resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup", text: "in the folder of one of your projects. It changes the Store and finishes that setup." })
     : resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup system", text: "to finish or repair it." });
-  const install = plan.store.action !== "convert" && oldCopy ? `The first copy on PATH is too old for this Store. ${personCommand(first, plan.version)}` : next.first;
+  const install = oldCopy && first ? `The first copy on PATH is too old for this Store. ${personCommand(first, onDisk === 10 ? "2.2.2" : currentReader(plan.version))}` : next.first;
   return `${install ? `${install} Then run` : "Run"} \`${next.command}\` ${next.text}`;
+}
+
+// Development builds can already write schema 11 before the release version is bumped.
+function currentReader(version: string): string {
+  return canOpenNewStore(version) ? version : SCHEMA_ELEVEN_MINIMUM_VERSION;
 }
 
 /** True when this version of the tool can open the Store after the change. Null is a copy that does not answer. */
 export function canOpenNewStore(version: string | null): boolean {
-  return version !== null && (compareVersions(version, STORE_TEN_VERSION) ?? -1) >= 0;
+  return version !== null && (compareVersions(version, SCHEMA_ELEVEN_MINIMUM_VERSION) ?? -1) >= 0;
 }
 
 /** R-UPDATE-7: the first copy on PATH, a copy that an agent entry uses, and a copy that the plan updates. */
@@ -157,7 +167,7 @@ export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Pr
   return withStoreReadCopy(storeRoot, (facts) => {
     const changed = markDifference(facts, { identity: plan.store.identity, schemaVersion: plan.store.from });
     if (changed !== null) return [{ kind: "store-changed", text: changed, nextAction: STORE_CHANGED_STEP }];
-    const now = planStore(facts, plan.copies, { records: [], problems: [] }).blockers;
+    const now = planStore(facts, plan.copies, { records: [], problems: [] }, plan.version).blockers;
     now.push(...storeLinkBlockers(facts.storeRoot), ...machineSetupBlockers(plan, facts));
     const known = new Set(plan.toolRecords.map((record) => record.operationId));
     if (facts.pendingToolOperations.some((operation) => operation.operation.startsWith("tool.") && !known.has(operation.operationId))) {
@@ -167,7 +177,7 @@ export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Pr
   });
 }
 
-function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview): PlannedStore {
+function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview, version: string): PlannedStore {
   const store: PlannedStore = {
     root: facts.storeRoot, identity: facts.identity, from: facts.schemaVersion, to: facts.targetSchemaVersion,
     action: facts.state === "absent" ? "absent" : facts.needsChange ? "convert" : "current", blockers: [],
@@ -185,10 +195,11 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
     for (const lock of facts.locks.filter((entry) => !entry.provenDead)) {
       const project = nameOf((checkout) => checkout.rootPath === lock.rootPath, lock.rootPath);
       if (lock.liveness === "dead") {
+        const reader = store.from === 10 ? "2.2.2" : store.from === 11 ? currentReader(version) : "2.1.2";
         store.blockers.push({
           kind: "setup-running", text: `A setup stopped in ${project}, and its record also names files outside that project.`,
           // Only the version that made the lock, or one of the same age, can repair it before the Store changes.
-          nextAction: `Go to the folder of that project, run \`${change ? `npx -y ${SELF_PACKAGE_NAME}@2.1.2` : "make-docs"} project state status\`, and do the step that it shows. Then run this command again.`,
+          nextAction: `Go to the folder of that project, run \`npx -y "${SELF_PACKAGE_NAME}@${reader}" project state status\`, and do the step that it shows. Then run this command again.`,
         });
         continue;
       }

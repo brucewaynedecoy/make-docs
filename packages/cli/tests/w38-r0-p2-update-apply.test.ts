@@ -12,6 +12,7 @@ import { applyCopies } from "../src/self/update/apply-copies";
 import { applyStore } from "../src/self/update/apply-store";
 import type { ApprovedPlan } from "../src/self/update/apply-types";
 import { runUpdateCommand, runUpdatePlanCommand } from "../src/self/update/command";
+import { renderPlan } from "../src/self/update/render";
 import { renderEnd } from "../src/self/update/render-end";
 import { handOverToNewerVersion, HANDOVER_ENV } from "../src/self/update/handover";
 import { buildUpdatePlan, readBlockersAgain } from "../src/self/update/plan";
@@ -20,6 +21,7 @@ import { runProgram, stopProgram, type ProgramResult, type RunProgram } from "..
 import { createSearchScope, type SearchScope } from "../src/self/update/search-scope";
 import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
 import { isSameStoreFile, storeFileIdentity } from "../src/store/store-read-copy";
+import * as utils from "../src/utils";
 import { readPackageMeta } from "../src/utils";
 import { cleanupTempDir, createTempDir } from "./helpers";
 
@@ -73,7 +75,7 @@ function withDb<T>(fn: (db: DatabaseSync) => T): T {
   try { return fn(db); } finally { db.close(); }
 }
 
-function makeStore(schema: 6 | 9 | 10): void {
+function makeStore(schema: 6 | 9 | 10 | 11): void {
   mkdirSync(store);
   withDb((db) => {
     for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= schema)) for (const sql of migration.statements) db.exec(sql);
@@ -112,7 +114,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); cleanupTempDir(root); });
 
 describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", () => {
-  test.each([9, 10] as const)("schema %i: the intent is saved before npm, and the result after it", async (version) => {
+  test.each([9, 10, 11] as const)("schema %i: the intent is saved before npm, and the result after it", async (version) => {
     makeStore(version);
     const folder = addCopy("v24.1.0", "2.1.2");
     let during: ReturnType<typeof toolRows> = [];
@@ -135,7 +137,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
   });
 
   test("a failed copy is named with its command, and the next copy still runs", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", "2.1.2");
     addCopy("v24.2.0", "2.1.2");
     npm["v24.1.0"] = () => ({ exitCode: 7, stderr: "npm error code EACCES\nnpm error Your folder refused it." });
@@ -145,7 +147,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
   });
 
   test("a killed npm and a copy that does not answer: the record stays open, and npm never runs again", async () => {
-    makeStore(10);
+    makeStore(11);
     const folder = addCopy("v24.1.0", "2.1.2");
     addCopy("v24.2.0", "2.1.2");
     npm["v24.1.0"] = (place) => { writeFileSync(path.join(place, "broken"), ""); return { exitCode: null }; };
@@ -176,7 +178,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
   });
 
   test("files that give no version stop the run before the question", async () => {
-    makeStore(10);
+    makeStore(11);
     const folder = addCopy("v24.1.0", "2.1.2");
     npm["v24.1.0"] = (place) => { writeFileSync(path.join(place, "broken"), ""); return { exitCode: null }; };
     await applyCopies(await approve(), { scope, run } as never);
@@ -216,7 +218,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
   });
 
   test("before the Yes no copy starts: --json, --dry-run, the screen, and No (R-UPDATE-2)", async () => {
-    makeStore(10);
+    makeStore(11);
     const folder = addCopy("v24.1.0", "2.1.2");
     npm["v24.1.0"] = () => { throw new Error("the process ended here"); };
     await expect(applyCopies(await approve(), { scope, run } as never)).rejects.toThrow("ended here");
@@ -302,7 +304,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   test.each([
     ["is gone", () => rmSync(store, { recursive: true }), "The Store is not there any more."],
     ["is another one", () => { renameSync(store, `${store}-away`); makeStore(9); }, "Another Store is in the Store folder now."],
-    ["has another schema", async (approved: ApprovedPlan) => { await applyStore(approved, []); }, "The Store has schema 10 now, and the screen showed schema 9."],
+    ["has another schema", async (approved: ApprovedPlan) => { await applyStore(approved, []); }, "The Store has schema 11 now, and the screen showed schema 9."],
   ] as [string, (approved: ApprovedPlan) => unknown, string][])("a Store that %s after the screen stops the run before npm", async (_name, change, text) => {
     makeStore(9);
     addCopy("v24.1.0", "2.1.2");
@@ -317,7 +319,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   });
 
   test("a Store that goes away between two copies stops the second one", async () => {
-    makeStore(10);
+    makeStore(11);
     for (const name of ["v24.1.0", "v24.2.0"]) addCopy(name, "2.1.2");
     const approved = await approve();
     npm["v24.1.0"] = (folder, version) => { setVersion(folder, version); renameSync(store, `${store}-away`); return {}; };
@@ -328,7 +330,29 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
     expect(existsSync(store)).toBe(false);
   });
 
+  test("the 2.2.3 planner repairs a stopped schema 10 setup with a schema 10 reader", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    addMachineSetup(deadProcess());
+    const meta = { ...readPackageMeta(), version: "2.2.3" };
+    const mock = vi.spyOn(utils, "readPackageMeta").mockReturnValue(meta);
+    try {
+      const result = await plan();
+      expect(result.version).toBe("2.2.3");
+      const step = "The first copy on PATH is too old for this Store. In a terminal with admin rights, go to the npm folder and run " +
+        "`npm install --global --prefix . @brucewaynedecoy/make-docs@2.2.2` there to update this copy. Npm folder: " +
+        prefixOf("v24.1.0") + " Then run `make-docs setup system` to finish or repair it. Then run this command again.";
+      expect(result.store.blockers).toMatchObject([{ nextAction: step }]);
+      expect(await readBlockersAgain(result, store)).toMatchObject([{ nextAction: step }]);
+    } finally {
+      mock.mockRestore();
+    }
+  });
+
   test.each([
+    [6, "2.0.9", "Run `make-docs setup system` to finish or repair it."],
+    [11, "2.2.3", "Run `make-docs setup system` to finish or repair it."],
+    [11, "2.2.2", "The first copy on PATH is too old for this Store."],
     [9, "2.1.2", "Run `make-docs setup system` to finish or repair it."],
     [9, "2.2.0", "Run `make-docs setup` in the folder of one of your projects."],
     [10, "2.2.0", "Run `make-docs setup system` to finish or repair it."],
@@ -336,6 +360,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   ] as const)("schema %i, first copy %s: a stopped setup of the agent tools stops the run with a step for that state", async (version, copy, step) => {
     makeStore(version);
     addCopy("v24.1.0", copy);
+    if (version === 11) addCopy("v24.2.0", "2.1.2");
     const approved = await approve();
     addMachineSetup(deadProcess());
     expect((await plan()).store.blockers).toMatchObject([{ kind: "setup-running", text: expect.stringContaining("agent tools stopped"), nextAction: expect.stringContaining(step) }]);
@@ -409,7 +434,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   });
 
   test("the repair command of a stopped run never names a version below the saved target", async () => {
-    makeStore(10);
+    makeStore(11);
     const folder = addCopy("v24.1.0", "2.1.2");
     await stopInNpm();
     withDb((db) => db.prepare("UPDATE tool_operations SET metadata_json=json_set(metadata_json, '$.targetVersion', '99.0.0')").run());
@@ -431,7 +456,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   });
 
   test("another Store that appears while a copy answers gets no result of a stopped run", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", "2.1.2");
     await stopInNpm();
     const approved = await approve();
@@ -458,7 +483,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
   });
 
   test("a copy that only the person can update gets the saved newer version in its step", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", "2.1.2");
     await stopInNpm();
     withDb((db) => db.prepare("UPDATE tool_operations SET metadata_json=json_set(metadata_json, '$.targetVersion', '99.0.0')").run());
@@ -478,13 +503,22 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
 });
 
 describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
+  test.each([[9, "2.1.2"], [10, "2.2.2"], [11, VERSION === "2.2.2" ? "2.2.3" : VERSION]] as const)("schema %i: stopped setup outside the project uses reader %s", async (version, reader) => {
+    makeStore(version);
+    addCopy("v24.1.0", "2.1.2");
+    addLock({ pid: deadProcess(), stepPath: path.join(root, "skills", "SKILL.md") });
+    const review = await plan();
+    expect(review.store.blockers[0].nextAction).toContain(`npx -y "@brucewaynedecoy/make-docs@${reader}" project state status`);
+    if (version < 11) expect(renderPlan(review)).toContain("before 2.2.3");
+  });
+
   test("schema 9: a setup lock that is proven dead does not stop the change, and it stays", async () => {
     makeStore(9);
     addLock({ pid: deadProcess() });
     const approved = await approve();
     expect(approved.plan.store.blockers).toEqual([]);
     const result = await applyStore(approved, []);
-    expect(result).toMatchObject({ result: "converted", schemaVersion: 10, backupPath: expect.stringContaining("store.db.") });
+    expect(result).toMatchObject({ result: "converted", schemaVersion: 11, backupPath: expect.stringContaining("store.db.") });
     expect(existsSync(result.backupPath!)).toBe(true);
     expect(withDb((db) => [db.prepare("SELECT count(*) AS n FROM installation_locks").get(), db.prepare("SELECT status FROM installation_operations").get()])).toMatchObject([{ n: 1 }, { status: "pending" }]);
   });
@@ -577,7 +611,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the command", () => {
   };
 
   test("--yes does not approve: the question still comes, and No changes nothing", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", "2.1.2");
     expect(await command({ yes: true })).toMatchObject({ code: 1, questions: ["Update 1 copy of Make Docs now?"], text: expect.stringContaining("Nothing changed.") });
     expect(calls).toEqual([]);
@@ -585,7 +619,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the command", () => {
   });
 
   test("no terminal and a known agent get the plan only, with exit code 2", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", "2.1.2");
     expect(await command({ terminal: false, yes: true })).toMatchObject({ code: 2, questions: [], text: expect.stringContaining("A person must approve") });
     const agent = createSearchScope({ env: { ...scope.env, CLAUDECODE: "1" }, home: scope.home, platform: "linux" });
@@ -602,7 +636,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the command", () => {
   });
 
   test("nothing is left: it says so and asks nothing", async () => {
-    makeStore(10);
+    makeStore(11);
     addCopy("v24.1.0", VERSION);
     expect(await command({})).toMatchObject({ code: 0, questions: [], text: expect.stringContaining("Everything is up to date.") });
   });

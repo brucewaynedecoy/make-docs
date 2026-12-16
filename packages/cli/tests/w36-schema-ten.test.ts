@@ -39,7 +39,7 @@ describe('W36 P6 schema 10',()=>{
  it('accepts a broken reference present before migration 10',()=>{
    db.exec('PRAGMA foreign_keys=OFF');
    db.prepare('INSERT INTO installation_steps VALUES (?,?,?,?,?,?)').run('missing-operation',1,'orphan.md','{"kind":"missing"}','{"kind":"file"}',0);
-   expect(migrate().schemaVersion).toBe(10);
+   expect(migrate().schemaVersion).toBe(11);
    expect(db.prepare('PRAGMA foreign_key_check').all()).toHaveLength(1);
    expect(db.prepare("SELECT operation_id FROM installation_steps WHERE operation_id='missing-operation'").get()).toEqual({operation_id:'missing-operation'});
  });
@@ -130,7 +130,7 @@ describe('W36 P6 schema 10',()=>{
      const capture={command:'node <fixture>/package/dist/index.js setup store check --json',env:{HOME:'<run>/home',MAKE_DOCS_HOME:'<case-store>',CODEX_HOME:'<run>/codex',CLAUDE_CONFIG_DIR:'<run>/claude',XDG_CONFIG_HOME:'<run>/copilot',npm_config_prefix:'<run>/npm'},exitCode:result.status,stdout:result.stdout.split(root).join('<case-store>'),stderr:result.stderr.split(root).join('<case-store>')};
      writeFileSync(path.join(process.env.W36_CAPTURE_DIR,'md4-t8.json'),JSON.stringify(capture,null,2)+'\n');
    }
-   expect(result.status).not.toBe(0);expect(result.stdout+result.stderr).toMatch(/schema version 10|schema 10/i);expect(result.stdout+result.stderr).not.toContain('upgrade-required');
+   expect(result.status).not.toBe(0);expect(result.stdout+result.stderr).toMatch(/schema version 11|schema 11/i);expect(result.stdout+result.stderr).not.toContain('upgrade-required');
    db=connect(path.join(root,'store.db'));
  });
  it('decision #7: path resolver accepts unusual slugs, separates same-number phases, and prefers a held phase',()=>{
@@ -226,9 +226,9 @@ describe('W36 P6 schema 10',()=>{
    catch(error){expect(error).toMatchObject({code:'evidence-target-unavailable',nextAction:expect.stringContaining('setup store check')});}
  });
  it('newer schema reads the newest journal minimum and omits it when unreadable',()=>{
-   migrate();db.prepare("INSERT INTO store_schema_journal VALUES (11,'future schema; minimum package 3.4.5','now')").run();
-   expect(new StoreSchemaNewerError(11,10,path.join(root,'store.db')).message).toContain('Schema 11 requires make-docs 3.4.5');
-   db.exec('DROP TABLE store_schema_journal');expect(new StoreSchemaNewerError(11,10,path.join(root,'store.db')).message).not.toContain('Schema 10 requires');
+   migrate();db.prepare("INSERT INTO store_schema_journal VALUES (12,'future schema; minimum package 3.4.5','now')").run();
+   expect(new StoreSchemaNewerError(12,11,path.join(root,'store.db')).message).toContain('Schema 12 requires make-docs 3.4.5');
+   db.exec('DROP TABLE store_schema_journal');expect(new StoreSchemaNewerError(12,11,path.join(root,'store.db')).message).not.toContain('Schema 12 requires');
  });
  it('prepareStore retains its conversion report',()=>{
    const project=path.join(root,'project');mkdirSync(project);db.close();
@@ -286,19 +286,19 @@ describe('W36 P6 schema 10',()=>{
    db.close();expect(()=>migrateStoreDatabaseAtCheckpoint9(root,journal)).toThrow();db=connect(path.join(root,'store.db'));
    expect(readUserVersion(db)).toBe(9);
    expect(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='work_evidence_events'").get()).toBeUndefined();
-   expect(db.prepare('SELECT * FROM store_migration_receipts WHERE target_schema_version=10').all()).toHaveLength(0);
+   expect(db.prepare('SELECT * FROM store_migration_receipts WHERE target_schema_version=11').all()).toHaveLength(0);
    expect(db.prepare('SELECT * FROM store_schema_journal WHERE schema_version=10').all()).toHaveLength(0);
-   db.prepare("UPDATE work_evidence SET payload='{}'").run();expect(migrate().schemaVersion).toBe(10);
+   db.prepare("UPDATE work_evidence SET payload='{}'").run();expect(migrate().schemaVersion).toBe(11);
  });
  it('MD4-T26 late receipt fault rolls back schema, journal, conversions and checkout rebuild',()=>{
    const checkouts=db.prepare('SELECT * FROM installation_checkouts').all();
-   db.exec("CREATE TRIGGER reject_migration_receipt BEFORE INSERT ON store_migration_receipts WHEN NEW.target_schema_version=10 BEGIN SELECT RAISE(ABORT,'injected receipt fault'); END");
+   db.exec("CREATE TRIGGER reject_migration_receipt BEFORE INSERT ON store_migration_receipts WHEN NEW.target_schema_version=11 BEGIN SELECT RAISE(ABORT,'injected receipt fault'); END");
    db.close();expect(()=>migrateStoreDatabaseAtCheckpoint9(root,journal)).toThrow(/injected receipt fault/);db=connect(path.join(root,'store.db'));
    expect(readUserVersion(db)).toBe(9);expect(db.prepare('SELECT * FROM installation_checkouts').all()).toEqual(checkouts);
    const backups=readdirSync(root).filter(n=>n.endsWith('.backup'));expect(backups.length).toBeGreaterThan(0);
    const backup=connect(path.join(root,backups[0]!));try{expect(readUserVersion(backup)).toBe(9);expect(backup.prepare('PRAGMA quick_check').get()).toEqual({quick_check:'ok'});}finally{backup.close();}
    expect(db.prepare('SELECT * FROM store_schema_journal WHERE schema_version=10').all()).toHaveLength(0);
-   db.exec('DROP TRIGGER reject_migration_receipt');expect(migrate().schemaVersion).toBe(10);
+   db.exec('DROP TRIGGER reject_migration_receipt');expect(migrate().schemaVersion).toBe(11);
  });
  it('checkout release permits only one end and no changes to captured evidence',()=>{
    migrate();db.prepare("INSERT INTO installation_checkouts(checkout_id,project_id,created_at,root_path,root_path_key) VALUES ('release-fixture','p','now','/release','/release')").run();

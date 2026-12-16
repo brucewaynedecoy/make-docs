@@ -117,7 +117,7 @@ The first line names a fresh temporary fleet's `evidence` folder. Start with
 `results.json` (commit, SHA-256, evidence path and times), then open a case's `terminal.txt`,
 `terminal.json` (keys requested, question count and exit), `changes.json`,
 `before.json` and `after.json`. D1 records the old server's responses and
-computer digests in `mcp.json`. The old server must refuse schema 10 without
+computer digests in `mcp.json`. The old server must refuse schema 11 without
 changing the schema version, any table, projects or other files. SQLite may
 create its shared-memory index and an empty WAL. In a combined run look under
 `matrix/<state>/first` and `repeat` for the shared terminal evidence.

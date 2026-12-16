@@ -140,7 +140,7 @@ function columns(db: { prepare(sql: string): { all(...args: unknown[]): unknown[
 describe("W29 R0 P2 schema v8 migration (A5)", () => {
   it("creates a fresh current Store including schema v8 tables with every work table, its guard triggers, its journal row, and its catalog entry", () => {
     // The v8 work tables remain part of the current schema.
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(11);
     withStoreDatabase(store, (db) => {
       const journal = readStoreSchemaJournal(db);
       expect(journal.schemaVersion).toBe(CURRENT_STORE_SCHEMA_VERSION);

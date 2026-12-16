@@ -316,7 +316,7 @@ function write<T>(ready: Ready, fn: (db: StoreDatabase) => T): T {
 
 describe("W30 R0 P2 schema v9 migration (T2, T5, A9)", () => {
   it("creates a fresh current Store including schema v9 tables with every factory table, its guard triggers, its journal row, and its catalog entry", () => {
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(11);
     withStoreDatabase(store, (db) => {
       expect(readStoreSchemaJournal(db).journal.map((row) => row.version)).toEqual(STORE_MIGRATIONS.filter((migration) => migration.version >= 3).map((migration) => migration.version));
       expect(inspectStoreWriteGuard(db)).toEqual([]);

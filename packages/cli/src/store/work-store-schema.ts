@@ -35,29 +35,25 @@ const storeId = (column: string, prefix: "wu-" | "wc-") =>
 const relativePath = (column: string) =>
   `(length(${column}) BETWEEN 1 AND 2048 AND substr(${column}, 1, 1) <> '/' AND instr(${column}, '\\') = 0 AND instr('/' || ${column} || '/', '/../') = 0)`;
 const hexDigest = (column: string) => `(length(${column}) = 64 AND ${column} NOT GLOB '*[^0-9a-f]*')`;
-const jsonArray = (column: string, maxBytes: number) =>
-  `(length(${column}) <= ${maxBytes} AND json_valid(${column}) AND json_type(${column}) = 'array')`;
+const jsonArray = (column: string, maxBytes?: number) =>
+  `(${maxBytes === undefined ? "" : `length(${column}) <= ${maxBytes} AND `}json_valid(${column}) AND json_type(${column}) = 'array')`;
 
-/**
- * The v8 statements. Foreign keys that point from one unit to another are
- * deferred, so one transaction can write a parent and its children, or a unit
- * and the units it depends on, in any order.
- */
-export const WORK_STORE_V8_STATEMENTS: readonly string[] = Object.freeze([
-  `CREATE TABLE work_units (
+function workUnitsTable(version: 8 | 11): string {
+  const arrayLimit = version === 8 ? 65536 : undefined;
+  return `CREATE TABLE ${version === 8 ? "work_units" : "work_units_v11"} (
     project_id TEXT NOT NULL CHECK (length(project_id) BETWEEN 1 AND 160),
     store_id TEXT PRIMARY KEY CHECK ${storeId("store_id", "wu-")},
     kind TEXT NOT NULL CHECK (kind IN ('wave','revision','phase','stage','task','quick-item')),
     coordinate TEXT NOT NULL CHECK (length(coordinate) BETWEEN 1 AND 64),
     parent_store_id TEXT,
     title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 1024),
-    body TEXT CHECK (body IS NULL OR length(body) <= 65536),
-    recorded_status TEXT CHECK (recorded_status IS NULL OR length(recorded_status) BETWEEN 1 AND 256),
+    body TEXT${version === 8 ? " CHECK (body IS NULL OR length(body) <= 65536)" : ""},
+    recorded_status TEXT CHECK (recorded_status IS NULL OR length(recorded_status) ${version === 8 ? "BETWEEN 1 AND 256" : ">= 1"}),
     status TEXT NOT NULL CHECK (status IN ('draft','open','in-progress','blocked','closed')),
     close_outcome TEXT CHECK (close_outcome IS NULL OR close_outcome IN ('done','cancelled','superseded')),
-    unresolved_dependencies_json TEXT NOT NULL CHECK ${jsonArray("unresolved_dependencies_json", 65536)},
-    gates_json TEXT NOT NULL CHECK ${jsonArray("gates_json", 65536)},
-    blockers_json TEXT NOT NULL CHECK ${jsonArray("blockers_json", 65536)},
+    unresolved_dependencies_json TEXT NOT NULL CHECK ${jsonArray("unresolved_dependencies_json", arrayLimit)},
+    gates_json TEXT NOT NULL CHECK ${jsonArray("gates_json", arrayLimit)},
+    blockers_json TEXT NOT NULL CHECK ${jsonArray("blockers_json", arrayLimit)},
     source_path TEXT CHECK (source_path IS NULL OR ${relativePath("source_path")}),
     copy_state TEXT NOT NULL CHECK (copy_state IN ('kept','removed')),
     revision INTEGER NOT NULL CHECK (revision >= 1),
@@ -72,8 +68,72 @@ export const WORK_STORE_V8_STATEMENTS: readonly string[] = Object.freeze([
     CHECK ((kind = 'quick-item') = (source_path IS NULL)),
     CHECK ((note IS NULL) = (note_at IS NULL)),
     CHECK (kind <> 'quick-item' OR (coordinate GLOB '[1-9]*' AND coordinate NOT GLOB '*[^0-9]*'))
-  )`,
-  `CREATE INDEX idx_work_units_parent ON work_units (parent_store_id)`,
+  )`;
+}
+
+function syncLedgerTable(version: 8 | 11): string {
+  return `CREATE TABLE work_sync_ledger${version === 8 ? "" : "_v11"} (
+    checkout_id TEXT NOT NULL REFERENCES installation_checkouts (checkout_id) ON DELETE CASCADE,
+    target_path TEXT NOT NULL CHECK ${relativePath("target_path")},
+    unit_store_ids_json TEXT NOT NULL CHECK (${jsonArray("unit_store_ids_json", version === 8 ? 65536 : undefined)} AND json_array_length(unit_store_ids_json) >= 1),
+    digest_algorithm TEXT NOT NULL CHECK (digest_algorithm = 'sha256'),
+    last_applied_digest TEXT NOT NULL CHECK ${hexDigest("last_applied_digest")},
+    store_revision INTEGER NOT NULL CHECK (store_revision >= 1),
+    synced_at TEXT NOT NULL CHECK (${utcTime("synced_at")}),
+    entry_version INTEGER NOT NULL CHECK (entry_version >= 1),
+    PRIMARY KEY (checkout_id, target_path)
+  )`;
+}
+
+function syncConflictsTable(version: 8 | 11): string {
+  return `CREATE TABLE work_sync_conflicts${version === 8 ? "" : "_v11"} (
+    checkout_id TEXT NOT NULL REFERENCES installation_checkouts (checkout_id) ON DELETE CASCADE,
+    target_path TEXT NOT NULL CHECK ${relativePath("target_path")},
+    kind TEXT NOT NULL CHECK (kind IN ('both-changed','file-deleted','store-missing','unclear','claimed')),
+    file_digest TEXT CHECK (file_digest IS NULL OR ${hexDigest("file_digest")}),
+    ledger_digest TEXT CHECK (ledger_digest IS NULL OR ${hexDigest("ledger_digest")}),
+    store_revision INTEGER CHECK (store_revision IS NULL OR store_revision >= 1),
+    affected_unit_store_ids_json TEXT NOT NULL CHECK ${jsonArray("affected_unit_store_ids_json", version === 8 ? 65536 : undefined)},
+    detected_at TEXT NOT NULL CHECK (${utcTime("detected_at")}),
+    entry_version INTEGER NOT NULL CHECK (entry_version >= 1),
+    PRIMARY KEY (checkout_id, target_path),
+    CHECK ((kind = 'file-deleted') = (file_digest IS NULL)),
+    CHECK ((kind = 'store-missing') = (store_revision IS NULL)),
+    CHECK (kind = 'store-missing' OR json_array_length(affected_unit_store_ids_json) >= 1)
+  )`;
+}
+
+const WORK_UNITS_PARENT_INDEX = `CREATE INDEX idx_work_units_parent ON work_units (parent_store_id)`;
+
+/** Preserve rowids so pre-existing foreign key diagnostics still identify the same rows. */
+export const WORK_STORE_V11_STATEMENTS = [
+  workUnitsTable(11),
+  `INSERT INTO work_units_v11 (
+     rowid, project_id, store_id, kind, coordinate, parent_store_id, title, body,
+     recorded_status, status, close_outcome, unresolved_dependencies_json, gates_json,
+     blockers_json, source_path, copy_state, revision, note, note_at
+   ) SELECT rowid, * FROM work_units`,
+  "DROP TABLE work_units",
+  "ALTER TABLE work_units_v11 RENAME TO work_units",
+  WORK_UNITS_PARENT_INDEX,
+  syncLedgerTable(11),
+  `INSERT INTO work_sync_ledger_v11 (rowid, checkout_id, target_path, unit_store_ids_json, digest_algorithm, last_applied_digest, store_revision, synced_at, entry_version) SELECT rowid, * FROM work_sync_ledger`,
+  "DROP TABLE work_sync_ledger",
+  "ALTER TABLE work_sync_ledger_v11 RENAME TO work_sync_ledger",
+  syncConflictsTable(11),
+  `INSERT INTO work_sync_conflicts_v11 (rowid, checkout_id, target_path, kind, file_digest, ledger_digest, store_revision, affected_unit_store_ids_json, detected_at, entry_version) SELECT rowid, * FROM work_sync_conflicts`,
+  "DROP TABLE work_sync_conflicts",
+  "ALTER TABLE work_sync_conflicts_v11 RENAME TO work_sync_conflicts",
+] as const;
+
+/**
+ * The v8 statements. Foreign keys that point from one unit to another are
+ * deferred, so one transaction can write a parent and its children, or a unit
+ * and the units it depends on, in any order.
+ */
+export const WORK_STORE_V8_STATEMENTS: readonly string[] = Object.freeze([
+  workUnitsTable(8),
+  WORK_UNITS_PARENT_INDEX,
   `CREATE TABLE work_dependencies (
     project_id TEXT NOT NULL,
     unit_store_id TEXT NOT NULL,
@@ -114,32 +174,8 @@ export const WORK_STORE_V8_STATEMENTS: readonly string[] = Object.freeze([
     CHECK (claimed_at <= renewed_at AND renewed_at < expires_at)
   )`,
   `CREATE INDEX idx_work_claims_project ON work_claims (project_id, expires_at)`,
-  `CREATE TABLE work_sync_ledger (
-    checkout_id TEXT NOT NULL REFERENCES installation_checkouts (checkout_id) ON DELETE CASCADE,
-    target_path TEXT NOT NULL CHECK ${relativePath("target_path")},
-    unit_store_ids_json TEXT NOT NULL CHECK (${jsonArray("unit_store_ids_json", 65536)} AND json_array_length(unit_store_ids_json) >= 1),
-    digest_algorithm TEXT NOT NULL CHECK (digest_algorithm = 'sha256'),
-    last_applied_digest TEXT NOT NULL CHECK ${hexDigest("last_applied_digest")},
-    store_revision INTEGER NOT NULL CHECK (store_revision >= 1),
-    synced_at TEXT NOT NULL CHECK (${utcTime("synced_at")}),
-    entry_version INTEGER NOT NULL CHECK (entry_version >= 1),
-    PRIMARY KEY (checkout_id, target_path)
-  )`,
-  `CREATE TABLE work_sync_conflicts (
-    checkout_id TEXT NOT NULL REFERENCES installation_checkouts (checkout_id) ON DELETE CASCADE,
-    target_path TEXT NOT NULL CHECK ${relativePath("target_path")},
-    kind TEXT NOT NULL CHECK (kind IN ('both-changed','file-deleted','store-missing','unclear','claimed')),
-    file_digest TEXT CHECK (file_digest IS NULL OR ${hexDigest("file_digest")}),
-    ledger_digest TEXT CHECK (ledger_digest IS NULL OR ${hexDigest("ledger_digest")}),
-    store_revision INTEGER CHECK (store_revision IS NULL OR store_revision >= 1),
-    affected_unit_store_ids_json TEXT NOT NULL CHECK ${jsonArray("affected_unit_store_ids_json", 65536)},
-    detected_at TEXT NOT NULL CHECK (${utcTime("detected_at")}),
-    entry_version INTEGER NOT NULL CHECK (entry_version >= 1),
-    PRIMARY KEY (checkout_id, target_path),
-    CHECK ((kind = 'file-deleted') = (file_digest IS NULL)),
-    CHECK ((kind = 'store-missing') = (store_revision IS NULL)),
-    CHECK (kind = 'store-missing' OR json_array_length(affected_unit_store_ids_json) >= 1)
-  )`,
+  syncLedgerTable(8),
+  syncConflictsTable(8),
   // One row for each checkout whose first sync is done (W29 R0 P3, PRD 52 R-WORK-SYNC-9).
   `CREATE TABLE work_sync_checkouts (
     checkout_id TEXT PRIMARY KEY REFERENCES installation_checkouts (checkout_id) ON DELETE CASCADE,

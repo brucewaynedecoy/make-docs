@@ -68,7 +68,7 @@ The first screen says "Nothing changes until you say Yes." It shows these parts:
 | Part | What it means |
 | --- | --- |
 | Make Docs tool | Each copy on this computer, with its old and new version, its path, and the agent tools that use it. The versions come from the files, because no copy starts before your Yes. "needs you" marks a copy that this command can't update, with the step for you. See [Copies of the tool that need you](#copies-of-the-tool-that-need-you). |
-| Your records (the Store) | "Already in the new format" needs no change. For an older Store, the screen shows the old and the new schema. Make Docs makes a backup first. The change is one-way: a version before 2.2.0 can't open the Store after it. |
+| Your records (the Store) | "Already in the new format" needs no change. For an older Store, the screen shows the old and the new schema. Make Docs makes a backup first. The change is one-way: a version before 2.2.3 can't open the Store after it. |
 | Projects to update | Each safe project, with its folder, its open Git branch, and the number of files. In `AGENTS.md` and `CLAUDE.md`, only the Make Docs part changes. Other work that you didn't commit stays. |
 | Files that are already new | The project already has the new files, for example after `git pull`. The files don't change. Only the record of this computer changes. |
 | Older Make Docs text, cause unknown | A branch change or `git restore` can cause this. The screen shows each file and the new text. |
@@ -243,7 +243,7 @@ If you forget `git pull`, the second computer makes the same change, and `git pu
 
 ### Computers that share one Store
 
-Two computers share a Store only when both use the same Store folder. A version before 2.2.0 can't open the Store after the change. So update the tool on every computer before the Store changes:
+Two computers share a Store only when both use the same Store folder. A version before 2.2.3 can't open the Store after the change. So update the tool on every computer before the Store changes:
 
 1. On each other computer, run `npm install -g @brucewaynedecoy/make-docs@latest`. Don't run `make-docs setup` there yet.
 2. Change each `npx` command that names an old version, such as `npx @brucewaynedecoy/make-docs@2.1.2`, in your scripts and agent tools.
@@ -290,6 +290,8 @@ export MAKE_DOCS_UPDATE_CHECK=off
 
 ## Stay on 2.1.2
 
+These steps keep a schema 9 Store on 2.1.2. If the Store already uses schema 10, use 2.2.2 in every step instead. Neither version can open schema 11.
+
 1. Install the exact version:
 
    ```bash
@@ -314,29 +316,31 @@ If you run a newer version by mistake, it doesn't change the Store on its own. I
 
 Don't add `--yes` to a newer `make-docs setup` command while you want to stay. With `--yes`, setup changes the Store and asks no question.
 
-Version 2.2.0 changes the Store from schema 9 to schema 10. Staying on 2.1.2 is good when some computer that shares the Store can't upgrade yet.
+Version 2.2.3 changes the Store to schema 11, from schema 9 or schema 10. Wait to convert until all computers that share the Store can run 2.2.3 or later.
 
 ## About the backup
 
-When the Store changes, the end screen shows the place of the backup. It's one file beside the Store. For a Store at schema 9, its name starts with `store.db.bridge-v9-to-v10-`.
+When the Store changes, the end screen shows the place of the backup. It's one file beside the Store. Make Docs checks it before it changes the Store. For a Store at schema 10, its name starts with `store.db.bridge-v10-to-v11-`. For schema 9, it starts with `store.db.bridge-v9-to-v11-`.
 
 - It holds what was in the Store at the time of the upgrade.
 - It can't bring back evidence that was overwritten before the upgrade.
 - Keep it in a safe place.
 
-Treat the upgrade as one-way. Make Docs gives no general way to move a Store back to schema 9.
+Treat the upgrade as one-way. Make Docs gives no general way to move a Store back to an older schema. If the change fails before it's done, the Store stays as it was. If you put the backup back later, you lose every record that was saved after it, and you need an older version or a new upgrade to use it.
 
 ## Messages you can see
 
 | Message | Meaning | What to do |
 | --- | --- | --- |
 | "The Store uses a newer schema. schema version 10 is newer than supported version 9" | This computer runs 2.1.2 or older, and the Store is already upgraded. The error code is `store-unavailable` or `store-unsafe`. | Run `npx -y @brucewaynedecoy/make-docs@latest update`. If a script or an agent tool uses `npx` with an old version, change that version. |
-| "The Store uses supported legacy schema 9." or "The Store uses the older schema 9." | This computer runs the new version, and the Store isn't upgraded yet. | Run `make-docs update`. |
+| "The Store uses supported legacy schema 9." or "The Store uses the older schema 9." (also schema 10) | This computer runs the new version, and the Store isn't upgraded yet. | Run `make-docs update`. |
 | `upgrade-required` | The project files differ from this version. | Run `make-docs update`, or the command for this one project that the message prints. |
 | "this file has the new text, but this computer's record is older" | The files came from another computer with `git pull`. Nobody edited them. | Run `make-docs update`. |
 | "This file has older Make Docs text" | The file has the text of an earlier version. A branch change can cause it. | Do the step that the message gives. |
 | `private-copy-place-refused` | Make Docs reads a private copy of its records, and your temporary folder isn't a safe place for it. | Set `TMPDIR` (`TEMP` on Windows) to a folder outside your projects. |
 | The old `make-docs update` refuses, or updates only the tool | Versions before 2.2.2 can't do the whole upgrade. | Run `npx -y @brucewaynedecoy/make-docs@latest update`. |
+| "schema version 11 is newer than supported version 10" or "schema version 11 is newer than supported version 9" | This computer runs 2.2.2 or earlier, and the Store is already upgraded. | Run `npx -y "@brucewaynedecoy/make-docs@latest" update`. |
+| "The file has … characters, and the work store holds at most 65536 for one file." | Versions before 2.2.3 skip a large work file. Its work is missing from the Store, or the Store shows old progress. The upgrade doesn't import the file on its own. | Upgrade to 2.2.3 or later. Then run `make-docs work sync` in that project. You don't need to change the file. |
 
 If a message isn't in this table, run `make-docs project state status`. It names the next safe step.
 

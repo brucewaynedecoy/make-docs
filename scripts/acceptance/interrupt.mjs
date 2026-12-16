@@ -52,7 +52,7 @@ DatabaseSync.prototype.prepare = function (sql, ...args) {
   return statement;
 };
 DatabaseSync.prototype.exec = function (sql, ...args) {
-  if (stop === 'store' && this.location() === store && this.isTransaction && /PRAGMA\s+user_version\s*=\s*10\b/i.test(sql)) {
+  if (stop === 'store' && this.location() === store && this.isTransaction && /PRAGMA\s+user_version\s*=\s*11\b/i.test(sql)) {
     crash(stop, 'inside the schema transaction');
   }
   return exec.call(this, sql, ...args);

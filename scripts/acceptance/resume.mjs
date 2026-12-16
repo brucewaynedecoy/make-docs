@@ -20,7 +20,7 @@ export function interrupt(c, site, plan, drive) {
   const updated = Object.keys(stopped.copies).filter(k => stopped.copies[k].printed === c.fleet.newest);
   assert.equal(updated.length, first ? 1 : 2);
   assert.equal(installs().length, updated.length);
-  assert.equal(stopped.store.schema, site === 'project' ? 10 : 9);
+  assert.equal(stopped.store.schema, site === 'project' ? 11 : 9);
   const pending = stopped.store.tools.filter(r => r.status === 'pending');
   assert.equal(pending.length, site === 'npm' ? 1 : 0);
   if (site === 'npm') {

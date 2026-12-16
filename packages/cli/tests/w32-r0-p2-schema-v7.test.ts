@@ -118,7 +118,7 @@ function replace(relative: string, content: string): void {
 describe("W32 R0 P2 schema v7 migration (A5, A25)", () => {
   it("moves v6 to v7 in one transaction, keeps every row and reference, and backfills terminal receipts", () => {
     // A v6 Store moves through v7 to the current schema.
-    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(10);
+    expect(CURRENT_STORE_SCHEMA_VERSION).toBe(11);
     const db = seedV6(store);
     seedV6Rows(db);
     expect(previewStoreCompatibilityBridge(store).records).toEqual(expect.arrayContaining([

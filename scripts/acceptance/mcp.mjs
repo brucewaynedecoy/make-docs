@@ -10,7 +10,7 @@ import { digest, hash } from './bytes.mjs';
 import { save } from './candidate.mjs';
 import { observe } from './check.mjs';
 
-// A63: published 2.1.2 opens SQLite before refusing schema 10. Only its
+// A63: published 2.1.2 opens SQLite before refusing schema 11. Only its
 // shared-memory index and an absent or empty WAL are incidental. If SQLite
 // rewrites store.db, every table and the schema version must still match.
 export function refusedWithoutWrites(before, after, db) {
@@ -80,7 +80,7 @@ export async function withOldServer(c, upgrade) {
       rowsBefore: digest(before.store.rows), rowsAfter: digest(after.store.rows),
     });
     assert.equal(last.storeState, 'unsafe');
-    assert.match(last.reason, /newer-unknown.*schema version 10.*supported version 9/);
+    assert.match(last.reason, /newer-unknown.*schema version 11.*supported version 9/);
     refusedWithoutWrites(before, after, path.relative(c.root, path.join(c.store, 'store.db')));
   } finally {
     server.stdin.end();

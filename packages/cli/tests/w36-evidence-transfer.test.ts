@@ -9,14 +9,14 @@ import {buildWorkEvidenceRead} from '../src/operations/work';
 import { beforeEach,afterEach,it,expect,vi } from 'vitest';
 import {mkdtempSync,rmSync,mkdirSync,writeFileSync,symlinkSync} from 'node:fs';
 import os from 'node:os';import path from 'node:path';
-import {loadSqliteDriver,registerStoreWriteGuard,STORE_MIGRATIONS,migrateStoreDatabaseAtCheckpoint9,type StoreDatabase} from '../src/store/database';
+import {CURRENT_STORE_SCHEMA_VERSION,loadSqliteDriver,registerStoreWriteGuard,STORE_MIGRATIONS,migrateStoreDatabaseAtCheckpoint9,type StoreDatabase} from '../src/store/database';
 import {writeEvidenceCheckpoint,writeEvidenceAlias,assertNoOpenFindings} from '../src/store/evidence-checkpoint';
 import {insertEvidenceEvent,recordCompatEvidence} from '../src/store/evidence-events';
 import {evidenceIdentityFixture as f} from './fixtures/w36-evidence-identity';
 let root:string,db:StoreDatabase;
 beforeEach(()=>{root=mkdtempSync(path.join(os.tmpdir(),'p8-'));vi.stubEnv('HOME',root);vi.stubEnv('MAKE_DOCS_HOME',root);const driver=loadSqliteDriver();if(!driver.available)throw Error(driver.reason);db=new driver.sqlite.DatabaseSync(path.join(root,'store.db'));registerStoreWriteGuard(db);for(const m of STORE_MIGRATIONS.filter(m=>m.version<=9)){for(const sql of m.statements)db.exec(sql);db.exec(`PRAGMA user_version=${m.version}`);}db.close();migrateStoreDatabaseAtCheckpoint9(root,{receiptId:`sha256:${'a'.repeat(64)}`,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:`sha256:${'b'.repeat(64)}`,committedAt:'2026-12-09T00:00:00Z',receiptJson:'{}'});db=new driver.sqlite.DatabaseSync(path.join(root,'store.db'));registerStoreWriteGuard(db);});
 afterEach(async()=>{try{for(const c of surfaceCases){const project=path.join(root,'parity-project');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');const file=path.join(root,'parity.json');writeFileSync(file,c.json);
- for(const surface of ['cli','mcp']){const store=path.join(root,`parity-${path.basename(c.database)}-${surface}`);mkdirSync(store,{recursive:true});copyFileSync(c.database,path.join(store,'store.db'));const d=loadSqliteDriver();if(!d.available)throw Error(d.reason);const clone=new d.sqlite.DatabaseSync(path.join(store,'store.db'));clone.exec('PRAGMA user_version=10');const before=snapshot(clone);clone.close();vi.stubEnv('MAKE_DOCS_HOME',store);
+ for(const surface of ['cli','mcp']){const store=path.join(root,`parity-${path.basename(c.database)}-${surface}`);mkdirSync(store,{recursive:true});copyFileSync(c.database,path.join(store,'store.db'));const d=loadSqliteDriver();if(!d.available)throw Error(d.reason);const clone=new d.sqlite.DatabaseSync(path.join(store,'store.db'));clone.exec(`PRAGMA user_version=${CURRENT_STORE_SCHEMA_VERSION}`);const before=snapshot(clone);clone.close();vi.stubEnv('MAKE_DOCS_HOME',store);
  const logs:string[]=[];const spy=vi.spyOn(console,'log').mockImplementation((...v)=>logs.push(v.join(' ')));let error:unknown;let result:unknown;
  try{result=surface==='cli'?await runCli(['work','evidence','import',file,'--repo-root',project,'--store-root',store,'--json']):await invokeOperation('work.evidence.import',{file,repoRoot:project,storeRoot:store},createExecutionContext({surface:'test',writesAllowed:true}));}catch(e){error=e;}finally{spy.mockRestore();}
  if(c.error){expect(String(error),surface).toContain(c.error);const probe=new d.sqlite.DatabaseSync(path.join(store,'store.db'));try{expect(snapshot(probe),surface).toBe(before);}finally{probe.close();}}else{expect(error,surface).toBeUndefined();if(surface==='mcp')expect(JSON.stringify(result)).toContain('imported');}
@@ -64,7 +64,7 @@ it('MD4-T9 EB2: CLI and shared MCP path export and import identical immutable co
  const project=path.join(root,'project');mkdirSync(path.join(project,'.make-docs'),{recursive:true});writeFileSync(path.join(project,'.make-docs/config.yaml'),'projectId: p\n');
  const file=path.join(root,'export.json');cp('surface',[note('saved')]);
  await runCli(['work','evidence','export','--out',file,'--repo-root',project,'--store-root',root,'--json']);
- const f=readEvidenceFile(file);clear();db.exec('PRAGMA user_version=10');
+ const f=readEvidenceFile(file);clear();db.exec(`PRAGMA user_version=${CURRENT_STORE_SCHEMA_VERSION}`);
  const context=()=>createExecutionContext({surface:'test',writesAllowed:true});
  const result=await invokeOperation('work.evidence.import',{file,repoRoot:project,storeRoot:root},context());expect(JSON.stringify(result)).toContain('imported');
  await runCli(['work','evidence','import',file,'--repo-root',project,'--store-root',root,'--json']);

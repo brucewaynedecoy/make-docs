@@ -59,7 +59,7 @@ You need:
 | npm | npm installs the tool. It comes with Node.js. |
 | A project folder | Setup writes the project files there. |
 
-If you already use Make Docs, don't install again. Run `npx -y @brucewaynedecoy/make-docs@latest update` in a terminal. It upgrades the tool, the Store, and your projects. If another computer uses the same Store, first read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). The newest version changes the Store, and versions before 2.2.0 can't open it after that.
+If you already use Make Docs, don't install again. Run `npx -y "@brucewaynedecoy/make-docs@latest" update` in a terminal. It upgrades the tool, the Store, and your projects. If another computer uses the same Store, first read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). The newest version changes the Store, and versions before 2.2.3 can't open it after that.
 
 ## Install the tool
 

@@ -21,7 +21,7 @@ export const STORE_TABLE_CATALOG_ID = "make-docs.store-table-catalog.v1";
 export const STORE_TABLE_CATALOG_VERSION = 1;
 
 /** The physical schema version that this catalog describes. */
-export const STORE_TABLE_CATALOG_PHYSICAL_SCHEMA_VERSION = 10;
+export const STORE_TABLE_CATALOG_PHYSICAL_SCHEMA_VERSION = 11;
 
 /** PRD 38 R-MIN-1 record classes, in PRD order. */
 export const STORE_RECORD_CLASSES = [
