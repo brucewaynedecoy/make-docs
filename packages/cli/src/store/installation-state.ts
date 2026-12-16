@@ -2248,7 +2248,7 @@ function selectDetachedCopyFallback(root: string, op: Operation, plan: DetachedI
 }
 /** An older Store has the applied record of this folder. Schema 3 to 5 has no path key column, so the paths are compared here. */
 function legacyStoreHasLedger(db: StoreDatabase, root: string): boolean {
-    const tables = db.prepare("SELECT COUNT(*) AS count FROM sqlite_schema WHERE type='table' AND name IN ('installation_checkouts','installation_ledgers')").get() as {count: number};
+    const tables = db.prepare("SELECT COUNT(name) AS count FROM sqlite_schema WHERE type='table' AND name IN ('installation_checkouts','installation_ledgers')").get() as {count: number};
     if (Number(tables.count) !== 2) return false;
     const rows = db.prepare('SELECT c.root_path FROM installation_checkouts c JOIN installation_ledgers l USING (checkout_id) WHERE c.root_path IS NOT NULL').all() as {root_path: string}[];
     return rows.filter(row => storedRootMatches(row.root_path, root)).length === 1;
