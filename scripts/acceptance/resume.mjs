@@ -34,19 +34,29 @@ export function interrupt(c, site, plan, drive) {
   }
   const resume = { ...observe, MD_STOP: '' };
   if (site === 'npm') {
-    // Make the actual installed version unknowable. An unresolved result
-    // must stop the run before approval, even if package.json looks current.
+    // This copy looks current on disk. Only a version check after Yes can
+    // discover that it cannot answer. Record the start outside the computer.
     const file = c.copy(updated[0]).script;
     const bytes = readFileSync(file);
+    const marker = path.join(path.dirname(trace), 'unknown', 'started.json');
+    const guard = new URL('../fleet/guard.mjs', import.meta.url).href;
     try {
-      writeFile(c.fleet.root, file, 'process.exit(17);\n');
+      writeFile(c.fleet.root, file, `
+        import(${JSON.stringify(guard)}).then(({ writeFile }) => {
+          writeFile(${JSON.stringify(c.fleet.root)}, ${JSON.stringify(marker)}, JSON.stringify(process.argv.slice(2)));
+          process.exit(17);
+        });
+      `);
       const unreadable = () => snapshot(c.fleet.root, c.root);
       const current = unreadable();
-      const run = terminal(c, name + '/unknown', { observe: resume });
-      checkTerminal(run, 0);
-      assert.notEqual(run.exitCode, 0);
+      const run = terminal(c, name + '/unknown', { answer: 'yes', before: { files: current }, marker, observe: resume });
+      checkTerminal(run, 1);
+      assert.deepEqual(JSON.parse(readFileSync(marker)), ['--version']);
+      assert(run.exitCode > 0, 'Expected a normal refusal after Yes');
       assert.equal(installs().length, 1);
-      assert.equal(digest(unreadable()), digest(current), 'Changed an unresolved computer');
+      const after = digest(unreadable());
+      save(c.fleet.root, name + '/unknown/digests.json', { before: digest(current), after });
+      assert.equal(after, digest(current), 'Changed an unresolved computer');
     } finally { writeFile(c.fleet.root, file, bytes); }
   }
   const partial = plan.update.filter(p => stopped.projects[p].blocks['AGENTS.md'].block !== stopped.projects[p].blocks['CLAUDE.md'].block);

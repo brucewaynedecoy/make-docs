@@ -24,4 +24,9 @@ export function snapshot(root, folder) {
   return files;
 }
 
-if (process.argv[1] === import.meta.filename) console.log(digest(snapshot(process.argv[2], process.argv[3])));
+if (process.argv[1] === import.meta.filename) {
+  const [, , root, folder, marker] = process.argv;
+  const before = digest(snapshot(root, folder));
+  if (marker && lstatSync(marker, { throwIfNoEntry: false })) throw new Error('Installed copy started before Yes');
+  console.log(before);
+}
