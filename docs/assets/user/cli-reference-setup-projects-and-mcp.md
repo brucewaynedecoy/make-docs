@@ -59,6 +59,7 @@ Two commands take no group:
 | `make-docs setup backup` | Copies the managed files of this project to `.make-docs/backup/<date>`. The source files stay. | Yes |
 | `make-docs setup remove` | Removes the managed files of this project. Add `--backup` to make a backup first. | Yes |
 | `make-docs setup store check` | Shows the Store file, its schema, and what a clean would remove. | No |
+| `make-docs setup store check --installations` | Reports each unfinished installation as JSON, with the reason to keep its record. `--confirmations <file>` adds your evidence for deleted test projects. It removes no record and clears no block. See [Review unfinished installations](cli-lifecycle-managing-installations.md#review-unfinished-installations). | No |
 | `make-docs setup store clean` | Backs up the Store, then removes only the records that are safe to remove. | Yes |
 
 Options that you use often with `make-docs setup`:

@@ -1929,6 +1929,20 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **Resolution**: Closed on 2026-12-15. No agent, access rule, MCP tool, or `--yes` can approve the update. The limit is open in the guides: a terminal alone cannot prove that a person typed the answer. [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-12 has the rule.
 
+### D-102 Test Runs Could Leave Unfinished Installations in a User Store
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Open | The test isolation and the report-only review of [PRD 39](39-cli-command-model-and-operation-registry.md) R-STORE-CMD-7 and R-STORE-CMD-8 are built. No decision exists to clear a confirmed record. | [Issue 98](https://github.com/brucewaynedecoy/make-docs/issues/98). |
+
+**Issue**: Vitest started from the repo root did not load the test setup of `packages/cli`, so a test could use the Store of the person who ran it. This was reproduced with synthetic homes and Stores only. A user Store held 15 unfinished operations for deleted temporary test folders. It is not verified that this fault made those records.
+
+**Why it matters**: The records block tool uninstall and Store removal. A rollback would create deleted test files again. A moved project or a disconnected drive can look the same.
+
+**Recommendation**: Keep the records. Use the review with outside evidence. Do not add automatic cleanup.
+
+**To close**: The test isolation and the review are merged, and the owner decides if a confirmed record may stop blocking tool uninstall and Store removal, or accepts the block as a limit.
+
 ## Open Questions
 
 **P14 acceptance update (2026-12-09)**: Installed local check/clean transport, home denial and explicit grant behavior pass; the source alias containment regression passes. Windows/Linux S13 remains T8. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).

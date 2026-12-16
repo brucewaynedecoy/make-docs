@@ -8,6 +8,7 @@ import {
   CURRENT_STORE_SCHEMA_VERSION,
   makeStoreIssue,
   openStoreSqliteConnection,
+  openStoreForReview,
   storeBusyTimeoutMs,
   StoreCheckpoint9StateError,
   StoreSchemaNewerError,
@@ -66,6 +67,22 @@ export interface StoreReadCheckout {
 }
 
 const COPIED_SIDE_FILES = ["-wal", "-journal"];
+
+/** Inspect the original schema and lock rows without a lease or migration. */
+export function withRawStoreCopy<T>(storeRoot: string, inspect: (db: StoreDatabase, guardProblems: string[]) => T): Promise<T> {
+  return withPrivateReadFolder(storeRoot, async ({ store }) => {
+    const source = getStoreDatabasePath(storeRoot);
+    const destination = getStoreDatabasePath(store);
+    if (!readStat(source)?.isFile()) throw new Error("Installation review requires a regular Store database.");
+    copyDatabase(source, destination);
+    const { db, guardProblems } = openStoreForReview(destination);
+    try {
+      return inspect(db, guardProblems);
+    } finally {
+      db.close();
+    }
+  }, yieldToEventLoop);
+}
 
 /** Make the copy, read the facts, and run `fn` with the copy as the default Store. */
 export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreReadFacts, folder: PrivateReadFolder) => Promise<T> | T, options: PrivateReadOptions = {}): Promise<T> {

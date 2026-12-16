@@ -1647,8 +1647,8 @@ export const STORE_DECISION_ITEMS: readonly StoreDecisionItem[] = Object.freeze<
     }],
     proofs: ["checkout-folder-missing"],
     settings: [],
-    reasonText: "The folder {root_path} for project {project_id} no longer exists. Make Docs keeps its Store rows, including {pending_operations} unfinished changes and {cache_rows} cached review results, because the folder may have moved or may be on a drive that is not connected.",
-    nextAction: "If the project moved, run `make-docs setup` in the new folder to move the checkout. If the folder is gone for good, a later reviewed removal can clear its rows.",
+    reasonText: "The folder {root_path} for project {project_id} was not found. Make Docs keeps its Store rows, including {pending_operations} unfinished changes and {cache_rows} cached review results, because the folder may have moved or may be on a drive that is not connected.",
+    nextAction: "If the project moved, run `make-docs setup` in the new folder to move the checkout. Otherwise check for disconnected storage and preserve the records until ownership is confirmed.",
   },
   {
     id: "STORE-DECISION-002",
@@ -1782,13 +1782,13 @@ export const STORE_BLOCKING_LEFTOVERS: readonly StoreBlockingLeftover[] = Object
   },
   {
     id: "STORE-LEFTOVER-004",
-    title: "A pending installation operation on a checkout whose folder is gone",
-    blocks: "Tool update, tool uninstall, and Store removal. No resume is possible, because the folder is gone.",
+    title: "An unfinished installation change on an unavailable checkout",
+    blocks: "Tool uninstall and Store removal. Store clean keeps the operation.",
     route: "STORE-DECISION-001",
   },
   {
     id: "STORE-LEFTOVER-005",
-    title: "A dead-owner installation lock that guards a pending operation",
+    title: "A lock with a stopped or unverified owner guarding an unfinished change",
     blocks: "The same as STORE-LEFTOVER-001. The pending operation still holds recovery evidence, so no fixed rule removes the lock.",
     route: "existing:make-docs project state recover",
   },

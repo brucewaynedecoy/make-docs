@@ -5,14 +5,18 @@ import path from "node:path";
 import { afterEach } from "vitest";
 import { sweepTrackedTempDirs, trackTempDir } from "./run-state-boundary";
 
-// The global-store bootstrap resolves its root from MAKE_DOCS_HOME before
-// falling back to ~/.make-docs. Point it at a per-worker temp directory so no
-// test — including CLI apply flows that trigger the store bootstrap — ever
-// writes to the real home directory. Tests that exercise the store directly
-// pass their own explicit storeRoot instead.
-process.env.MAKE_DOCS_HOME = mkdtempSync(
-  path.join(os.tmpdir(), "make-docs-store-test-"),
-);
+// Child processes inherit the sandbox even if they drop MAKE_DOCS_HOME.
+// Keep the fallback separate so tests can exercise Store precedence.
+const home = mkdtempSync(path.join(os.tmpdir(), "make-docs-home-test-"));
+process.env.HOME = process.env.USERPROFILE = home;
+process.env.LOCALAPPDATA = path.join(home, "AppData", "Local");
+process.env.APPDATA = path.join(home, "AppData", "Roaming");
+process.env.CODEX_HOME = path.join(home, ".codex");
+process.env.CLAUDE_CONFIG_DIR = path.join(home, ".claude");
+process.env.COPILOT_HOME = path.join(home, ".copilot");
+process.env.XDG_CONFIG_HOME = path.join(home, ".config");
+process.env.MAKE_DOCS_HOME = mkdtempSync(path.join(os.tmpdir(), "make-docs-store-test-"));
+trackTempDir(home);
 
 // The redirected global store may hold run state in `store.db` (that is its
 // job), but never a repository-shaped `.make-docs/runs/` tree — include it in

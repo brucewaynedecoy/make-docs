@@ -83,6 +83,14 @@ npm run smoke:pack:local
 
 `npm run smoke:pack:local` proves the local tarball and packed CLI path. It does not prove `npx`, `pnpm dlx`, or `bun x` installation. Use `npm run smoke:pack:runners` for those package runners. Use `npm run smoke:pack` for the complete release gate. Both runner commands require package registry access.
 
+### Keep Tests Out of the Real Store
+
+Run the CLI tests with `npm test -w packages/cli`, or run Vitest from the repo root. The root `vitest.config.ts` loads the CLI config, so both ways run `packages/cli/tests/setup.ts`. That file gives each worker a temporary home, Store, and set of agent tool folders. Child processes inherit them. Don't run the CLI tests with another `--config` that leaves this setup file out. Without it, a test that stops halfway can leave an unfinished installation in your real Store.
+
+When a test builds its own environment for a child process, keep the temporary `HOME` and `USERPROFILE`, also when it removes `MAKE_DOCS_HOME`. `packages/cli/tests/store-isolation.test.ts` proves this with two separate sentinel Stores that must not change.
+
+To review a record that a test may have left in a Store, see [Review unfinished installations](../user/cli-lifecycle-managing-installations.md#review-unfinished-installations). The review only reports.
+
 ## Local Install Entry Paths
 
 Use one of these depending on what you need to prove.

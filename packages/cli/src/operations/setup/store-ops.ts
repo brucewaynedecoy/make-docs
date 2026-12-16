@@ -1,3 +1,4 @@
+import { fixtureConfirmations, reviewInstallations } from "../../store/installation-review";
 import { z } from "zod";
 import type { OperationAccess } from "../access";
 import type { OperationDefinition } from "../registry";
@@ -29,7 +30,11 @@ export const CLI_STORE_MAINTENANCE_VERSIONS: StoreMaintenanceVersions = Object.f
 
 const targetRoot = z.string().min(1).optional()
   .describe("Optional project folder for harness access checks. The Store is machine-wide, so the result does not depend on it.");
-const checkInput = z.object({ targetRoot }).strict();
+const checkInput = z.object({
+  targetRoot,
+  installations: z.boolean().optional().describe("Review unfinished installations on a private copy. No recovery or cleanup."),
+  confirmations: fixtureConfirmations.optional().describe("Only with installations. Supply independently verified fixture teardown records."),
+}).strict();
 const cleanInput = z.object({
   targetRoot,
   yes: z.boolean().default(false)
@@ -77,7 +82,9 @@ export const setupStoreOperations: OperationDefinition[] = [{
   status: "active",
   inputSchema: checkInput,
   handler(raw, context) {
-    checkInput.parse(raw);
+    const input = checkInput.parse(raw);
+    if (input.installations) return reviewInstallations(context.storeRoot, input.confirmations);
+    if (input.confirmations) throw new OperationError("Confirmations require installations: true.");
     return typedStoreOutcome(SETUP_STORE_CHECK_OPERATION, () => checkStore(context.storeRoot, environment(context)));
   },
 }, {

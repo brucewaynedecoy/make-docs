@@ -48,6 +48,7 @@ Two words appear in this guide:
 | Update the tool, the Store, and all safe projects | `make-docs update` | This computer and its projects |
 | Remove the tool from this computer | `make-docs uninstall` | This computer |
 | Check or clean the Store | `make-docs setup store check` and `make-docs setup store clean` | The Store |
+| Review unfinished installations | `make-docs setup store check --installations` | Nothing |
 
 `make-docs` with no command never changes an installed project. In a folder with no install, it starts the guided setup in a terminal.
 
@@ -214,6 +215,85 @@ A new Store has nothing to clean.
 
 Only Make Docs writes the Store. Don't edit `store.db` with a different program, and don't delete Store files by hand. To restore a backup, follow the steps in `make-docs setup store clean --help`.
 
+## Review unfinished installations
+
+An installation change that stopped halfway leaves a record in the Store. Sometimes the project folder of that record is missing. The project can be moved, its drive can be disconnected, or the folder can be a test project that someone deleted. A missing folder alone doesn't show which one is true. This review shows what Make Docs can prove. It is newer than version 2.2.2.
+
+**The review only reports.** It never removes, repairs, or rolls back a record. A record that it calls `abandoned-fixture` stays in the Store as history, and it still blocks `make-docs uninstall` and Store removal. Make Docs has no command that clears such a record today.
+
+Don't roll back a change into a missing folder. A rollback can create the deleted files again.
+
+1. Get the report:
+
+   ```bash
+   make-docs setup store check --installations
+   ```
+
+   The output is always JSON, with or without `--json`. Each unfinished change is one entry in `operations`. Without confirmations, each entry has the decision `keep`.
+
+2. Read `reason` and `lockStatus` in each entry:
+
+   | The reason says | What to do |
+   | --- | --- |
+   | "Checkout path exists" | Verify that the path still points to this checkout before running `make-docs project state status` there. |
+   | "Writer lock present" | A setup may still run. Let it finish, or find out who owns it. |
+   | "Another checkout exists for this project" | Look for a moved project. |
+   | "Storage or parent unavailable" or "Storage or ownership unverifiable" | Connect the drive, or check your access rights. Then run the review again. |
+   | "Check for a move or disconnected drive" | Look for the project first. Go to step 3 only if you can prove that it was a test project. |
+   | "Unbound checkout" or "Preserve the unfinished legacy recovery" | Leave the record as it is. |
+
+3. For a deleted test project only, write a confirmations file. You need evidence from outside the Store, such as the cleanup log of the test run, that names this exact test project. A folder name that looks temporary is not evidence. This example uses invented values:
+
+   ```json
+   [
+     {
+       "project_id": "example-project",
+       "checkout_id": "example-checkout",
+       "operation_id": "example-operation",
+       "created_at": "2026-01-01T00:00:00.000Z",
+       "disposedFixture": true,
+       "evidence": "Example test run 1: the cleanup log names this project and its deleted folder.",
+       "disposedRoot": "<temp-dir>/example-run"
+     }
+   ]
+   ```
+
+   Copy the first four values from the report, with no change. They must all match one record. `evidence` is your own text. Make Docs shows it but can't check if it is true.
+
+   Use `disposedRoot` only when the cleanup also deleted folders above the project folder. Give the full path of the highest folder that the cleanup deleted. It must be the project folder or a folder above it, and it must be gone. The folder that held it must still exist. If it doesn't, the record stays `keep`, because a drive can be disconnected. Leave `disposedRoot` out when only the project folder was deleted.
+
+4. Run the review with the file:
+
+   ```bash
+   make-docs setup store check --installations --confirmations confirmations.json
+   ```
+
+   An entry that passes each check has the decision `abandoned-fixture`, and its `reason` is your evidence.
+
+5. Read `unusedConfirmations`. It lists each confirmation that did not lead to `abandoned-fixture`. Either no record matches its four values, or the record has a reason to stay `keep`. Read that reason. Don't change the evidence only to get a different result.
+
+An agent can run the same review with the MCP tool `setup_store_check`. It gives the confirmations as a list in the call, not as a file:
+
+```json
+{
+  "installations": true,
+  "confirmations": [
+    {
+      "project_id": "example-project",
+      "checkout_id": "example-checkout",
+      "operation_id": "example-operation",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "disposedFixture": true,
+      "evidence": "Example test run 1: the cleanup log names this project and its deleted folder."
+    }
+  ]
+}
+```
+
+The tool needs read access only. An agent must not invent evidence. It asks you when it has none.
+
+The review reads Stores with schema 9 and schema 10. For a different schema, it stops and changes nothing.
+
 ## If a change went wrong
 
 1. Check the state:
@@ -222,7 +302,7 @@ Only Make Docs writes the Store. Don't edit `store.db` with a different program,
    make-docs project state status
    ```
 
-   If an operation did not finish, the `Next:` line gives the exact command. Run it before any other change.
+   If an operation did not finish, the `Next:` line gives the exact command. Run it before any other change. If the project folder is missing, see [Review unfinished installations](#review-unfinished-installations) first.
 
 2. If you selected the wrong choices, run `make-docs setup reconfigure` again. Use `--dry-run` first.
 
