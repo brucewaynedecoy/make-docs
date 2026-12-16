@@ -1171,7 +1171,7 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Affected requirement or section: R-STORE-CMD-6; the `setup.store.check` row; new R-STORE-CMD-7 and R-STORE-CMD-8.
 - Previous contract: R-STORE-CMD-6 said that check and clean "keep their flags and gain no target flag". Not specified: how a person tells a deleted test project from a moved project, a disconnected drive, or an unfinished real project.
 - Replacement contract: Check gains `--installations` and `--confirmations FILE`. The review is report-only, keeps every record, and needs matching outside evidence before it calls a record `abandoned-fixture`.
-- Rationale: A user Store held unfinished operations for deleted test folders, and a rollback would have created the deleted files again ([D-103](03-open-questions-and-risk-register.md#d-103-test-runs-could-leave-unfinished-installations-in-a-user-store)).
+- Rationale: A user Store held unfinished operations for deleted test folders, and a rollback would have created the deleted files again ([open questions for issue 98](03-open-questions-and-risk-register.md#unfinished-installations-issue-98)).
 - Source: [Issue 98](https://github.com/brucewaynedecoy/make-docs/issues/98) and [installation-review.test.ts](../../packages/cli/tests/installation-review.test.ts).
 
 ## Source Anchors
