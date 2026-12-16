@@ -3,7 +3,7 @@ import { npmFolderNextAction } from "../../project-folder-next-action";
 import { REMOTE_EXECUTION_MARKERS, SELF_PACKAGE_NAME } from "../install-manager";
 import { readAgentEntries, type AgentEntry, type UnreadableAgentFile } from "./agent-entries";
 import type { CopyManager, SearchScope } from "./search-scope";
-import { compareVersions } from "./version";
+import { compareVersions, newestVersion } from "./version";
 
 /**
  * Find every installed copy of the tool on this computer (W38 R0 P1; PRD 39 R-UPDATE-5).
@@ -213,9 +213,10 @@ export function findToolCopies(scope: SearchScope, options: CopySearchOptions = 
 }
 
 /** What the plan does with each copy (R-UPDATE-6). It is data only. Nothing runs. */
-export function planToolCopies(copies: readonly ToolCopy[], target: string): PlannedCopy[] {
-  const name = `${SELF_PACKAGE_NAME}@${target}`;
+export function planToolCopies(copies: readonly ToolCopy[], target: string, savedTargets: ReadonlyMap<string, string> = new Map()): PlannedCopy[] {
   return copies.map((copy): PlannedCopy => {
+    // A stopped update can have wanted a newer version. A step for the person never names an older one.
+    const name = `${SELF_PACKAGE_NAME}@${newestVersion(target, savedTargets.get(copy.packageRoot) ?? null)}`;
     const result = (action: CopyAction, reason: string | null = null, nextAction: string | null = null): PlannedCopy => ({ ...copy, action, target, reason, nextAction });
     if (copy.owner === "unknown") return result("named-only", "Make Docs cannot tell what installed this copy.", `Use the tool that installed it to install ${name}.`);
     if (copy.owner === "link") return result("named-only", "This copy is a link to a source folder. Make Docs does not change a source folder.", "Update that source folder and build it, or remove the link.");

@@ -76,13 +76,13 @@ export const runProgram: RunProgram = (file, args, options = {}) => new Promise(
  * Ask one copy for its version. The caller knows the owner of the copy. Null: it gives no version.
  * A copy of npm also needs its command file. Without it, nobody can start the copy.
  */
-export async function askVersion(scope: SearchScope, copy: ToolCopy, run: RunProgram = runProgram): Promise<string | null> {
+export async function askVersion(scope: SearchScope, copy: ToolCopy, run: RunProgram = runProgram, options: { /** Ask the program itself. */ withoutCommandFile?: boolean } = {}): Promise<string | null> {
   try {
     const node = nodeOf(scope, copy);
     let command: [string, string[]];
     if (copy.owner === "npm") {
       const program = programOf(scope, copy.packageRoot);
-      if (program === null || !["ok", "unknown"].includes(commandFileState(scope, copy.packageRoot, copy.prefix))) return null;
+      if (program === null || (!options.withoutCommandFile && !["ok", "unknown"].includes(commandFileState(scope, copy.packageRoot, copy.prefix)))) return null;
       command = [node, [scope.assertMayRun(program)]];
     } else {
       scope.assertMayRun(copy.path);

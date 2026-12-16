@@ -53,9 +53,15 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
     results.push(entry);
     options.onResult?.(entry);
   }
+  /** A copy can take time to answer, so the Store is checked again right before a result goes in it. */
+  const assertSameStore = (): void => {
+    const difference = storeDifference(approved.storeRoot, shownStore);
+    if (difference !== null) throw new Error(difference);
+  };
   if (stop === null && !options.signal?.aborted) {
     try {
       for (const record of approved.plan.toolRecords) {
+        assertSameStore();
         finishToolUpdate(approved.storeRoot, record.operationId, {
           status: record.result === "finished" ? "completed" : "failed",
           details: { versionAfter: record.result === "no-target" ? null : record.versionInFiles, outcome: record.result === "finished" ? "found-after-stop" : record.result === "unchanged" ? "stopped-before-change" : "abandoned" },
@@ -95,8 +101,7 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
 
     let recordId: string | null;
     try {
-      const difference = storeDifference(approved.storeRoot, shownStore);
-      if (difference !== null) throw new Error(difference);
+      assertSameStore();
       recordId = saveToolUpdateIntent(approved.storeRoot, {
         manager: command.manager, command: [command.manager, ...command.args].join(" "), binaryPath: now.path, program: command.program,
         folder: now.packageRoot, prefix: now.prefix, versionBefore: now.version, targetVersion: copy.target,
@@ -119,6 +124,7 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
     }
     if (recordId !== null) {
       try {
+        assertSameStore();
         finishToolUpdate(approved.storeRoot, recordId, { status: updated ? "completed" : "failed", details: { exitCode: ended.exitCode, versionAfter: versionNow } });
       } catch (error) {
         loseStore(message(error));
@@ -151,8 +157,14 @@ async function askCopies(approved: ApprovedPlan, scope: SearchScope, run: RunPro
     const stopsAll = open.has(copy.packageRoot) || (copy.action === "update" && hasNoIntentTable(plan.store.from));
     const versionNow = await askVersion(scope, copy, run);
     if (versionNow !== null && versionNow === copy.version) continue;
-    // This update puts a whole copy in the place of an old one that does not work.
-    if (versionNow === null && copy.action === "update" && !stopsAll) continue;
+    // This update puts a whole copy in the place of an old one that does not work. But the program of a
+    // copy with no command file can be newer than its files say, and an older version never replaces it.
+    if (versionNow === null && copy.action === "update" && !stopsAll) {
+      const programSays = copy.commandFile === "missing" ? await askVersion(scope, copy, run, { withoutCommandFile: true }) : null;
+      if (programSays === null || (compareVersions(programSays, copy.target) ?? 1) <= 0) continue;
+      doubts.push({ copy, versionNow: programSays, stopsAll });
+      continue;
+    }
     doubts.push({ copy, versionNow, stopsAll });
   }
   return doubts;

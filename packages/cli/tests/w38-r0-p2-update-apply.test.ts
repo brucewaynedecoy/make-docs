@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -414,6 +414,42 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
     setVersion(folder, "99.0.0");
     writeFileSync(path.join(folder, "broken"), "");
     expect((await steps(await approve())).copies).toMatchObject([{ result: "unknown", nextAction: expect.stringContaining("@99.0.0") }]);
+  });
+
+  test("a newer program behind a missing command file never gets an older version", async () => {
+    makeStore(9);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    rmSync(launcher("v24.1.0"));
+    writeFileSync(path.join(folder, "says"), "99.0.0");
+    const outcome = await steps(await approve());
+    expect(calls).toEqual([]);
+    expect(outcome.copies).toMatchObject([{ result: "failed", versionNow: "99.0.0", nextAction: expect.stringContaining("@99.0.0") }]);
+  });
+
+  test("another Store that appears while a copy answers gets no result of a stopped run", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    await stopInNpm();
+    const approved = await approve();
+    const away = `${store}-away`;
+    const slow: RunProgram = async (...call) => {
+      if (!existsSync(away)) { cpSync(store, away, { recursive: true }); rmSync(store, { recursive: true }); cpSync(away, store, { recursive: true }); }
+      return run(...call);
+    };
+    calls = [];
+    const results = await applyCopies(approved, { scope, run: slow } as never);
+    expect(results).toMatchObject([{ result: "not-run" }]);
+    expect(calls).toEqual([]);
+    expect(toolRows()).toMatchObject([{ status: "pending" }]);
+  });
+
+  test("a copy that only the person can update gets the saved newer version in its step", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    await stopInNpm();
+    withDb((db) => db.prepare("UPDATE tool_operations SET metadata_json=json_set(metadata_json, '$.targetVersion', '99.0.0')").run());
+    rmSync(path.join(prefixOf("v24.1.0"), "lib", "node_modules", "npm"), { recursive: true });
+    expect((await plan()).copies).toMatchObject([{ action: "named-only", nextAction: expect.stringContaining("@99.0.0") }]);
   });
 
   test("the end screen shows what the change of the Store did", async () => {

@@ -12,7 +12,7 @@ import { personCommand } from "./manager-command";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
 import { markDifference, STORE_CHANGED_STEP } from "./store-identity";
-import { copiesOfRecords, nameCopiesWithoutManager, reviewToolRecords, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
+import { copiesOfRecords, nameCopiesWithoutManager, reviewToolRecords, savedTargets, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
 import { compareVersions } from "./version";
 
 /**
@@ -90,7 +90,8 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       : { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
     const folders = [...new Set([currentFolder, ...facts.checkouts.map((checkout) => checkout.rootPath)])].filter((folder) => existsSync(folder));
     const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1], knownCopies: copiesOfRecords(facts) });
-    const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version));
+    const targets = savedTargets(facts);
+    const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version, targets), targets);
     const records = reviewToolRecords(scope, facts, copies, packageMeta.version, options.toolRecords);
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     const plan: UpdatePlan = {

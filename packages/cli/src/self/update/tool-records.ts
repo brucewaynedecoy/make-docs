@@ -90,9 +90,9 @@ export function hasNoIntentTable(schemaVersion: number | null): boolean {
 }
 
 /** A copy without its package manager cannot change, so the screen only names it. */
-export function nameCopiesWithoutManager(scope: SearchScope, copies: readonly PlannedCopy[]): PlannedCopy[] {
+export function nameCopiesWithoutManager(scope: SearchScope, copies: readonly PlannedCopy[], targets: ReadonlyMap<string, string> = new Map()): PlannedCopy[] {
   return copies.map((copy) => copy.action === "update" && managerCommand(scope, copy, copy.target) === null
-    ? { ...copy, action: "named-only", reason: `Make Docs cannot find the ${copy.owner} command for this copy.`, nextAction: personCommand(copy, copy.target) }
+    ? { ...copy, action: "named-only", reason: `Make Docs cannot find the ${copy.owner} command for this copy.`, nextAction: personCommand(copy, newestVersion(copy.target, targets.get(copy.packageRoot) ?? null)) }
     : copy);
 }
 
@@ -126,6 +126,14 @@ export function copiesOfRecords(facts: StoreReadFacts): Pick<ToolCopy, "packageR
     const saved = readIntent(row.metadataJson);
     return saved ? [{ packageRoot: saved.folder, owner: ownerOfRecord(saved), label: "a stopped update" }] : [];
   });
+}
+
+/** The version that each open record wanted, by the folder of the copy. */
+export function savedTargets(facts: StoreReadFacts): Map<string, string> {
+  return new Map(facts.pendingToolOperations.filter((row) => row.operation === "tool.update").flatMap((row): [string, string][] => {
+    const saved = readIntent(row.metadataJson);
+    return saved ? [[saved.folder, saved.targetVersion]] : [];
+  }));
 }
 
 /** The copy of a record that the search does not find any more, for example after half an install. */
