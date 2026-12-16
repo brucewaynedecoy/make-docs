@@ -54,7 +54,7 @@ export interface StoreReadFacts {
   liveClaims: { projectId: string; claimant: string; expiresAt: string }[];
   runningAssignments: { projectId: string; checkoutId: string; workflow: string }[];
   /** `provenDead`: the full proof of R-LIFE-11, and not only a process that is gone. */
-  locks: { rootPath: string; pid: number; liveness: ProcessLiveness; provenDead: boolean }[];
+  locks: { rootPath: string; pid: number; hostname: string; liveness: ProcessLiveness; provenDead: boolean }[];
   pendingToolOperations: { operationId: string; operation: string; startedAt: string; liveness: ProcessLiveness; metadataJson: string }[];
 }
 
@@ -213,7 +213,7 @@ function readFacts(db: StoreDatabase, facts: StoreReadFacts): void {
   ).map((row) => ({ projectId: row.project_id, checkoutId: row.checkout_id, workflow: row.workflow_name }));
   facts.locks = rows<{ root_path: string; pid: number; hostname: string }>(
     "installation_locks", "SELECT root_path, pid, hostname FROM installation_locks ORDER BY root_path",
-  ).map((row) => ({ rootPath: row.root_path, pid: Number(row.pid), liveness: platform.processLiveness(Number(row.pid), row.hostname), provenDead: isSetupLockProvenDead(db, row) }));
+  ).map((row) => ({ rootPath: row.root_path, pid: Number(row.pid), hostname: row.hostname, liveness: platform.processLiveness(Number(row.pid), row.hostname), provenDead: isSetupLockProvenDead(db, row) }));
   facts.pendingToolOperations = rows<{ operation_id: string; operation: string; started_at: string; pid: number; hostname: string; metadata_json: string }>(
     "tool_operations", "SELECT operation_id, operation, started_at, pid, hostname, metadata_json FROM tool_operations WHERE status='pending' ORDER BY started_at",
   ).map((row) => ({ operationId: row.operation_id, operation: row.operation, startedAt: row.started_at, liveness: platform.processLiveness(Number(row.pid), row.hostname), metadataJson: row.metadata_json }));

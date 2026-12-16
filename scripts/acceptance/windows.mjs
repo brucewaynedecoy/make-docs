@@ -8,6 +8,12 @@ import { stripVTControlCharacters } from 'node:util';
 import { assertInside } from '../fleet/guard.mjs';
 import { save } from './candidate.mjs';
 
+// ConPTY may render the prompt marker as ASCII. Never answer the earlier
+// "Did you already update..." advice or another operation's confirmation.
+export function isLockedCopyPrompt(output) {
+  return /(?:^|[\r\n])[◆*][ \t]+Update 1 copy of Make Docs now\?/.test(stripVTControlCharacters(output));
+}
+
 export async function lockedCopy(fleet) {
   if (process.platform !== 'win32') return { skipped: 'requires Windows file sharing and ConPTY' };
   const { spawn: openTerminal } = await import('node-pty');
@@ -39,7 +45,7 @@ export async function lockedCopy(fleet) {
         term.onExit(event => resolve(event.exitCode));
         term.onData(data => {
           output += data;
-          if (!answered && /◆\s*Update[^?]+\?/i.test(stripVTControlCharacters(output))) {
+          if (!answered && isLockedCopyPrompt(output)) {
             answered = true;
             term.write('\r');
           }

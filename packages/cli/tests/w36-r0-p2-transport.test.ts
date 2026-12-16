@@ -48,6 +48,7 @@ import {
   applyPreparedSystemSetup,
 } from "../src/setup-system";
 import { getGlobalConfigPath, getStoreDatabasePath } from "../src/store/paths";
+import { migrateStoreOnly } from "../src/migration";
 
 const CLI = path.resolve("dist/index.js");
 const roots: string[] = [];
@@ -304,20 +305,25 @@ it("MD12-R10/R12/R13/R15/R21/R33: Codex semantic CLI and MCP decisions", async (
   }
 }, 90000);
 const OLD = process.env.W36_PUBLISHED_CLI;
+function convertPublishedStore(f: ReturnType<typeof fixture>) {
+  // A full setup would migrate the receipt before these tests exercise setup system.
+  const published = receipt(f);
+  expect(typeof published.entries[0]!.value).toBe("string");
+  expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(10);
+  expect(receipt(f).operationId).toBe(published.operationId);
+  expect(typeof receipt(f).entries[0]!.value).toBe("string");
+}
+
 it.skipIf(!OLD)(
   "MD12-R11/R29/R31/R38: published 2.1.1 durable receipt migrates and old client never overwrites semantic receipt",
   async () => {
     const f = fixture("codex", OLD);
     f.run([], OLD, true);
     const before = f.connection();
-    const oldReceipt = readCurrentHarnessIntegrationReceipt(
-      f.project,
-      f.store,
-      "machine",
-      "codex",
-      "mcp",
-    )!;
-    expect(typeof oldReceipt.entries[0]!.value).toBe("string");
+    const prior = f.snapshot();
+    expect(f.run([], CLI).status).toBe("recovery");
+    expect(f.snapshot()).toEqual(prior);
+    convertPublishedStore(f);
     for (const result of [
       f.run(["--dry-run"], CLI),
       await f.mcp("setup_plan", false, {}, CLI),
@@ -328,24 +334,18 @@ it.skipIf(!OLD)(
       });
     expect(f.run([], CLI).status).toBe("configured");
     expect(f.connection()).toEqual(before);
-    const receipt = readCurrentHarnessIntegrationReceipt(
-      f.project,
-      f.store,
-      "machine",
-      "codex",
-      "mcp",
-    )!;
-    expect(receipt.entries[0]!.value).toMatchObject({
+    const migrated = receipt(f);
+    expect(migrated.entries[0]!.value).toMatchObject({
       format: "codex-mcp-semantic-v1",
     });
-    expect(JSON.stringify(receipt).includes(before.key)).toBe(false);
+    expect(JSON.stringify(migrated).includes(before.key)).toBe(false);
     const other = path.join(f.root, "older-project");
     mkdirSync(other);
     const snap = f.snapshot();
     const globalBefore = readFileSync(getGlobalConfigPath(f.store));
     const assertOlderReadOnly = () => {
       const current = readCurrentHarnessIntegrationReceipt(f.project, f.store, "machine", "codex", "mcp")!;
-      expect(current.operationId).toBe(receipt.operationId);
+      expect(current.operationId).toBe(migrated.operationId);
       expect(current.entries[0]!.value).toMatchObject({ format: "codex-mcp-semantic-v1" });
       expect(readFileSync(getGlobalConfigPath(f.store))).toEqual(globalBefore);
     };
@@ -455,6 +455,7 @@ for (const binary of [CLI, OLD].filter(Boolean) as string[]) {
   it(`MD12-R8/R11/R29: saved real Codex 0.172 rewrite with ${binary === CLI ? "candidate" : "published"} receipt`, async () => {
     const f = fixture("codex", binary);
     f.run([], binary, true);
+    if (binary !== CLI) convertPublishedStore(f);
     const connection = f.connection();
     const old = inspectCodex(readFileSync(f.file, "utf8"));
     let saved = readFileSync(
@@ -492,6 +493,7 @@ for (const binary of [CLI, OLD].filter(Boolean) as string[]) {
     it(`MD12-R7/R25/R26/R27/R28/R30/R34/R35/R36/R37: ${binary === CLI ? "semantic" : "legacy"} ${broken}`, async () => {
       const f = fixture("codex", binary);
       f.run([], binary, true);
+      if (binary !== CLI) convertPublishedStore(f);
       const original = f.connection();
       if (broken === "tampered-digest")
         tamperReceipt(
@@ -856,10 +858,19 @@ it('MD12-R15/R33: every unsupported representation and malformed duplicate repor
 it.skipIf(!OLD)('MD12-R11 EB3: replacing a published binary at the same path migrates only the receipt', async () => {
  const f=fixture('codex');const oldPrefix=path.resolve(path.dirname(OLD!),'../../../..'),runtime=path.join(f.root,'runtime');cpSync(oldPrefix,runtime,{recursive:true});const samePath=path.join(runtime,path.relative(oldPrefix,OLD!));
  f.run([],samePath,true);const before=f.connection(),snap=f.snapshot();expect(typeof receipt(f).entries[0]!.value).toBe('string');
- cpSync(path.resolve('dist'),path.dirname(samePath),{recursive:true});cpSync(path.resolve('package.json'),path.resolve(path.dirname(samePath),'../package.json'));cpSync(path.resolve('../../node_modules/smol-toml'),path.join(runtime,'node_modules/smol-toml'),{recursive:true});
+ convertPublishedStore(f);
+ // Replace the package payload together. The new planner reads its bundled
+ // templates even when only the receipt needs to change.
+ const packageRoot = path.dirname(path.dirname(samePath));
+ for (const entry of ["package.json", "dist", "template", "skill-registry.json", "skill-registry.schema.json"]) {
+   const dest = path.join(packageRoot, entry);
+   rmSync(dest, {recursive:true, force:true});
+   cpSync(path.resolve(entry), dest, {recursive:true});
+ }
+ cpSync(path.resolve('../../node_modules/smol-toml'),path.join(runtime,'node_modules/smol-toml'),{recursive:true});
  for(const result of [f.run(['--dry-run'],samePath),await f.mcp('setup_plan',false,{},samePath)])expect(f.row(result)).toMatchObject({state:'current',keyDecision:'keep',legacyProof:'reconstructed'});
  expect(typeof receipt(f).entries[0]!.value).toBe('string');expect(f.snapshot()).toEqual(snap);
- f.run([],samePath);expect(f.connection()).toEqual(before);expect(f.snapshot()).toEqual(snap);expect(receipt(f).entries[0]!.value).toEqual(inspectCodex(readFileSync(f.file,'utf8')).value);
+ expect(f.run([],samePath).status).toBe('unchanged');expect(f.connection()).toEqual(before);expect(f.snapshot()).toEqual(snap);expect(receipt(f).entries[0]!.value).toEqual(inspectCodex(readFileSync(f.file,'utf8')).value);
 },60000);
 for(const invalidKey of [false,true])it(`missing launch settings restore safely with a separate review line; invalid key ${invalidKey}`,async()=>{
  const f=fixture('codex');f.run([],CLI,true);let text=readFileSync(f.file,'utf8').replace(/^(command|args)\s*=.*\n?/gm,'');if(invalidKey)text=text.replace(/^MAKE_DOCS_MCP_CONNECTION_KEY.*\n?/m,'');writeFileSync(f.file,text);

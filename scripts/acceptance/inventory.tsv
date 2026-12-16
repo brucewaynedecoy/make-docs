@@ -40,9 +40,9 @@ A38	matrix A38	Current unregistered folder, exact plan membership, add instructi
 A39	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A12,A13	Copies, versions, owners, PATH order and npx exclusion. Discovery locations remain	partial
 A40	D4	One npm install per prefix with exact version, both manifests, package bytes and version output	full
 A41	scripts/smoke-pack.mjs + matrix A41	Source link, protected prefix and project dependency. Old Node remains	partial
-A42	A42	Real managers and exact commands. pnpm passed, Bun unavailable on this Mac	partial
+A42	A42	Real pnpm and Bun installs, exact commands, installed versions and repeat with no changes	full
 A43	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Newer executable, missing command and saved higher target never lead to an older install or repair command. A matching newer manifest and program remain open	partial
-A44	A44	Windows file locks with ConPTY and PowerShell	not run here
+A44	A44	Windows file locks with ConPTY and PowerShell. The locked copy stays at 2.2.1 and the update gives the retry command.	full
 A45	D5 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A1,A6	Dry runs on 6, 9 and 10. No, interrupt and EOF on each	full
 A46	D5	One question, then zero prompts and byte-identical repeat	full
 A47	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Single exact handover and offline fallback. Moving latest during a real run remains open	partial
@@ -56,7 +56,7 @@ A54	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	End groups and older Ski
 A55	scripts/smoke-pack.mjs + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A71	Single JSON plan and exits 0, 1 and 2. Some optional fields unchecked	partial
 A56	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	Repository grouping, add command, personal-edit warning and record-only omission	full
 A57	D3	Byte-level Git index, refs, objects, remotes and records. No process tracing	partial
-A58	D1 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A1,A21,A22	Backup rows and live claims. Factory work and dead-lock variants remain	partial
+A58	A58 + D1 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A1,A21,A22	Backup rows, live claims, and interrupted setup across a hostname change. Factory work and other lock variants remain	partial
 A59	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	Intent on 9 and 10, interrupted npm, unknown version after Yes, no duplicate install and no Store. Full kill matrix and live package manager remain open	partial
 A60	packages/cli/tests/w38-r0-p4-words.test.ts	Daily cache, failure, opt-out, unsafe cache and noninteractive contexts. Network privacy and timeout remain open	partial
 A61	packages/cli/tests/w38-r0-p4-words.test.ts	Pulled text, edited text and linked tree advice. Older branch wording remains open	partial

@@ -31,7 +31,14 @@ export function manager(fleet, tool) {
   const name = 'A42/' + tool;
   const start = fleet.run(shim, ['add', '--global', PACKAGE_NAME + '@2.2.1'], options);
   save(fleet.root, name + '/install.json', start);
-  const version = () => fleet.run(assertInside(fleet.root, path.join(bin, 'make-docs')), ['--version'], options).stdout.trim();
+  const version = () => {
+    const command = assertInside(fleet.root, path.join(bin, 'make-docs'), 'manager command', { link: !pnpm });
+    if (!pnpm) {
+      const expected = assertInside(fleet.root, path.join(home, 'install/global/node_modules', PACKAGE_NAME, 'dist/index.js'));
+      assert.equal(realpathSync(command), expected, 'Bun must point to its own global package');
+    }
+    return fleet.run(command, ['--version'], options).stdout.trim();
+  };
   assert.equal(version(), '2.2.1');
   writeFile(fleet.root, log, '');
   const before = { files: snapshot(fleet.root, c.root) };
@@ -53,4 +60,12 @@ export function manager(fleet, tool) {
   assert.equal(run.exitCode, 0);
   assert.equal(version(), named ? '2.2.1' : fleet.newest);
   if (named) assert.deepEqual(snapshot(fleet.root, c.root), before.files);
+  else {
+    const installed = snapshot(fleet.root, c.root);
+    const again = terminal(c, name + '/repeat', { installed: true });
+    checkTerminal(again, 0);
+    assert.equal(again.exitCode, 0);
+    assert.deepEqual(snapshot(fleet.root, c.root), installed);
+    assert.deepEqual(readFileSync(log, 'utf8').split('\n').filter(Boolean), [expected]);
+  }
 }

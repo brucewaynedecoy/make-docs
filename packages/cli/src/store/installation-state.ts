@@ -17,7 +17,8 @@ import type { InstallManifest, ManifestFileEntry } from '../types';
 import { getCanonicalSkillDirectory, getHarnessSkillDirectory } from '../skill-paths';
 import { platform, PlatformOperationError, type FileMutationGuard } from '../platform';
 import { findOtherProjectWithName, listRegisteredProjects, recordProjectInRegister, type ProjectListResult, type ProjectNameConflict, type ProjectNameHolder } from './project-register';
-import { findInstallationLocks, storedRootMatches } from './root-path-match';
+import { unverifiedWriterAction } from './writer-guidance';
+import { findInstallationLocks, storedRootMatches, type InstallationLockRow } from './root-path-match';
 export class InstallationStateError extends Error {
     readonly cause?: string;
     /** `nextAction`, when set, is the one step that the scoped Store error names (for example `make-docs setup` for a legacy schema). */
@@ -2334,16 +2335,17 @@ export function readInstallationStatus(projectRoot: string, storeRoot?: string) 
             if (manifest && !id && !existsSync(path.join(root, '.make-docs/config.yaml'))) return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: 'ownership-unverified', missingLocalInstallationFiles: true, nextAction: `This checkout belongs to project ${row.project_id}, but its local installation files are missing. Restore this checkout's .make-docs/config.yaml and installation files, then inspect project state status again. No parent project configuration was used.`};
             assertCheckoutIdentity(row, root, db);
             const choices = pending ? installationRecoveryChoices(root, pending, row.project_id, prepared?.mode, db.prepare("SELECT * FROM installation_steps WHERE operation_id=?").all(pending.operation_id) as unknown as Step[]) : null;
-            const pendingAction = choices?.nextAction ?? null;
+            const writer = lock && recoveryWriterProblem(lock);
+            const pendingAction = writer?.nextAction ?? choices?.nextAction ?? null;
             const candidates = choices?.candidates ?? [];
             const admitted = choices?.admitted;
             const ledgerDefect = installationLedgerDefect(manifest ?? null, row.project_id);
             const candidateDefect = !admitted ? candidates.find(candidate => candidate.ledger === "invalid") : undefined;
-            if (!(lock && !isDead(lock.pid, lock.hostname)) && (ledgerDefect || candidateDefect)) {
+            if (!writer && (ledgerDefect || candidateDefect)) {
                 return {...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, status: pending && admitted ? "recovery-required" : "ledger-invalid", ledgerDefect: ledgerDefect ?? (candidateDefect ? {rule: candidateDefect.rule, recordPath: candidateDefect.recordPath} : null), recovery: null, pendingOperation: pending ? {operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), candidates, ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, nextAction: choices?.nextAction ?? "The installation record cannot be read. Nothing was changed. Independent work that does not need this record can continue. Keep this output and report the failed rule to the Make Docs maintainers as a defect."};
             }
             const removed = !manifest && hasCompletedRemoval(db, row.checkout_id);
-            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest && !ledgerDefect ? JSON.parse(manifest).packageVersion : null, ...(ledgerDefect ? {ledgerDefect, recovery: null} : {}), pendingOperation: pending ? {candidates, operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: lock && !isDead(lock.pid, lock.hostname) ? 'writer-active' : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
+            return { ...base, projectId: row.project_id, checkoutId: row.checkout_id, storeAvailable: true, storeSchema, storeIntegrity, installationVersion: manifest && !ledgerDefect ? JSON.parse(manifest).packageVersion : null, ...(ledgerDefect ? {ledgerDefect, recovery: null} : {}), pendingOperation: pending ? {candidates, operation_id: pending.operation_id, operation: pending.operation, status: pending.status, planComplete: Boolean(pending.plan_complete), ...(pending.status === 'failed' ? {failure: {code: pending.failure_code ?? null, summary: pending.failure_summary ?? null, stage: pending.failed_stage ?? null, nextAction: pending.next_action ?? null}} : {}), ...(prepared ? {mode: prepared.mode, reviewDigest: prepared.reviewDigest} : {})} : null, status: writer ? writer.code : pending ? 'recovery-required' : manifest ? 'ready' : removed ? 'unregistered' : 'portable-unregistered', nextAction: pendingAction ?? (lock ? 'Wait for the active writer.' : manifest ? 'No recovery is required.' : removed ? 'Review the completed removal before setup.' : 'Run make-docs setup --adopt to complete this checkout.') };
         }, { storeRoot: store, readOnly: true });
     }
     catch (e) {
@@ -2676,6 +2678,27 @@ function installationRecoveryChoices(root: string, op: Operation, projectId: str
     return {candidates, admitted, nextAction};
 }
 
+// Check the owner before offering recovery and again in the transaction that removes dead locks.
+function recoveryWriterProblem(owner: InstallationLockRow) {
+    if (owner.match !== 'same') return {
+        code: 'ownership-unverified' as const,
+        message: `A writer lock at ${owner.root_path} may guard this checkout, but Make Docs cannot resolve that path. Make Docs keeps the lock. No project files changed.`,
+        nextAction: 'Restore access to the original checkout path before trying recovery again.',
+    };
+    const state = platform.processLiveness(owner.pid, owner.hostname);
+    if (state === 'dead') return null;
+    if (state === 'alive') return {
+        code: 'writer-active' as const,
+        message: `Checkout writer ${owner.pid} is still active.`,
+        nextAction: 'Let the current writer finish. Then run make-docs project state status again.',
+    };
+    return {
+        code: 'ownership-unverified' as const,
+        message: `Make Docs cannot verify checkout writer ${owner.pid} on the original computer.`,
+        nextAction: unverifiedWriterAction(owner.hostname),
+    };
+}
+
 export function recoverInstallationOperation(projectRoot: string, operationId: string, mode: 'resume' | 'rollback', dryRun: boolean, storeRoot?: string) {
     if (mode !== 'resume' && mode !== 'rollback')
         return fail('recovery-required', 'Choose exactly one recovery mode.');
@@ -2693,7 +2716,8 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         const detached = detachedSnapshot(db, op);
         if (detached) assertDetachedPaths(root, detached, false, op.operation);
         const temporary = detached ? atomicTemporaryStates(db, root, op, steps) : undefined;
-        return { op, steps, detached, temporary, projectId: row.project_id };
+        const writer = findInstallationLocks(db, root).map(recoveryWriterProblem).find(Boolean);
+        return { op, steps, detached, temporary, projectId: row.project_id, writer };
     }, { storeRoot: store, readOnly: true });
     const select = (state: ReturnType<typeof read>) => {
         const ordered = mode === 'rollback' ? [...state.steps].reverse() : state.steps;
@@ -2728,6 +2752,12 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
         return { ordered, remaining, conflicts };
     };
     const state = read();
+    if (isRecoverableStatus(state.op.status) && state.writer) {
+        const { code, message, nextAction } = state.writer;
+        if (!dryRun) fail(code, message, undefined, nextAction);
+        return { schemaVersion: 1 as const, operationId, mode, dryRun, status: 'blocked' as const,
+            changes: [], conflicts: [message], nextAction, writerProblem: code };
+    }
     const admission = installationRecoveryAdmission(state.op, state.projectId, mode);
     const ledgerDefect = isRecoverableStatus(state.op.status) && admission.ledger === "invalid" ? {rule: admission.rule!, recordPath: admission.recordPath!} : null;
     if (ledgerDefect) return {schemaVersion: 1 as const, operationId, mode, dryRun, status: 'blocked', changes: [], conflicts: [ledgerDefect.rule], ledgerDefect, recovery: null, nextAction: installationRecoveryChoices(root, state.op, state.projectId, state.detached?.mode, state.steps).nextAction};
@@ -2749,13 +2779,15 @@ export function recoverInstallationOperation(projectRoot: string, operationId: s
     // A crashed lock can be released only with same-host process death evidence.
     // Delete a dead lock only when its path matches this folder by the platform key. A lock
     // that matches only on doubt (its path cannot be resolved) stays, and recovery stops.
-    withInstallationDatabase(root, db => transaction(db, () => { const owners = findInstallationLocks(db, root); for (const owner of owners) {
-        if (owner.match !== 'same')
-            fail('ownership-unverified', `A writer lock at ${owner.root_path} may guard this checkout, but Make Docs cannot resolve that path. Make Docs keeps the lock. No project files changed.`);
-        if (!isDead(owner.pid, owner.hostname))
-            fail('writer-active', 'Prior writer is live or cannot be proven inactive.');
-    } for (const owner of owners)
-        db.prepare('DELETE FROM installation_locks WHERE root_path=? AND token=?').run(owner.root_path, owner.token); }), { storeRoot: store });
+    withInstallationDatabase(root, db => transaction(db, () => {
+        const owners = findInstallationLocks(db, root);
+        for (const owner of owners) {
+            const problem = recoveryWriterProblem(owner);
+            if (problem) fail(problem.code, problem.message, undefined, problem.nextAction);
+        }
+        for (const owner of owners)
+            db.prepare('DELETE FROM installation_locks WHERE root_path=? AND token=?').run(owner.root_path, owner.token);
+    }), { storeRoot: store });
     const lock = acquireInstallationLock(root, store);
     try {
         if (state.op.operation === 'setup.skills.adopt' || state.steps.some(step => path.isAbsolute(step.relative_path)))

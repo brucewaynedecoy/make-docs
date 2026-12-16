@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { projectFolderNextAction } from "../../project-folder-next-action";
+import { unverifiedWriterAction } from "../../store/writer-guidance";
 import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
@@ -192,8 +193,8 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
         continue;
       }
       store.blockers.push({
-        kind: "setup-running", text: `Setup ${lock.liveness === "alive" ? "runs" : "can still run"} in ${project} (process ${lock.pid}).`,
-        nextAction: "Let that setup finish. Then run this command again.",
+        kind: "setup-running", text: lock.liveness === "alive" ? `Setup runs in ${project} (process ${lock.pid}).` : `Make Docs cannot verify the setup process ${lock.pid} in ${project}.`,
+        nextAction: lock.liveness === "alive" ? "Let that setup finish. Then run this command again." : unverifiedWriterAction(lock.hostname),
       });
     }
   }

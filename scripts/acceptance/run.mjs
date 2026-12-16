@@ -1,4 +1,5 @@
 // node scripts/acceptance/run.mjs [all|pack|demos|matrix|ID,...] [i/n]
+import { hostnameRecovery } from './hostname.mjs';
 import { lockedCopy } from './windows.mjs';
 import { manager } from './managers.mjs';
 import { parity, guidance } from './parity.mjs';
@@ -137,6 +138,7 @@ const jobs = [
   }),
   { ids: ['A41', 'A71'], name: 'other-copies', test: otherCopies },
   ...Object.entries(demos).map(([id, test]) => ({ ids: [id], name: id, test })),
+  { ids: ['A58'], name: 'hostname', test: hostnameRecovery },
 ];
 if (!['all', 'pack', 'demos', 'matrix'].includes(selection)) {
   for (const id of requested) assert(jobs.some(job => job.ids.includes(id)), 'Unknown packed check: ' + id);
@@ -186,3 +188,12 @@ try {
   }
   save(root, 'requests.jsonl', readFileSync(fleet.server.log, 'utf8'));
 } finally { fleet.stop(); }
+
+// node-pty 1.1 leaves its ConPTY worker and pipes referenced even after
+// onExit. Only this standalone driver owns the process. The file holder
+// has closed, the evidence is saved and the registry has stopped here.
+if (process.platform === 'win32' && scheduled.some(job => job.name === 'A44')) {
+  await Promise.all([process.stdout, process.stderr].map(stream =>
+    new Promise((resolve, reject) => stream.write('', error => error ? reject(error) : resolve()))));
+  process.exit(process.exitCode ?? 0);
+}

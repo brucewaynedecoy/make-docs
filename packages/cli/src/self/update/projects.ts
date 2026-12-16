@@ -9,6 +9,7 @@ import { parseManagedBlock } from "../../managed-block";
 import { getManifestFileHash, loadManifest } from "../../manifest";
 import { classifyInstalledAssets, isWrongSkillExposure, type InstalledAssetClassification } from "../../operations/installed-assets";
 import { platform } from "../../platform";
+import { unverifiedWriterAction } from "../../store/writer-guidance";
 import { cloneSelections } from "../../profile";
 import { resolveResourceSelection } from "../../resource-selection";
 import { prepareSetupProjectRecoveryReview } from "../../setup-project-recovery";
@@ -237,7 +238,7 @@ function stateProblem(facts: StoreReadFacts, checkout: StoreReadCheckout): { gro
   const lock = facts.locks.find((entry) => entry.rootPath === root || platform.comparisonKey(entry.rootPath) === platform.comparisonKey(root));
   if (lock && lock.liveness !== "dead") {
     const sure = lock.liveness === "alive";
-    return { group: "busy", problem: { code: "setup-running", reason: sure ? `Setup runs in this project now (process ${lock.pid}).` : `Make Docs cannot tell if setup still runs in this project (process ${lock.pid}).`, next: { command: null, text: "Let it finish. Then run update again." } } };
+    return { group: "busy", problem: { code: "setup-running", reason: sure ? `Setup runs in this project now (process ${lock.pid}).` : `Make Docs cannot tell if setup still runs in this project (process ${lock.pid}).`, next: { command: null, text: sure ? "Let it finish. Then run update again." : unverifiedWriterAction(lock.hostname) } } };
   }
   const status = readInstallationStatus(root);
   if ("pathClaim" in status && status.pathClaim) {

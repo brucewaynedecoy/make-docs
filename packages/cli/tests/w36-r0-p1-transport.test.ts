@@ -13,6 +13,7 @@ import { loadGlobalConfig, writeGlobalConfig } from "../src/store/global-config"
 import { readCurrentHarnessIntegrationReceipt } from "../src/store/harness-integration-receipts";
 import { prepareSystemSetupCommand, applyPreparedSystemSetup } from "../src/setup-system";
 import { getGlobalConfigPath, getStoreDatabasePath } from "../src/store/paths";
+import { migrateStoreOnly } from "../src/migration";
 
 const CLI = path.resolve("dist/index.js");
 const roots: string[] = [];
@@ -203,7 +204,13 @@ for (const harness of ["codex", "claude-code"] as const) {
     const candidatePlan = f.row(f.run(["--dry-run"],CLI));
     expect(candidatePlan).toMatchObject({ state: "update", keyDecision: "keep", keyReason: "valid" });
     expect(f.row(await f.mcp("setup_plan",false,{},CLI))).toMatchObject({ state: "update", keyDecision: "keep", keyReason: "valid" });
-    f.run([],CLI); const kept = f.connection();
+    // setup system cannot convert the Store. Exercise the same Store-only step as update
+    // so a full setup cannot preempt the receipt and rotation checks below.
+    expect(f.run([],CLI).status).toBe("recovery");
+    expect(f.snapshot()).toEqual(snapshot);
+    expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(10);
+    expect(f.run([],CLI).status).toBe("configured");
+    const kept = f.connection();
     expect(before.id === kept.id && before.key === kept.key).toBe(true);
     expect(await f.accepts(kept,{},CLI)).toBe(true);
     expect(Boolean(matchMcpConnection(loadGlobalConfig(f.store).config.settings.harnesses,harness,before.id,before.key))).toBe(true);
@@ -215,7 +222,12 @@ for (const harness of ["codex", "claude-code"] as const) {
     const rotation = fixture(harness,PUBLISHED_CLI!); rotation.run([],PUBLISHED_CLI!,true);
     const old = rotation.connection();
     expect(rotation.row(await rotation.mcp("setup_plan",true,{},CLI))).toMatchObject({ state: "pending", keyDecision: "rotate", keyReason: "rotate-requested" });
-    rotation.run(["--rotate-mcp"],CLI); const replaced = rotation.connection();
+    const original = rotation.snapshot();
+    expect(rotation.run(["--rotate-mcp"],CLI).status).toBe("recovery");
+    expect(rotation.snapshot()).toEqual(original);
+    expect(migrateStoreOnly(rotation.store, 9).schemaVersion).toBe(10);
+    expect(rotation.run(["--rotate-mcp"],CLI).status).toBe("configured");
+    const replaced = rotation.connection();
     expect(old.id === replaced.id || old.key === replaced.key).toBe(false);
     expect(Boolean(matchMcpConnection(loadGlobalConfig(rotation.store).config.settings.harnesses,harness,old.id,old.key))).toBe(false);
     expect(readFileSync(getStoreDatabasePath(rotation.store)).includes(Buffer.from(replaced.key))).toBe(false);

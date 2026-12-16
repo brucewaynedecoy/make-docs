@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describeTarball, PACKAGE_NAME, PUBLISHED } from '../fleet/packages.mjs';
-import { assertFolder } from '../fleet/guard.mjs';
+import { assertFolder, assertInside } from '../fleet/guard.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 export const ROUTERS = ['AGENTS.md', 'CLAUDE.md'];
@@ -94,10 +94,21 @@ function expectedPackage(fleet, version) {
 }
 export function assertCopies(computer, copies) {
   assert.deepEqual(computer.copies.map(copy => copy.name).sort(), Object.keys(copies).sort(), 'The copies on this computer.');
+  // Only the source-link fixture uses this two-hop link. Check both targets
+  // before executing the copy, and compare bytes in the real package folder.
+  let source;
+  if (copies.linked) {
+    const root = computer.fleet.root;
+    const folder = assertInside(root, path.join(computer.copy('linked').modules, PACKAGE_NAME), 'linked package', { link: true });
+    const checkout = assertInside(root, computer.project('source-checkout'), 'source checkout', { link: true });
+    source = assertFolder(root, path.join(computer.fleet.template(copies.linked), ...(process.platform === 'win32' ? [] : ['lib']), 'node_modules', PACKAGE_NAME));
+    assert.equal(realpathSync.native(folder), source);
+    assert.equal(realpathSync.native(checkout), source);
+  }
   assert.deepEqual(computer.installedVersions(), copies, 'The version that each copy prints.');
   for (const [name, version] of Object.entries(copies)) {
     if (!version) continue;
-    const folder = path.join(computer.copy(name).modules, ...PACKAGE_NAME.split('/'));
+    const folder = name === 'linked' ? source : path.join(computer.copy(name).modules, ...PACKAGE_NAME.split('/'));
     assert.deepEqual(packageFiles(computer.fleet.root, folder), expectedPackage(computer.fleet, version), `The files of the copy ${name} are not the files of ${version}.`);
   }
 }

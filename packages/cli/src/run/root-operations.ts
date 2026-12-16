@@ -758,7 +758,7 @@ async function runProjectStateCommand(
     "store-unavailable": "The Make Docs Store is unavailable.",
     "completed": "Recovery completed.",
     "rolled-back": "Recovery restored the prior state.",
-    "blocked": "Recovery stopped to preserve changed files.",
+    "blocked": value.writerProblem ? "Recovery stopped to protect an existing writer." : "Recovery stopped to preserve changed files.",
   };
   const state = String(value.status ?? value.code ?? "unknown");
   process.stdout.write([

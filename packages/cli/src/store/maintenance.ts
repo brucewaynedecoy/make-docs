@@ -1,3 +1,4 @@
+import { unverifiedWriterAction } from "./writer-guidance";
 import { projectFolderNextAction } from "../project-folder-next-action";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -598,7 +599,7 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
     const owner = ownerProof(env, lock.pid, lock.hostname);
     if (owner.result === "refuted") { liveLockPaths.add(rootPath); liveLockPaths.add(key); continue; }
     if (lockGuardsOperation(db, rootPath, key)) {
-      add("STORE-LEFTOVER-005", rootPath, false, `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).");
+      add("STORE-LEFTOVER-005", rootPath, false, `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, owner.result === "unknown" ? unverifiedWriterAction(text(lock.hostname)) : "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).");
       continue;
     }
     const evaluated = rule001.get(rootPath);

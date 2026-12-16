@@ -8,10 +8,24 @@ import test from 'node:test';
 import { hash, snapshot } from '../acceptance/bytes.mjs';
 import { refusedWithoutWrites } from '../acceptance/mcp.mjs';
 import { checkTerminal, terminal } from '../acceptance/terminal.mjs';
+import { isLockedCopyPrompt } from '../acceptance/windows.mjs';
 import { Fleet } from '../fleet/fleet.mjs';
 import { STATES } from '../fleet/states.mjs';
 import { makeLink, setMode } from '../fleet/guard.mjs';
 import { packageFiles } from './fleet-proof.mjs';
+
+test('ConPTY answers only the locked copy question with either prompt marker', () => {
+  const advice = 'Did you already update these projects on another computer?';
+  const question = 'Update 1 copy of Make Docs now?';
+  for (const marker of ['*', '◆']) {
+    const prefix = advice + '\r\n\x1b[36m' + marker + '\x1b[0m  ';
+    assert(!isLockedCopyPrompt(prefix));
+    assert(!isLockedCopyPrompt(prefix + question.slice(0, -1)));
+    assert(!isLockedCopyPrompt(prefix + 'Update 2 copies of Make Docs now?'));
+    assert(isLockedCopyPrompt(prefix + question + '\r\n|  > Yes /   No'));
+  }
+  assert(!isLockedCopyPrompt(advice + '\r\n' + question));
+});
 
 test('packed jobs cover each start once, including in two disjoint parts', () => {
   const list = (...args) => JSON.parse(execFileSync(process.execPath,
