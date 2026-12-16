@@ -10,6 +10,7 @@ import { evidence, finished, observe, starting, unchanged } from './check.mjs';
 import { terminal, checkTerminal } from './terminal.mjs';
 import { remedies } from './remedies.mjs';
 import { interrupt } from './resume.mjs';
+import { withOldServer } from './mcp.mjs';
 
 const four = ['alpha', 'beta', 'gamma', 'delta'];
 const old = { schema: 9, update: four, done: [], skip: [], record: [], branch: [] };
@@ -52,8 +53,9 @@ function each(labels, test) {
 }
 
 const demos = {
-  D1(fleet) {
-    upgrade(buildState(fleet, 'old-2.1.2', 'd1').computer, 'D1', old);
+  async D1(fleet) {
+    const c = buildState(fleet, 'old-2.1.2', 'd1').computer;
+    await withOldServer(c, () => upgrade(c, 'D1', old));
   },
   D2(fleet) {
     const { computer, cancel } = buildState(fleet, 'mini', 'd2');
@@ -109,7 +111,7 @@ try {
     console.log('Running', id);
     const begin = Date.now();
     try {
-      test(fleet);
+      await test(fleet);
       results[id] = { status: 'pass' };
     } catch (error) {
       results[id] = { status: 'fail', error: error.stack };
