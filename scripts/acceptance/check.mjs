@@ -13,7 +13,7 @@ import { save } from './candidate.mjs';
 
 const ROUTERS = ['AGENTS.md', 'CLAUDE.md'];
 const OLD = '1d133cc7511f0db059e343e0fab65f161d4c9773bb7e0035e65653c8fe1889cd';
-const NEW = '271c21eb27c55cacd1b5a0b4db8b6398496bd28959685037c574d7c666946c86';
+export const NEW = '271c21eb27c55cacd1b5a0b4db8b6398496bd28959685037c574d7c666946c86';
 
 function router(file) {
   if (!existsSync(file)) return null;
@@ -50,7 +50,10 @@ function database(computer, name) {
     const locks = all('SELECT * FROM installation_locks');
     const tools = all('SELECT operation_id, operation, status, pid, hostname, metadata_json FROM tool_operations ORDER BY operation_id')
       .map(({ metadata_json, ...row }) => ({ ...row, ...row.operation.startsWith('setup') ? {} : { metadata: JSON.parse(metadata_json) } }));
-    return { schema: db.prepare('PRAGMA user_version').get().user_version, rows, checkouts, operations, locks, tools };
+    // The bridge adds columns. Compare every original field of schema 6
+    // separately, while retaining the complete row hashes for refusals.
+    const operationsV6 = all('SELECT operation_id, checkout_id, operation, status, before_ledger, after_ledger, created_at, finished_at, plan_complete FROM installation_operations').map(digest).sort();
+    return { schema: db.prepare('PRAGMA user_version').get().user_version, rows, checkouts, operations, operationsV6, locks, tools };
   } finally { db.close(); }
 }
 
@@ -198,8 +201,9 @@ export function finished(c, before, after, plan) {
   assert.equal(after.remotes, before.remotes, 'A Git remote changed');
   assert.deepEqual(Object.keys(after.projects), Object.keys(before.projects));
   for (const table of ['installation_operations', 'installation_steps', 'tool_operations']) {
-    const kept = new Set(after.store.rows[table]);
-    assert(before.store.rows[table].every(h => kept.has(h)), table + ' lost history');
+    const hashes = store => table === 'installation_operations' && plan.schema === 6 ? store.operationsV6 : store.rows[table];
+    const kept = new Set(hashes(after.store));
+    assert(hashes(before.store).every(h => kept.has(h)), table + ' lost history');
   }
   const added = after.store.tools.filter(row => !before.store.tools.some(old => old.operation_id === row.operation_id));
   assert.equal(added.length, plan.schema === 6 ? 0 : changed.length, 'One saved npm operation per changed copy on schema 9+');
@@ -228,7 +232,12 @@ export function finished(c, before, after, plan) {
       /^home\/\.make-docs\/store-access\.lock(?:\/[a-f0-9-]+\.json)?$/.test(file) &&
       file in before.files && !(file in after.files)) continue;
     if (file.startsWith('home/.make-docs/store.db') || changed.some(copy => file.startsWith(path.relative(c.root, copy.prefix) + '/'))) continue;
-    if (write.some(name => file.startsWith('work/' + name + '/.make-docs/backup/operations/') && !(file in before.files))) continue;
+    // A clone has no ignored backup directories until its first local write.
+    if (!(file in before.files) && write.some(name => {
+      const backup = 'work/' + name + '/.make-docs/backup';
+      return file.startsWith(backup + '/operations/') ||
+        ([backup, backup + '/operations'].includes(file) && after.files[file]?.startsWith('dir:'));
+    })) continue;
     assert(allowed.has(file), 'Unexpected change: ' + file);
     assert.equal(before.files[file].split(':')[0], after.files[file].split(':')[0], file + ' mode');
   }

@@ -5,8 +5,8 @@ import path from 'node:path';
 import { buildState } from '../fleet/states.mjs';
 import { assertCopies, assertOldUpdate, ROUTER_TEXT, ROUTERS } from '../tests/fleet-proof.mjs';
 import { save } from './candidate.mjs';
-import { finished, observe, unchanged } from './check.mjs';
-import { digest, snapshot } from './bytes.mjs';
+import { finished, NEW, observe, unchanged } from './check.mjs';
+import { digest, hash, snapshot } from './bytes.mjs';
 
 const four = ['alpha', 'beta', 'gamma', 'delta'];
 const nested = ['ursa/crates/ursa-core', 'ursa/crates/ursa-host'];
@@ -105,6 +105,11 @@ function checkPlan(c, p, plan, versions) {
   for (const row of p.projects) {
     if (['update', 'already-new', 'older-text'].includes(row.group)) {
       assert.deepEqual(row.files.map(f => f.path).sort(), [...plan.files ?? ROUTERS].sort(), row.name);
+      const action = { update: 'update', 'already-new': 'record', 'older-text': 'replace' }[row.group];
+      for (const file of row.files) {
+        assert.equal(file.change, action, row.name + '/' + file.path);
+        if (action === 'replace') assert.equal(hash(file.newText), NEW);
+      }
     }
     if (row.reasonCode === 'pull-first') assert.match(row.nextAction, /git pull.*update/i);
     if (row.reasonCode === 'before-version-2') assert.match(row.nextAction, /make-docs setup.*back it up/i);
@@ -112,6 +117,13 @@ function checkPlan(c, p, plan, versions) {
 }
 
 function screen(text, plan) {
+  if (plan.branch.length) {
+    const preview = text.split('◆')[0];
+    assert.match(preview, /Older Make Docs text, cause unknown/);
+    for (const file of ROUTERS) assert(preview.includes(file + '   text from Make Docs 2.1.2'));
+    const lines = preview.split(/\r?\n/).filter(line => line.startsWith('    |'));
+    assert.equal(hash(lines.map(line => line.slice(6)).join('\n') + '\n'), NEW, 'Complete replacement before approval');
+  }
   if (plan.state === 'every-project-row') {
     assert.match(text, /1 already done\s+done/);
     assert.match(text, /other-work[^\n]*branch main\s+2 files\s+You have other uncommitted work here\. It stays/);
@@ -129,10 +141,10 @@ function screen(text, plan) {
   if (plan.state === 'all-done') assert.match(text, /Everything is up to date/);
 }
 
-export function runState(fleet, plan, drive) {
+export function runState(fleet, plan, drive, built) {
   const { state, previous } = plan;
   const legacy = state === 'before-v2';
-  const { computer: c } = buildState(fleet, legacy ? 'tool-newest' : state, state);
+  const { computer: c } = built ?? buildState(fleet, legacy ? 'tool-newest' : state, state);
   if (legacy) {
     c.initGit('legacy');
     c.write('legacy', '.make-docs/manifest.json', JSON.stringify({ schemaVersion: 1, packageVersion: '1.0.0', files: {} }));
@@ -176,4 +188,29 @@ export function runState(fleet, plan, drive) {
   unchanged(first.after, repeat.after);
   assert.equal(repeat.run.exitCode, plan.blocked ? 1 : 0, 'Repeat exit');
   screen(first.run.text, plan);
+  return first.run;
+}
+
+// The last fleet start has no Store. Do not let the observer create one.
+// A41 is a plan-only complement to A71. Root can write through mode 0555.
+export function otherCopies(fleet) {
+  if (process.getuid() === 0) return { skipped: 'needs a non-root account for the read-only prefix' };
+  const { computer: c } = buildState(fleet, 'other-copies');
+  const before = snapshot(fleet.root, c.root);
+  const cwd = c.project('app');
+  const result = c.makeDocs(['update', '--json'], { cwd, npx: 'latest', check: false });
+  save(fleet.root, 'matrix/other-copies/json.json', result);
+  assert.equal(digest(snapshot(fleet.root, c.root)), digest(before), 'Plan changed the computer');
+  assert.equal(result.status, 2);
+  const plan = JSON.parse(result.stdout);
+  assert.equal(plan.store.result, 'absent');
+  assert.deepEqual(plan.projects, []);
+  assert.deepEqual(plan.tools.map(t => [t.manager, t.from, t.result]).sort(), [
+    ['link', '2.1.2', 'named-only'], ['npm', '2.1.2', 'named-only'],
+    ['npm', '2.2.1', 'update'], ['project', '2.1.2', 'named-only'],
+  ]);
+  for (const tool of plan.tools.filter(t => t.result === 'named-only')) {
+    if (tool.manager === 'link') assert.match(tool.nextAction, /source folder/);
+    else assert(tool.nextAction.includes('@' + fleet.newest), tool.manager + ' exact step');
+  }
 }

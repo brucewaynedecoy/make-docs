@@ -1,5 +1,7 @@
 // Focused negative controls. No release packages or network.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -7,8 +9,31 @@ import { hash, snapshot } from '../acceptance/bytes.mjs';
 import { refusedWithoutWrites } from '../acceptance/mcp.mjs';
 import { checkTerminal, terminal } from '../acceptance/terminal.mjs';
 import { Fleet } from '../fleet/fleet.mjs';
+import { STATES } from '../fleet/states.mjs';
 import { makeLink, setMode } from '../fleet/guard.mjs';
 import { packageFiles } from './fleet-proof.mjs';
+
+test('packed jobs cover each start once, including in two disjoint parts', () => {
+  const list = (...args) => JSON.parse(execFileSync(process.execPath,
+    [path.resolve(import.meta.dirname, '../acceptance/run.mjs'), '--list', ...args]));
+  const all = list('all');
+  const names = jobs => jobs.map(job => job.name).sort();
+  assert.deepEqual(names([...list('all', '1/2'), ...list('all', '2/2')]), names(all));
+  assert.equal(new Set(names(all)).size, all.length);
+  assert.deepEqual(names(list('matrix')), [...Object.keys(STATES), 'before-v2'].sort());
+  assert.deepEqual(names(list('A28,A38')), ['every-project-row']);
+  assert.deepEqual(list('A28')[0].ids, ['A28']);
+  assert.deepEqual(names(list('A3')), ['new-tool-2.2.0-schema-9', 'new-tool-2.2.1-schema-9']);
+  assert.deepEqual(names(list('D1')), ['old-2.1.2']);
+  const rows = readFileSync(path.resolve(import.meta.dirname, '../acceptance/inventory.tsv'), 'utf8').trimEnd().split('\n').slice(1);
+  assert.equal(rows.length, 72);
+  rows.forEach((row, i) => {
+    const [id, check, reason, coverage] = row.split('\t');
+    assert.equal(id, 'A' + (i + 1));
+    assert(check && reason && ['partial', 'full', 'not run here', 'release step'].includes(coverage), id);
+    if (check.startsWith('matrix ')) assert(all.some(job => job.ids.includes(id)), id);
+  });
+});
 
 test('approval driver fails closed and really closes input', { skip: process.platform === 'win32' }, t => {
   const fleet = new Fleet({ root: path.join(os.tmpdir(), 'make-docs-fleet-controls-' + process.pid), offline: true });
