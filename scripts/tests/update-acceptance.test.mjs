@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { snapshot } from '../acceptance/bytes.mjs';
+import { hash, snapshot } from '../acceptance/bytes.mjs';
+import { refusedWithoutWrites } from ../acceptance/mcp.mjs;
 import { checkTerminal, terminal } from '../acceptance/terminal.mjs';
 import { Fleet } from '../fleet/fleet.mjs';
 import { makeLink, setMode } from '../fleet/guard.mjs';
@@ -52,4 +53,18 @@ test('approval driver fails closed and really closes input', { skip: process.pla
   assert.throws(() => checkTerminal(changed, 1), /changed before approval/);
   const timeout = run('timeout', 'process.stdin.resume();');
   assert.throws(() => checkTerminal(timeout, 0), /timed out/);
+});
+
+
+test('A63 tolerates only SQLite bookkeeping on refusal', () => {
+  const file = bytes => '600:' + hash(bytes);
+  const before = { files: { db: file('db'), project: file('mine') }, store: { schema: 10, rows: { t: ['old'] } } };
+  const after = { ...before, files: { ...before.files, db: file('repacked'), 'db-shm': file('index'), 'db-wal': file('') } };
+  refusedWithoutWrites(before, after, 'db');
+  for (const change of [{ 'db-wal': file('write') }, { 'db-shm': 'link:777:elsewhere' }, { project: file('new') }, { extra: file('') }]) {
+    assert.throws(() => refusedWithoutWrites(before, { ...after, files: { ...after.files, ...change } }, 'db'));
+  }
+  for (const change of [{ schema: 11 }, { rows: { t: ['new'] } }]) {
+    assert.throws(() => refusedWithoutWrites(before, { ...after, store: { ...after.store, ...change } }, 'db'));
+  }
 });

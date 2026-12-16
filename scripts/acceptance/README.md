@@ -56,7 +56,8 @@ The first line names a fresh temporary fleet's `evidence` folder. Start with
 `terminal.json` (keys requested, question count and exit), `changes.json`,
 `before.json` and `after.json`. D1 records the old server's responses and
 computer digests in `mcp.json`. The old server must refuse schema 10 without
-creating even empty SQLite sidecars. A72 records the time from Ctrl+C to exit
+changing the schema version, any table, projects or other files. SQLite may
+create its shared-memory index and an empty WAL. A72 records the time from Ctrl+C to exit
 and rejects another question, a wait over three seconds or changed files.
 D4 also saves npm starts, exits and kill
 points in `trace.jsonl`. Keep the fleet private. It contains disposable

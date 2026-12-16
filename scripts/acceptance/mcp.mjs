@@ -6,9 +6,29 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { assertInside } from '../fleet/guard.mjs';
-import { digest, snapshot } from './bytes.mjs';
+import { digest, hash } from './bytes.mjs';
 import { save } from './candidate.mjs';
-import { observe, unchanged } from './check.mjs';
+import { observe } from './check.mjs';
+
+// A63: published 2.1.2 opens SQLite before refusing schema 10. Only its
+// shared-memory index and an absent or empty WAL are incidental. If SQLite
+// rewrites store.db, every table and the schema version must still match.
+export function refusedWithoutWrites(before, after, db) {
+  function comparable({ files, store, ...rest }) {
+    const kept = { ...files };
+    for (const suffix of ['-shm', '-wal']) {
+      const key = db + suffix;
+      if (!(key in kept)) continue;
+      assert.match(kept[key], /^[0-7]+:[a-f0-9]{64}$/, key);
+      if (suffix === '-wal') assert.equal(kept[key].split(':')[1], hash(''), 'Nonempty WAL');
+      delete kept[key];
+    }
+    assert.match(kept[db], /^[0-7]+:[a-f0-9]{64}$/);
+    kept[db] = kept[db].split(':')[0];
+    return digest({ ...rest, files: kept, schema: store.schema, rows: store.rows });
+  }
+  assert.equal(comparable(after), comparable(before), 'Old server changed the computer');
+}
 
 export async function withOldServer(c, upgrade) {
   const { root } = c.fleet;
@@ -53,15 +73,15 @@ export async function withOldServer(c, upgrade) {
     upgrade();
     const before = observe(c);
     const last = await status();
-    const files = snapshot(root, c.root);
+    const after = observe(c);
     save(root, 'D1/mcp.json', {
       pid: server.pid, serverInfo, initial: first.storeState, final: last.storeState, reason: last.reason,
-      before: digest(before.files), after: digest(files),
+      before: digest(before.files), after: digest(after.files),
+      rowsBefore: digest(before.store.rows), rowsAfter: digest(after.store.rows),
     });
     assert.equal(last.storeState, 'unsafe');
     assert.match(last.reason, /newer-unknown.*schema version 10.*supported version 9/);
-    assert.equal(digest(files), digest(before.files));
-    unchanged(before, observe(c));
+    refusedWithoutWrites(before, after, path.relative(c.root, path.join(c.store, 'store.db')));
   } finally {
     server.stdin.end();
     const timer = setTimeout(() => server.kill('SIGKILL'), 3000);
