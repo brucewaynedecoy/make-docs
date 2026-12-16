@@ -6,7 +6,7 @@ import { terminal, checkTerminal } from './terminal.mjs';
 // exercise the independently specified, safe commands in these fixtures.
 export function remedies(c, name, run, projects, each) {
   const lines = run.afterAnswer.split(/\r?\n/);
-  const commands = { edited: 'setup reconfigure', unverified: 'setup reconfigure', 'no-evidence': 'setup', foreign: 'project release preview', ursa: 'setup reconfigure' };
+  const commands = { edited: 'setup reconfigure', unverified: 'setup reconfigure', 'no-evidence': 'setup', foreign: 'project release preview', ursa: 'setup reconfigure', 'wrong-skill': 'setup skills' };
   each(projects, project => {
     // Missing folders have one count in the plan and no action.
     if (project === 'gone') return assert.match(run.text, /\b1 [^\n]*folder[^\n]*gone/i);
@@ -16,6 +16,11 @@ export function remedies(c, name, run, projects, each) {
       !line.trim().startsWith('Folder:'));
     assert(start >= 0, project + ' missing from the end screen');
     const row = lines.slice(start, start + 4).join('\n');
+    if (project === 'hard-link') {
+      assert.match(row, /AGENTS\.md.*hard link/i);
+      assert.match(row, /copy this file/i);
+      return;
+    }
     if (project === 'linked') {
       assert.match(row, /merge.*branch/i);
       c.commit('tree', 'Fixture owner accepts updated files', 'AGENTS.md', 'CLAUDE.md');

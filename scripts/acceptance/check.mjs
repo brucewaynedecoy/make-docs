@@ -1,7 +1,7 @@
 // The oracle imports no product code and sees no update output. Compare actual
 // bytes with published 2.1.2 and 2.2.1 (this release keeps their successor text).
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { assertDatabase, assertInside, copyFile, removePlace } from '../fleet/guard.mjs';
@@ -119,6 +119,30 @@ function checkProject(project, block, version, name) {
   }
 }
 
+function checkLinks(c, state) {
+  const file = lstatSync(path.join(c.project('hard-link'), 'AGENTS.md'), { bigint: true });
+  const other = lstatSync(path.join(c.home, 'second-name.md'), { bigint: true });
+  assert(file.isFile() && other.isFile() && file.nlink === 2n && file.dev === other.dev && file.ino === other.ino);
+  const skill = '.agents/skills/archive-docs';
+  const link = '.claude/skills/archive-docs';
+  for (const name of ['clean-skill', 'wrong-skill']) {
+    const manifest = JSON.parse(state.projects[name].row.manifest_json);
+    assert.deepEqual(manifest.selections.selectedSkills, ['archive-docs']);
+    assert.equal(manifest.selections.skillScope, 'project');
+    const record = manifest.files[link].skillExposure;
+    assert.equal(record.mode, 'symlink');
+    assert.equal(record.canonicalPayloadPath, skill);
+    assert.equal(record.symlinkTarget, '../../' + skill);
+    const target = readlinkSync(path.join(c.project(name), link));
+    assert.equal(target, name === 'clean-skill' ? '../../' + skill : c.project('outside'));
+    const payload = skill + '/SKILL.md';
+    const expected = 'd377b2457f1acbc4494c6cf4e5bd2aaa2e56693568a44b1bbe061ceef90e2651';
+    assert.equal(manifest.files[payload].hash, expected);
+    assert.equal(state.files['work/' + name + '/' + payload].split(':')[1], expected);
+  }
+  assert(state.files['work/outside/SKILL.md']);
+}
+
 export function starting(c, before, plan) {
   assert.equal(before.store.schema, plan.schema);
   checkCopies(c, before, plan.schema === 9 ? '2.1.2' : '2.2.1');
@@ -127,6 +151,8 @@ export function starting(c, before, plan) {
   const names = [...plan.update, ...plan.done, ...plan.skip, ...plan.record, ...plan.branch];
   assert.deepEqual(Object.keys(before.projects).sort(), names.sort(), 'Checkouts');
   if (plan.skip.includes('foreign')) {
+    checkLinks(c, before);
+    for (const name of ['hard-link', 'wrong-skill']) checkProject(before.projects[name], OLD, '2.1.2', name);
     const p = before.projects;
     assert(!p.gone.exists && p.gone.row.manifest_json);
     assert(!p['no-evidence'].row.manifest_json);
@@ -152,6 +178,7 @@ export function starting(c, before, plan) {
 }
 
 export function finished(c, before, after, plan) {
+  if (plan.skip.includes('hard-link')) checkLinks(c, after);
   checkCopies(c, after, c.fleet.newest);
   assert.equal(after.store.schema, 10);
   assert.deepEqual(after.store.locks, []);

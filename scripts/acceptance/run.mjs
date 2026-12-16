@@ -15,8 +15,8 @@ const four = ['alpha', 'beta', 'gamma', 'delta'];
 const old = { schema: 9, update: four, done: [], skip: [], record: [], branch: [] };
 const mini = { ...old, schema: 10, update: [...four, 'ursa'], done: ['lanyard'] };
 const mixed = {
-  schema: 10, update: ['local', 'other-work', 'tree'], done: [], record: ['pulled'], branch: ['older-text'],
-  skip: ['edited', 'unverified', 'foreign', 'no-evidence', 'gone', 'linked'],
+  schema: 10, update: ['local', 'other-work', 'tree', 'clean-skill'], done: [], record: ['pulled'], branch: ['older-text'],
+  skip: ['edited', 'unverified', 'foreign', 'no-evidence', 'gone', 'hard-link', 'wrong-skill', 'linked'],
 };
 const ursa = { ...old, schema: 10, update: ['ursa/crates/ursa-core', 'ursa/crates/ursa-host'], done: ['lanyard'], skip: ['ursa'] };
 

@@ -2,7 +2,7 @@
 // packages. `acceptance` names the case in docs/work/2026-12-15-w38-r0-one-command-update/.
 import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { assertInside, makeFolder, makeLink, setMode } from './guard.mjs';
+import { assertInside, linkFile, makeFolder, makeLink, setMode } from './guard.mjs';
 import { PACKAGE_NAME } from './packages.mjs';
 
 /** The newest published version without the whole-computer update. */
@@ -11,8 +11,9 @@ const TWO_COPIES = version => [{ name: 'nvm', version }, { name: 'homebrew', ver
 const MCP = ['--codex-method', 'mcp', '--claude-code-method', 'mcp', '--github-copilot-method', 'none'];
 const CTRL_C = '\u0003';
 
-function setup(computer, project, { extra = [], ...options } = {}) {
-  const result = computer.json(['setup', '--yes', '--target', computer.project(project), '--project-resources', 'none', '--no-skills', ...MCP, ...extra], { cwd: computer.project(project), ...options });
+function setup(computer, project, { extra = [], skill, ...options } = {}) {
+  const skills = skill ? ['--skill-scope', 'project', '--selected-skills', skill] : ['--no-skills'];
+  const result = computer.json(['setup', '--yes', '--target', computer.project(project), '--project-resources', 'none', ...skills, ...MCP, ...extra], { cwd: computer.project(project), ...options });
   if (!options.stop && result.value?.status !== 'complete') throw new Error(`Setup of ${project} on ${computer.name} did not finish: ${result.value?.failedCondition ?? result.value?.message ?? result.text}`);
   return result;
 }
@@ -368,6 +369,13 @@ export function acceptanceProjects(fleet) {
   const first = firstComputer(fleet, 'upstream', ['pulled', 'occupant']);
   const c = secondComputer(fleet, 'mixed', first, ['pulled']);
   for (const project of ['other-work', 'older-text', 'edited', 'unverified', 'foreign', 'no-evidence', 'gone', 'tree']) addProject(c, project);
+  addProject(c, 'hard-link');
+  linkFile(fleet.root, path.join(c.project('hard-link'), 'AGENTS.md'), path.join(c.home, 'second-name.md'));
+  for (const name of ['clean-skill', 'wrong-skill']) addProject(c, name, { skill: 'archive-docs' });
+  const link = '.claude/skills/archive-docs';
+  c.write('outside', 'SKILL.md', 'Personal Skill outside the project.\n');
+  c.removeFile('wrong-skill', link);
+  makeLink(fleet.root, c.project('outside'), path.join(c.project('wrong-skill'), link), { type: 'dir' });
   c.git('tree', 'worktree', 'add', '--quiet', '-b', 'linked', assertInside(fleet.root, c.project('linked')), 'main');
   registerCheckout(c, 'linked');
   c.git('older-text', 'branch', 'before-update');
