@@ -1,9 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { validateMakeDocsCliArgv } from "../src/cli";
+import { runCli, validateMakeDocsCliArgv } from "../src/cli";
+import { workAuthority } from "../src/operations/work/work-queue/queue";
+import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
 import { assertInstalledAssetsCompatible, classifyInstalledAssets, installedAssetsNextAction } from "../src/operations/installed-assets";
 import { makeDocsUpdateCommand } from "../src/self/invocation";
 import { newerVersionLine } from "../src/self/version-check";
@@ -162,5 +165,33 @@ describe("the daily version check", () => {
     expect(await run(ask)).toBeNull();
     expect(ask).not.toHaveBeenCalled();
     expect(readFileSync(other, "utf8")).toBe("mine");
+  });
+});
+
+describe("an older Store", () => {
+  const olderStore = (version: number): string => {
+    const store = process.env.MAKE_DOCS_HOME!;
+    mkdirSync(store, { recursive: true });
+    const db = new DatabaseSync(path.join(store, "store.db"));
+    registerStoreWriteGuard(db as never);
+    for (const migration of STORE_MIGRATIONS.filter((entry) => entry.version <= version)) for (const sql of migration.statements) db.exec(sql);
+    db.exec(`PRAGMA user_version=${version}`);
+    db.close();
+    return store;
+  };
+
+  it("schema 9 has a work store, and the text names update; schema 7 has none", () => {
+    const now = workAuthority(root, olderStore(9), null);
+    expect(now.reason).toContain("schema 9, and this version of Make Docs can use the work store in it only after the Store has schema 10.");
+    expect(now.nextAction).toContain("`make-docs update`");
+    rmSync(process.env.MAKE_DOCS_HOME!, { recursive: true });
+    expect(workAuthority(root, olderStore(7), null).reason).toContain("schema 7, which has no work store.");
+  });
+
+  it("setup in a folder that holds the Store refuses before it changes the Store", async () => {
+    const file = path.join(olderStore(9), "store.db");
+    const before = readFileSync(file);
+    await expect(runCli(["setup", "--target", root, "--yes", "--no-codex", "--no-claude-code", "--no-github-copilot", "--no-skills", "--project-resources", "none", "--no-git-hooks"])).rejects.toThrow("Nothing was changed.");
+    expect(readFileSync(file)).toEqual(before);
   });
 });

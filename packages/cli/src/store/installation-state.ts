@@ -39,6 +39,10 @@ export class InstallationStateError extends Error {
 export function legacyStoreStep(schemaVersion: number): string {
     return schemaVersion >= 6 ? `In a terminal, run \`${makeDocsUpdateCommand()}\`. It updates the Store and the projects on this computer.` : 'Run make-docs setup to review and apply the Store conversion.';
 }
+/** The work store came with schema 8. A schema 8 or 9 Store has one, and this version reads it only in the current format. */
+export function legacyWorkStoreReason(schemaVersion: number): string {
+    return schemaVersion >= 8 ? `and this version of Make Docs can use the work store in it only after the Store has schema ${CURRENT_STORE_SCHEMA_VERSION}` : 'which has no work store';
+}
 export function legacyStoreNextAction(schemaVersion: number): string {
     return `${legacyStoreStep(schemaVersion)} Then run this command again.`;
 }

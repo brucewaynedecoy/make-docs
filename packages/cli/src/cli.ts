@@ -1,6 +1,6 @@
 import { joinNextActions, projectFolderNextAction } from "./project-folder-next-action";
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
-import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation, validateInstallationStoreRoot } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -725,6 +725,8 @@ async function runCliCommand(
   if(parsed.command==='setup' && storeBridgePreview.storeState==='supported-legacy') {
     const schema=classifyStoreCheckpoint9State(storeRoot);
     if(schema.state==='supported-legacy' && schema.schemaVersion===9) {
+      // This refusal says that nothing changed, so it must come before the conversion (W38 R0).
+      validateInstallationStoreRoot(targetDir,storeRoot);
       // An input error of the machine step must stop setup before the Store changes. `--yes` is the only path that
       // converts with no further question, and its machine inputs are known now. Other errors stay where they are,
       // so the foreign claim stop still comes after the conversion (W36 MD10-K16).
