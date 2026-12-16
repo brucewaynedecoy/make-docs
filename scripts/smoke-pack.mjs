@@ -1,5 +1,5 @@
 import { canonicalProofPath, proofPathContains, containsPrivateProofPath } from './lib/canonical-proof-paths.mjs';
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
@@ -828,6 +828,8 @@ function runLocalPackedSmoke() {
 
   // Exercise ambiguous ownership from a detached dist path even when this
   // smoke uses an npm-installed candidate. Never delegate a real update.
+  // `update` gives the plan only here: there is no terminal, the search for
+  // copies stays in this one folder, and the Store is the smoke Store.
   const updateExecutableRoot = registerAuxSmokeDir("make-docs-update-executable-");
   cpSync(path.join(packageRoot, "dist"), path.join(updateExecutableRoot, "dist"), { recursive: true });
   cpSync(path.join(packageRoot, "package.json"), path.join(updateExecutableRoot, "package.json"));
@@ -835,31 +837,40 @@ function runLocalPackedSmoke() {
   symlinkSync(path.join(executionPackageRoot, "node_modules"), path.join(updateExecutableRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
   const updateExecutable = path.join(updateExecutableRoot, "dist", "index.js");
   const updateTargetDir = registerAuxSmokeDir("make-docs-update-target-");
-  const updateOutput = execFileSync(
-    "node",
-    [updateExecutable, "update", "--target", updateTargetDir],
-    { encoding: "utf8", env: packedCliEnv },
-  );
-  assertOutputContains(
-    updateOutput,
-    `Global store at ${storeRoot}`,
-    "Smoke pack update did not report the sandboxed global-store bootstrap.",
-  );
-  assertOutputContains(
-    updateOutput,
-    "Could not determine which install manager owns the make-docs binary",
-    "Smoke pack update did not report ambiguous install ownership.",
-  );
-  assertOutputContains(
-    updateOutput,
-    `Affected store path: ${storeRoot}`,
-    "Smoke pack update did not name the affected store path.",
-  );
-  assertOutputExcludes(
-    updateOutput,
-    "Update delegated",
-    "Smoke pack update executed a package-manager delegation from a packed invocation.",
-  );
+  // The only programs on PATH: a command for the detached copy, and an npm that leaves a file when it starts.
+  const updateBin = path.join(updateExecutableRoot, "bin");
+  const updateNpmMark = path.join(updateExecutableRoot, "npm-started");
+  mkdirSync(updateBin);
+  if (process.platform === "win32") {
+    writeFileSync(path.join(updateBin, "make-docs.cmd"), `@"${process.execPath}" "${updateExecutable}" %*\r\n`);
+    writeFileSync(path.join(updateBin, "npm.cmd"), `@echo started> "${updateNpmMark}"\r\n`);
+  } else {
+    symlinkSync(updateExecutable, path.join(updateBin, "make-docs"));
+    writeFileSync(path.join(updateBin, "npm"), `#!/bin/sh\necho started > "${updateNpmMark}"\n`, { mode: 0o755 });
+  }
+  // A known agent context also gives the plan only. Remove it, so the missing terminal is the reason on each computer.
+  const updateEnv = Object.fromEntries(Object.entries(packedCliEnv).filter(([name]) =>
+    name.toLowerCase() !== "path" && (/_(?:HOME|CONFIG_DIR)$/.test(name) || !/^(?:CLAUDE|CODEX|CURSOR|GEMINI|COPILOT|OPENCODE|AI_AGENT)/.test(name))));
+  Object.assign(updateEnv, { PATH: updateBin, MAKE_DOCS_UPDATE_SEARCH_LIMIT: updateExecutableRoot });
+  delete updateEnv.MAKE_DOCS_UPDATE_SEARCH_ROOT;
+  const updateWatched = () => JSON.stringify([updateExecutableRoot, updateTargetDir, storeRoot, npmHome, targetDir].map(snapshotTree));
+  const beforeUpdate = updateWatched();
+  for (const extra of [[], ["--yes"], ["--json"]]) {
+    const run = spawnSync(process.execPath, [updateExecutable, "update", "--target", updateTargetDir, ...extra], { encoding: "utf8", env: updateEnv, input: "" });
+    const label = `Smoke pack ${["update", ...extra].join(" ")}`;
+    if (![0, 2].includes(run.status)) throw new Error(`${label} ended with ${run.status}: ${run.stdout}${run.stderr}`);
+    if (extra[0] === "--json") {
+      const plan = JSON.parse(run.stdout);
+      if (plan.store.path !== storeRoot) throw new Error(`${label} did not read the sandboxed Store: ${plan.store.path}`);
+      if (plan.tools.length !== 1 || plan.tools[0].result !== "named-only" || !plan.tools[0].nextAction) throw new Error(`${label} did not only name the one detached copy: ${JSON.stringify(plan.tools)}`);
+    } else {
+      assertOutputContains(run.stdout, "Make Docs tool: 1 copy", `${label} did not find the one detached copy.`);
+      assertOutputContains(run.stdout, process.platform === "win32" ? "Make Docs cannot tell what installed this copy." : "This copy is a link to a source folder.", `${label} did not name the detached copy as a copy that it leaves alone.`);
+      assertOutputContains(run.stdout, "Nothing changed.", `${label} did not say that nothing changed.`);
+    }
+    if (existsSync(updateNpmMark)) throw new Error(`${label} started a package manager.`);
+    if (updateWatched() !== beforeUpdate) throw new Error(`${label} changed a file with no approval.`);
+  }
 
   // `uninstall` without --yes in a non-TTY run refuses and removes nothing.
   const uninstallRefusal = execFileSync(
