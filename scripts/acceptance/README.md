@@ -32,11 +32,12 @@ mode. Nothing is published. The final command tests the driver offline.
 
 | Test | What happens | Approximate time on a Mac |
 | --- | --- | --- |
-| D1 | Upgrade two copies, schema 9 and four projects | 30 s |
+| D1 | Upgrade two copies, schema 9 and four projects with a 2.1.2 MCP server open | 30 s |
 | D2 | Finish the Mini with lanyard done and setup cancelled in ursa | 40 s |
-| D3 | Mixed projects and the 485-commit gap with 61 worktrees, then try the safe advice | 2 min |
+| D3 | Hard links, project Skills, mixed projects and the 485-commit gap with 61 worktrees, then try the safe advice | 2 min |
 | D4 | Kill and resume at four write boundaries, including an unknown npm result | 2–4 min |
 | D5 | Decline, interrupt, close input, accept, then run the installed command again | 1 min |
+| A72 | Interrupt first setup at each of 12 questions, including Copilot, Skills and Git hooks | 1–2 min |
 
 Allow another 10–30 seconds for packing and registry startup. These are
 estimates. Network speed and npm version matter. See `results.json` for the
@@ -49,7 +50,10 @@ A partial mapping leaves the variants named in the last column open.
 The first line names a fresh temporary fleet's `evidence` folder. Start with
 `results.json` (commit, SHA-256, evidence path and times), then open a case's `terminal.txt`,
 `terminal.json` (keys requested, question count and exit), `changes.json`,
-`before.json` and `after.json`. D4 also saves npm starts, exits and kill
+`before.json` and `after.json`. D1 records the old server's responses and
+computer digests in `mcp.json`. A72 records the time from Ctrl+C to exit
+and rejects another question, a wait over three seconds or changed files.
+D4 also saves npm starts, exits and kill
 points in `trace.jsonl`. Keep the fleet private. It contains disposable
 credentials and local paths. To remove it later, use
 `node scripts/fleet/main.mjs remove --root <parent-of-evidence>`.

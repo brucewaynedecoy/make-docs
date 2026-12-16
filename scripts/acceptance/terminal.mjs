@@ -6,7 +6,7 @@ import { save } from './candidate.mjs';
 
 const KEYS = { yes: '\r', no: '\x1b[B\r', cancel: '\x03', eof: '', review: '\x03' };
 
-export function terminal(computer, name, { answer, before, marker, args = ['update'], cwd = computer.home, installed = false, observe = {}, timeout = 90 }) {
+export function terminal(computer, name, { answer, answers, before, marker, args = ['update'], cwd = computer.home, installed = false, observe = {}, timeout = 90 }) {
   const { fleet } = computer;
   const env = { ...computer.env, ...observe };
   assert.equal(env.MAKE_DOCS_UPDATE_SEARCH_LIMIT, fleet.root);
@@ -14,9 +14,9 @@ export function terminal(computer, name, { answer, before, marker, args = ['upda
   const command = [...computer.commandLine(installed ? {} : { npx: 'latest' }), ...args];
   const specification = path.join(fleet.root, 'tmp', 'acceptance.json');
   const spec = {
-    command, cwd: assertFolder(fleet.root, cwd), timeout, maxQuestions: answer ? 1 : 0,
+    command, cwd: assertFolder(fleet.root, cwd), timeout, maxQuestions: answers?.length ?? (answer ? 1 : 0),
     closeInput: answer === 'eof',
-    answers: answer ? [{ match: answer === 'review' ? '^(?!Ok to proceed)' : '(?i)update|upgrade|apply these changes', keys: KEYS[answer] }] : [],
+    answers: answers ?? (answer ? [{ match: answer === 'review' ? '^(?!Ok to proceed)' : '(?i)update|upgrade|apply these changes', keys: KEYS[answer] }] : []),
     ...before && {
       observe: [computer.copy().node, path.join(import.meta.dirname, 'bytes.mjs'), fleet.root, computer.root, ...marker ? [marker] : []],
       expectedDigest: digest(before.files),
@@ -29,7 +29,7 @@ export function terminal(computer, name, { answer, before, marker, args = ['upda
   assert.equal(result.status, 0, result.stderr);
   const { text, ...run } = JSON.parse(result.stdout);
   save(fleet.root, name + '/terminal.txt', text);
-  save(fleet.root, name + '/terminal.json', { command, cwd, answer, ...run });
+  save(fleet.root, name + '/terminal.json', { command, cwd, answer, answers, ...run });
   return { ...run, text };
 }
 

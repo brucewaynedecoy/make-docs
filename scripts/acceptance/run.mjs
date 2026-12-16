@@ -1,4 +1,4 @@
-// node scripts/acceptance/run.mjs [pack|D1|D2|D3|D4|D5]
+// node scripts/acceptance/run.mjs [all|pack|D1|D2|D3|D4|D5|A72]
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,6 +11,7 @@ import { terminal, checkTerminal } from './terminal.mjs';
 import { remedies } from './remedies.mjs';
 import { interrupt } from './resume.mjs';
 import { withOldServer } from './mcp.mjs';
+import { cancelSetup } from './setup.mjs';
 
 const four = ['alpha', 'beta', 'gamma', 'delta'];
 const old = { schema: 9, update: four, done: [], skip: [], record: [], branch: [] };
@@ -95,10 +96,11 @@ const demos = {
       }
     });
   },
+  A72(fleet) { cancelSetup(fleet, each); },
 };
 
 const [selection = 'all', ...extra] = process.argv.slice(2);
-assert(!extra.length && ['all', 'pack', ...Object.keys(demos)].includes(selection), 'Choose pack, all, or D1 to D5');
+assert(!extra.length && ['all', 'pack', ...Object.keys(demos)].includes(selection), 'Choose pack, all, D1 to D5 or A72');
 const started = Date.now();
 const metadata = pack();
 const { root, candidate, integrity } = metadata;

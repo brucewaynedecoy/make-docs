@@ -48,8 +48,9 @@ ended = timed_out = False
 quiet = 0.0
 decoder = codecs.getincrementaldecoder('utf8')(errors='replace')
 before_answer = None
+interrupted = None
 while not ended and unexpected is None:
-    if time.monotonic() - started > spec.get('timeout', 60):
+    if time.monotonic() - started > spec.get('timeout', 60) or (interrupted and time.monotonic() - interrupted > 3):
         timed_out = True
         break
     ready, _, _ = select.select([master], [], [], 0.1)
@@ -77,7 +78,10 @@ while not ended and unexpected is None:
         continue
     questions.append(title)
     last = title
-    keys = next((item['keys'] for item in spec.get('answers', []) if re.search(item['match'], title)), spec.get('otherwise'))
+    choices = spec.get('answers', [])
+    if 'maxQuestions' in spec:
+        choices = choices[len(questions)-1:len(questions)]
+    keys = next((item['keys'] for item in choices if re.search(item['match'], title)), spec.get('otherwise'))
     if keys is None or len(questions) > spec.get('maxQuestions', float('inf')):
         unexpected = title
         break
@@ -96,6 +100,8 @@ while not ended and unexpected is None:
         os.close(writer)
     else:
         os.write(master, keys.encode())
+        if keys == '\x03' and 'maxQuestions' in spec:
+            interrupted = time.monotonic()
 if not ended:
     try:
         os.killpg(pid, signal.SIGKILL)
@@ -104,5 +110,6 @@ if not ended:
 _, status = os.waitpid(pid, 0)
 os.close(master)
 print(json.dumps({'exitCode': os.waitstatus_to_exitcode(status), 'questions': questions, 'unexpected': unexpected,
+                  'secondsAfterInterrupt': time.monotonic() - interrupted if interrupted else None,
                   'timedOut': timed_out, 'beforeAnswer': before_answer,
                   'text': ANSI.sub('', raw), 'afterAnswer': ANSI.sub('', raw)[answered:]}))
