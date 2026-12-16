@@ -1,73 +1,73 @@
-id	test	scope or reason
-A1	not automated yet	Schema 6 and 2.0.9 need additional upgrade coverage
-A2	D1	2.1.2 schema 9. The 2.1.1 variant remains open
-A3	not automated yet	2.2.x with an unconverted Store needs separate starts
-A4	D2	Mini with 2.2.1. The 2.2.0 start remains open
-A5	not automated yet	One stale copy on schema 10 needs a separate start
-A6	D4	The project interruption leaves current tools and unfinished projects
-A7	D2	Cancelled ursa setup before any project write
-A8	not automated yet	Failed setup isolation needs a separate start
-A9	D3	Pulled project in the mixed run. A records-only computer remains open
-A10	not automated yet	Stopped setup is distinct from interrupted update
-A11	not automated yet	Pulled files before conversion need a separate start
-A12	not automated yet	Both PATH orders need separate starts
-A13	not automated yet	An npx-only computer needs a separate start
-A14	D3	Older committed branch with the newer record in the mixed run
-A15	D3	485 behind with 61 linked trees and unchanged remote routers. Remote overlap remains open
-A16	not automated yet	Post-pull and post-switch ursa starts remain open
-A17	D4	After copy, before npm result, inside migration and mid-project. Post-Store and third-project stops remain open
-A18	not automated yet	Old updater first and wrong-copy starts require separate cases
-A19	not automated yet	Problems-only computer is outside these demonstrations
-A20	D5	Installed update immediately after a completed upgrade
-A21	not automated yet	Live claim during conversion requires separate fixture
-A22	not automated yet	Live claim without conversion requires separate fixture
-A23	D1	Four safe projects
-A24	D3	Pulled files stay byte-identical while their ledger advances
-A25	D3	Older committed branch only. Restored and staged text and full preview remain open
-A26	D2	Finished lanyard including its ledger and timestamps
-A27	D3	Untracked draft and unrelated changes including text outside the block
-A28	not automated yet	An unfinished Git merge needs its own case
-A29	not automated yet	Remote overlap needs the second ursa variant
-A30	D3	Unrelated remote changes, 485-commit gap, pull advice and successful fast-forward
-A31	D3	Other refs and index stay identical. Screen wording remains open
-A32	D3	Two independent nested projects in ursa
-A33	D3	Listed linked tree and merge, plus unlisted trees. Guarded commands remain open
-A34	not automated yet	Busy checkout needs a live claim
-A35	D3	Edited, unverified, foreign and no evidence. Failed setup and missing file remain open
-A36	D3	Gone folder counted with unchanged record
-A37	not automated yet	Disconnected volume fixture excluded from mixed run
-A38	not automated yet	Unregistered current folder and scan limits need a separate case
-A39	not automated yet	Discovery deduplication and execution sentinels require separate instrumentation
-A40	D4	Install log per prefix, both manifests, installed package bytes and version output. Other managers remain open
-A41	not automated yet	Protected prefixes, old runtime and dependencies need separate fixtures
-A42	not automated yet	pnpm and Bun need manager-specific fixtures
-A43	not automated yet	No newer-than-candidate copy in the five demonstrations
-A44	not automated yet	Requires Windows and a real file lock
-A45	D5	No, interrupt and closed input at schema 9. Dry runs and other schemas remain open
-A46	D5	One question, then zero prompts and byte-identical repeat
-A47	not automated yet	Handover and offline registry faults need separate cases
-A48	not automated yet	Protected copies require permission fixtures
-A49	not automated yet	Write and Store loss faults differ from process termination
-A50	D3	Personal bytes and problem project integrity. Races, missing files and 2.0.9 resources remain open
-A51	D1	Agent files and settings unchanged. Broken npx entry repair remains open
-A52	not automated yet	Agent, pipe, flag, access and MCP denials need their own negative tests
-A53	D3	Allowlisted setup and release review steps plus linked branch merge. Other remedies remain open
-A54	not automated yet	Full screen matrix needs separate content assertions
-A55	not automated yet	JSON plan and exit matrix excluded from terminal demonstrations
-A56	not automated yet	Commit advice needs command-by-command review
-A57	D3	Byte-level Git index, refs, objects, remotes and records. No process tracing
-A58	D1	Open backup and verify pre-conversion rows. Live blockers and dead locks remain open
-A59	D4	Schema 9 interrupted npm, unknown version and no duplicate installs. Other schemas and pre-write stop remain open
-A60	not automated yet	Daily bare-command checks require a clock and registry controls
-A61	not automated yet	Pulled and older wording needs screen-specific tests
-A62	not automated yet	Pre-v2 setup is a separate start
-A63	not automated yet	An old live MCP process requires another client
-A64	not automated yet	Full setup regression and parity matrix paused
-A65	not automated yet	Documentation and help review is separate
-A66	scripts/tests/fleet-states.test.mjs + scripts/tests/fleet-tools.test.mjs	Existing pinned starting-state proofs and guard controls. No full run here
-A67	not automated yet	Reviewed release tarball and full OS matrix belong to qualification
-A68	not automated yet	Owner walk on real computers is paused
-A69	not automated yet	Requires publication and deprecation approval
-A70	not automated yet	Fleet limits are set and checked. A separate outside-access audit remains open
-A71	not automated yet	Read-only plan matrix across all starts is paused
-A72	not automated yet	All setup questions need a separate Ctrl+C matrix
+id	test	scope or reason	coverage
+A1	not automated yet	Schema 6 and 2.0.9 need additional upgrade coverage	open
+A2	D1	2.1.2 schema 9. The 2.1.1 variant remains open	partial
+A3	not automated yet	2.2.x with an unconverted Store needs separate starts	open
+A4	D2	Mini with 2.2.1. The 2.2.0 start remains open	partial
+A5	not automated yet	One stale copy on schema 10 needs a separate start	open
+A6	D4	Current tools with an interrupted project. A clean projects-only start remains open	partial
+A7	D2	Cancelled ursa setup before any project write	automated
+A8	not automated yet	Failed setup isolation needs a separate start	open
+A9	D3	Pulled project in the mixed run. A records-only computer remains open	partial
+A10	not automated yet	Stopped setup is distinct from interrupted update	open
+A11	not automated yet	Pulled files before conversion need a separate start	open
+A12	not automated yet	Both PATH orders need separate starts	open
+A13	not automated yet	An npx-only computer needs a separate start	open
+A14	D3	Older committed branch with a newer ledger. Starting with both tools current remains open	partial
+A15	D3	485 behind with 61 linked trees and unchanged remote routers. Remote overlap remains open	partial
+A16	not automated yet	Post-pull and post-switch ursa starts remain open	open
+A17	D4	After copy, after npm before its result, inside migration and mid-project. Post-Store and third-project stops remain open	partial
+A18	not automated yet	Old updater first and wrong-copy starts require separate cases	open
+A19	not automated yet	Problems-only computer is outside these demonstrations	open
+A20	D5	Installed update immediately after a completed upgrade	automated
+A21	not automated yet	Live claim during conversion requires separate fixture	open
+A22	not automated yet	Live claim without conversion requires separate fixture	open
+A23	D1 + D3	Four safe projects and a clean project Skill with recorded link, payload and selected Skill	automated
+A24	D3	Pulled files stay byte-identical while their ledger advances	automated
+A25	D3	Older committed branch only. Restored and staged text and full preview remain open	partial
+A26	D2	Finished lanyard including its ledger and timestamps. The done list text remains open	partial
+A27	D3	Untracked draft and unrelated changes including text outside the block. The on-screen assurance remains open	partial
+A28	not automated yet	An unfinished Git merge needs its own case	open
+A29	not automated yet	Remote overlap needs the second ursa variant	open
+A30	D3	Unrelated remote changes, 485-commit gap, pull advice and successful fast-forward	automated
+A31	D3	Other refs and index stay identical. Screen wording remains open	partial
+A32	D3	Two independent nested projects in ursa	automated
+A33	D3 + packages/cli/tests/w38-r0-p4-words.test.ts	Listed linked tree, merge and record update, unlisted trees and Git advice. Guarded command after merge remains open	partial
+A34	not automated yet	Busy checkout needs a live claim	open
+A35	D3 + packages/cli/tests/w38-r0-p3-links.test.ts	Edited, unverified, foreign, no evidence, hard-linked router and misdirected Skill. Failed setup and missing router remain open	partial
+A36	D3	Gone folder counted with unchanged record	automated
+A37	not automated yet	Disconnected volume fixture excluded from mixed run	open
+A38	not automated yet	Unregistered current folder and scan limits need a separate case	open
+A39	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	Version probe starts only after Yes. Full discovery, deduplication and runner-cache checks remain open	partial
+A40	D4	One npm install per prefix with exact version, both manifests, package bytes and version output	automated
+A41	scripts/smoke-pack.mjs	Detached source copy is named only. Protected prefix, old Node and project dependency remain open	partial
+A42	not automated yet	pnpm and Bun need manager-specific fixtures	open
+A43	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Newer executable, missing command and saved higher target never lead to an older install or repair command. A matching newer manifest and program remain open	partial
+A44	not automated yet	Requires Windows and a real file lock	open
+A45	D5 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	No, Ctrl+C and EOF on schema 9. No start on dry run and No on schema 10. Full byte comparisons on 6 and 10 remain open	partial
+A46	D5	One question, then zero prompts and byte-identical repeat	automated
+A47	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Single exact handover and offline fallback. Moving latest during a real run remains open	partial
+A48	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Failed copy is named, older copy protects Store. Protected-prefix and packed failure matrix remain open	partial
+A49	packages/cli/tests/w38-r0-p2-update-apply.test.ts + packages/cli/tests/w38-r0-p3-apply-projects.test.ts	Rollback and continuation after a project write failure, refusal without the Store and loss between copies. Mid-project Store failure remains open	partial
+A50	D3 + packages/cli/tests/w38-r0-p3-apply-projects.test.ts + packages/cli/tests/w38-r0-p3-links.test.ts	Personal bytes, write rollback, branch, file and hard-link races, Skill identity. Record race, missing router and 2.0.9 resources remain open	partial
+A51	D1	Agent files and settings unchanged. Broken npx entry repair remains open	partial
+A52	packages/cli/tests/w38-r0-p2-update-apply.test.ts + scripts/smoke-pack.mjs	Approval flag, no terminal, JSON, agent, command rules, MCP tool list and aliases	automated
+A53	D3 + D4 + packages/cli/tests/w38-r0-p3-links.test.ts	Setup and Skill reviews, release preview, branch merge, hard-link repair and recovery. Remaining remedies need independent cases	partial
+A54	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	End groups and older Skill counts. Complete screen ordering, counts and failure matrix remain open	partial
+A55	scripts/smoke-pack.mjs + packages/cli/tests/w38-r0-p2-update-apply.test.ts	JSON plan parse and detached copy, noninteractive exit. Complete schema and exit matrix remain open	partial
+A56	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	Repository grouping, add command, personal-edit warning and record-only omission	automated
+A57	D3	Byte-level Git index, refs, objects, remotes and records. No process tracing	partial
+A58	D1 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	Backup rows, live and dead setup locks. Claim, factory and dead-lock remedy matrix remain open	partial
+A59	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	Intent on 9 and 10, interrupted npm, unknown version after Yes, no duplicate install and no Store. Full kill matrix and live package manager remain open	partial
+A60	packages/cli/tests/w38-r0-p4-words.test.ts	Daily cache, failure, opt-out, unsafe cache and noninteractive contexts. Network privacy and timeout remain open	partial
+A61	packages/cli/tests/w38-r0-p4-words.test.ts	Pulled text, edited text and linked tree advice. Older branch wording remains open	partial
+A62	not automated yet	Pre-v2 setup is a separate start	open
+A63	D1	Same 2.1.2 MCP work_status before and after conversion, refusal reason and byte comparison including SQLite sidecars	automated
+A64	not automated yet	Full setup regression and parity matrix paused	open
+A65	not automated yet	Documentation and help review is separate	open
+A66	scripts/tests/fleet-states.test.mjs + scripts/tests/fleet-tools.test.mjs	Existing pinned starting-state proofs and guard controls. No full run here	automated
+A67	not automated yet	Reviewed release tarball and full OS matrix belong to qualification	open
+A68	not automated yet	Owner walk on real computers is paused	open
+A69	not automated yet	Requires publication and deprecation approval	open
+A70	scripts/tests/fleet-tools.test.mjs + scripts/tests/update-acceptance.test.mjs	Escape controls and system link traversal guard. Independent updater discovery and outside-access audit remain open	partial
+A71	not automated yet	Read-only plan matrix across all starts is paused	open
+A72	A72 + packages/cli/tests/w38-r0-p4-words.test.ts	First setup in a PTY at all 12 questions. Unit check of stop text after earlier work. Recovery and other setup paths remain open	partial

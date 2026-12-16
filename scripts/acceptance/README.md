@@ -43,7 +43,11 @@ Allow another 10–30 seconds for packing and registry startup. These are
 estimates. Network speed and npm version matter. See `results.json` for the
 measured seconds and failures. A failed case exits nonzero after the selected
 tests finish. [inventory.tsv](inventory.tsv) maps A1–A72 to checks and gaps.
-A partial mapping leaves the variants named in the last column open.
+Use D1–D5 or A72 as the last argument to `node scripts/acceptance/run.mjs`.
+Paths name additional executable tests, separate from the packed run.
+The coverage column describes automation, independent of the latest verdict.
+`partial` leaves the named variants open. `open` means there is no acceptance
+test for the ID yet. Building a starting state alone does not test the upgrade.
 
 ## Read the evidence
 
@@ -51,7 +55,8 @@ The first line names a fresh temporary fleet's `evidence` folder. Start with
 `results.json` (commit, SHA-256, evidence path and times), then open a case's `terminal.txt`,
 `terminal.json` (keys requested, question count and exit), `changes.json`,
 `before.json` and `after.json`. D1 records the old server's responses and
-computer digests in `mcp.json`. A72 records the time from Ctrl+C to exit
+computer digests in `mcp.json`. The old server must refuse schema 10 without
+creating even empty SQLite sidecars. A72 records the time from Ctrl+C to exit
 and rejects another question, a wait over three seconds or changed files.
 D4 also saves npm starts, exits and kill
 points in `trace.jsonl`. Keep the fleet private. It contains disposable
