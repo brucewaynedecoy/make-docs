@@ -222,6 +222,11 @@ export function finished(c, before, after, plan) {
   const write = [...plan.update, ...plan.branch];
   const allowed = new Set(write.flatMap(name => (plan.files ?? ROUTERS).map(file => 'work/' + name + '/' + file)));
   for (const file of changes(before.files, after.files)) {
+    // A killed setup leaves a process access lock as well as the durable
+    // project lock. Only the former is reaped when the next writer enters.
+    if (['stopped-setup', 'stopped-in-project'].includes(plan.state) &&
+      /^home\/\.make-docs\/store-access\.lock(?:\/[a-f0-9-]+\.json)?$/.test(file) &&
+      file in before.files && !(file in after.files)) continue;
     if (file.startsWith('home/.make-docs/store.db') || changed.some(copy => file.startsWith(path.relative(c.root, copy.prefix) + '/'))) continue;
     if (write.some(name => file.startsWith('work/' + name + '/.make-docs/backup/operations/') && !(file in before.files))) continue;
     assert(allowed.has(file), 'Unexpected change: ' + file);

@@ -1,4 +1,8 @@
-// node scripts/acceptance/run.mjs [all|pack|D1|D2|D3|D4|D5|A72]
+// node scripts/acceptance/run.mjs [all|pack|demos|matrix|ID,...] [i/n]
+import { lockedCopy } from './windows.mjs';
+import { manager } from './managers.mjs';
+import { parity, guidance } from './parity.mjs';
+import { matrix, runState } from './matrix.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -66,7 +70,7 @@ const demos = {
   },
   D3(fleet) {
     each(['mixed', 'ursa'], shape => {
-      const c = shape === 'mixed' ? acceptanceProjects(fleet) : buildState(fleet, 'ursa').computer;
+      const c = shape === 'mixed' ? acceptanceProjects(fleet) : buildState(fleet, 'ursa', 'd3-ursa').computer;
       const plan = shape === 'mixed' ? mixed : ursa;
       const name = 'D3/' + shape;
       const run = upgrade(c, name, plan);
@@ -99,8 +103,28 @@ const demos = {
   A72(fleet) { cancelSetup(fleet, each); },
 };
 
-const [selection = 'all', ...extra] = process.argv.slice(2);
-assert(!extra.length && ['all', 'pack', ...Object.keys(demos)].includes(selection), 'Choose pack, all, D1 to D5 or A72');
+const [selection = 'all', part = '1/1', ...extra] = process.argv.slice(2);
+const [index, total] = part.split('/').map(Number);
+assert(!extra.length && /^[1-9]\d*\/[1-9]\d*$/.test(part) && index <= total, 'Choose a part such as 1/2');
+if (selection === 'A44' && process.platform !== 'win32') {
+  console.log('A44 not run here (requires Windows file sharing and ConPTY)');
+  process.exit(0);
+}
+const jobs = [
+  { ids: ['A44'], name: 'A44', test: lockedCopy },
+  ...['pnpm', 'bun'].map(name => ({ ids: ['A42'], name, test: fleet => manager(fleet, name) })),
+  { ids: ['A64'], name: 'A64', test: fleet => parity(fleet, drive) },
+  { ids: ['A65'], name: 'A65', test: guidance },
+  ...matrix.map(plan => ({ ids: plan.ids, name: plan.state, test: fleet => runState(fleet, plan, drive) })),
+  ...Object.entries(demos).map(([id, test]) => ({ ids: [id], name: id, test })),
+];
+const requested = selection.split(',');
+if (!['all', 'pack', 'demos', 'matrix'].includes(selection)) {
+  for (const id of requested) assert(jobs.some(job => job.ids.includes(id)), 'Unknown packed check: ' + id);
+}
+const selected = jobs.filter(job => selection === 'all' || selection === 'matrix' && job.ids.includes('A71')
+  || selection === 'demos' && job.name in demos || requested.some(id => job.ids.includes(id)));
+assert(selection === 'pack' ? total === 1 : index <= selected.length, 'No checks in this part');
 const started = Date.now();
 const metadata = pack();
 const { root, candidate, integrity } = metadata;
@@ -109,21 +133,31 @@ const results = {};
 try {
   assert.equal(fleet.packages.at(-1).integrity, integrity);
   console.log('Local latest', fleet.newest, fleet.registryUrl, 'ready in', (Date.now() - started) / 1000, 's');
-  for (const [id, test] of Object.entries(demos)) {
-    if (selection !== 'all' && selection !== id) continue;
-    console.log('Running', id);
+  for (const [i, { ids, name, test }] of selected.entries()) {
+    if (i % total !== index - 1) continue;
+    console.log('Running', name);
     const begin = Date.now();
-    try {
-      await test(fleet);
-      results[id] = { status: 'pass' };
-    } catch (error) {
-      results[id] = { status: 'fail', error: error.stack };
+    let failure, skipped;
+    try { skipped = (await test(fleet))?.skipped; } catch (error) {
+      failure = error.stack;
       console.error(error.message.slice(0, 600));
       process.exitCode = 1;
     }
-    results[id].seconds = (Date.now() - begin) / 1000;
-    console.log(id, results[id].status, results[id].seconds, 's');
-    save(root, 'results.json', { ...metadata, evidence: path.join(root, 'evidence'), results });
+    const seconds = (Date.now() - begin) / 1000;
+    for (const id of ids) {
+      const row = results[id] ??= { status: 'pass', seconds: 0, cases: {} };
+      if (failure) row.status = 'fail';
+      row.seconds += seconds;
+      if (skipped && !failure && row.status !== 'fail') row.status = 'not run here';
+      row.cases[name] = { seconds, error: failure, skipped };
+
+    }
+    save(root, 'results.json', { ...metadata, selection, part, evidence: path.join(root, 'evidence'), results });
+  }
+  for (const [id, row] of Object.entries(results)) {
+    const detail = Object.entries(row.cases).map(([name, entry]) =>
+      name + ' ' + (entry.error ? 'fail' : entry.skipped ? 'not run (' + entry.skipped + ')' : 'pass'));
+    console.log(id, row.status, row.seconds.toFixed(1), 's', detail.join(', '));
   }
   save(root, 'requests.jsonl', readFileSync(fleet.server.log, 'utf8'));
 } finally { fleet.stop(); }
