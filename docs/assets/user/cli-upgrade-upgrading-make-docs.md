@@ -195,7 +195,7 @@ When the update must change the Store first, the screen says so beside some of t
 | "The Make Docs part of … is not the text that Make Docs wrote." | Someone changed it. Run `make-docs setup reconfigure` and review each file. |
 | A file "has older Make Docs text, and Git does not have the same text committed" | Run `make-docs setup reconfigure` and review each file. |
 | "Make Docs cannot prove who wrote …", or a file is already there and Make Docs has no record of it | Run `make-docs setup reconfigure` and review each file. |
-| "Make Docs cannot change … without your choice." | Run `make-docs setup reconfigure` and review the file. |
+| "Make Docs cannot verify its ownership record for …", "The proposed replacement for … needs your review.", or "Make Docs cannot verify that it can safely change …" | Run `make-docs setup reconfigure` and review the file. |
 | A managed file is missing | Run `make-docs setup reconfigure` to make it again. When `.make-docs/config.yaml` is missing, restore it and the Make Docs files from Git. |
 | "The Make Docs markers in … are broken." | Repair the markers, or restore the file from Git. |
 | "… has a second name in another place (a hard link)." | A change here would also change the text there. Copy the file to a new name in the same folder, delete the old file, and give the copy the old name. |

@@ -323,7 +323,7 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     if (action.type === "update" && intact) { change("update"); continue; }
     if (action.type === "remove-managed" && intact) { change("remove"); continue; }
     if (action.type === "strip-managed-block" && intact) { change("update"); continue; }
-    findings.problem = { code: "conflict", reason: `Make Docs cannot change ${action.relativePath} without your choice.`, paths: [action.relativePath], next: RECONFIGURE };
+    findings.problem = { code: "conflict", reason: conflictReason(plan, action), paths: [action.relativePath], next: RECONFIGURE };
     return findings;
   }
   findings.problem = hardLinkProblem(root, findings.changes);
@@ -335,6 +335,18 @@ async function planFiles(root: string, packageMeta: PackageMeta, state: GitState
     findings.problem = { code: "resource-choice", reason: "Make Docs does not know which local resource files you want in this project.", paths: left.map((item) => item.path), next: step("setup reconfigure", "to choose the local resource files.") };
   }
   return findings;
+}
+
+function conflictReason(plan: InstallPlan, action: InstallPlan["actions"][number]): string {
+  const file = action.relativePath;
+  if (action.type === "create") return `${file} is missing. Review whether to create it again.`;
+  const ownership = plan.ownershipItems?.find((item) => item.path === file);
+  if (ownership?.classification === "untracked") return `${file} is already here, and Make Docs has no record of it.`;
+  if (ownership?.classification === "untrusted") return `Make Docs cannot verify its ownership record for ${file}.`;
+  if (action.type === "update" || action.type === "update-conflict") {
+    return `The proposed replacement for ${file} needs your review.`;
+  }
+  return `Make Docs cannot verify that it can safely change ${file}.`;
 }
 
 /** The other name of the file can be anywhere, also in another project. A write here would change the text there too. */
