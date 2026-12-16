@@ -1,5 +1,5 @@
 import { commandPathWord } from "../../project-folder-next-action";
-import { SELF_PACKAGE_NAME } from "../install-manager";
+import { remoteUpdateCommand } from "../invocation";
 import type { CopyResult, ProjectCommit, ProjectResult, RenderEnd, UpdateOutcome } from "./apply-types";
 import type { UpdatePlan } from "./plan";
 import type { PlannedProject } from "./projects";
@@ -183,7 +183,7 @@ function agentText(plan: UpdatePlan, commits: readonly RepositoryCommit[]): stri
 }
 
 function otherComputersStep(): string[] {
-  return [`Push the commits. On your other computers, run \`git pull\` in these projects first. Then run \`npx -y ${SELF_PACKAGE_NAME}@latest update\` there.`];
+  return [`Push the commits. On your other computers, run \`git pull\` in these projects first. Then run \`${remoteUpdateCommand}\` there.`];
 }
 
 /** Each copy, the Store, and each project that the person must look at: one reason and one next step. */

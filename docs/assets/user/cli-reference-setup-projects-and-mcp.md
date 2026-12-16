@@ -79,7 +79,7 @@ Options that you use often with `make-docs setup`:
 | `make-docs update --json` | Prints the same plan as one JSON object, for a script. It asks nothing. | No |
 | `make-docs uninstall` | Removes the `make-docs` tool from this computer. It asks first. It never changes project files. | Yes |
 
-This is the behavior from version 2.2.2 on. From an older version, run `npx -y @brucewaynedecoy/make-docs@latest update`. Each form also checks the current folder, or the folder that you give with `--target <dir>`. It doesn't search your disk for other projects. `--yes` doesn't approve the update. Without a terminal, or when an agent starts it, the command shows only the plan.
+This is the behavior from version 2.2.2 on. From an older version, run `npx -y "@brucewaynedecoy/make-docs@latest" update`. Each form also checks the current folder, or the folder that you give with `--target <dir>`. It doesn't search your disk for other projects. `--yes` doesn't approve the update. Without a terminal, or when an agent starts it, the command shows only the plan.
 
 A script can read the exit code:
 

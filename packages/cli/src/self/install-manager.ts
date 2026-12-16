@@ -215,8 +215,17 @@ export function detectInstallSource(
   };
 }
 
+/** PowerShell can read a leading @ as syntax. Apply only to raw words for display. */
+export function displayPackageWord(word: string): string {
+  return word.startsWith("@") ? `"${word}"` : word;
+}
+
+export function displaySelfPackage(version: string): string {
+  return displayPackageWord(`${SELF_PACKAGE_NAME}@${version}`);
+}
+
 export function formatManagerCommand(command: ManagerCommand): string {
-  return [command.command, ...command.args].join(" ");
+  return [command.command, ...command.args.map(displayPackageWord)].join(" ");
 }
 
 /**

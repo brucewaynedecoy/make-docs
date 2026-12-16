@@ -38,7 +38,8 @@
     "tests/w35-r0-p7-connection-method-recovery.test.ts",
     "tests/w35-r0-p7-unknown-write-option.test.ts",
     "tests/w35-r0-p7-third-tool-hook.test.ts",
-    "tests/w35-r0-p7-store-hook-run-files.test.ts"
+    "tests/w35-r0-p7-store-hook-run-files.test.ts",
+    "tests/shell-command-argv.test.ts"
   ],
   "weights": {
     "linux": {

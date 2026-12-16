@@ -125,5 +125,5 @@ it('whole-file validation preserves TOML 64-bit integers, nonfinite floats, and 
 });
 it('refusal handoff reuses installed or package-runner invocation without exposing an executable path',async()=>{
  const {codexSetupInvocation}=await import('../src/harness-access/setup-invocation');
- for(const [path,expected] of [['/fixture/bin/index.js','make-docs'],['/fixture/_npx/id/node_modules/make-docs/index.js','npx @brucewaynedecoy/make-docs@2.1.1'],['/fixture/pnpm/store/id/make-docs/index.js','pnpm dlx @brucewaynedecoy/make-docs@2.1.1'],['/fixture/.bun/install/cache/id/make-docs/index.js','bunx @brucewaynedecoy/make-docs@2.1.1']])expect(codexSetupInvocation({path:path!,packageName:'@brucewaynedecoy/make-docs',packageVersion:'2.1.1'})).toBe(expected);
+ for(const [path,expected] of [['/fixture/bin/index.js','make-docs'],['/fixture/_npx/id/node_modules/make-docs/index.js','npx "@brucewaynedecoy/make-docs@2.1.1"'],['/fixture/pnpm/store/id/make-docs/index.js','pnpm dlx "@brucewaynedecoy/make-docs@2.1.1"'],['/fixture/.bun/install/cache/id/make-docs/index.js','bunx "@brucewaynedecoy/make-docs@2.1.1"']])expect(codexSetupInvocation({path:path!,packageName:'@brucewaynedecoy/make-docs',packageVersion:'2.1.1'})).toBe(expected);
 });

@@ -31,7 +31,7 @@ it('MD4-T3/T14/T21/T35: history-only findings block until one resolution',()=>{d
 it('MD4-T6/T17/T18/T33: promotion preserves receipts, mismatched unit conflicts, cycles refuse',()=>{cp('cp1',[note('a')]);db.exec('BEGIN IMMEDIATE');writeEvidenceAlias(db,'p',base.unitKey,'wu-1','promoted','now');db.exec('COMMIT');expect(cp('cp1',[note('a')],'wu-1').status).toBe('already-recorded');expect(()=>cp('cp1',[note('a')],'wu-2')).toThrow(/checkpoint-id-conflict.*unit/);expect(()=>writeEvidenceAlias(db,'p','wu-1',base.unitKey,'moved','now')).toThrow(/cycle/);});
 it('P6 fixed child vectors used by writer',()=>{cp('open',[{kind:'review',payload:{status:'defects-found',findings:[{findingId:'F1',severity:'high',summary:'fix'}]}}]);expect(cp(f.checkpointId,JSON.parse(JSON.stringify(f.components))).result).toEqual(f.childIds);});
 it('MD4-T2/T15: task and stage subjects stay separate',()=>{cp('t1',[note('one')],'wave#W1 R0 P1 T1');cp('t2',[note('two')],'wave#W1 R0 P1 T2');expect(db.prepare('SELECT count(DISTINCT unit_key) n FROM work_evidence_events').get()).toEqual({n:2});});
-it('MD4-T13: a reserved kind rejects a raw status',()=>{expect(()=>cp('raw',[{kind:'review',payload:{status:'raw'}}])).toThrow(/reserved-evidence-kind.*work evidence checkpoint/);expect(cp('valid',[{kind:'review',payload:{status:'passed'}}]).status).toBe('recorded');});
+it('MD4-T13: a reserved kind rejects a raw status',()=>{expect(()=>cp('raw',[{kind:'review',payload:{status:'raw'}}])).toThrow(/reserved-evidence-kind.*work evidence checkpoint/s);expect(cp('valid',[{kind:'review',payload:{status:'passed'}}]).status).toBe('recorded');});
 it('MD4-T27: a busy transaction never claims success',()=>{const driver=loadSqliteDriver();if(!driver.available)throw Error(driver.reason);const other=new driver.sqlite.DatabaseSync(path.join(root,'store.db'));other.exec('BEGIN IMMEDIATE');try{expect(()=>cp('busy',[note('a')])).toThrow(/locked|busy/);}finally{other.exec('ROLLBACK');other.close();}expect(db.prepare('SELECT count(*) n FROM work_evidence_events').get()).toEqual({n:0});});
 
 it('MD4-T12/T1: CLI and shared MCP operation path replay one checkpoint and history pages',async()=>{
@@ -112,9 +112,9 @@ it('correction 1: ordinary report notes stay scalar; checkpoint notes repeat loc
 });
 it('correction 1: compatibility refusal maps policy, request values and quoting',async()=>{
  const {typedEvidenceCommand}=await import('../src/store/evidence-events');
- expect(typedEvidenceCommand('commit-policy',{policy:'commit-required'},'W1 R0 P1')).toBe("make-docs work evidence checkpoint 'W1 R0 P1' --commit-policy 'commit-required'");
- expect(typedEvidenceCommand('review',{status:'raw',required:true,findings:[]},'W1 R0 P1')).toContain("--review-status 'raw' --review-required --findings-json '[]'");
- expect(typedEvidenceCommand('notes',{text:"it's saved"},'W1 R0 P1')).toContain("--note 'it'\\''s saved'");
+ expect(typedEvidenceCommand('commit-policy',{policy:'commit-required'},'W1 R0 P1')).toContain("make-docs work evidence checkpoint VALUE_1 --commit-policy commit-required");
+ expect(typedEvidenceCommand('review',{status:'raw',required:true,findings:[]},'W1 R0 P1')).toContain("--review-status raw --review-required --findings-json findings.json");
+ expect(typedEvidenceCommand('notes',{text:"it's saved"},'W1 R0 P1')).toContain("using your shell's quoting rules:\nit's saved");
 });
 
 it('closeout findings respect claim/version checks and only block done; reports remain allowed',()=>{

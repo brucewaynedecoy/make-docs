@@ -237,7 +237,7 @@ describe("tool self-management", () => {
       expect(result.binary?.kind).toBe("manual");
       expect(exec).not.toHaveBeenCalled();
       const rendered = lines.join("\n");
-      expect(rendered).toContain(`npm uninstall -g ${SELF_PACKAGE_NAME}`);
+      expect(rendered).toContain(`npm uninstall -g "${SELF_PACKAGE_NAME}"`);
       expect(rendered).toContain(`Affected store path: ${storeRoot}`);
     });
 

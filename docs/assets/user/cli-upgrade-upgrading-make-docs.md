@@ -31,7 +31,7 @@ One command upgrades Make Docs on one computer. It updates each installed copy o
 **The first time**, from any older version, open a terminal and run:
 
 ```bash
-npx -y @brucewaynedecoy/make-docs@latest update
+npx -y "@brucewaynedecoy/make-docs@latest" update
 ```
 
 **After that**, from version 2.2.2 on, run:
@@ -54,7 +54,7 @@ The Store is the folder where Make Docs keeps its records. It's the `.make-docs`
 You can look first. This command shows the whole plan, changes nothing, and asks nothing:
 
 ```bash
-npx -y @brucewaynedecoy/make-docs@latest update --dry-run
+npx -y "@brucewaynedecoy/make-docs@latest" update --dry-run
 ```
 
 Don't run the `npx` command inside the Make Docs source folder. npm can then pick the local package. Your home folder is a good place.
@@ -245,8 +245,8 @@ If you forget `git pull`, the second computer makes the same change, and `git pu
 
 Two computers share a Store only when both use the same Store folder. A version before 2.2.0 can't open the Store after the change. So update the tool on every computer before the Store changes:
 
-1. On each other computer, run `npm install -g @brucewaynedecoy/make-docs@latest`. Don't run `make-docs setup` there yet.
-2. Change each `npx` command that names an old version, such as `npx @brucewaynedecoy/make-docs@2.1.2`, in your scripts and agent tools.
+1. On each other computer, run `npm install -g "@brucewaynedecoy/make-docs@latest"`. Don't run `make-docs setup` there yet.
+2. Change each `npx` command that names an old version, such as `npx "@brucewaynedecoy/make-docs@2.1.2"`, in your scripts and agent tools.
 3. On one computer, run the update and answer **Yes**.
 4. Run the update on the other computers.
 
@@ -268,7 +268,7 @@ When a branch is behind its remote, the screen says how many commits, as last kn
 | 1 | A step failed, a person answered No, or the command couldn't make a plan. Or something stops the update now, also with `--dry-run`. |
 | 2 | Work is left, and a person must approve it in a terminal. |
 
-Before version 2.2.2, `make-docs update` in a script updated the tool with no question. Now it shows the plan and ends with code 2. To update only the tool in a script, run `npm install -g @brucewaynedecoy/make-docs@<version>`.
+Before version 2.2.2, `make-docs update` in a script updated the tool with no question. Now it shows the plan and ends with code 2. To update only the tool in a script, run `npm install -g "@brucewaynedecoy/make-docs@<version>"`.
 
 To upgrade one project and the Store in a script, use setup with `--yes` and one method flag for each agent tool. `--yes` approves the Store change there. Run the same command with `--dry-run` in place of `--yes` first:
 
@@ -293,13 +293,13 @@ export MAKE_DOCS_UPDATE_CHECK=off
 1. Install the exact version:
 
    ```bash
-   npm install -g @brucewaynedecoy/make-docs@2.1.2
+   npm install -g "@brucewaynedecoy/make-docs@2.1.2"
    ```
 
 2. If you use `npx`, put the version in each command:
 
    ```bash
-   npx @brucewaynedecoy/make-docs@2.1.2 setup --dry-run
+   npx "@brucewaynedecoy/make-docs@2.1.2" setup --dry-run
    ```
 
 3. Don't use `@latest`, a command with no version, or `make-docs update`. Those select the newest version.
@@ -330,13 +330,13 @@ Treat the upgrade as one-way. Make Docs gives no general way to move a Store bac
 
 | Message | Meaning | What to do |
 | --- | --- | --- |
-| "The Store uses a newer schema. schema version 10 is newer than supported version 9" | This computer runs 2.1.2 or older, and the Store is already upgraded. The error code is `store-unavailable` or `store-unsafe`. | Run `npx -y @brucewaynedecoy/make-docs@latest update`. If a script or an agent tool uses `npx` with an old version, change that version. |
+| "The Store uses a newer schema. schema version 10 is newer than supported version 9" | This computer runs 2.1.2 or older, and the Store is already upgraded. The error code is `store-unavailable` or `store-unsafe`. | Run `npx -y "@brucewaynedecoy/make-docs@latest" update`. If a script or an agent tool uses `npx` with an old version, change that version. |
 | "The Store uses supported legacy schema 9." or "The Store uses the older schema 9." | This computer runs the new version, and the Store isn't upgraded yet. | Run `make-docs update`. |
 | `upgrade-required` | The project files differ from this version. | Run `make-docs update`, or the command for this one project that the message prints. |
 | "this file has the new text, but this computer's record is older" | The files came from another computer with `git pull`. Nobody edited them. | Run `make-docs update`. |
 | "This file has older Make Docs text" | The file has the text of an earlier version. A branch change can cause it. | Do the step that the message gives. |
 | `private-copy-place-refused` | Make Docs reads a private copy of its records, and your temporary folder isn't a safe place for it. | Set `TMPDIR` (`TEMP` on Windows) to a folder outside your projects. |
-| The old `make-docs update` refuses, or updates only the tool | Versions before 2.2.2 can't do the whole upgrade. | Run `npx -y @brucewaynedecoy/make-docs@latest update`. |
+| The old `make-docs update` refuses, or updates only the tool | Versions before 2.2.2 can't do the whole upgrade. | Run `npx -y "@brucewaynedecoy/make-docs@latest" update`. |
 
 If a message isn't in this table, run `make-docs project state status`. It names the next safe step.
 

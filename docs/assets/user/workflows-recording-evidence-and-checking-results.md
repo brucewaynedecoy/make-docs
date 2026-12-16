@@ -109,13 +109,19 @@ This command is not `make-docs project checkpoint`. That command keeps the work 
 
 A finding is a defect that a review found. A finding stays open until you resolve it. A later review that passes doesn't close it.
 
-1. Record the finding with the review. Each finding has an ID, a severity, and a summary.
+1. Put the finding in a JSON file. Each finding has an ID, a severity, and a summary. For example, `findings.json` holds:
 
-   ```bash
-   make-docs work evidence checkpoint "W1 R0 P1" --checkpoint-id p1-review-2 --review-status passed --findings-json '[{"findingId":"F1","severity":"minor","summary":"The schedule shows no time zone."}]'
+   ```json
+   [{"findingId":"F1","severity":"minor","summary":"The schedule shows no time zone."}]
    ```
 
-2. Read the evidence. The review shows the open finding, and its status isn't a clean pass:
+2. Record it with the review:
+
+   ```bash
+   make-docs work evidence checkpoint "W1 R0 P1" --checkpoint-id p1-review-2 --review-status passed --findings-json findings.json
+   ```
+
+3. Read the evidence. The review shows the open finding, and its status isn't a clean pass:
 
    ```json
    {
@@ -127,13 +133,13 @@ A finding is a defect that a review found. A finding stays open until you resolv
    }
    ```
 
-3. After the fix, resolve the finding and give the reason:
+4. After the fix, resolve the finding and give the reason:
 
    ```bash
    make-docs work evidence checkpoint "W1 R0 P1" --checkpoint-id p1-review-3 --resolve F1 --reason "The schedule now shows the time zone."
    ```
 
-4. Read the evidence again. The review has no `openFindings`, and the status is `passed`.
+5. Read the evidence again. The review has no `openFindings`, and the status is `passed`.
 
 While a finding is open, Make Docs refuses to record the closeout of the phase as passed. The refusal has the code `open-findings`. It names each open finding and prints the command that resolves it.
 
@@ -169,7 +175,38 @@ Evidence isn't in Git, so a different computer doesn't get it when it pulls. Mov
 
    You see `"status": "imported"` and the number of added records. For each phase, the result says if the file continues the record of this Store.
 
+The result can also have a `command` value for a phase. That command records the imported value again on this computer. The value is JSON text, so `\n` in it means a new line, and `\"` means a double quote. For the words `VALUE_1`, `findings.json`, and `payload.json`, see [Use a printed evidence command](#use-a-printed-evidence-command).
+
 Import checks the whole file first. It adds all of it, or nothing. If you run the import again, it adds `0` records. Imported records are history only. They give no permission to an agent.
+
+## Use a printed evidence command
+
+Some messages print an evidence command for you. The command works in macOS and Linux shells, PowerShell, and Windows Command Prompt. Text after the command tells you what to fill in first:
+
+```text
+make-docs work evidence checkpoint VALUE_1 --review-status passed --findings-json findings.json
+Replace VALUE_1 with this value as one argument, using your shell's quoting rules:
+W1 R0 P1
+Before running the command, save this JSON as findings.json in the folder where you run it. If that name is in use, choose another name for the file and change it in the command:
+[{"findingId":"F1","severity":"minor","summary":"The schedule shows no time zone."}]
+```
+
+1. Put each value in place of its `VALUE_` word. If the value has a space, put double quotes around it, such as `"W1 R0 P1"`. If it has a quote or a special character, see [Put a value in a command](#put-a-value-in-a-command). A value in angle brackets, such as `<reason>` or `<unit>`, is only a name for what is missing. Type your own text there.
+2. If the command names `findings.json` or `payload.json`, save the JSON under that name in the folder where you run the command. The name can already be in use there. Then choose a different name, and change it in the command too.
+3. If the message says that a value is wrong, correct it. Then run the command.
+
+### Put a value in a command
+
+Use this when a command shows `VALUE_1` or `PATH_1`. Quotes keep the whole value together. The example value is `it's marked "done"`:
+
+| Where you type | What to do | Example |
+| --- | --- | --- |
+| macOS or Linux | Put single quotes around the value. Write each single quote inside it as `'\''`. | `'it'\''s marked "done"'` |
+| PowerShell 7.3 or later | Put single quotes around the value. Write each single quote inside it two times, also a curly one (`’`). | `'it''s marked "done"'` |
+| Windows PowerShell 5.1 | Do the same. Also write each double quote inside the value as `\"`. | `'it''s marked \"done\"'` |
+| Command Prompt | Put double quotes around the value. Write each double quote inside it as `\"`. | `"it's marked \"done\""` |
+
+Use PowerShell if the value contains `%` or if it combines a double quote with `&`, `|`, `<`, `>` or `^`. Command Prompt can expand part of the value or run it as a separate command.
 
 ## Check your documents
 
@@ -225,7 +262,8 @@ You see `"valid": true` and the Persona, which is `user` unless you name a diffe
 | What you see | Meaning | What to do |
 | --- | --- | --- |
 | `checkpoint-id-conflict` | The checkpoint ID already holds different values. Nothing was saved. | Run the command again with the first values, or use a new `--checkpoint-id`. |
-| `open-findings` | A finding of this phase is still open. Nothing was saved. | Fix the defect. Then run the `--resolve` command that the message prints. |
+| `open-findings` | A finding of this phase is still open. Nothing was saved. | Fix the defect. Then run the `--resolve` command that the message prints, with your own reason. See [Use a printed evidence command](#use-a-printed-evidence-command). |
+| "Invalid … payload. Use the following command with corrected values" | A typed record has a wrong or missing field. Nothing was saved. | Correct the values in the printed command. See [Use a printed evidence command](#use-a-printed-evidence-command). |
 | "Invalid finding-resolution payload." | `--resolve` had no reason. | Add `--reason "<reason>"`. |
 | `evidence-import-invalid` | The evidence file changed after the export. Nothing was imported. | Export the file again on the first computer. |
 | "file already exists" on export | The `--out` file exists. Export writes only a new file. | Give a new file name, or remove the old file. |

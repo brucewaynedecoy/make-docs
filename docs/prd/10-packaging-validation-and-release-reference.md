@@ -92,7 +92,7 @@ Checkout-move implementation and installed-package proof remain open in [D-049](
 
 | Item | Evidence | Why it matters |
 | --- | --- | --- |
-| Scoped package name is now required | The unscoped `make-docs` publish was blocked by npm's similarity guard; package metadata now uses `@brucewaynedecoy/make-docs` while preserving the `make-docs` binary. | Public docs and generated guidance must use scoped `npx @brucewaynedecoy/make-docs@next` until a future unscoped name strategy exists. |
+| Scoped package name is now required | The unscoped `make-docs` publish was blocked by npm's similarity guard; package metadata now uses `@brucewaynedecoy/make-docs` while preserving the `make-docs` binary. | Public docs and generated guidance must use scoped `npx "@brucewaynedecoy/make-docs@next"` until a future unscoped name strategy exists. |
 | Retired unused content-package placeholder | The owner approved removal of `packages/content/`. Rendered JSON content fragments are a current non-goal and have no release surface. | Packaging checks must prove that no live workspace, lockfile, code, or active authority claim remains. Future content-fragment work requires new design and PRD authority. |
 
 - The TypeScript package owns npm `next` and `latest`, the npm allowlist, packed-package validation, dry-run release checks, first-class `npx`, `pnpm dlx`, and `bunx` package-runner validation, and TypeScript-owned runtime/version reporting. Publish actions remain out of scope unless separately authorized.
@@ -184,7 +184,7 @@ These requirements prove `make-docs update` ([PRD 39](39-cli-command-model-and-o
 - R-FLEET-2 (MUST): the fleet works only in its own folder in the system temporary folder. It stops when the home, Store, npm, Git, or agent folder of a command is empty or outside that folder. A command that searches fixed system folders runs in a fleet only with a search list that is limited to the fleet.
 - R-FLEET-3 (MUST): before a release that changes `update`, every starting point passes with the reviewed package file on macOS and Linux, and the main rows pass on Windows. The test sends keys in a real terminal and counts commands and questions. A second question fails the test. A 2.1.x MCP server stays open during one update, refuses the new Store, and changes nothing.
 - R-FLEET-4 (MUST): before the npm approval of each release, a person walks the whole upgrade on real computers with the final package and counts the commands and the questions. [RELEASING.md](../../RELEASING.md) gets this step before the first release that needs it.
-- R-FLEET-5 (MUST): public `@latest` is tested right after the publication. Version 2.2.1 is deprecated only after that, and the deprecation text gives `npx -y @brucewaynedecoy/make-docs@latest update`.
+- R-FLEET-5 (MUST): public `@latest` is tested right after the publication. Version 2.2.1 is deprecated only after that, and the deprecation text gives `npx -y "@brucewaynedecoy/make-docs@latest" update`.
 - R-FLEET-6 (MUST): the long fleet proof is not part of a normal pull request check. The fast checks of its tools run with the smoke harness.
 
 ## CI and release jobs

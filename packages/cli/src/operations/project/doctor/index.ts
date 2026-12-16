@@ -531,9 +531,22 @@ function hasGit(root: string): boolean {
   return result.status === 0 && result.stdout.trim() === "true";
 }
 
-/** Quote one shell word with single quotes, always. */
-function singleQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
+/** Keep -C so undo works from any folder. Double quotes still allow expansion in some shells. */
+function restoreCommand(root: string, files: readonly string[]): { command: string; note: string } {
+  const notes: string[] = [];
+  function pathArgument(value: string): string {
+    // Include PowerShell's smart quotes and Windows' trailing backslash before a closing quote.
+    if (!/["“”„‟$`%!\x00-\x1f]|\\(?:\\|$)/.test(value)) return `"${value}"`;
+    const placeholder = `PATH_${notes.length + 1}`;
+    notes.push(`Replace ${placeholder} with this path as one argument, using your shell's quoting rules:\n${value}`);
+    return placeholder;
+  }
+  const folder = pathArgument(root);
+  const paths = files.map(pathArgument);
+  return {
+    command: `git -C ${folder} restore -- ${paths.join(" ")}`,
+    note: notes.length ? `\n${notes.join("\n")}` : "",
+  };
 }
 
 /** The subset of paths that git tracks in this folder. Any git error means none. */
@@ -623,6 +636,7 @@ export function fixProjectDoctor(input: {
   const changedFiles = plans.map((plan) => ({ path: plan.path, changes: plan.changes, backup: backups.get(plan.path) ?? null }));
   const tracked = gitTrackedFiles(root, changedFiles.map((file) => file.path));
   const trackedFiles = changedFiles.filter((file) => tracked.has(file.path));
+  const restore = restoreCommand(root, trackedFiles.map(file => file.path));
   const notTrackedByGit = changedFiles.filter((file) => !tracked.has(file.path)).map((file) => file.path);
   const backupNote = notTrackedByGit.length
     ? ` Git does not track ${plural(notTrackedByGit.length, "changed file")}: ${notTrackedByGit.join(", ")}. To undo ${notTrackedByGit.length === 1 ? "it" : "them"}, copy each backup file back over its changed file.`
@@ -638,9 +652,8 @@ export function fixProjectDoctor(input: {
     undo: trackedFiles.length
       ? {
           method: "git",
-          instructions: `Git tracks ${plural(trackedFiles.length, "changed file")}. Run git diff to see the change. To undo it, run the git command. That command also drops any earlier uncommitted edit in those files. Each backup file holds the exact bytes from before the fix.${backupNote}`,
-          // -C names the project folder, so the command works from any current folder.
-          command: `git -C ${singleQuote(root)} restore -- ${trackedFiles.map((file) => singleQuote(file.path)).join(" ")}`,
+          instructions: `Git tracks ${plural(trackedFiles.length, "changed file")}. Run git diff to see the change. To undo it, run the git command. That command also drops any earlier uncommitted edit in those files. Each backup file holds the exact bytes from before the fix.${backupNote}${restore.note}`,
+          command: restore.command,
           notTrackedByGit,
         }
       : {

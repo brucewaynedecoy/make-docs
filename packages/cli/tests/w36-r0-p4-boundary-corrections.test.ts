@@ -81,7 +81,7 @@ it('review attempt 2: unchanged setup and a machine config change retain the pre
  const reason='This setup run cannot retire the prepared layout before its other work. Apply the reviewed layout first.';
  expect(blockedText.stdout.split(reason)).toHaveLength(2);expect((blockedText.stdout.match(/Next:/g) ?? [])).toHaveLength(1);
  const previous=process.argv[1];process.argv[1]='/cache/_npx/fixture/node_modules/@brucewaynedecoy/make-docs/dist/index.js';
- try {expect(pendingLayoutApplyNextAction(project)).toContain('npx @brucewaynedecoy/make-docs@');}finally{process.argv[1]=previous;}
+ try {expect(pendingLayoutApplyNextAction(project)).toContain('npx "@brucewaynedecoy/make-docs@');}finally{process.argv[1]=previous;}
  expect(readFileSync(path.join(project,'docs/artifacts/note.md'),'utf8')).toBe('Pending note.\n');
  humanArgs[humanArgs.indexOf('--project-resources')+1]='template';
  const appliedText=spawnSync(process.execPath,[humanEntry,...humanArgs,'--claude-code-method','none'],{cwd:project,env:process.env,encoding:'utf8',timeout:60000});expect(appliedText.error).toBeUndefined();expect(appliedText.status,appliedText.stdout+appliedText.stderr).toBe(0);
