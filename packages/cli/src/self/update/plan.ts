@@ -8,9 +8,11 @@ import { SELF_PACKAGE_NAME } from "../install-manager";
 import type { UnreadableAgentFile } from "./agent-entries";
 import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { storeFilesWithSecondName } from "./hard-links";
+import { personCommand } from "./manager-command";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
-import { nameCopiesWithoutManager, reviewToolRecords, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
+import { markDifference, STORE_CHANGED_STEP } from "./store-identity";
+import { copiesOfRecords, nameCopiesWithoutManager, reviewToolRecords, type PlannedToolRecord, type ToolRecordOptions, type ToolRecordReview } from "./tool-records";
 import { compareVersions } from "./version";
 
 /**
@@ -40,6 +42,8 @@ export interface UpdatePlan {
 
 export interface PlannedStore {
   root: string;
+  /** Which database file this is. After the Yes, it must be the same one (R-UPDATE-20). */
+  identity: string | null;
   from: number | null;
   to: number;
   action: "convert" | "current" | "absent";
@@ -55,7 +59,7 @@ export interface PlannedStore {
 }
 
 export interface StoreBlocker {
-  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails" | "tool-update" | "hard-link";
+  kind: "agent-work" | "setup-running" | "old-copy" | "change-fails" | "tool-update" | "hard-link" | "store-changed";
   text: string;
   nextAction: string;
 }
@@ -85,9 +89,9 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       ? await surveyProjects(facts, { currentFolder, packageMeta, privateFolder: folder.git })
       : { projects: [], missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 };
     const folders = [...new Set([currentFolder, ...facts.checkouts.map((checkout) => checkout.rootPath)])].filter((folder) => existsSync(folder));
-    const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1] });
+    const search = findToolCopies(scope, { projectFolders: folders, runningScript: options.runningScript ?? process.argv[1], knownCopies: copiesOfRecords(facts) });
     const copies = nameCopiesWithoutManager(scope, planToolCopies(search.copies, packageMeta.version));
-    const records = reviewToolRecords(scope, facts, copies, options.toolRecords);
+    const records = reviewToolRecords(scope, facts, copies, packageMeta.version, options.toolRecords);
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     const plan: UpdatePlan = {
       schemaVersion: 1, version: packageMeta.version,
@@ -96,9 +100,8 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
       store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
     };
-    if (hasWork(plan)) plan.store.blockers.push(...storeLinkBlockers(facts.storeRoot));
-    const machineSetup = facts.pendingToolOperations.find((operation) => !operation.operation.startsWith("tool."));
-    if (machineSetup && plan.store.action === "current" && plan.projects.some((project) => WORK_GROUPS.includes(project.group))) plan.store.blockers.push(machineSetupBlocker(plan, machineSetup.liveness));
+    // The step of a stopped machine setup fits the copies of now, so it comes before a step that updates a copy.
+    if (hasWork(plan)) plan.store.blockers = [...machineSetupBlockers(plan, facts), ...plan.store.blockers, ...storeLinkBlockers(facts.storeRoot)];
     return plan;
   });
 }
@@ -112,12 +115,29 @@ function storeLinkBlockers(storeRoot: string): StoreBlocker[] {
   }];
 }
 
-/** The Store refuses every project change while a setup of the agent tools has no result. */
-function machineSetupBlocker(plan: UpdatePlan, liveness: StoreReadFacts["pendingToolOperations"][number]["liveness"]): StoreBlocker {
-  const text = "A setup of the agent tools has no saved result on this computer. No project can change before that.";
-  if (liveness === "alive") return { kind: "setup-running", text, nextAction: "Let that setup finish. Then run this command again." };
-  const next = resolveStep(plan, { command: "setup system", text: "to finish or repair it." });
-  return { kind: "setup-running", text, nextAction: `${next.first ? `${next.first} Then run` : "Run"} \`${next.command}\` ${next.text} Then run this command again.` };
+/**
+ * A setup of the agent tools that has no result. The Store then refuses a tool record and each
+ * project change, and its recovery data must not change form (PRD 38 R-LIFE-16).
+ */
+function machineSetupBlockers(plan: UpdatePlan, facts: StoreReadFacts): StoreBlocker[] {
+  const setup = facts.pendingToolOperations.find((operation) => !operation.operation.startsWith("tool."));
+  if (!setup) return [];
+  if (setup.liveness !== "dead") {
+    return [{ kind: "setup-running", text: setup.liveness === "alive" ? "A setup of the agent tools runs now." : "Make Docs cannot tell if a setup of the agent tools still runs. It started on another computer, or under another user.", nextAction: "Let that setup finish. Then run this command again." }];
+  }
+  return [{ kind: "setup-running", text: "A setup of the agent tools stopped, and it has no saved result. Nothing can change before that.", nextAction: `${machineSetupStep(plan)} Then run this command again.` }];
+}
+
+/** The command that ends a stopped setup of the agent tools. It must be able to open the Store as it is now. */
+function machineSetupStep(plan: UpdatePlan): string {
+  const first = plan.copies.find((copy) => copy.onPath !== null);
+  const oldCopy = first !== undefined && first.version !== null && !canOpenNewStore(first.version);
+  // Before the change of the Store, only a version before 2.2.0 can run `setup system`. A newer one needs the whole setup.
+  const next = plan.store.action === "convert" && !oldCopy
+    ? resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup", text: "in the folder of one of your projects. It changes the Store and finishes that setup." })
+    : resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup system", text: "to finish or repair it." });
+  const install = plan.store.action !== "convert" && oldCopy ? `The first copy on PATH is too old for this Store. ${personCommand(first, plan.version)}` : next.first;
+  return `${install ? `${install} Then run` : "Run"} \`${next.command}\` ${next.text}`;
 }
 
 /** True when this version of the tool can open the Store after the change. Null is a copy that does not answer. */
@@ -133,8 +153,10 @@ export function isProtectedCopy(copies: readonly PlannedCopy[], copy: PlannedCop
 /** Read the Store again right before the first change. It gives what stops the run now. */
 export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Promise<StoreBlocker[]> {
   return withStoreReadCopy(storeRoot, (facts) => {
+    const changed = markDifference(facts, { identity: plan.store.identity, schemaVersion: plan.store.from });
+    if (changed !== null) return [{ kind: "store-changed", text: changed, nextAction: STORE_CHANGED_STEP }];
     const now = planStore(facts, plan.copies, { records: [], problems: [] }).blockers;
-    now.push(...storeLinkBlockers(facts.storeRoot));
+    now.push(...storeLinkBlockers(facts.storeRoot), ...machineSetupBlockers(plan, facts));
     const known = new Set(plan.toolRecords.map((record) => record.operationId));
     if (facts.pendingToolOperations.some((operation) => operation.operation.startsWith("tool.") && !known.has(operation.operationId))) {
       now.push({ kind: "tool-update", text: "Another update or removal of Make Docs started.", nextAction: "Let it finish. Then run this command again." });
@@ -145,7 +167,7 @@ export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Pr
 
 function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview): PlannedStore {
   const store: PlannedStore = {
-    root: facts.storeRoot, from: facts.schemaVersion, to: facts.targetSchemaVersion,
+    root: facts.storeRoot, identity: facts.identity, from: facts.schemaVersion, to: facts.targetSchemaVersion,
     action: facts.state === "absent" ? "absent" : facts.needsChange ? "convert" : "current", blockers: [],
     waitsForChange: facts.needsChange && facts.locks.some((lock) => lock.liveness === "dead"),
     unfinishedToolUpdates: facts.pendingToolOperations.filter((operation) => operation.operation.startsWith("tool.")).length,

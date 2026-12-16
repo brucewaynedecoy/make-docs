@@ -102,7 +102,12 @@ None.
 
 ## Closeout Notes
 
-Not started.
+The code of this phase is written. The tasks stay open until the review passes, and no acceptance case is proven by this note. After the combined review:
+
+- The plan reads the version of each copy from its files. `packages/cli/src/self/update/programs.ts` starts programs, and the plan never loads it.
+- After the Yes, each copy must print the version of its files before anything changes. The acceptance check that expects an unknown npm result to stop before the question must now expect the stop after the Yes.
+- The Store must be the one of the screen at each later step ([PRD 39](../../prd/39-cli-command-model-and-operation-registry.md) R-UPDATE-20).
+- A stopped setup of the agent tools stops the run with a step that was run at schema versions 9 and 10 ([PRD 38](../../prd/38-global-store-and-project-state.md) R-LIFE-16).
 
 ## Change History
 

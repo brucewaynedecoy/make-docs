@@ -2233,6 +2233,8 @@ function runStoreMigrationTransaction(
  */
 function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number, passProvenDeadSetupLocks = false): void {
   if (passProvenDeadSetupLocks && sourceVersion >= 5) {
+    const machine = db.prepare("SELECT operation_id FROM tool_operations WHERE status='pending' AND operation NOT LIKE 'tool.%' LIMIT 1").get();
+    if (machine) throw new Error("Store migration requires quiescence: a setup of the agent tools has no saved result.");
     const open = setupLocksWithoutProof(db);
     if (open.length > 0) throw new Error(`Store migration requires quiescence: a setup can still run in ${open.map((lock) => `${lock.root_path} (process ${lock.pid} on ${lock.hostname})`).join(", ")}.`);
   }

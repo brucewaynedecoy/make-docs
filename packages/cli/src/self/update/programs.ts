@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import type { ToolCopy } from "./copies";
+import { commandFileState, programOf, type ToolCopy } from "./copies";
 import { nodeOf, packageManagerEnv } from "./manager-command";
 import type { SearchScope } from "./search-scope";
 
@@ -72,15 +72,18 @@ export const runProgram: RunProgram = (file, args, options = {}) => new Promise(
   child.on("close", (code) => { end(code); });
 });
 
-/** Ask one copy for its version. The caller knows the owner of the copy. Null: it gives no version. */
+/**
+ * Ask one copy for its version. The caller knows the owner of the copy. Null: it gives no version.
+ * A copy of npm also needs its command file. Without it, nobody can start the copy.
+ */
 export async function askVersion(scope: SearchScope, copy: ToolCopy, run: RunProgram = runProgram): Promise<string | null> {
   try {
     const node = nodeOf(scope, copy);
     let command: [string, string[]];
     if (copy.owner === "npm") {
-      const manifest = JSON.parse(scope.readFile(path.join(copy.packageRoot, "package.json")) ?? "null") as { bin?: Record<string, string> } | null;
-      if (!manifest) return null;
-      command = [node, [scope.assertMayRun(path.join(copy.packageRoot, manifest.bin?.["make-docs"] ?? "dist/index.js"))]];
+      const program = programOf(scope, copy.packageRoot);
+      if (program === null || !["ok", "unknown"].includes(commandFileState(scope, copy.packageRoot, copy.prefix))) return null;
+      command = [node, [scope.assertMayRun(program)]];
     } else {
       scope.assertMayRun(copy.path);
       command = [copy.path, []];

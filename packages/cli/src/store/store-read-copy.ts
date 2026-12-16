@@ -41,6 +41,8 @@ export interface StoreReadFacts {
   state: "absent" | "ready";
   storeRoot: string;
   databasePath: string;
+  /** The number of the database file on its disk, to see later that it is the same Store. Null: there is no Store. */
+  identity: string | null;
   /** The format of the real Store. Null: there is no Store. */
   schemaVersion: number | null;
   targetSchemaVersion: number;
@@ -82,6 +84,7 @@ export async function withStoreReadCopy<T>(storeRoot: string, fn: (facts: StoreR
       if (readStat(path.join(storeRoot, name))?.isFile()) copyPrivate(path.join(storeRoot, name), path.join(copyRoot, name));
     }
     const facts = prepareCopy(storeRoot, copyRoot);
+    facts.identity = `${real.dev}:${real.ino}`;
     folder.assertOutside(facts.checkouts.map((checkout) => checkout.rootPath));
     return await withStoreReadCopyRoot(copyRoot, () => fn(facts, folder));
   }, yieldToEventLoop, options);
@@ -95,7 +98,7 @@ function copyPrivate(from: string, to: string): void {
 
 function emptyFacts(storeRoot: string, databasePath: string): StoreReadFacts {
   return {
-    state: "absent", storeRoot, databasePath, schemaVersion: null, targetSchemaVersion: CURRENT_STORE_SCHEMA_VERSION,
+    state: "absent", storeRoot, databasePath, identity: null, schemaVersion: null, targetSchemaVersion: CURRENT_STORE_SCHEMA_VERSION,
     needsChange: false, changeProblem: null, checkouts: [], liveClaims: [], runningAssignments: [], locks: [], pendingToolOperations: [],
   };
 }

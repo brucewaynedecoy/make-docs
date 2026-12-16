@@ -149,7 +149,7 @@ describe("renderEnd", () => {
   const result = (name: string, values: Partial<ProjectResult> = {}): ProjectResult => ({ project: project(name), result: "updated", changedFiles: [], createdFiles: [], removedFiles: [], reason: null, nextStep: null, ...values });
   const commit = (repository: string, values: Partial<ProjectCommit> = {}): ProjectCommit => ({ repository, branch: "main", behind: null, files: ["AGENTS.md", "CLAUDE.md"], add: [], ownText: [], ignored: [], ...values });
   const outcome = (projects: ProjectResult[], planned: PlannedProject[] = []): UpdateOutcome => ({
-    plan: { schemaVersion: 1, version: "9.9.9", invocation: { command: "make-docs", installed: true }, homes: [], copies: [], agentEntryProblems: [], unreadableAgentFiles: [], store: { root: "/store", from: 10, to: 10, action: "current", blockers: [], waitsForChange: false, unfinishedToolUpdates: 0 }, toolRecords: [], projects: planned, missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 },
+    plan: { schemaVersion: 1, version: "9.9.9", invocation: { command: "make-docs", installed: true }, homes: [], copies: [], agentEntryProblems: [], unreadableAgentFiles: [], store: { root: "/store", identity: "1:1", from: 10, to: 10, action: "current", blockers: [], waitsForChange: false, unfinishedToolUpdates: 0 }, toolRecords: [], projects: planned, missingFolders: [], disconnectedDrives: [], unlistedWorktrees: 0 },
     copies: [], store: { result: "current", schemaVersion: 10, backupPath: null, reason: null, nextAction: null }, projects, stopped: false,
   });
 

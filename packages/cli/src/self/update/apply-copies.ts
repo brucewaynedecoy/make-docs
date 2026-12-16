@@ -2,12 +2,13 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 import { finishToolUpdate, saveToolUpdateIntent, ToolRecordError } from "../../store/tool-operations";
 import type { ApplyCopies, ApprovedPlan, CopyResult } from "./apply-types";
-import { findToolCopies, planToolCopies, type PlannedCopy, type ToolCopy } from "./copies";
+import { findToolCopies, planToolCopies, type PlannedCopy } from "./copies";
 import { managerCommand, personCommand } from "./manager-command";
 import { askVersion, runProgram, type ProgramResult, type RunProgram } from "./programs";
 import { createSearchScope, type SearchScope } from "./search-scope";
+import { storeDifference } from "./store-identity";
 import { hasNoIntentTable } from "./tool-records";
-import { compareVersions } from "./version";
+import { compareVersions, newestVersion } from "./version";
 
 /**
  * Update the copies of the tool, one at a time (W38 R0 P2; PRD 39 R-UPDATE-6, PRD 38 R-LIFE-10).
@@ -30,26 +31,29 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
   const scope = options.scope ?? createSearchScope();
   const run = options.run ?? runProgram;
   const results: CopyResult[] = [];
+  const shownStore = { identity: approved.plan.store.identity, schemaVersion: approved.plan.store.from };
+  const search = { knownCopies: [...approved.plan.copies, ...approved.plan.toolRecords.flatMap((record) => record.result === "no-target" ? [] : [record.copy])] };
   /** Why no later copy starts. */
   let stop: string | null = null;
   const loseStore = (reason: string): void => { stop = "The Store could not save a record."; options.onStoreLost?.(reason); };
 
-  // The person said Yes, so a copy can start now. First each copy of an earlier run must say what
-  // its files say. When one answer is not clear, nothing changes (R-LIFE-14, R-LIFE-15).
-  const unclear = await askEarlierCopies(approved, scope, run, options.signal);
-  if (unclear.length > 0) {
-    stop = "The result of another copy is not known.";
-    for (const { copy, versionNow } of unclear) {
-      const planned = approved.plan.copies.find((entry) => entry.packageRoot === copy.packageRoot);
-      const entry: CopyResult = {
-        copy: planned ?? { ...copy, action: "named-only", target: approved.plan.version, reason: null, nextAction: null },
-        result: "unknown", versionNow, nextAction: personCommand(copy, approved.plan.version),
-        reason: `An earlier update of this copy can be half done. Its files say ${copy.version ?? "no version"}, and ${versionNow === null ? "the copy does not answer" : `the copy says ${versionNow}`}. Make Docs did not touch it.`,
-      };
-      results.push(entry);
-      options.onResult?.(entry);
-    }
-  } else if (!options.signal?.aborted) {
+  const changed = storeDifference(approved.storeRoot, shownStore);
+  if (changed !== null) { stop = changed; options.onStoreLost?.(changed); }
+  // The person said Yes, so a copy can start now. First each copy must say what its files say.
+  const doubts = stop === null ? await askCopies(approved, scope, run, options.signal) : [];
+  for (const { copy, versionNow, stopsAll } of doubts) {
+    // With half an install, nobody knows what the next step would meet, so nothing changes (R-LIFE-14, R-LIFE-15).
+    if (stopsAll) stop = "The result of another copy is not known.";
+    const answer = versionNow === null ? "the copy does not answer" : `the copy says ${versionNow}`;
+    const entry: CopyResult = {
+      copy, result: stopsAll ? "unknown" : "failed", versionNow,
+      reason: `${stopsAll ? "An earlier update of this copy can be half done. " : ""}Its files say ${copy.version ?? "no version"}, and ${answer}. Make Docs did not touch it.`,
+      nextAction: personCommand(copy, newestVersion(approved.plan.version, copy.version, versionNow, ...approved.plan.toolRecords.map((record) => record.result !== "no-target" && record.copy.packageRoot === copy.packageRoot ? record.targetVersion : null))),
+    };
+    results.push(entry);
+    options.onResult?.(entry);
+  }
+  if (stop === null && !options.signal?.aborted) {
     try {
       for (const record of approved.plan.toolRecords) {
         finishToolUpdate(approved.storeRoot, record.operationId, {
@@ -63,7 +67,7 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
   }
 
   for (const copy of approved.plan.copies) {
-    if (unclear.some((entry) => entry.copy.packageRoot === copy.packageRoot)) continue;
+    if (doubts.some((entry) => entry.copy.packageRoot === copy.packageRoot)) continue;
     const done = (result: CopyResult["result"], versionNow: string | null, reason: string | null = null, nextAction: string | null = null): void => {
       const entry: CopyResult = { copy, result, versionNow, reason, nextAction };
       results.push(entry);
@@ -75,9 +79,9 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
     options.onStart?.(copy);
 
     const again = "Run the same command again.";
-    const now = findToolCopies(scope).copies.find((entry) => entry.packageRoot === copy.packageRoot) ?? null;
+    const now = findToolCopies(scope, search).copies.find((entry) => entry.packageRoot === copy.packageRoot) ?? null;
     if (now === null || now.owner !== copy.owner) { done("failed", now?.version ?? null, "This copy changed after the screen. Make Docs did not touch it.", again); continue; }
-    if (now.version !== null && (compareVersions(now.version, copy.target) ?? -1) >= 0) {
+    if (now.version !== null && now.commandFile !== "missing" && (compareVersions(now.version, copy.target) ?? -1) >= 0) {
       const answer = await askVersion(scope, now, run);
       if (answer === now.version) done("current", answer);
       else done("failed", answer, "This copy changed after the screen, and it does not work.", personCommand(copy, copy.target));
@@ -91,10 +95,13 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
 
     let recordId: string | null;
     try {
+      const difference = storeDifference(approved.storeRoot, shownStore);
+      if (difference !== null) throw new Error(difference);
       recordId = saveToolUpdateIntent(approved.storeRoot, {
         manager: command.manager, command: [command.manager, ...command.args].join(" "), binaryPath: now.path, program: command.program,
         folder: now.packageRoot, prefix: now.prefix, versionBefore: now.version, targetVersion: copy.target,
       });
+      if (recordId === null && !hasNoIntentTable(shownStore.schemaVersion)) throw new Error("The Store did not save what Make Docs will do, so no package manager started.");
     } catch (error) {
       loseStore(message(error));
       done("not-run", now.version, message(error), again);
@@ -125,22 +132,30 @@ export const applyCopies: ApplyCopies = async (approved: ApprovedPlan, options: 
   return results;
 };
 
-interface UnclearCopy { copy: ToolCopy; versionNow: string | null }
+interface Doubt { copy: PlannedCopy; versionNow: string | null; /** Nobody knows how far an earlier run came. */ stopsAll: boolean }
 
-/** The copies whose answer is not the version in their files. It starts each copy one time and changes nothing. */
-async function askEarlierCopies(approved: ApprovedPlan, scope: SearchScope, run: RunProgram, signal: AbortSignal | undefined): Promise<UnclearCopy[]> {
+/** Start each copy one time, and give each one whose answer is not the version in its files. It changes nothing. */
+async function askCopies(approved: ApprovedPlan, scope: SearchScope, run: RunProgram, signal: AbortSignal | undefined): Promise<Doubt[]> {
   const { plan } = approved;
-  const copies = new Map<string, ToolCopy>();
-  for (const record of plan.toolRecords) if (record.result !== "no-target") copies.set(record.copy.packageRoot, record.copy);
-  // Nothing says if an earlier npm run left such a copy whole, so only the copy can say it.
-  if (hasNoIntentTable(plan.store.from)) for (const copy of plan.copies) if (copy.action === "update") copies.set(copy.packageRoot, copy);
-  const unclear: UnclearCopy[] = [];
+  const copies = new Map<string, PlannedCopy>(plan.copies.filter((copy) => copy.action === "update" || copy.action === "current").map((copy) => [copy.packageRoot, copy]));
+  const open = new Set<string>();
+  for (const record of plan.toolRecords) {
+    if (record.result === "no-target") continue;
+    open.add(record.copy.packageRoot);
+    if (!copies.has(record.copy.packageRoot)) copies.set(record.copy.packageRoot, { ...record.copy, action: "named-only", target: plan.version, reason: null, nextAction: null });
+  }
+  const doubts: Doubt[] = [];
   for (const copy of copies.values()) {
     if (signal?.aborted) break;
+    // With no saved intent, only the copy can say that an earlier run left it whole.
+    const stopsAll = open.has(copy.packageRoot) || (copy.action === "update" && hasNoIntentTable(plan.store.from));
     const versionNow = await askVersion(scope, copy, run);
-    if (versionNow === null || (copy.version !== null && versionNow !== copy.version)) unclear.push({ copy, versionNow });
+    if (versionNow !== null && versionNow === copy.version) continue;
+    // This update puts a whole copy in the place of an old one that does not work.
+    if (versionNow === null && copy.action === "update" && !stopsAll) continue;
+    doubts.push({ copy, versionNow, stopsAll });
   }
-  return unclear;
+  return doubts;
 }
 
 const message = (error: unknown): string => error instanceof ToolRecordError || error instanceof Error ? error.message : String(error);
@@ -149,7 +164,7 @@ function failureReason(ended: ProgramResult, manager: string, versionNow: string
   if (isLocked(ended)) return "Another program uses a file of this copy.";
   const detail = ended.stderr.split("\n").map((line) => line.replace(/^(?:npm )?(?:error|ERR!)\s*/i, "").trim()).find((line) => line !== "" && !/^(?:code|syscall|errno|path|dest)\b/i.test(line));
   if (ended.exitCode !== 0) return `${manager} did not finish${ended.exitCode === null ? "" : ` (exit code ${ended.exitCode})`}.${detail ? ` It said: ${detail.slice(0, 300)}` : ""}`;
-  return versionNow === null ? `${manager} finished, but this copy does not answer.` : `${manager} finished, but this copy still says ${versionNow}.`;
+  return versionNow === null ? `${manager} finished, but this copy does not answer, or its command file is missing or starts another program.` : `${manager} finished, but this copy still says ${versionNow}.`;
 }
 
 function failureStep(ended: ProgramResult, copy: PlannedCopy): string {

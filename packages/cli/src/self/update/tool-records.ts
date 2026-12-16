@@ -1,9 +1,9 @@
 import path from "node:path";
 import type { StoreReadFacts } from "../../store/store-read-copy";
-import { readPackage, type PlannedCopy, type ToolCopy } from "./copies";
+import { commandFileState, readPackage, type PlannedCopy, type ToolCopy } from "./copies";
 import { managerCommand, packageManagerWorks, personCommand } from "./manager-command";
 import type { SearchScope } from "./search-scope";
-import { compareVersions } from "./version";
+import { compareVersions, newestVersion } from "./version";
 
 /**
  * What the files say about a tool update that has no saved result (W38 R0 P2; PRD 38 R-LIFE-14,
@@ -17,7 +17,7 @@ export type PlannedToolRecord =
    * The `package.json` of the copy has the saved target or a newer version (`finished`), or the
    * version from before the run (`unchanged`). The copy must answer with this version too.
    */
-  | { operationId: string; result: "finished" | "unchanged"; versionInFiles: string; copy: ToolCopy };
+  | { operationId: string; result: "finished" | "unchanged"; versionInFiles: string; targetVersion: string; copy: ToolCopy };
 
 export interface ToolRecordProblem {
   text: string;
@@ -34,9 +34,10 @@ export interface ToolRecordOptions {
   managerWorks?: () => boolean | null;
 }
 
+const NO_COMMAND_FILE = "its command file is missing or starts another program";
 const WAIT = "Let it finish. Then run this command again.";
 
-export function reviewToolRecords(scope: SearchScope, facts: StoreReadFacts, copies: readonly PlannedCopy[], options: ToolRecordOptions = {}): ToolRecordReview {
+export function reviewToolRecords(scope: SearchScope, facts: StoreReadFacts, copies: readonly PlannedCopy[], target: string, options: ToolRecordOptions = {}): ToolRecordReview {
   const review: ToolRecordReview = { records: [], problems: [] };
   const managerWorks = options.managerWorks ?? packageManagerWorks;
   for (const row of facts.pendingToolOperations.filter((operation) => operation.operation.startsWith("tool."))) {
@@ -61,18 +62,24 @@ export function reviewToolRecords(scope: SearchScope, facts: StoreReadFacts, cop
     }
     const copy = copies.find((entry) => entry.packageRoot === saved.folder) ?? savedCopy(scope, saved);
     const versionInFiles = copy.version;
-    if (versionInFiles !== null && (compareVersions(versionInFiles, saved.targetVersion) ?? -1) >= 0) review.records.push({ operationId: row.operationId, result: "finished", versionInFiles, copy });
-    else if (versionInFiles !== null && versionInFiles === saved.versionBefore) review.records.push({ operationId: row.operationId, result: "unchanged", versionInFiles, copy });
+    // Never an older version than the one that the stopped run wanted.
+    const nextAction = personCommand(copy, newestVersion(saved.targetVersion, target));
+    const noCommand = copy.commandFile === "missing" || copy.commandFile === "other";
+    if (noCommand && versionInFiles !== null) review.problems.push({ text: `An update of ${copy.path} stopped, and ${NO_COMMAND_FILE}.`, nextAction });
+    else if (versionInFiles !== null && (compareVersions(versionInFiles, saved.targetVersion) ?? -1) >= 0) review.records.push({ operationId: row.operationId, result: "finished", versionInFiles, targetVersion: saved.targetVersion, copy });
+    else if (versionInFiles !== null && versionInFiles === saved.versionBefore) review.records.push({ operationId: row.operationId, result: "unchanged", versionInFiles, targetVersion: saved.targetVersion, copy });
     else {
       review.problems.push({
         text: `An update of ${copy.path} stopped, and its result is not known. ${versionInFiles === null ? "Its files give no version." : `Its files say ${versionInFiles}.`}`,
-        nextAction: personCommand(copy, copies.find((entry) => entry.target)?.target ?? saved.targetVersion),
+        nextAction,
       });
     }
   }
   // With no saved intent, a package manager that still works is the one thing that the files do not show.
-  if (hasNoIntentTable(facts.schemaVersion) && copies.some((copy) => copy.action === "update") && managerWorks() === true) {
-    review.problems.push({ text: "A package manager still installs or removes Make Docs.", nextAction: WAIT });
+  const planned = hasNoIntentTable(facts.schemaVersion) ? copies.filter((copy) => copy.action === "update") : [];
+  if (planned.length > 0 && managerWorks() === true) review.problems.push({ text: "A package manager still installs or removes Make Docs.", nextAction: WAIT });
+  for (const copy of planned.filter((entry) => entry.commandFile === "missing")) {
+    review.problems.push({ text: `An earlier update of ${copy.path} can be half done, because ${NO_COMMAND_FILE}.`, nextAction: personCommand(copy, target) });
   }
   return review;
 }
@@ -101,7 +108,7 @@ interface SavedIntent {
 function readIntent(text: string): SavedIntent | null {
   try {
     const value = JSON.parse(text) as Record<string, unknown>;
-    if (typeof value.targetVersion !== "string" || typeof value.folder !== "string" || !path.isAbsolute(value.folder) || typeof value.manager !== "string" || typeof value.binaryPath !== "string") return null;
+    if (typeof value.targetVersion !== "string" || typeof value.folder !== "string" || !path.isAbsolute(value.folder) || compareVersions(value.targetVersion, value.targetVersion) !== 0 || typeof value.manager !== "string" || typeof value.binaryPath !== "string") return null;
     return {
       manager: value.manager, folder: value.folder, binaryPath: value.binaryPath, targetVersion: value.targetVersion,
       prefix: typeof value.prefix === "string" ? value.prefix : null, versionBefore: typeof value.versionBefore === "string" ? value.versionBefore : null,
@@ -109,10 +116,23 @@ function readIntent(text: string): SavedIntent | null {
   } catch { return null; }
 }
 
+function ownerOfRecord(saved: SavedIntent): "npm" | "pnpm" | "bun" {
+  return saved.manager === "pnpm" || saved.manager === "bun" ? saved.manager : "npm";
+}
+
+/** The folders of the open records. The search looks there too, so a copy that PATH lost is still work. */
+export function copiesOfRecords(facts: StoreReadFacts): Pick<ToolCopy, "packageRoot" | "owner" | "label">[] {
+  return facts.pendingToolOperations.filter((row) => row.operation === "tool.update").flatMap((row) => {
+    const saved = readIntent(row.metadataJson);
+    return saved ? [{ packageRoot: saved.folder, owner: ownerOfRecord(saved), label: "a stopped update" }] : [];
+  });
+}
+
 /** The copy of a record that the search does not find any more, for example after half an install. */
 function savedCopy(scope: SearchScope, saved: SavedIntent): ToolCopy {
+  const owner = ownerOfRecord(saved);
   return {
-    path: saved.binaryPath, packageRoot: saved.folder, owner: saved.manager === "pnpm" || saved.manager === "bun" ? saved.manager : "npm", label: saved.manager, prefix: saved.prefix,
-    npmCli: null, nodeVersion: null, version: readPackage(scope, saved.folder)?.version ?? null, onPath: null, usedBy: [], writable: false,
+    path: saved.binaryPath, packageRoot: saved.folder, owner, label: saved.manager, prefix: saved.prefix,
+    npmCli: null, commandFile: owner === "npm" ? commandFileState(scope, saved.folder, saved.prefix) : "unknown", nodeVersion: null, version: readPackage(scope, saved.folder)?.version ?? null, onPath: null, usedBy: [], writable: false,
   };
 }

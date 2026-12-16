@@ -2,6 +2,7 @@ import { migrateStoreOnly } from "../../migration";
 import { classifyStoreCheckpoint9State, findNewestStoreBackup, StoreUnavailableError } from "../../store/database";
 import { recoverDeadStoreLeases } from "../../store/lease-recovery";
 import type { ApplyStore, ApprovedPlan, CopyResult, StoreResult } from "./apply-types";
+import { STORE_CHANGED_STEP, storeDifference } from "./store-identity";
 import { canOpenNewStore, isProtectedCopy } from "./plan";
 
 /**
@@ -12,10 +13,13 @@ import { canOpenNewStore, isProtectedCopy } from "./plan";
 export const applyStore: ApplyStore = async (approved: ApprovedPlan, copies: readonly CopyResult[]): Promise<StoreResult> => {
   const { store } = approved.plan;
   const result = (value: StoreResult["result"], rest: Partial<StoreResult> = {}): StoreResult => ({ result: value, schemaVersion: store.from, backupPath: null, reason: null, nextAction: null, ...rest });
+  const different = storeDifference(approved.storeRoot, { identity: store.identity, schemaVersion: store.from });
+  if (different !== null) return result("failed", { reason: different, nextAction: STORE_CHANGED_STEP });
   if (store.action === "absent") return result("absent");
   if (store.action === "current") return result("current");
 
-  const old = copies.find((entry) => isProtectedCopy(approved.plan.copies, entry.copy) && entry.result !== "updated" && entry.result !== "current" && !canOpenNewStore(entry.versionNow));
+  // A copy that looked current and is not also protects the Store.
+  const old = copies.find((entry) => (isProtectedCopy(approved.plan.copies, entry.copy) || entry.copy.action === "current") && entry.result !== "updated" && entry.result !== "current" && !canOpenNewStore(entry.versionNow));
   if (old) {
     return result("blocked", {
       reason: `${old.copy.path} ${old.versionNow === null ? "does not answer" : `is still version ${old.versionNow}`}. It cannot open the new Store, so the Store stays as it is.`,
@@ -37,7 +41,7 @@ export const applyStore: ApplyStore = async (approved: ApprovedPlan, copies: rea
       recoverDeadStoreLeases(approved.storeRoot);
       migrated = change();
     }
-    return result("converted", { schemaVersion: migrated.schemaVersion, backupPath: migrated.backupPath });
+    return result("converted", { schemaVersion: migrated.schemaVersion, backupPath: migrated.backupPath, change: { backupDigest: migrated.backupDigest ?? null, converted: migrated.conversion ?? null } });
   } catch (error) {
     // Read the real version again before saying what happened (R-LIFE-12).
     const after = classifyStoreCheckpoint9State(approved.storeRoot);

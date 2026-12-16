@@ -8,7 +8,7 @@ import { withStoreReadCopy } from "../../store/store-read-copy";
 import type { InstallPlan } from "../../types";
 import { readPackageMeta } from "../../utils";
 import type { ApplyProjects, ProjectCommit, ProjectResult } from "./apply-types";
-import { WORK_GROUPS } from "./plan";
+import { WORK_GROUPS, type PlannedStore } from "./plan";
 import { fileDigest, hardLinkProblem, planProjectAgain, unfinishedOperation, type NextStep, type PlannedProject, type ProjectWrite } from "./projects";
 
 /**
@@ -36,7 +36,7 @@ export const applyProjects: ApplyProjects = (approved, options) => withStoreRead
     let result: ProjectResult;
     if (stop) result = { ...outcome(project, "not-run"), ...stop };
     else {
-      const done: Applied = await applyProject(approved.storeRoot, project, options.signal);
+      const done: Applied = await applyProject(approved.storeRoot, approved.plan.store, project, options.signal);
       stop = done.stop;
       result = done.result;
     }
@@ -61,7 +61,7 @@ function outcome(project: PlannedProject, result: ProjectResult["result"], reaso
   return { project, result, changedFiles: [], createdFiles: [], removedFiles: [], reason, nextStep, commit: null };
 }
 
-async function applyProject(storeRoot: string, approved: PlannedProject, signal: AbortSignal | undefined): Promise<Applied> {
+async function applyProject(storeRoot: string, shown: PlannedStore, approved: PlannedProject, signal: AbortSignal | undefined): Promise<Applied> {
   const only = (result: ProjectResult): Applied => ({ result, stop: null });
   const notRun = (stop: Stop): Applied => ({ result: { ...outcome(approved, "not-run"), ...stop }, stop });
   let again: Awaited<ReturnType<typeof planProjectAgain>> | { problem: string };
@@ -69,6 +69,7 @@ async function applyProject(storeRoot: string, approved: PlannedProject, signal:
     const answer = await withStoreReadCopy(storeRoot, async (facts, folder) => {
       if (facts.state === "absent") return storeLost("it is not there.");
       if (facts.needsChange) return storeLost("it still has the old format.");
+      if (facts.identity !== shown.identity) return storeLost("another Store is in the Store folder now.");
       if (facts.pendingToolOperations.length > 0) return { reason: "An update of the tool has no saved result. The Store refuses every project change until then.", nextStep: AGAIN };
       try {
         return { again: await planProjectAgain(facts, approved.checkoutId!, { packageMeta: readPackageMeta(), privateFolder: folder.git }) };

@@ -28,6 +28,12 @@ export interface ToolCopy {
   prefix: string | null;
   /** The npm that belongs to this copy, or null when the folder has none. */
   npmCli: string | null;
+  /**
+   * The file that starts this copy, such as `bin/make-docs` (R-UPDATE-6). `missing`: it or the
+   * program in the package is not there. `other`: it starts something else. `unknown`: only npm
+   * has a fixed place for it.
+   */
+  commandFile: CommandFileState;
   /** The Node.js version of the folder, or null when the files do not show it. */
   nodeVersion: string | null;
   version: string | null;
@@ -37,6 +43,8 @@ export interface ToolCopy {
   usedBy: string[];
   writable: boolean;
 }
+
+export type CommandFileState = "ok" | "missing" | "other" | "unknown";
 
 export type CopyAction = "update" | "current" | "newer" | "named-only";
 
@@ -67,7 +75,14 @@ const PACKAGE_PATH = SELF_PACKAGE_NAME.split("/");
 const posix = (value: string): string => value.split("\\").join("/");
 const isRunnerCache = (value: string): boolean => REMOTE_EXECUTION_MARKERS.some((marker) => marker.test(posix(value)));
 
-export function findToolCopies(scope: SearchScope, options: { projectFolders?: readonly string[]; runningScript?: string } = {}): CopySearchResult {
+export interface CopySearchOptions {
+  projectFolders?: readonly string[];
+  runningScript?: string;
+  /** Package folders that Make Docs knows already, for example from the record of a stopped update. */
+  knownCopies?: readonly Pick<ToolCopy, "packageRoot" | "owner" | "label">[];
+}
+
+export function findToolCopies(scope: SearchScope, options: CopySearchOptions = {}): CopySearchResult {
   const found = new Map<string, ToolCopy>();
   const windows = scope.platform === "win32";
 
@@ -100,6 +115,7 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
       version: manifest.version,
       onPath: null,
       usedBy: [],
+      commandFile: owner === "npm" && !linked ? commandFileState(scope, packageRoot, npmPrefix) : "unknown",
       writable: [modules, path.dirname(packageRoot), packageRoot, ...(commands[0] ? [path.dirname(commands[0])] : [])].every((folder) => scope.canWrite(folder)),
     };
     found.set(key, copy);
@@ -124,6 +140,8 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
       if (!isRunnerCache(packageRoot)) add(packageRoot, folder.manager, folder.label);
     }
   }
+  // An update that stopped can be in a folder that no list names and that PATH does not have any more.
+  for (const known of options.knownCopies ?? []) if (["npm", "pnpm", "bun"].includes(known.owner)) add(known.packageRoot, known.owner, known.label);
   for (const project of options.projectFolders ?? []) add(path.join(project, "node_modules", ...PACKAGE_PATH), "project", "project dependency");
 
   // npx puts its temporary folder, and the packages of the current project, before the PATH of the person.
@@ -149,7 +167,7 @@ export function findToolCopies(scope: SearchScope, options: { projectFolders?: r
       const near = [...found.values()].filter((candidate) => [folder, path.dirname(folder)].some((parent) => path.dirname(parent) !== parent && parent !== scope.home && isInside(parent, candidate.packageRoot)));
       if (near.length > 0) { for (const candidate of near) mark(candidate, command); break; }
       found.set(command, {
-        path: command, packageRoot: command, owner: "unknown", label: "PATH", prefix: null, npmCli: null, nodeVersion: null,
+        path: command, packageRoot: command, owner: "unknown", label: "PATH", prefix: null, npmCli: null, commandFile: "unknown", nodeVersion: null,
         version: null, onPath: index, usedBy: [], writable: false,
       });
       break;
@@ -202,7 +220,7 @@ export function planToolCopies(copies: readonly ToolCopy[], target: string): Pla
     if (copy.owner === "unknown") return result("named-only", "Make Docs cannot tell what installed this copy.", `Use the tool that installed it to install ${name}.`);
     if (copy.owner === "link") return result("named-only", "This copy is a link to a source folder. Make Docs does not change a source folder.", "Update that source folder and build it, or remove the link.");
     const order = copy.version === null ? null : compareVersions(copy.version, target);
-    if (order === 0) return result("current");
+    if (order === 0 && (copy.commandFile === "ok" || copy.commandFile === "unknown")) return result("current");
     if (order !== null && order > 0) return result("newer", "This copy is newer than this version, so it stays.");
     if (copy.owner === "project") return result("named-only", "This copy belongs to one project.", `In that project folder, install ${name} with the package manager of the project.`);
     if (copy.owner === "volta") return result("named-only", "Volta owns this copy.", `Run: volta install ${name}`);
@@ -210,7 +228,8 @@ export function planToolCopies(copies: readonly ToolCopy[], target: string): Pla
     const major = copy.nodeVersion === null ? null : Number.parseInt(copy.nodeVersion, 10);
     if (major !== null && major < MINIMUM_NODE_MAJOR) return result("named-only", `This copy belongs to Node.js ${copy.nodeVersion}. Make Docs needs Node.js ${MINIMUM_NODE_MAJOR} or newer.`, `Use Node.js ${MINIMUM_NODE_MAJOR} or newer, and install Make Docs there: npm install --global ${name}`);
     if (!copy.writable) return result("named-only", "You cannot write in the folder of this copy. It needs admin rights.", adminStep(copy, name));
-    return result("update");
+    if (copy.commandFile === "other") return result("named-only", "The command file of this copy starts another program, so npm would refuse it.", `Move the file ${commandFileName(copy.prefix)} to another place. Then run this command again.`);
+    return result("update", copy.commandFile === "missing" ? "This copy has no working command file. The update makes it again." : null);
   });
 }
 
@@ -229,6 +248,34 @@ function modulesFolders(scope: SearchScope, folder: SearchScope["folders"][numbe
     if (folder.manager !== "pnpm" || scope.lstat(direct)) return [direct];
     return scope.list(path.join(folder.path, version)).map((name) => path.join(folder.path, version, name, ...inner));
   });
+}
+
+/** Where npm puts the command file of a copy. */
+function commandFilePath(prefix: string, platform: NodeJS.Platform): string {
+  return platform === "win32" ? path.join(prefix, "make-docs.cmd") : path.join(prefix, "bin", "make-docs");
+}
+
+function commandFileName(prefix: string | null): string {
+  return prefix === null ? "make-docs" : commandFilePath(prefix, process.platform);
+}
+
+/** The program in the package of a copy. Null: the package names none, or it is not there. */
+export function programOf(scope: SearchScope, packageRoot: string): string | null {
+  try {
+    const manifest = JSON.parse(scope.readFile(path.join(packageRoot, "package.json")) ?? "null") as { bin?: Record<string, string> } | null;
+    return manifest && scope.realpath(path.join(packageRoot, manifest.bin?.["make-docs"] ?? "dist/index.js"));
+  } catch { return null; }
+}
+
+/** It reads the files only: the command file is there, and it leads to the program of this package. */
+export function commandFileState(scope: SearchScope, packageRoot: string, prefix: string | null): CommandFileState {
+  if (prefix === null) return "unknown";
+  const program = programOf(scope, packageRoot);
+  const file = commandFilePath(prefix, scope.platform);
+  if (program === null || scope.lstat(file) === null) return "missing";
+  if (scope.platform === "win32") return posix(scope.readFile(file) ?? "").includes(`node_modules/${SELF_PACKAGE_NAME}/`) ? "ok" : "other";
+  const aim = scope.realpath(file);
+  return aim === null ? "missing" : aim === program ? "ok" : "other";
 }
 
 export function readPackage(scope: SearchScope, packageRoot: string): { version: string | null } | null {

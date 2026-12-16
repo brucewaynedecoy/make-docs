@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -12,6 +12,7 @@ import { applyCopies } from "../src/self/update/apply-copies";
 import { applyStore } from "../src/self/update/apply-store";
 import type { ApprovedPlan } from "../src/self/update/apply-types";
 import { runUpdateCommand, runUpdatePlanCommand } from "../src/self/update/command";
+import { renderEnd } from "../src/self/update/render-end";
 import { handOverToNewerVersion, HANDOVER_ENV } from "../src/self/update/handover";
 import { buildUpdatePlan, readBlockersAgain } from "../src/self/update/plan";
 import { packageManagerWorks } from "../src/self/update/manager-command";
@@ -34,12 +35,15 @@ let calls: string[][];
 const prefixOf = (name: string): string => path.join(root, "home", ".nvm", "versions", "node", name);
 const setVersion = (folder: string, version: string): void => writeFileSync(path.join(folder, "package.json"), JSON.stringify({ name: "@brucewaynedecoy/make-docs", version, bin: { "make-docs": "dist/index.js" } }));
 
+const launcher = (name: string): string => path.join(prefixOf(name), "bin", "make-docs");
+
 function addCopy(name: string, version: string): string {
   const prefix = prefixOf(name);
   const folder = path.join(prefix, PACKAGE);
   for (const part of [path.join(folder, "dist"), path.join(prefix, "bin"), path.join(prefix, "lib", "node_modules", "npm", "bin")]) mkdirSync(part, { recursive: true });
   setVersion(folder, version);
   for (const file of [path.join(folder, "dist", "index.js"), path.join(prefix, "bin", "node"), path.join(prefix, "lib", "node_modules", "npm", "bin", "npm-cli.js")]) writeFileSync(file, "");
+  symlinkSync(path.join("..", PACKAGE, "dist", "index.js"), launcher(name));
   return folder;
 }
 
@@ -57,6 +61,7 @@ const run: RunProgram = async (_file, args) => {
     return ok();
   }
   const folder = path.dirname(path.dirname(args[0]!));
+  if (existsSync(path.join(folder, "says"))) return ok(`${readFileSync(path.join(folder, "says"), "utf8")}\n`);
   if (existsSync(path.join(folder, "broken"))) return { exitCode: 1, stdout: "", stderr: "broken" };
   return ok(`${(JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8")) as { version: string }).version}\n`);
 };
@@ -274,6 +279,151 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: copies of the tool", (
     expect(packageManagerWorks(["/n/node /n/npm-cli.js install --global --prefix /a b/c @brucewaynedecoy/make-docs@2.2.2"])).toBe(true);
     expect(packageManagerWorks(["npm exec @brucewaynedecoy/make-docs@latest update", "npm install left-pad", "node /x/make-docs mcp"])).toBe(false);
     expect(packageManagerWorks(null)).toBeNull();
+  });
+});
+
+describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagrees after the screen", () => {
+  const steps = (approved: ApprovedPlan) => applyUpdate(approved, () => {}, {
+    copies: (value, options) => applyCopies(value, { ...options, scope, run } as never), store: applyStore, projects: async () => [],
+  });
+  const stopInNpm = async (): Promise<void> => {
+    npm["v24.1.0"] = () => { throw new Error("the process ended here"); };
+    await expect(applyCopies(await approve(), { scope, run } as never)).rejects.toThrow("ended here");
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    npm = {};
+    calls = [];
+  };
+  const addMachineSetup = (pid: number, host = HOST): void => withDb((db) => { db.prepare("INSERT INTO tool_operations (operation_id,operation,status,pid,hostname,metadata_json,started_at,finished_at) VALUES ('m','setup.system.harness','pending',?,?,'{}','2026-12-15',NULL)").run(pid, host); });
+
+  test.each([
+    ["is gone", () => rmSync(store, { recursive: true }), "The Store is not there any more."],
+    ["is another one", () => { renameSync(store, `${store}-away`); makeStore(9); }, "Another Store is in the Store folder now."],
+    ["has another schema", async (approved: ApprovedPlan) => { await applyStore(approved, []); }, "The Store has schema 10 now, and the screen showed schema 9."],
+  ] as [string, (approved: ApprovedPlan) => unknown, string][])("a Store that %s after the screen stops the run before npm", async (_name, change, text) => {
+    makeStore(9);
+    addCopy("v24.1.0", "2.1.2");
+    const approved = await approve();
+    await change(approved);
+    const again = await readBlockersAgain(approved.plan, store);
+    expect(again).toMatchObject([{ kind: "store-changed", text }]);
+    const outcome = await steps(approved);
+    expect(outcome.copies).toMatchObject([{ result: "not-run" }]);
+    expect(outcome.store).toMatchObject({ result: "failed" });
+    expect(calls).toEqual([]);
+  });
+
+  test("a Store that goes away between two copies stops the second one", async () => {
+    makeStore(10);
+    for (const name of ["v24.1.0", "v24.2.0"]) addCopy(name, "2.1.2");
+    const approved = await approve();
+    npm["v24.1.0"] = (folder, version) => { setVersion(folder, version); renameSync(store, `${store}-away`); return {}; };
+    const outcome = await steps(approved);
+    expect(outcome.copies.map((entry) => entry.result)).toEqual(["updated", "not-run"]);
+    expect(outcome.store.result).toBe("failed");
+    expect(calls).toHaveLength(1);
+    expect(existsSync(store)).toBe(false);
+  });
+
+  test.each([
+    [9, "2.1.2", "Run `make-docs setup system` to finish or repair it."],
+    [9, "2.2.0", "Run `make-docs setup` in the folder of one of your projects."],
+    [10, "2.2.0", "Run `make-docs setup system` to finish or repair it."],
+    [10, "2.1.2", "The first copy on PATH is too old for this Store."],
+  ] as const)("schema %i, first copy %s: a stopped setup of the agent tools stops the run with a step for that state", async (version, copy, step) => {
+    makeStore(version);
+    addCopy("v24.1.0", copy);
+    const approved = await approve();
+    addMachineSetup(deadProcess());
+    expect((await plan()).store.blockers).toMatchObject([{ kind: "setup-running", text: expect.stringContaining("agent tools stopped"), nextAction: expect.stringContaining(step) }]);
+    expect(await readBlockersAgain(approved.plan, store)).toMatchObject([{ kind: "setup-running" }]);
+    if (version === 9) expect(await applyStore(approved, [])).toMatchObject({ result: "blocked", schemaVersion: 9 });
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(process.pid));
+    expect((await plan()).store.blockers).toMatchObject([{ text: "A setup of the agent tools runs now.", nextAction: expect.stringContaining("Let that setup finish") }]);
+  });
+
+  test("a stopped copy in a folder that PATH lost comes back as work", async () => {
+    makeStore(9);
+    addCopy("v24.1.0", "2.1.2");
+    const custom = path.join(root, "custom");
+    renameSync(prefixOf("v24.1.0"), custom);
+    scope = createSearchScope({ env: { MAKE_DOCS_UPDATE_SEARCH_LIMIT: root, PATH: path.join(custom, "bin") }, home: path.join(root, "home"), platform: "linux" });
+    npm.custom = () => { throw new Error("the process ended here"); };
+    await expect(applyCopies(await approve(), { scope, run } as never)).rejects.toThrow("ended here");
+    withDb((db) => db.prepare("UPDATE tool_operations SET pid=?").run(deadProcess()));
+    npm = {};
+    calls = [];
+    scope = createSearchScope({ env: { MAKE_DOCS_UPDATE_SEARCH_LIMIT: root, PATH: path.join(root, "home") }, home: path.join(root, "home"), platform: "linux" });
+    const approved = await approve();
+    expect(approved.plan.copies).toMatchObject([{ packageRoot: path.join(custom, PACKAGE), action: "update" }]);
+    const outcome = await steps(approved);
+    expect(outcome).toMatchObject({ copies: [{ result: "updated", versionNow: VERSION }], store: { result: "converted" } });
+    expect(calls).toHaveLength(1);
+  });
+
+  test("a new package with no command file is work, and npm that leaves it out is a failure", async () => {
+    makeStore(9);
+    addCopy("v24.1.0", VERSION);
+    rmSync(launcher("v24.1.0"));
+    const approved = await approve();
+    expect(approved.plan.copies).toMatchObject([{ action: "update", version: VERSION, reason: expect.stringContaining("no working command file") }]);
+    expect(await steps(approved)).toMatchObject({ copies: [{ result: "failed", reason: expect.stringContaining("command file") }], store: { result: "blocked" } });
+    expect(schema()).toBe(9);
+    npm["v24.1.0"] = () => { symlinkSync(path.join("..", PACKAGE, "dist", "index.js"), launcher("v24.1.0")); return {}; };
+    expect(await steps(await approve())).toMatchObject({ copies: [{ result: "updated" }], store: { result: "converted" } });
+  });
+
+  test("a command file that starts another program is named, and nothing runs", async () => {
+    makeStore(9);
+    addCopy("v24.1.0", "2.1.2");
+    rmSync(launcher("v24.1.0"));
+    writeFileSync(launcher("v24.1.0"), "#!/bin/sh\n");
+    const now = await plan();
+    expect(now.copies[0]).toMatchObject({ action: "named-only", nextAction: expect.stringContaining("Move the file") });
+    expect(now.store.blockers).toMatchObject([{ kind: "old-copy" }]);
+  });
+
+  test.each([["no Store", null], ["schema 9", 9]] as const)("%s: a broken copy with the new version in its files does not count as done", async (_name, version) => {
+    if (version) makeStore(version);
+    const folder = addCopy("v24.1.0", VERSION);
+    addCopy("v24.2.0", "2.1.2");
+    writeFileSync(path.join(folder, "broken"), "");
+    const outcome = await steps(await approve());
+    expect(outcome.copies).toMatchObject([{ result: "failed", versionNow: null, reason: expect.stringContaining("the copy does not answer"), nextAction: expect.stringContaining(`@${VERSION}`) }, { result: "updated" }]);
+    expect(outcomeExitCode(outcome)).toBe(1);
+    if (version) expect(outcome.store.result).toBe("blocked");
+  });
+
+  test("a copy that prints a newer version than its files never gets an older one", async () => {
+    makeStore(9);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    writeFileSync(path.join(folder, "says"), "99.0.0");
+    const outcome = await steps(await approve());
+    expect(calls).toEqual([]);
+    expect(outcome.copies).toMatchObject([{ result: "failed", versionNow: "99.0.0", reason: expect.stringContaining("Its files say 2.1.2, and the copy says 99.0.0"), nextAction: expect.stringContaining("@99.0.0") }]);
+    // What it really prints can open the new Store.
+    expect(outcome.store.result).toBe("converted");
+  });
+
+  test("the repair command of a stopped run never names a version below the saved target", async () => {
+    makeStore(10);
+    const folder = addCopy("v24.1.0", "2.1.2");
+    await stopInNpm();
+    withDb((db) => db.prepare("UPDATE tool_operations SET metadata_json=json_set(metadata_json, '$.targetVersion', '99.0.0')").run());
+    setVersion(folder, "2.1.0");
+    expect((await plan()).store.blockers).toMatchObject([{ kind: "tool-update", nextAction: expect.stringContaining("@99.0.0") }]);
+    setVersion(folder, "99.0.0");
+    writeFileSync(path.join(folder, "broken"), "");
+    expect((await steps(await approve())).copies).toMatchObject([{ result: "unknown", nextAction: expect.stringContaining("@99.0.0") }]);
+  });
+
+  test("the end screen shows what the change of the Store did", async () => {
+    makeStore(9);
+    const outcome = await steps(await approve());
+    const text = renderEnd(outcome);
+    expect(text).toContain(`Checksum: ${outcome.store.change!.backupDigest}`);
+    expect(outcome.store.change!.backupDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(text).toContain("0 saved work results have the new format.");
+    expect(text).toContain("cannot come back");
   });
 });
 

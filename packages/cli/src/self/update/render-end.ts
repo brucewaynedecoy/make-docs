@@ -187,6 +187,20 @@ function otherComputersStep(): string[] {
 }
 
 /** Each copy, the Store, and each project that the person must look at: one reason and one next step. */
+/** The facts that setup shows after the same change (R-SETUP-CLI-43). */
+function storeChangeLines(plan: UpdatePlan, store: UpdateOutcome["store"], section: (...text: string[]) => void): void {
+  const { backupDigest = null, converted = null } = store.change ?? {};
+  if (store.backupPath) section("The backup of the Store from before this update:", `  ${homePath(plan, store.backupPath)}`, ...(backupDigest ? [`  Checksum: ${backupDigest}`] : []));
+  if (!converted) return;
+  section(
+    "What changed in the Store",
+    `  ${count(converted.rowsConverted, "saved work result has", "saved work results have")} the new format.`,
+    ...(converted.legacySubjects > 0 ? [`  ${count(converted.legacySubjects, "open correction count", "open correction counts")} came over from the old format.`] : []),
+    ...converted.atLimit.map((entry) => `  ${entry.unit} is at or past its correction limit: ${count(entry.rounds, "round", "rounds")} (${entry.subjectId}).`),
+    "  The old format kept only the last result of each kind. Results that were written over before this update cannot come back.",
+  );
+}
+
 function needsYouLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
   const lines: string[] = [];
   const section = (...text: string[]): void => { lines.push("", ...text); };
@@ -200,7 +214,7 @@ function needsYouLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
   if (["blocked", "failed", "not-run"].includes(store.result) && (store.reason || store.nextAction)) {
     section("The Store did not change.", ...[store.reason, store.nextAction].flatMap((text) => text ? homePath(plan, text).split("\n").map((line) => `  ${line}`) : []));
   }
-  if (store.result === "converted" && store.backupPath) section("The backup of the Store from before this update:", `  ${homePath(plan, store.backupPath)}`);
+  if (store.result === "converted") storeChangeLines(plan, store, section);
   const entries = agentEntryLines(plan);
   if (entries.length > 0) section("Settings of your agent tools", ...entries);
 

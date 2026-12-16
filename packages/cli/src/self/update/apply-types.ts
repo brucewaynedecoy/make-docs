@@ -1,4 +1,5 @@
 import type { ManagedFileConflictResolutions } from "../../types";
+import type { SchemaTenSummary } from "../../store/schema-ten-conversion";
 import type { PlannedCopy } from "./copies";
 import type { UpdatePlan } from "./plan";
 import type { NextStep, PlannedProject } from "./projects";
@@ -29,6 +30,8 @@ export interface StoreResult {
   result: "converted" | "current" | "absent" | "blocked" | "failed" | "not-run";
   schemaVersion: number | null;
   backupPath: string | null;
+  /** What the change did, the same facts as in setup. Left out: nothing changed, or the facts are not known. */
+  change?: { backupDigest: string | null; converted: SchemaTenSummary | null };
   reason: string | null;
   nextAction: string | null;
 }
