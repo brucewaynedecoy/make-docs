@@ -1,3 +1,4 @@
+import { unverifiedWriterAction } from "./writer-guidance";
 import { projectFolderNextAction } from "../project-folder-next-action";
 import { createHash, randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -24,6 +25,7 @@ import {
   type StoreDatabase,
   type StoreUnguardableTable,
 } from "./database";
+import { legacyStoreNextAction } from "./installation-state";
 import { getStoreDatabasePath } from "./paths";
 import { listGitHookRecords } from "../git-hooks";
 import { listStoreHookRunFiles, removeStoreHookRunFiles, type StoreHookRunFile, type StoreHookRunFileRemoval } from "./hook-run-files";
@@ -597,7 +599,7 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
     const owner = ownerProof(env, lock.pid, lock.hostname);
     if (owner.result === "refuted") { liveLockPaths.add(rootPath); liveLockPaths.add(key); continue; }
     if (lockGuardsOperation(db, rootPath, key)) {
-      add("STORE-LEFTOVER-005", rootPath, false, `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).");
+      add("STORE-LEFTOVER-005", rootPath, false, `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, owner.result === "unknown" ? unverifiedWriterAction(text(lock.hostname)) : "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).");
       continue;
     }
     const evaluated = rule001.get(rootPath);
@@ -831,7 +833,7 @@ function assertMaintainableStore(storeRoot: string, mode: "check" | "clean"): { 
     throw new StoreMaintenanceStateError("store-absent", `The Store at ${databasePath} does not exist. Nothing was ${mode === "check" ? "checked" : "changed"}.`, "Run make-docs setup first.");
   }
   if (classification.state === "supported-legacy") {
-    throw new StoreMaintenanceStateError("store-legacy", `The Store at ${databasePath} uses schema ${classification.schemaVersion}. Store maintenance needs schema ${CURRENT_STORE_SCHEMA_VERSION}. Nothing was changed.`, "Run make-docs setup to convert the Store, then run this command again.", { schemaVersion: classification.schemaVersion });
+    throw new StoreMaintenanceStateError("store-legacy", `The Store at ${databasePath} uses schema ${classification.schemaVersion}. Store maintenance needs schema ${CURRENT_STORE_SCHEMA_VERSION}. Nothing was changed.`, legacyStoreNextAction(classification.schemaVersion), { schemaVersion: classification.schemaVersion });
   }
   if (classification.state === "unknown" && classification.issue?.code === "changed-outside") {
     if (mode === "check") return { changedOutside: classification.reason };

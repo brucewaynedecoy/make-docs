@@ -114,9 +114,10 @@ Managed instruction files are compared and resolved at the managed-block boundar
 
 The explicit adoption (`--adopt`) keep policy records a divergent but valid block as project-owned in the per-path map only within the row 4 limit of PRD 05 R-INSTALL-PLAN-2 (RC4). Outside adoption, `--conflicts keep` keeps the block bytes and carries the path's earlier record pair (row 5): the block stays edited and protected, is not counted as resolved, and does not become project-owned. Both keeps preserve the text outside the block. PRD 05 R-INSTALL-PLAN-2 owns these record outcomes. Outside adoption, `--conflicts overwrite` requests export-and-replace of that block and must leave outside text intact. During adoption, batch overwrite requires prior local proof of clean managed ownership; a changed unproved block needs separate per-path review before replacement. Damaged or ambiguous markers still stop the operation. Dry run reports the same unresolved block as apply.
 
-- R-ROUTER-KEEP-1 (MUST): a managed block whose body differs from its recorded installed hash is edited and stays protected, also when its body equals the new template; the message names the file and says that it is protected because it was edited. Only the person's reviewed conflict choice changes it, and `--yes` alone never does. A block that still matches its recorded installed hash but differs from the running package's template is stale, not edited: guarded commands refuse it as `upgrade-required`, and the approved repair updates only the block and keeps the text outside it ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-3).
+- R-ROUTER-KEEP-1 (MUST): a managed block whose body differs from its recorded installed hash is edited and stays protected, also when its body equals the new template; the message names the file and says that it is protected because it was edited. Only the person's reviewed conflict choice changes it, and `--yes` alone never does. Example: another computer updated a project, and this computer got the new files with `git pull`. The block then equals the new template, and the record of this computer is older. The block stays protected until the person approves that path in a named group of `make-docs update` (R-ROUTER-KEEP-5). "Edited" is the name of the protected state here. It is not a claim about who changed the file, so the message for this case says that the record is older. A block that still matches its recorded installed hash but differs from the running package's template is stale, not edited: guarded commands refuse it as `upgrade-required`, and the approved repair updates only the block and keeps the text outside it ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-3).
 - R-ROUTER-KEEP-2 (MUST): a router the person chose to keep stays theirs until one explicit choice for that file returns it to management. Setup lists it as "kept as your file" with its path and its allowed dispositions. Returning it to management is a per-path adoption of a new baseline ([PRD 05](05-installation-profile-and-manifest-lifecycle.md) R-INSTALL-PLAN-2): export-and-replace inside the block when the body differs, or a record-only change when it equals the running body; the result says that history before adoption is unavailable. A batch policy, `--yes`, equal bytes, clean markers, and git history never return it to management.
 - R-ROUTER-KEEP-3 (MUST): a kept router is `project-owned` for the upgrade classifier only when every router ownership predicate holds, including its adoption receipt, `verified`, and `active`; an incomplete or inactive project-owned record is `untrusted`. A fully proved project-owned router gives no ownership or freshness contribution to a guarded command and grants no permission to write it; path safety, target ownership, and the other checks keep their refusals ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-2).
+- R-ROUTER-KEEP-5 (MUST): a Yes to the one question of `make-docs update` is the person's reviewed choice for each path that a named group shows, and for no other path. There are two groups: the file already has the new text ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-16), and the file has older Make Docs text that Git has committed ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-17). The screen shows every path of these groups. The choice holds only for the checkout, the record, and the file hashes that the screen showed. A block with any other text is never in a group. This is a target requirement.
 
 ### Discovery Without the CLI
 
@@ -243,8 +244,20 @@ R-ROUTER-KEEP-4 (MUST): without the CLI or Store, an agent that finds managed in
 - Rationale: The accepted MD-7 design and the accepted subset of its ownership amendment (plan decision record PD-27). These are target requirements.
 - Source: [Upgrade Compatibility Classification design](../designs/2026-12-08-upgrade-compatibility-classification.md) and the [W36 R0 Track A plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/01-track-a-setup-and-upgrade.md).
 
+### 2026-12-15 — W38 R0
+
+- Date: 2026-12-15
+- Coordinate: W38 R0
+- Affected requirement or section: R-ROUTER-KEEP-1 (example and message); new R-ROUTER-KEEP-5.
+- Previous contract: The message for every block that differs from its record said that it is protected because it was edited. The only reviewed choice was the conflict review of setup.
+- Replacement contract: The protection is the same. A pulled file gets a true message, and the person can approve two named groups, path by path, in `make-docs update`.
+- Rationale: The second computer of a person failed in every pulled project, although nobody edited a file. These are target requirements.
+- Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
 ## Source Anchors
 
+- [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md)
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [Upgrade Compatibility Classification design](../designs/2026-12-08-upgrade-compatibility-classification.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [Human Experience Standard and Intent design](../designs/2026-08-28-human-experience-standard-and-intent.md)

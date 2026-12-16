@@ -74,7 +74,6 @@ export interface InstallManagerSpec {
   /** Path markers identifying this manager's persistent global root. */
   markers: readonly RegExp[];
   uninstallCommand: ManagerCommand;
-  updateCommand: ManagerCommand;
 }
 
 export const INSTALL_MANAGER_MATRIX: readonly InstallManagerSpec[] = [
@@ -83,37 +82,24 @@ export const INSTALL_MANAGER_MATRIX: readonly InstallManagerSpec[] = [
     label: "npm (global install)",
     markers: [/\/lib\/node_modules\//],
     uninstallCommand: { command: "npm", args: ["uninstall", "-g", SELF_PACKAGE_NAME] },
-    updateCommand: {
-      command: "npm",
-      args: ["install", "-g", `${SELF_PACKAGE_NAME}@latest`],
-    },
   },
   {
     id: "pnpm",
     label: "pnpm (global install)",
     markers: [/\/pnpm\/global\//, /\/\.local\/share\/pnpm\//, /\/Library\/pnpm\//],
     uninstallCommand: { command: "pnpm", args: ["remove", "-g", SELF_PACKAGE_NAME] },
-    updateCommand: {
-      command: "pnpm",
-      args: ["add", "-g", `${SELF_PACKAGE_NAME}@latest`],
-    },
   },
   {
     id: "bun",
     label: "bun (global install)",
     markers: [/\/\.bun\/install\/global\//],
     uninstallCommand: { command: "bun", args: ["remove", "-g", SELF_PACKAGE_NAME] },
-    updateCommand: {
-      command: "bun",
-      args: ["add", "-g", `${SELF_PACKAGE_NAME}@latest`],
-    },
   },
   {
     id: "homebrew",
     label: "Homebrew",
     markers: [/\/Cellar\/make-docs\//],
     uninstallCommand: { command: "brew", args: ["uninstall", "make-docs"] },
-    updateCommand: { command: "brew", args: ["upgrade", "make-docs"] },
   },
 ];
 

@@ -33,6 +33,7 @@ const { withStoreDatabase } = await import("../src/store");
 const { compareStoredRoot } = await import("../src/store/root-path-match");
 const {
   getInstallationCheckoutId,
+  readInstallationStatus,
   recoverInstallationOperation,
   withInstallationDatabase,
   withInstallationOperation,
@@ -56,21 +57,53 @@ function deadPid(): number {
   return spawnSync(process.execPath, ["-e", ""]).pid!;
 }
 
+function failedOperation() {
+  const parent = platform.describePath(createTempDir("make-docs-w32-p3-lock-")).canonicalPath;
+  roots.push(parent);
+  const store = path.join(parent, "store");
+  vi.stubEnv("MAKE_DOCS_HOME", store);
+  withStoreDatabase(store, () => undefined);
+  const root = path.join(parent, "locked");
+  mkdirSync(path.join(root, ".make-docs"), { recursive: true });
+  writeFileSync(path.join(root, ".make-docs/config.yaml"), "projectId: locked-project\n");
+  getInstallationCheckoutId(root, store);
+  expect(() => withInstallationOperation(root, "test.change", () => { throw new Error("stop"); }, { storeRoot: store })).toThrow(/Failed operation/);
+  const operationId = withInstallationDatabase(root, (db) => (db.prepare("SELECT operation_id FROM installation_operations WHERE status='failed'").get() as { operation_id: string }).operation_id, { storeRoot: store, readOnly: true });
+  const locks = () => withInstallationDatabase(root, (db) => db.prepare("SELECT root_path FROM installation_locks ORDER BY root_path").all(), { storeRoot: store, readOnly: true });
+  const insertLock = (lockPath: string, token: string) => withInstallationDatabase(root, (db) => db.prepare("INSERT INTO installation_locks VALUES (?,?,?,?,?)").run(lockPath, token, deadPid(), platform.hostname, "2026-11-22T00:00:00.000Z"), { storeRoot: store });
+  return { root, store, operationId, insertLock, locks };
+}
+
 describe("W32 R0 P3 recover and doubtful lock paths", () => {
+  it("rechecks the owner after a successful preview and preserves an active writer", () => {
+    const { root, store, operationId, insertLock, locks } = failedOperation();
+    insertLock(root, "prior-token");
+    const recover = (dryRun: boolean) => recoverInstallationOperation(root, operationId, "rollback", dryRun, store);
+    expect(recover(true).status).toBe("ready");
+    withInstallationDatabase(root, db => db.prepare("UPDATE installation_locks SET token=?, pid=?")
+      .run("live-token", process.pid), { storeRoot: store });
+    expect(readInstallationStatus(root, store)).toMatchObject({ status: "writer-active" });
+    expect(() => recover(false)).toThrow(/still active/);
+    expect(recover(true)).toMatchObject({ status: "blocked", changes: [], writerProblem: "writer-active" });
+    expect(locks()).toEqual([{ root_path: root }]);
+  });
+
+  it("refuses an unknown owner even with a dead local PID and does not echo control characters", () => {
+    const { root, store, operationId, insertLock, locks } = failedOperation();
+    insertLock(root, "other-host");
+    withInstallationDatabase(root, db => db.prepare("UPDATE installation_locks SET hostname=?")
+      .run("other-host\nforged action"), { storeRoot: store });
+    const status = readInstallationStatus(root, store);
+    expect(status.status).toBe("ownership-unverified");
+    expect(status.nextAction).not.toMatch(/forged|--resume|--rollback/);
+    expect(recoverInstallationOperation(root, operationId, "rollback", true, store))
+      .toMatchObject({ status: "blocked", changes: [], nextAction: status.nextAction });
+    expect(() => recoverInstallationOperation(root, operationId, "rollback", false, store)).toThrow(/cannot verify/);
+    expect(locks()).toEqual([{ root_path: root }]);
+  });
+
   it("keeps a lock that matches only on doubt, and deletes a dead lock that matches by the platform key", () => {
-    const parent = platform.describePath(createTempDir("make-docs-w32-p3-lock-")).canonicalPath;
-    roots.push(parent);
-    const store = path.join(parent, "store");
-    vi.stubEnv("MAKE_DOCS_HOME", store);
-    withStoreDatabase(store, () => undefined);
-    const root = path.join(parent, "locked");
-    mkdirSync(path.join(root, ".make-docs"), { recursive: true });
-    writeFileSync(path.join(root, ".make-docs/config.yaml"), "projectId: locked-project\n");
-    getInstallationCheckoutId(root, store);
-    expect(() => withInstallationOperation(root, "test.change", () => { throw new Error("stop"); }, { storeRoot: store })).toThrow(/Failed operation/);
-    const operationId = withInstallationDatabase(root, (db) => (db.prepare("SELECT operation_id FROM installation_operations WHERE status='failed'").get() as { operation_id: string }).operation_id, { storeRoot: store, readOnly: true });
-    const locks = () => withInstallationDatabase(root, (db) => db.prepare("SELECT root_path FROM installation_locks ORDER BY root_path").all(), { storeRoot: store, readOnly: true });
-    const insertLock = (lockPath: string, token: string) => withInstallationDatabase(root, (db) => db.prepare("INSERT INTO installation_locks VALUES (?,?,?,?,?)").run(lockPath, token, deadPid(), platform.hostname, "2026-11-22T00:00:00.000Z"), { storeRoot: store });
+    const { root, store, operationId, insertLock, locks } = failedOperation();
 
     const doubtful = root.toUpperCase();
     unresolvable.add(doubtful);

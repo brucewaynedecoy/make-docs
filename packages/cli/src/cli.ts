@@ -1,6 +1,6 @@
 import { joinNextActions, projectFolderNextAction } from "./project-folder-next-action";
 import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationReport } from './store/installation-state';
-import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation } from "./store/installation-state";
+import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation, validateInstallationStoreRoot } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
 import { makeDocsInvocation } from "./self/invocation";
@@ -9,6 +9,7 @@ import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { confirm, isCancel, note, select } from "@clack/prompts";
+import { noteSetupChange, runWithSetupStop, setupRunIsActive, stopOnCancel } from "./setup-stop";
 import { formatAgenticSkillFileRole } from "./agentic-skill-roles";
 import { runBackupCommand } from "./backup";
 import {
@@ -36,16 +37,16 @@ import {
   type HarnessMethodSelection,
 } from "./harness-access";
 import {
-  applyInstallPlan,
   findReviewableManagedFileConflicts,
   validatePlannedInstallationLedger,
   planInstall,
 } from "./install";
-import { loadManifest, validateAndMigrateManifest, RETIRED_PLAYBOOK_CONTRACT_PATH } from "./manifest";
+import { loadManifest, validateAndMigrateManifest } from "./manifest";
+import { applyProjectPlan } from "./project-apply";
+import { installedAssetsNextAction } from "./operations/installed-assets";
 import {
   getInstallPlanMigrationReviewBlock,
   Checkpoint9ReceiptProjectionError,
-  executeInstallPlanMigration,
   skillChangesLeftForSkillsSetup,
   skillChangesNextAction,
   setupFollowUpAction,
@@ -76,6 +77,7 @@ import {
 } from "./operations/migration-aliases";
 import {
   previewStoreCompatibilityBridge,
+  getStoreDatabasePath,
   resolveStoreRoot,
   classifyStoreCheckpoint9State,
   loadSqliteDriver,
@@ -450,6 +452,25 @@ async function runResolvedCli(
   priorProjectRecovery: SetupProjectRecoveryReview | null,
   priorProjectMutationApplied: boolean,
 ): Promise<void> {
+  const run = () => runCliCommand(resolvedLaunch, priorProjectRecovery, priorProjectMutationApplied);
+  const [command, subcommand] = resolvedLaunch.argv;
+  // With no command, `make-docs` can start the guided setup. Setup also calls itself again inside one run.
+  if (setupRunIsActive() || (command !== undefined && command !== "setup" && !command.startsWith("-"))) return run();
+  const setupCommand = command === "setup" && subcommand && !subcommand.startsWith("-") ? `setup ${subcommand}` : "setup";
+  const folder = resolvedLaunch.argv.includes("--target") ? " in the same project folder" : "";
+  await runWithSetupStop(run, { write: text => { output.write(text); }, next: `run \`${makeDocsInvocation()} ${setupCommand}\` again${folder}.` });
+  if (resolvedLaunch.argv.length === 0 && input.isTTY && output.isTTY) {
+    const { newerVersionLine } = await import("./self/version-check");
+    const line = await newerVersionLine({ terminal: true });
+    if (line) output.write(`${line}\n`);
+  }
+}
+
+async function runCliCommand(
+  resolvedLaunch: ReturnType<typeof resolveCliLaunchArgv>,
+  priorProjectRecovery: SetupProjectRecoveryReview | null,
+  priorProjectMutationApplied: boolean,
+): Promise<void> {
   const argv = resolvedLaunch.argv;
   // One run decides the name of a new project once. An earlier run in this process must not leak in.
   setupNewProjectName = null;
@@ -508,11 +529,25 @@ async function runResolvedCli(
     return;
   }
 
+  // The words decide here, not only the parsed options: a line that asks for a look never reaches the update below.
+  if (parsed.command === "update" && (parsed.dryRun || parsed.json || argv.includes("--dry-run") || argv.includes("--json"))) {
+    const { runUpdatePlanCommand } = await import("./self/update/command");
+    process.exitCode = await runUpdatePlanCommand({
+      dryRun: parsed.dryRun,
+      json: parsed.json,
+      write: (text) => { output.write(text); },
+      ...(parsed.targetDir ? { currentFolder: path.resolve(parsed.targetDir) } : {}),
+    });
+    return;
+  }
+
   if (parsed.command === "update") {
-    const { runToolUpdateCommand } = await import("./self");
-    await runToolUpdateCommand({
+    const { runUpdateCommand } = await import("./self/update/command");
+    process.exitCode = await runUpdateCommand({
       yes: parsed.yes,
-      ...(parsed.targetDir ? { targetDir: path.resolve(parsed.targetDir) } : {}),
+      launch: resolvedLaunch.launch,
+      write: (text) => { output.write(text); },
+      ...(parsed.targetDir ? { currentFolder: path.resolve(parsed.targetDir) } : {}),
     });
     return;
   }
@@ -554,6 +589,7 @@ async function runResolvedCli(
       },
       ...(!parsed.json && output.isTTY ? { onReview: (review: string) => note(review, "This computer") } : {}),
     });
+    if (result.mutationState === "partial" || result.mutationState === "verified") noteSetupChange("computer", "The changes that you approved for your agent tools are there.");
     let genericPlan: GenericMcpSetupPlan | null = null;
     if (parsed.genericMcpClient) {
       genericPlan = prepareGenericMcpSetup({
@@ -570,6 +606,7 @@ async function runResolvedCli(
             inactive: "No",
             withGuide: true,
           });
+          stopOnCancel(answer);
           approved = !isCancel(answer) && Boolean(answer);
         }
         if (approved || !genericPlan.changed) genericPlan = applyGenericMcpSetup(genericPlan);
@@ -652,6 +689,18 @@ async function runResolvedCli(
       });
       return;
     }
+    // W38 R0 P4: an older Store is not opened above, so its installs look absent there. Setup must not start for them.
+    const olderInstall = readOlderStoreInstall(targetDir);
+    if (olderInstall) {
+      output.write([
+        `make-docs install detected in ${targetDir}.`,
+        "",
+        `The Store on this computer uses the older schema ${olderInstall.schemaVersion}. This Make Docs cannot show the details of the install before an update.`,
+        `Next: ${olderInstall.nextAction}`,
+        "",
+      ].join("\n"));
+      return;
+    }
     if (!input.isTTY || !output.isTTY) {
       output.write(
         [
@@ -676,20 +725,25 @@ async function runResolvedCli(
   if(parsed.command==='setup' && storeBridgePreview.storeState==='supported-legacy') {
     const schema=classifyStoreCheckpoint9State(storeRoot);
     if(schema.state==='supported-legacy' && schema.schemaVersion===9) {
+      // This refusal says that nothing changed, so it must come before the conversion (W38 R0).
+      validateInstallationStoreRoot(targetDir,storeRoot);
       // An input error of the machine step must stop setup before the Store changes. `--yes` is the only path that
       // converts with no further question, and its machine inputs are known now. Other errors stay where they are,
       // so the foreign claim stop still comes after the conversion (W36 MD10-K16).
       if(parsed.yes && !parsed.dryRun) await assertSetupSystemInputsBeforeStoreMigration({parsed,targetDir,storeRoot,jsonOutput});
       if(!jsonOutput) output.write('Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n');
       let approved=parsed.yes;
-      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); approved=!isCancel(answer)&&Boolean(answer); }
+      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); stopOnCancel(answer); approved=!isCancel(answer)&&Boolean(answer); }
       if(parsed.dryRun || !approved) {
         if(jsonOutput) writeCanonicalSetupResult({status:parsed.dryRun?'planned':'blocked',dryRun:parsed.dryRun,targetRoot:targetDir,storeBridge:storeBridgePreview,storeMutationState:'none',projectChanged:false,projectMutationState:'none',projectActions:[],failedCondition:parsed.dryRun?null:'Store migration was not approved.',nextAction:'Run make-docs setup --yes after reviewing the Store migration.'});
         if(!jsonOutput && !parsed.dryRun) output.write('Store migration was declined. No Store or project files changed.\n');
         return;
       }
       const converted=executeStoreCheckpoint9Migration({projectRoot:targetDir,storeRoot});
-      if('storeOnly' in converted) setupStoreMigration=storeMigrationReport(converted.migration);
+      if('storeOnly' in converted) {
+        setupStoreMigration=storeMigrationReport(converted.migration);
+        noteSetupChange('store',`It has the new schema 10 now. Backup: ${converted.migration.backupPath}`);
+      }
       if('storeOnly' in converted && !jsonOutput) output.write(`${converted.migration.conversion?.message}\nBackup: ${converted.migration.backupPath} (${converted.migration.backupDigest})\n`);
       storeBridgePreview=previewStoreCompatibilityBridge(storeRoot);
     }
@@ -722,6 +776,7 @@ async function runResolvedCli(
         { value: "cancel", label: "Cancel", hint: "Keep project files as they are." },
       ],
     });
+    stopOnCancel(choice);
     if (isCancel(choice) || choice === "cancel") {
       output.write("Setup cancelled. No project files changed.\n");
       return;
@@ -770,9 +825,11 @@ async function runResolvedCli(
         { value: "cancel", label: "Cancel", hint: "Keep all paths and Store rows as they are." },
       ],
     });
+    stopOnCancel(selected);
     if (isCancel(selected) || selected === "cancel") { output.write("Setup cancelled. No checkout path changed.\n"); return; }
     if (selected === "separate") {
       const approved = await confirm({ message: `Register ${targetDir} as a separate checkout for project ${checkoutMove.projectId}?`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
+      stopOnCancel(approved);
       if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout was registered.\n"); return; }
       const digest = checkoutMove.separateReviewDigest;
       if (!digest) throw new Error("Separate checkout registration is blocked. Preview again.");
@@ -781,6 +838,7 @@ async function runResolvedCli(
         callerReference: resolvedLaunch.launch.callerReference, cwd: targetDir, writesAllowed: true, storeRoot,
       }));
       const result = registration.value as {checkoutId: string};
+      noteSetupChange("store", `It lists this folder as a separate checkout (${result.checkoutId}).`);
       output.write(`Separate checkout registered: ${result.checkoutId}. Project files have not changed.\n`);
       return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
     }
@@ -788,8 +846,10 @@ async function runResolvedCli(
     const candidate = checkoutMove.candidates.find(item => item.checkoutId === sourceCheckoutId);
     if (!candidate?.available || !candidate.reviewDigest) throw new Error("The selected checkout move is blocked. Preview again.");
     const approved = await confirm({ message: `Move checkout ${sourceCheckoutId} from ${candidate.sourceRoot} to ${targetDir}? Review: ${candidate.reviewDigest}`, initialValue: false, active: "Yes", inactive: "No", withGuide: true });
+    stopOnCancel(approved);
     if (isCancel(approved) || !approved) { output.write("Setup cancelled. No checkout path changed.\n"); return; }
     const result = applyInstallationCheckoutMove(targetDir, sourceCheckoutId, candidate.source ?? candidate.sourceRoot!, candidate.reviewDigest, storeRoot);
+    noteSetupChange("store", `It has the new path of this checkout (${result.checkoutId}).`);
     output.write(`Checkout move completed: ${result.checkoutId}. Project files have not changed.\n`);
     return runCli(argv, priorProjectRecovery, priorProjectMutationApplied);
   }
@@ -840,6 +900,7 @@ async function runResolvedCli(
         })),
         initialValue: projectRecoveryReview.recommendation ?? undefined,
       });
+      stopOnCancel(selected);
       if (isCancel(selected)) {
         output.write("Setup cancelled. The unfinished project work was not changed.\n");
         return;
@@ -893,6 +954,7 @@ async function runResolvedCli(
         selectedMode!,
         storeRoot,
       );
+      noteSetupChange("project", `Setup ${selectedMode === "resume" ? "finished" : "undid"} the unfinished work of an earlier run.`);
       if (!jsonOutput) output.write(renderSetupProjectRecovery(recovered));
       return runCli(argv, recovered, true);
     } catch (error) {
@@ -1681,6 +1743,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(proceed);
     systemApproved = !isCancel(proceed) && Boolean(proceed);
   }
 
@@ -1696,6 +1759,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(proceed);
     projectApproved = !isCancel(proceed) && Boolean(proceed);
   }
 
@@ -1708,6 +1772,7 @@ async function runResolvedCli(
       inactive: "No",
       withGuide: true,
     });
+    stopOnCancel(answer);
     gitHooksDecision = answerSetupGitHooks(gitHooksDecision, !isCancel(answer) && Boolean(answer));
     setupGitHooks = { decision: gitHooksDecision, applied: null };
     if (gitHooksDecision.line) output.write(`${gitHooksDecision.line}\n`);
@@ -1720,6 +1785,7 @@ async function runResolvedCli(
   }
 
   let appliedStoreBridge = storeBridgePreview;
+  const storeWasThere = existsSync(getStoreDatabasePath(storeRoot));
   try {
     const checkpoint9 = executeStoreCheckpoint9Migration({
       projectRoot: targetDir,
@@ -1728,6 +1794,8 @@ async function runResolvedCli(
     if (!checkpoint9.setupMayContinue) {
       throw new Checkpoint9ReceiptProjectionError(checkpoint9);
     }
+    if (!storeWasThere) noteSetupChange("store", "Setup created it.");
+    else if (storeBridgePreview.changes.store.length > 0) noteSetupChange("store", `It has the new format now.${"migration" in checkpoint9 && checkpoint9.migration?.backupPath ? ` Backup: ${checkpoint9.migration.backupPath}` : ""}`);
     const observedStoreBridge = previewStoreCompatibilityBridge(storeRoot);
     appliedStoreBridge = {
       ...storeBridgePreview,
@@ -1810,6 +1878,7 @@ async function runResolvedCli(
         inactive: "No",
         withGuide: true,
       });
+      stopOnCancel(proceed);
       systemApproved = !isCancel(proceed) && Boolean(proceed);
     }
     if (!systemApproved) {
@@ -1890,6 +1959,7 @@ async function runResolvedCli(
           inactive: "No",
           withGuide: true,
         });
+        stopOnCancel(proceed);
         projectApproved = !isCancel(proceed) && Boolean(proceed);
       }
     }
@@ -1897,6 +1967,7 @@ async function runResolvedCli(
 
   const systemSetup = await applyPreparedSystemSetup(preparedSystemSetup);
   const appliedGenericMcpPlan = genericMcpPlan ? applyGenericMcpSetup(genericMcpPlan) : null;
+  if (preparedSystemSetup.changed || genericMcpPlan?.changed) noteSetupChange("computer", "The changes that you approved for this computer are there.");
   if (!jsonOutput && appliedGenericMcpPlan?.configuration) {
     output.write(renderGenericMcpSetupResult(appliedGenericMcpPlan));
   }
@@ -1917,6 +1988,7 @@ async function runResolvedCli(
   if (legacyState.sources.length) {
     const imported = importLegacyInstallationState(targetDir, storeRoot);
     projectPrerequisiteChanged = true;
+    noteSetupChange("project", "The install record of this project moved from its old file into the Store.");
     if (imported.recoveryRequired) {
       return runCli(argv, priorProjectRecovery, true);
     }
@@ -1972,6 +2044,7 @@ async function runResolvedCli(
           inactive: "No",
           withGuide: true,
         });
+        stopOnCancel(proceed);
         projectApproved = !isCancel(proceed) && Boolean(proceed);
       }
       if (!projectApproved) {
@@ -2001,34 +2074,20 @@ async function runResolvedCli(
       }
     }
   }
-  let applied: ReturnType<typeof applyInstallPlan>;
+  let applied: ReturnType<typeof applyProjectPlan>;
   try {
-    const scopedManagedRepair = existingManifest?.schemaVersion === 4 && legacyState.sources.length === 0 && !plan.actions.some(action => action.type === "remove-managed" && action.relativePath === RETIRED_PLAYBOOK_CONTRACT_PATH);
-    const deferredSkills = new Set(scopedManagedRepair ? skillChangesLeftNow() : []);
-    const scopedPlan = deferredSkills.size === 0 ? plan : {
-      ...plan,
-      actions: plan.actions.map(action => deferredSkills.has(action)
-        ? { ...action, type: "skip" as const, reason: skillChangesNextAction(deferredSkills.size, skillRouteTarget) }
-        : action),
-      desiredSkillFiles: [...(existingManifest?.skillFiles ?? [])],
-    };
-    applied = !scopedManagedRepair && !parsed.adopt && !freshInstallTarget &&
-        hasInstallMutation &&
-        completedRemovalHandoff.status !== "ready"
-      ? executeInstallPlanMigration({
-          projectRoot: targetDir,
-          storeRoot,
-          compatibility: compatibilityClassification,
-          installPlan: plan,
-          existingManifest,
-          projectHarnessConfig,
-        })
-      : applyInstallPlan({
-          targetDir,
-          plan: scopedPlan,
-          existingManifest,
-          projectHarnessConfig,
-        });
+    applied = applyProjectPlan({
+      targetDir,
+      storeRoot,
+      plan,
+      existingManifest,
+      compatibility: compatibilityClassification,
+      projectHarnessConfig,
+      changesExistingInstall: !freshInstallTarget && hasInstallMutation && completedRemovalHandoff.status !== "ready",
+      importedLegacyState: legacyState.sources.length > 0,
+      adopt: Boolean(parsed.adopt),
+      skillRouteTarget,
+    });
   } catch (error) {
     const failedCondition = error instanceof Error ? error.message : String(error);
     if (jsonOutput) {
@@ -2593,6 +2652,8 @@ function printInstallStatus(options: {
     lines.push("A manifest is present but could not be parsed.");
   }
   lines.push(...buildCompatibilitySummaryLines(classification));
+  const nextAction = manifest && classification.installedAssets ? installedAssetsNextAction(targetDir, manifest, classification.installedAssets) : null;
+  if (nextAction) lines.push("", `Next: ${nextAction}`);
   lines.push(
     "",
     "Bare `make-docs` never syncs an existing install.",
@@ -2913,6 +2974,18 @@ function getSelectionOverrideFlags(parsed: ParsedArgs): string[] {
   return flags;
 }
 
+/**
+ * The value of a flag. A flag in the place of a value must never turn into the value: in
+ * `--target --dry-run`, the person asks for a look only. The parser stops before anything runs.
+ */
+function takeFlagValue(args: string[], flag: string, what: string, hint = ""): string {
+  const value = args.shift();
+  if (!value?.trim() || value.startsWith("-")) {
+    throw new Error(`\`${flag}\` needs ${what} after it. Nothing changed.${hint ? ` ${hint}` : ""}`);
+  }
+  return value;
+}
+
 function parseArgs(argv: string[]): ParsedArgs {
   const parsed: ParsedArgs = {
     dryRun: false,
@@ -2968,6 +3041,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         case "--yes":
           parsed.yes = true;
           break;
+        case "--dry-run":
+        case "--json":
+          if (parsed.command !== "update") throw new Error(`Unknown argument: ${arg}`);
+          parsed[arg === "--json" ? "json" : "dryRun"] = true;
+          break;
         case "--remove-store":
           if (parsed.command !== "uninstall") throw new Error("--remove-store is valid only with make-docs uninstall.");
           parsed.removeStore = true;
@@ -2976,7 +3054,7 @@ function parseArgs(argv: string[]): ParsedArgs {
           if (parsed.command !== "update") {
             throw new Error("`--target` is not valid with `make-docs uninstall`; it removes the machine-level footprint, not a project.");
           }
-          parsed.targetDir = args.shift();
+          parsed.targetDir = takeFlagValue(args, "--target", "a folder", "When the name of the folder starts with `-`, put `./` in front of it.");
           break;
         default:
           throw new Error(`Unknown argument: ${arg}`);
@@ -3012,7 +3090,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     const arg = args.shift();
     switch (arg) {
       case "--target":
-        parsed.targetDir = args.shift();
+        parsed.targetDir = takeFlagValue(args, "--target", "a folder", "When the name of the folder starts with `-`, put `./` in front of it.");
         break;
       case "--dry-run":
         parsed.dryRun = true;
@@ -3145,8 +3223,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--generic-mcp-client": {
-        const value = args.shift();
-        if (!value) throw new Error("`--generic-mcp-client` requires a stable local client label.");
+        const value = takeFlagValue(args, "--generic-mcp-client", "a stable local client label");
         parsed.genericMcpClient = value;
         break;
       }
@@ -3171,10 +3248,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         parsed.noSkills = true;
         break;
       case "--skill-manifest": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--skill-manifest` requires a file path.");
-        }
+        const value = takeFlagValue(args, "--skill-manifest", "a file path", "When the name of the file starts with `-`, put `./` in front of it.");
         parsed.skillsManifest = value;
         break;
       }
@@ -3187,10 +3261,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--selected-skills": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--selected-skills` requires a comma-separated value, `all`, or `none`.");
-        }
+        const value = takeFlagValue(args, "--selected-skills", "a comma-separated value, `all`, or `none`");
         parsed.selectedSkillsValue = value;
         break;
       }
@@ -3216,10 +3287,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         break;
       }
       case "--project-resources": {
-        const value = args.shift();
-        if (!value) {
-          throw new Error("`--project-resources` requires a comma-separated value, `all`, or `none`.");
-        }
+        const value = takeFlagValue(args, "--project-resources", "a comma-separated value, `all`, or `none`");
         parsed.projectResources = parseProjectResourcesValue(value);
         break;
       }
@@ -4273,7 +4341,7 @@ const COMMAND_SUMMARIES: Readonly<Record<Command, string>> = {
   resource: "List, read, or copy Make Docs system resources.",
   ...OPERATION_GROUP_SUMMARIES,
   mcp: "Serve Make Docs tools to agents over MCP.",
-  update: "Update the installed make-docs tool.",
+  update: "Update Make Docs on this computer: the tool, the Store, and your projects.",
   uninstall: "Remove make-docs from this computer.",
 };
 
@@ -4351,6 +4419,7 @@ Examples:
   make-docs backlog snapshot --target-root .
   make-docs lifecycle list
   make-docs check prd
+  make-docs update --dry-run
   make-docs mcp
 
 Use --help or -h with a group to list its commands.
@@ -4599,20 +4668,36 @@ Examples:
     case "update":
       output.write(`make-docs update
 
-Update the make-docs tool on this computer. This is a machine-level change.
-It finds the package manager that installed make-docs and asks it to update.
-When it cannot tell which one, it prints the exact command instead.
-With npx, pnpm dlx, or bunx, nothing is installed, so there is nothing to
-update. Each run also updates the Make Docs Store format when needed. When this
-folder has an install from before version 2, it first asks how to move it.
+Update Make Docs on this whole computer: each copy of the tool, the Store, and
+each project that is safe to update. It shows one plan and asks one question.
+Nothing changes before your Yes. Only a person in a terminal can approve it.
+
+The first time, from a version before 2.2.2, use this command:
+  npx -y @brucewaynedecoy/make-docs@latest update
+
+It lists each project that needs you, with one reason and one next step. It
+never commits, and it never changes your own text, your agent settings, or your
+Skill files. You can run it again at any time. It does only what is left.
+
+Without a terminal, or when an agent starts it, it shows the plan only.
 
 Usage:
-  make-docs update [--target <dir>] [--yes] [--help]
+  make-docs update [--target <dir>] [--dry-run] [--json] [--yes] [--help]
 
 Options:
-  --target <dir>                   Check this project folder for an install from before version 2.
-  --yes                            Skip questions that are not about safety.
+  --target <dir>                   Also look at this folder. Default: the current folder.
+  --dry-run                        Show the whole plan and every next step. Change nothing.
+  --json                           Print the plan as one JSON object. Change nothing and ask nothing.
+  --yes                            Accepted for older scripts. It does not approve the update.
   --help, -h                       Show help for this command.
+
+Exit codes:
+  0  Done, no work is left, or --dry-run. Some projects can still need you.
+  1  A step failed, the Store cannot change now, or you answered No.
+  2  Work is left, and a person must approve it in a terminal.
+
+\`make-docs\` with no command looks for a newer version at most once in 24 hours.
+To turn that off, set MAKE_DOCS_UPDATE_CHECK=off.
 
 To change a project's install, use \`make-docs setup\` or \`make-docs setup reconfigure\`.
 `);

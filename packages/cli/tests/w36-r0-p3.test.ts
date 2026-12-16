@@ -327,7 +327,9 @@ it('#88: no message in packages/cli/src puts a folder path inside a command',asy
   // The one command under the exception: a test runs it, and the shipped doctor reference names it.
   'src/operations/project/doctor/index.ts: quote function: singleQuote(root',
   "src/operations/project/doctor/index.ts: shell quotes: .replace(/'/g",
-  // Machine argument lists. No text holds them: `recovery.argv`, and the arguments of the Copilot hook run.
+  // Machine argument lists. No text holds them: `recovery.argv`, the arguments of the Copilot hook run, and the
+  // start of a newer version by `make-docs update`.
+  'src/self/update/command.ts: argument array: "--target", currentFolder',
   'src/operations/installed-assets.ts: argument array: "--target", targetRoot',
   'src/store/agent-hook-runs.ts: argument array: "--target-root", root',
   // The words that the person typed, in the text of an unknown command.

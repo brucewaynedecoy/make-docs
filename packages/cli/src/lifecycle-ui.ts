@@ -1,5 +1,6 @@
 import { stdin as input, stdout as output } from "node:process";
 import { confirm, intro, isCancel, note, outro } from "@clack/prompts";
+import { stopOnCancel } from "./setup-stop";
 import type {
   AuditPathMetadata,
   AuditPluginSelectionReview,
@@ -521,5 +522,6 @@ async function confirmLifecycleCheckpoint(options: {
     withGuide: true,
   });
 
+  stopOnCancel(proceed);
   return !(isCancel(proceed) || !proceed);
 }

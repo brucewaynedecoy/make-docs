@@ -10,7 +10,7 @@ import { StoreAccessStateError, withoutRepeatedNextAction } from "../src/operati
 import { CLI_STORE_MAINTENANCE_VERSIONS } from "../src/operations/setup/store-ops";
 import { renderStoreClean } from "../src/run/setup-store";
 import { STORE_MIGRATIONS, STORE_WRITE_GUARD_LIMIT, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
-import { STORE_LEGACY_SCHEMA_NEXT_ACTION } from "../src/store/installation-state";
+import { legacyStoreNextAction } from "../src/store/installation-state";
 import { removeGlobalStore } from "../src/store/lifecycle";
 import { checkStore, cleanStore, defaultStoreMaintenanceEnvironment } from "../src/store/maintenance";
 import { runToolUninstallCommand } from "../src/self/uninstall-tool";
@@ -19,7 +19,7 @@ import { FIXTURE_NOW, FIXTURE_VERSIONS, STORE_MAINTENANCE_FIXTURES, makeFixtureE
 
 /**
  * W32 R0 P5 wording fixes found on a copy of a real Store: each Store refusal
- * states its next action once, a legacy schema names `make-docs setup`, a
+ * states its next action once, a legacy schema names `make-docs update`, a
  * setup name refusal names the project name, status states the write guard
  * limit (PRD 38 R-WRITE-GUARD-6), and help says who runs the Store commands.
  */
@@ -94,7 +94,7 @@ describe("W32 R0 P5 Store wording", () => {
     expect(count(refusal.message, "Do not write the Store.")).toBe(1);
   }, 60_000);
 
-  it("names make-docs setup for a Store at a legacy schema", () => {
+  it("names make-docs update for a Store at a legacy schema", () => {
     mkdirSync(store, { recursive: true });
     const db = new DatabaseSync(path.join(store, "store.db"));
     for (const migration of STORE_MIGRATIONS.filter((candidate) => candidate.version <= 6)) {
@@ -107,8 +107,8 @@ describe("W32 R0 P5 Store wording", () => {
     const refusal = JSON.parse(result.stdout || result.stderr) as { code: string; message: string; reason: string; nextAction: string };
     expect(refusal.code).toBe("store-unavailable");
     expect(refusal.reason).toContain("supported legacy schema 6");
-    expect(refusal.nextAction).toBe(STORE_LEGACY_SCHEMA_NEXT_ACTION);
-    expect(count(refusal.message, STORE_LEGACY_SCHEMA_NEXT_ACTION)).toBe(1);
+    expect(refusal.nextAction).toBe(legacyStoreNextAction(6));
+    expect(count(refusal.message, legacyStoreNextAction(6))).toBe(1);
     expect(refusal.message).not.toContain("Restore access to the configured Make Docs Store");
   });
 

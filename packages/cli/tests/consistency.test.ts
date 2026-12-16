@@ -823,6 +823,9 @@ describe("risk register routing contract", () => {
       "R-052 A Hook Entry Lives in a File of the Person, With Limits That Setup Cannot Remove",
       "R-053 Evidence Current-View Findings and History Totals Grow With Event Volume",
       "R-054 A Changed Prepared Layout Has No Recovery Command",
+      "R-055 An Older `make-docs update` Can Still Fail for Some People",
+      "R-056 A Search for Copies Can Leave a Test Folder",
+      "R-057 One Yes Changes Many Projects",
     ]);
   });
 

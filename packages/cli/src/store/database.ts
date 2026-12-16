@@ -25,6 +25,7 @@ import { createRequire } from "node:module";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { platform, PlatformOperationError } from "../platform";
 import { getStoreDatabasePath } from "./paths";
+import { setupLocksWithoutProof } from "./dead-setup-lock";
 import { WORK_STORE_SINCE_SCHEMA, WORK_STORE_TABLE_NAMES, WORK_STORE_V8_STATEMENTS } from "./work-store-schema";
 import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9_STATEMENTS } from "./factory-store-schema";
 
@@ -897,8 +898,9 @@ export class StoreSchemaNewerError extends Error {
   readonly cliSchemaVersion: number;
   readonly issue: StoreIssue;
 
-  constructor(databaseSchemaVersion: number, cliSchemaVersion: number, databasePath: string) {
-    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.${newestStoreMinimumVersion(databasePath)} Install a release that explicitly supports schema ${databaseSchemaVersion}.` };
+  /** `readFrom` is the file that this error opens for its text. A read-only review gives its private copy. */
+  constructor(databaseSchemaVersion: number, cliSchemaVersion: number, databasePath: string, readFrom = databasePath) {
+    const issue: StoreIssue = { code: "schema-newer", path: databasePath, operation: "open Store", retryable: false, attempts: 1, waitedMs: 0, cause: `The Store uses schema version ${databaseSchemaVersion}, but this CLI supports up to version ${cliSchemaVersion}.${newestStoreMinimumVersion(readFrom)} Install a release that explicitly supports schema ${databaseSchemaVersion}.` };
     super(formatStoreIssue(issue));
     this.name = "StoreSchemaNewerError";
     this.databaseSchemaVersion = databaseSchemaVersion;
@@ -1995,6 +1997,7 @@ export function inspectStoreCheckpoint9Requirement(
 export function migrateStoreDatabaseAtCheckpoint9(
   storeRoot: string,
   journal: StoreCheckpoint9JournalEntry,
+  options: { passProvenDeadSetupLocks?: boolean } = {},
 ): StoreCheckpoint9MigrationResult {
   const classification = classifyStoreCheckpoint9State(storeRoot);
   if (
@@ -2015,7 +2018,7 @@ export function migrateStoreDatabaseAtCheckpoint9(
   try {
     startingVersion = readUserVersion(db);
     if (startingVersion > 0 && startingVersion < CURRENT_STORE_SCHEMA_VERSION) {
-      assertStoreBridgeInputSafe(db, startingVersion);
+      assertStoreBridgeInputSafe(db, startingVersion, options.passProvenDeadSetupLocks);
       backupPath = createVerifiedStoreBridgeBackup(db, databasePath, startingVersion);
     }
     if (startingVersion === CURRENT_STORE_SCHEMA_VERSION) {
@@ -2036,7 +2039,7 @@ export function migrateStoreDatabaseAtCheckpoint9(
     // The state check, every migration, the receipt, and the version bump share one transaction.
     runStoreMigrationTransaction(db, pending, {
       before: () => {
-        assertCheckpoint9StateInsideTransaction(db, databasePath, sourceVersion); assertStoreBridgeInputSafe(db,sourceVersion);
+        assertCheckpoint9StateInsideTransaction(db, databasePath, sourceVersion); assertStoreBridgeInputSafe(db,sourceVersion,options.passProvenDeadSetupLocks);
         if(sourceVersion===9) for(const statement of [...WORK_STORE_V8_STATEMENTS,...FACTORY_STORE_V9_STATEMENTS]) {
           const object=statement.match(/^CREATE (?:UNIQUE )?(INDEX|TRIGGER) ([a-z0-9_]+)/i);
           if(object && !db.prepare('SELECT 1 FROM sqlite_schema WHERE type=? AND name=?').get(object[1]!.toLowerCase(),object[2]!)) throw new Error(`Schema 9 required object ${object[2]} is missing.`);
@@ -2223,7 +2226,18 @@ function runStoreMigrationTransaction(
   }
 }
 
-function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number): void {
+/**
+ * `passProvenDeadSetupLocks` is for `make-docs update` only (PRD 38 R-LIFE-11, R-LIFE-12): a
+ * setup lock that is proven dead does not stop the change, and it stays with its recovery
+ * records. Every other lock then stops the change, also from schema 6 to 8.
+ */
+function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number, passProvenDeadSetupLocks = false): void {
+  if (passProvenDeadSetupLocks && sourceVersion >= 5) {
+    const machine = db.prepare("SELECT operation_id FROM tool_operations WHERE status='pending' AND operation NOT LIKE 'tool.%' LIMIT 1").get();
+    if (machine) throw new Error("Store migration requires quiescence: a setup of the agent tools has no saved result.");
+    const open = setupLocksWithoutProof(db);
+    if (open.length > 0) throw new Error(`Store migration requires quiescence: a setup can still run in ${open.map((lock) => `${lock.root_path} (process ${lock.pid} on ${lock.hostname})`).join(", ")}.`);
+  }
   // Only the W22 P5 bridge (schema 3 or 4 to 5) converts ledgers and needs a
   // quiet Store. Schema 5 and later migrations keep every row as it is, so a
   // stale lock or pending row stays recoverable after the upgrade.
@@ -2231,7 +2245,7 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number): v
     const claims=db.prepare("SELECT count(*) AS n FROM work_claims WHERE expires_at>?").get(new Date().toISOString()) as {n:number};
     const running=db.prepare("SELECT count(*) AS n FROM factory_assignments WHERE status='running'").get() as {n:number};
     const locks=db.prepare("SELECT count(*) AS n FROM installation_locks").get() as {n:number};
-    if(Number(claims.n)||Number(running.n)||Number(locks.n)) throw new Error('Store migration requires quiescence: finish live claims, running factory assignments and installation writers.');
+    if(Number(claims.n)||Number(running.n)||(!passProvenDeadSetupLocks&&Number(locks.n))) throw new Error('Store migration requires quiescence: finish live claims, running factory assignments and installation writers.');
   }
   if (sourceVersion < 3 || sourceVersion >= 5) return;
   const activeLocks = Number((db.prepare("SELECT COUNT(*) AS count FROM installation_locks").get() as { count: number | bigint }).count);

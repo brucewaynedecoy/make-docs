@@ -98,6 +98,9 @@ These requirements define the planner and apply contract for paths whose ownersh
 - R-INSTALL-PLAN-5 (MUST): every ledger that setup plans passes the unchanged ledger loader before any project or Store write; the loader is not relaxed. A planned ledger that fails is a defect: setup refuses before any write, names the path and the failed loader rule, and never saves it as a pending after-ledger. When the plan cannot give a path a coherent pair, setup refuses before any project or Store write, names the path, and names the blocker; known cases are a configured bootstrap router with no earlier records that must keep its bytes, and the adoption of a resource whose type is not in the published selection. Existing removal rules for paths that the profile no longer configures are unchanged and leave both records present and coherent, or both absent. A ledger that an operation saved earlier is checked again when recovery uses it ([PRD 38](38-global-store-and-project-state.md) R-XFER-11).
 - R-INSTALL-PLAN-6 (MUST): the planner never turns an absent resource selection into an explicit empty selection. Setup, reconfigure, and recovery resolve the selection by the one rule of [PRD 17](17-system-asset-materialization-and-local-bootstrap.md) R-RESOURCE-STATE-6: config is the desired-setting authority over the last applied ledger selection, and only an explicit current or saved choice can remove a body.
 
+- R-INSTALL-PLAN-7 (MUST): setup and `make-docs update` use one function that applies a reviewed plan to an existing project. The same project and the same choices give the same files and the same records. The function keeps the snapshot check between plan and write, the operation record, and the recovery data. `update` keeps the saved profile, Skills, resource selection, and agent tool methods, and it asks for none of them. This is a target requirement.
+- R-INSTALL-PLAN-8 (MUST): `update` writes only these changes in a project ([PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-16): the Make Docs block in a file that still matches its record, a whole managed file that still matches, a new file that was never on record and whose place is empty, the removal of an old managed file that still matches, and the change of a path in an approved named group. There are two such groups. The group for files that are already new changes only the record, with outcome 2 of R-INSTALL-PLAN-2 and no byte change. The group "Older Make Docs text, cause unknown" replaces older shipped text with the new text, with outcome 1 of R-INSTALL-PLAN-2: only the Make Docs block, or the whole managed file, and only for a path that the person approved on the screen and that still passes [PRD 18](18-compatibility-classification-and-migration-safety.md) R-UPGRADE-CLASS-17 right before the write. This is the only case in which `update` writes over text that does not match its record. A recorded file that is missing is never made again, so that project needs the person. Every byte outside the block stays, also in a file with other line ends or no last line end. A file whose own text is not UTF-8 cannot keep every byte, so its project needs the person. A project config with no project ID also sends the project to the person, because the write would change the config. `update` saves no extra copy of text that it replaces: Git has that text, and the operation record keeps the old bytes. When the write of a project fails, the old bytes come back at once when the operation record proves them. One path with another result sends the whole project to the person, and nothing in it is written. This is a target requirement.
+
 ## Integrations
 
 - The install planner depends on upstream asset suppliers rather than scanning the repo directly: `createInstallPlan` in `packages/cli/src/planner.ts` resolves desired docs assets and desired skill assets before any diffing. This means the lifecycle subsystem owns reconciliation and safety policy, not asset generation itself.
@@ -250,8 +253,30 @@ R-ASSET-INSTALL-2 (MUST): layout preparation binds the exact source inventory, d
 - Rationale: A run that cannot succeed must not convert the Store first.
 - Source: [PRD 07](07-cli-command-surface-and-lifecycle.md) R-SETUP-CLI-39 and [w36-r0-p16.test.ts](../../packages/cli/tests/w36-r0-p16.test.ts) (the `#87` cases).
 
+### 2026-12-15 — W38 R0
+
+- Date: 2026-12-15
+- Coordinate: W38 R0
+- Affected requirement or section: new R-INSTALL-PLAN-7 and R-INSTALL-PLAN-8; the record outcomes of R-INSTALL-PLAN-2 stay the same.
+- Previous contract: Only setup applied a plan to an installed project. It can create a missing managed file again.
+- Replacement contract: Setup and `update` share one apply function. `update` has a short list of allowed changes, which includes the approved replacement of older shipped text, and updates a project as a whole or not at all.
+- Rationale: Two ways to write the same records would drift, and one Yes for many projects must have a narrow effect. These are target requirements.
+- Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
+### 2026-12-15 — W38 R0 P3
+
+- Date: 2026-12-15
+- Coordinate: W38 R0 P3
+- Affected requirement or section: R-INSTALL-PLAN-8.
+- Previous contract: Not specified: own text that is not UTF-8, a config with no project ID, the extra copy of replaced text, and the files after a failed write.
+- Replacement contract: The first two send the project to the person. `update` saves no extra copy, and a failed write puts the old bytes back when the operation record proves them.
+- Rationale: The whole project changes or nothing does, and no file appears that the screen did not show.
+- Source: [W38 R0 P3](../work/2026-12-15-w38-r0-one-command-update/03-projects.md).
+
 ## Source Anchors
 
+- [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md)
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [Upgrade Compatibility Classification design](../designs/2026-12-08-upgrade-compatibility-classification.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - `docs/designs/2026-08-12-make-docs-v2-product-boundary-and-missing-migration-recovery.md`

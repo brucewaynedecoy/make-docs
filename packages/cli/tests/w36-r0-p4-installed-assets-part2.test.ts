@@ -189,12 +189,16 @@ it("W36-I13: other managed assets use installed integrity; recorded Skill exposu
   manifest.files[file] = {sourceId:"skill:fixture",ownershipClass:"selected-skill",hash:hashText("fixture skill")};
   manifest.skillFiles.push(file);
   const exposure = ".agents/skills/exposure";
-  symlinkSync(path.join(root,"absent-payload"),path.join(targetDir,exposure));
-  manifest.files[exposure] = {sourceId:"skill:fixture",ownershipClass:"selected-skill",hash:hashText("exposure"),skillExposure:{skillName:"fixture",installName:"fixture",harness:"codex",scope:"project",canonicalPayloadPath:file,exposurePath:exposure,symlinkTarget:"absent-payload",preferredMode:"symlink",mode:"symlink"}};
+  symlinkSync("fixture",path.join(targetDir,exposure));
+  manifest.files[exposure] = {sourceId:"skill:fixture",ownershipClass:"selected-skill",hash:hashText("exposure"),skillExposure:{skillName:"fixture",installName:"fixture",harness:"codex",scope:"project",canonicalPayloadPath:path.posix.dirname(file),exposurePath:exposure,symlinkTarget:"fixture",preferredMode:"symlink",mode:"symlink"}};
   manifest.skillFiles.push(exposure);
   let result=classifyInstalledAssets(targetDir,manifest);
   expect(result.items.find(item=>item.path===file)).toMatchObject({trust:"trusted",integrity:"intact",freshness:"not-checked"});
   expect(result.items.find(item=>item.path===exposure)).toMatchObject({trust:"trusted",integrity:"not-checked",freshness:"not-checked"});
+  // W38 R0 P3: the link is read and not followed, and another target is not the recorded link.
+  rmSync(path.join(targetDir,exposure));symlinkSync(path.join(root,"absent-payload"),path.join(targetDir,exposure));
+  expect(classifyInstalledAssets(targetDir,manifest).items.find(item=>item.path===exposure)).toMatchObject({trust:"untrusted",integrity:"not-checked",missingProof:["skillExposure.linkTarget"]});
+  rmSync(path.join(targetDir,exposure));symlinkSync("fixture",path.join(targetDir,exposure));
   writeFileSync(path.join(targetDir,file),"edited skill");
   expect(classifyInstalledAssets(targetDir,manifest).state).toBe("conflict");
   expect(classifyInstalledAssets(targetDir,manifest).items.find(item=>item.path===file)?.integrity).toBe("edited");

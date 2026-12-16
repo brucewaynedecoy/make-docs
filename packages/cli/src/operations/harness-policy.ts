@@ -371,7 +371,9 @@ export function assertHarnessOperationAllowed(input: {
         code: "store-unsafe",
         operation: input.operation,
         reason: message(error),
-        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", input.targetRoot),
+        nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction :
+          typeof record.nextAction === "string" && record.nextAction ? record.nextAction :
+          projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", input.targetRoot),
         details: { projectRoot: input.targetRoot, priorCode: record.code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
       });
     }

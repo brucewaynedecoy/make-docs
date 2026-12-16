@@ -1,10 +1,10 @@
 /**
  * Tool self-management module (W18 R11 P3; PRD 39 R-SELF-1..3, R-MIG-2).
  *
- * Implements the top-level `update` and `uninstall` commands — machine-level
- * tool self-management, honest about the remote-execution posture — plus the
+ * Implements the top-level `uninstall` command — machine-level tool
+ * self-management, honest about the remote-execution posture — plus the
  * pre-v2 fingerprint detection and R-MIG-2 warning-and-choice flow consumed
- * by `update`, `setup`, and `setup reconfigure`.
+ * by `setup` and `setup reconfigure`. The `update/` folder has `update`.
  */
 
 export {
@@ -38,11 +38,5 @@ export {
   type ToolUninstallOptions,
   type ToolUninstallResult,
 } from "./uninstall-tool";
-
-export {
-  runToolUpdateCommand,
-  type ToolUpdateOptions,
-  type ToolUpdateResult,
-} from "./update-tool";
 
 export { makeDocsInvocation } from "./invocation";

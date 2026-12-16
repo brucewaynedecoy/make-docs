@@ -195,7 +195,7 @@ describe('W22 R1 checkout ownership proof', () => {
     expect(verification(f).rootPath).toBe(canonicalInstallationPath(f.root));
   });
 
-  it.skipIf(!process.env.MAKE_DOCS_RELEASED_205_BINARY)('released 2.0.5 refuses a further relocation after v2 evidence', () => {
+  it.skipIf(!process.env.MAKE_DOCS_RELEASED_205_BINARY)('released 2.0.5 refuses a further relocation before reading schema 10 evidence', () => {
     const f = fixture();
     const moved = move(f);
     reviewedMove(f, moved);
@@ -205,8 +205,10 @@ describe('W22 R1 checkout ownership proof', () => {
     const old = spawnSync(process.env.MAKE_DOCS_RELEASED_205_BINARY!, ['project', 'surface', 'ensure', 'artifacts'], {
       encoding: 'utf8', cwd: again, env: { ...process.env, MAKE_DOCS_HOME: f.store },
     });
-    expect(old.status, `${old.stdout}\n${old.stderr}`).not.toBe(0);
-    expect(`${old.stdout}\n${old.stderr}`).toMatch(/does not have verified installation evidence in the Store/i);
+    // The packed w22-r1 proof also exercises the evidence refusal on a genuine schema 6 Store.
+    expect(old.error).toBeUndefined();
+    expect(old.status).toBe(1);
+    expect(`${old.stdout}\n${old.stderr}`).toMatch(/schema version 10 is newer than supported version 6/i);
     expect(savedRows(f)).toEqual(before);
     expect(readFileSync(path.join(again, 'AGENTS.md'), 'utf8')).toBe(block('root rules\n', 'user root\n', '\nroot tail'));
   });

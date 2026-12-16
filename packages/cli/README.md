@@ -6,20 +6,23 @@ Your project knowledge stays in your repository. Make Docs keeps its own install
 
 ## Before you install or upgrade
 
-Read this section if you already use Make Docs, or if more than one computer uses the same Store. If this is your first install on one computer, go to [Install](#install).
+If this is your first install on one computer, go to [Install](#install).
 
-The Store is the `.make-docs` folder in your home folder, unless you set `MAKE_DOCS_HOME`. Version 2.2.0 changes the Store from schema 9 to schema 10. Version 2.1.2 and older can't open a schema 10 Store.
+**To upgrade from any older version,** close your agent apps, open a terminal, and run:
+
+```bash
+npx -y @brucewaynedecoy/make-docs@latest update
+```
+
+From version 2.2.2 on, the command is `make-docs update`. It shows one plan and asks one question. Then it updates each copy of the tool on this computer, the Store, and each project that is safe to update. It lists the projects that need you, with one next step for each. It never commits, and it never changes text that you wrote. Run it again at any time: it does only what is left.
+
+- **More than one computer:** run the command on each one. After the first one, commit and push, and run `git pull` in your projects on the next computer before you update it.
+- **The Store:** this is the `.make-docs` folder in your home folder, unless you set `MAKE_DOCS_HOME`. Version 2.2.0 changes it from schema 9 to schema 10. Make Docs makes a backup first. The change is one-way: version 2.1.2 and older can't open the Store after it. If computers share one Store folder, update the tool on all of them before you approve.
 
 **To stay on 2.1.2:**
 
 - Install that exact version: `npm install -g @brucewaynedecoy/make-docs@2.1.2`. With `npx`, use `npx @brucewaynedecoy/make-docs@2.1.2`.
-- Don't use `@latest` or a command with no version. Those select 2.2.0 or later.
-
-**To upgrade to 2.2.0 or later:**
-
-1. Upgrade Make Docs on every computer that shares the Store. Do this before you approve the Store change on any of them.
-2. Run `make-docs setup` on one computer. Setup asks before it changes the Store. It makes a backup, verifies the backup, and then moves the Store to schema 10.
-3. After that, 2.1.2 and older can't open the Store. Treat the upgrade as one-way. Make Docs gives no general way to move a Store back.
+- Don't use `@latest`, a command with no version, or `make-docs update`. Those select the newest version.
 
 **What you wait for if you stay on 2.1.2:**
 
@@ -34,7 +37,7 @@ The Store is the `.make-docs` folder in your home folder, unless you set `MAKE_D
 - Fixes for how setup keeps or replaces the MCP key of each agent tool.
 - Clearer reports about checkouts and the Store.
 
-[Upgrading Make Docs](https://github.com/brucewaynedecoy/make-docs/blob/main/docs/assets/user/cli-upgrade-upgrading-make-docs.md) has the full steps and the messages you can see.
+[Upgrading Make Docs](https://github.com/brucewaynedecoy/make-docs/blob/main/docs/assets/user/cli-upgrade-upgrading-make-docs.md) explains the screens, what to do after a stop, and the messages you can see.
 
 ## Install
 
@@ -191,11 +194,14 @@ Learn more: [Using MCP with Agents](https://github.com/brucewaynedecoy/make-docs
 
 ### `update`
 
-`update` updates the Make Docs tool on this computer. It finds the package manager that installed the tool. When it can't tell which one, it prints the command for you to run. Read [Before you install or upgrade](#before-you-install-or-upgrade) first.
+`update` updates Make Docs on this whole computer: each copy of the tool, the Store, and each project that is safe to update. It shows one plan and asks one question. Only a person in a terminal can approve it. The first time, from a version before 2.2.2, use the `npx` command in [Before you install or upgrade](#before-you-install-or-upgrade).
 
 ```bash
+make-docs update --dry-run
 make-docs update
 ```
+
+The first command only shows the plan. When you run `make-docs` alone in a terminal, it looks for a newer version at most once a day. To turn that off, set `MAKE_DOCS_UPDATE_CHECK=off`.
 
 Learn more: [Upgrading Make Docs](https://github.com/brucewaynedecoy/make-docs/blob/main/docs/assets/user/cli-upgrade-upgrading-make-docs.md).
 

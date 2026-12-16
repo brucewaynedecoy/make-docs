@@ -2,7 +2,7 @@
 
 Machine-level global Store at `~/.make-docs/` for Make Docs operational state (W18 R10; PRD 38 `docs/prd/38-global-store-and-project-state.md`; designs `docs/designs/2026-07-01-global-store-and-project-state.md` and `docs/designs/2026-11-22-store-review-and-maintenance.md`).
 
-The Store holds **operational state only**: never shipped template assets, never project knowledge. Its presence or absence changes nothing about the local repository bootstrap (R-STORE-3). `bootstrapGlobalStore` (`bootstrap.ts`) writes only under the Store root and feeds nothing back into planning or apply. Its one caller today is the tool-level `make-docs update` (`packages/cli/src/self/update-tool.ts`). Project setup prepares and converts the Store through the installation state path (`installation-state.ts` `prepareStore`) instead.
+The Store holds **operational state only**: never shipped template assets, never project knowledge. Its presence or absence changes nothing about the local repository bootstrap (R-STORE-3). `bootstrapGlobalStore` (`bootstrap.ts`) writes only under the Store root and feeds nothing back into planning or apply. No command calls it today: `make-docs update` (`packages/cli/src/self/update/`) makes no Store, and it changes an existing one with `migrateStoreOnly` (`migration.ts`). Project setup prepares and converts the Store through the installation state path (`installation-state.ts` `prepareStore`) instead.
 
 ## Contents
 

@@ -1,0 +1,73 @@
+id	test	scope or reason	coverage
+A1	matrix A1	2.0.9 schema 6, ten files per project and all original operation fields	full
+A2	matrix A2 + D1	Both 2.1.1 and 2.1.2 on schema 9	full
+A3	matrix A3	Both 2.2.0 and 2.2.1 before Store conversion	full
+A4	matrix A4 + D2	2.2.0 and Mini with a completed project and a cancellation	full
+A5	matrix A5	One 2.1.2 copy on schema 10 alongside 2.2.1	full
+A6	matrix A6	Current tools, projects only, decline and retry	full
+A7	matrix A7 + D2	Cancellation before the first write	full
+A8	matrix A8	Failed setup stays unfinished while other projects advance	full
+A9	matrix A9	Pulled projects change records only, both copies current	full
+A10	matrix A10	Killed setup keeps its lock and partial files while other projects advance	full
+A11	matrix A11	Pulled files before schema 9 conversion, plus local files to update	full
+A12	matrix A12	Both PATH orders with one current copy and one old copy	full
+A13	matrix A13	No installed copy before or after, including repeat	full
+A14	matrix A14	Older committed branch with current tools and newer ledger	full
+A15	matrix A15 + D3	485 commits and 61 trees plus remote overlap in a separate start	full
+A16	matrix A16	After pull and after switching to the older branch	full
+A17	matrix A17 + D4	Four resume states plus process stops at the write boundaries	full
+A18	matrix A18	Old updater run first from each prefix	full
+A19	matrix A19	Only an edited project left, no question or write	full
+A20	matrix A20 + D5	All done, zero questions and no changes	full
+A21	matrix A21	Claim blocks conversion, names the project and preserves all bytes	full
+A22	matrix A22	Claim skips one project while another updates	full
+A23	D1 + D3	Four safe projects and a clean project Skill with recorded link, payload and selected Skill	full
+A24	D3	Pulled files stay byte-identical while their ledger advances	full
+A25	D3 + matrix A25	Older branch and restored text with full preview. Staged variant remains	partial
+A26	D2 + matrix A26	Done list, files, record and timestamps	full
+A27	D3 + matrix A27	Personal edits, untracked work and on-screen assurance	full
+A28	matrix A28	Unfinished merge and conflict in a managed file	full
+A29	matrix A29	Remote changes overlap managed files, including nested projects	full
+A30	D3	Unrelated remote changes, 485-commit gap, pull advice and successful fast-forward	full
+A31	D3 + matrix A31	Open branch named and all Git metadata preserved	full
+A32	D3	Two independent nested projects in ursa	full
+A33	D3 + packages/cli/tests/w38-r0-p4-words.test.ts	Listed linked tree, merge and record update, unlisted trees and Git advice. Guarded command after merge remains open	partial
+A34	matrix A34	Busy checkout and claim preserved while safe projects advance	full
+A35	D3 + packages/cli/tests/w38-r0-p3-links.test.ts + matrix A35	All six causes, including failed setup and missing router, plus links	full
+A36	D3	Gone folder counted with unchanged record	full
+A37	matrix A37	Disconnected drive counted separately and its record preserved	full
+A38	matrix A38	Current unregistered folder, exact plan membership, add instructions	full
+A39	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A12,A13	Copies, versions, owners, PATH order and npx exclusion. Discovery locations remain	partial
+A40	D4	One npm install per prefix with exact version, both manifests, package bytes and version output	full
+A41	scripts/smoke-pack.mjs + matrix A41	Source link, protected prefix and project dependency. Old Node remains	partial
+A42	A42	Real pnpm and Bun installs, exact commands, installed versions and repeat with no changes	full
+A43	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Newer executable, missing command and saved higher target never lead to an older install or repair command. A matching newer manifest and program remain open	partial
+A44	A44	Windows file locks with ConPTY and PowerShell. The locked copy stays at 2.2.1 and the update gives the retry command.	full
+A45	D5 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A1,A6	Dry runs on 6, 9 and 10. No, interrupt and EOF on each	full
+A46	D5	One question, then zero prompts and byte-identical repeat	full
+A47	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Single exact handover and offline fallback. Moving latest during a real run remains open	partial
+A48	packages/cli/tests/w38-r0-p2-update-apply.test.ts	Failed copy is named, older copy protects Store. Protected-prefix and packed failure matrix remain open	partial
+A49	packages/cli/tests/w38-r0-p2-update-apply.test.ts + packages/cli/tests/w38-r0-p3-apply-projects.test.ts	Rollback and continuation after a project write failure, refusal without the Store and loss between copies. Mid-project Store failure remains open	partial
+A50	D3 + packages/cli/tests/w38-r0-p3-apply-projects.test.ts + packages/cli/tests/w38-r0-p3-links.test.ts + matrix A1,A35	Missing file and 2.0.9 without resources. Record race and local resources remain	partial
+A51	D1 + matrix A13	Agent files unchanged and temporary npx entries named with setup system before Yes	full
+A52	packages/cli/tests/w38-r0-p2-update-apply.test.ts + scripts/smoke-pack.mjs	Approval flag, no terminal, JSON, agent, command rules, MCP tool list and aliases	full
+A53	D3 + D4 + packages/cli/tests/w38-r0-p3-links.test.ts	Setup and Skill reviews, release preview, branch merge, hard-link repair and recovery. Remaining remedies need independent cases	partial
+A54	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	End groups and older Skill counts. Complete screen ordering, counts and failure matrix remain open	partial
+A55	scripts/smoke-pack.mjs + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A71	Single JSON plan and exits 0, 1 and 2. Some optional fields unchecked	partial
+A56	packages/cli/tests/w38-r0-p3-apply-projects.test.ts	Repository grouping, add command, personal-edit warning and record-only omission	full
+A57	D3	Byte-level Git index, refs, objects, remotes and records. No process tracing	partial
+A58	A58 + D1 + packages/cli/tests/w38-r0-p2-update-apply.test.ts + matrix A1,A21,A22	Backup rows, live claims, and interrupted setup across a hostname change. Factory work and other lock variants remain	partial
+A59	D4 + packages/cli/tests/w38-r0-p2-update-apply.test.ts	Intent on 9 and 10, interrupted npm, unknown version after Yes, no duplicate install and no Store. Full kill matrix and live package manager remain open	partial
+A60	packages/cli/tests/w38-r0-p4-words.test.ts	Daily cache, failure, opt-out, unsafe cache and noninteractive contexts. Network privacy and timeout remain open	partial
+A61	packages/cli/tests/w38-r0-p4-words.test.ts	Pulled text, edited text and linked tree advice. Older branch wording remains open	partial
+A62	matrix A62	Schema-1 manifest listed for setup, one question for the safe projects	full
+A63	D1 + scripts/tests/update-acceptance.test.mjs	2.1.2 MCP refuses schema 10. Every table, version and other file unchanged, only SQLite shared memory and empty WAL allowed	full
+A64	A64	Same checkout and Store restored for parity. Full setup regression suite remains	partial
+A65	A65	Both READMEs, packed README, guides, notes, command index and update help	full
+A66	scripts/tests/fleet-states.test.mjs + scripts/tests/fleet-tools.test.mjs	Existing pinned starting-state proofs and guard controls. No full run here	full
+A67	README.md A67	Reviewed tarball on macOS, Linux and Windows	release step
+A68	README.md A68	Owner walk on Mini, Air and Studio	release step
+A69	README.md A69	Published latest followed by separately approved deprecation	release step
+A70	scripts/tests/fleet-tools.test.mjs + scripts/tests/update-acceptance.test.mjs	Escape controls and system link traversal guard. Independent updater discovery and outside-access audit remain open	partial
+A71	matrix A71	Fixed plan groups, reasons, copies and Store across all fleet starts	full
+A72	A72 + packages/cli/tests/w38-r0-p4-words.test.ts	First setup in a PTY at all 12 questions. Unit check of stop text after earlier work. Recovery and other setup paths remain open	partial

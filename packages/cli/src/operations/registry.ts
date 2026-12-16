@@ -905,7 +905,9 @@ export function scopeStoreAccessFailure(error: unknown, operation: string, targe
       code: "store-unsafe",
       operation,
       reason: error instanceof Error ? error.message : String(error),
-      nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction : projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", targetRoot),
+      nextAction: record.pathClaim ? (record.pathClaim as {nextAction: string}).nextAction :
+          typeof record.nextAction === "string" && record.nextAction ? record.nextAction :
+          projectFolderNextAction("make-docs project state status", "and use its exact recovery action.", targetRoot),
       details: { projectRoot: targetRoot, priorCode: code, ...(record.pathClaim ? {pathClaim: record.pathClaim as any} : {}) },
     });
   }

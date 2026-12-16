@@ -1318,7 +1318,7 @@ personas:
         targetDir,
       ]);
 
-      expect(output).toContain("Setup cancelled. The unfinished project work was not changed.");
+      expect(output).toContain("Setup stopped. No later step ran.\n- This computer: no change.\n- Store: no change.\n- This project: no change.");
       expect(readFileSync(path.join(targetDir, "recovery-note.md"))).toEqual(before);
       expect(readInstallationStatus(targetDir).status).toBe("recovery-required");
     } finally {
@@ -2409,7 +2409,7 @@ Groups:
   factory      Run approved backlog work through workers and review.
   check        Check PRDs, decomposition output, performance evidence, and user test records. Changes nothing.
   mcp          Serve Make Docs tools to agents over MCP.
-  update       Update the installed make-docs tool.
+  update       Update Make Docs on this computer: the tool, the Store, and your projects.
   uninstall    Remove make-docs from this computer.
 
 Examples:
@@ -2422,6 +2422,7 @@ Examples:
   make-docs backlog snapshot --target-root .
   make-docs lifecycle list
   make-docs check prd
+  make-docs update --dry-run
   make-docs mcp
 
 Use --help or -h with a group to list its commands.
@@ -3891,22 +3892,23 @@ Use --help or -h with a group to list its commands.
     expect(error.message).toContain(`make-docs setup ${flag}`);
   });
 
-  test("top-level update reports without executing for remote execution and migrates the temp store", async () => {
+  test("top-level update with no terminal shows the plan, makes no Store, and looks only in the limit folder", async () => {
     const storeRoot = createTempDir("make-docs-update-store-");
     const targetDir = createTempDir();
     const previousStoreHome = process.env.MAKE_DOCS_HOME;
     process.env.MAKE_DOCS_HOME = storeRoot;
+    // The search for copies must not read the real computer of the person who runs the tests.
+    vi.stubEnv("MAKE_DOCS_UPDATE_SEARCH_LIMIT", targetDir);
+    setTTY(false);
 
     try {
-      // The vitest process path matches no persistent install-manager
-      // pattern, so update must degrade to reporting rather than executing a
-      // package-manager command; the store bootstrap targets the temp root.
       const output = await captureCliOutput(["update", "--yes", "--target", targetDir]);
 
-      expect(output.length).toBeGreaterThan(0);
+      expect(output).toContain("Nothing to update.");
       expect(runUninstallCommandMock).not.toHaveBeenCalled();
-      expect(existsSync(path.join(storeRoot, "store.db"))).toBe(true);
+      expect(existsSync(path.join(storeRoot, "store.db"))).toBe(false);
     } finally {
+      vi.unstubAllEnvs();
       if (previousStoreHome === undefined) {
         delete process.env.MAKE_DOCS_HOME;
       } else {
@@ -3952,15 +3954,15 @@ Use --help or -h with a group to list its commands.
     expect(error.message).toContain("`--target` is not valid with `make-docs uninstall`");
   });
 
-  test.each([["update"], ["uninstall"]])(
+  test.each([["update", "this whole computer"], ["uninstall", "machine-level"]])(
     "prints machine-level self-management help for %s without acting",
-    async (command) => {
+    async (command, scope) => {
       setTTY(false);
 
       const output = await captureCliOutput([command, "--help"]);
 
       expect(output).toContain(`make-docs ${command}`);
-      expect(output.replace(/\n/g, " ")).toContain("machine-level");
+      expect(output.replace(/\n/g, " ")).toContain(scope);
       expect(runUninstallCommandMock).not.toHaveBeenCalled();
     },
   );

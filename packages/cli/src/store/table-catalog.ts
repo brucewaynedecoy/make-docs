@@ -245,7 +245,7 @@ export const STORE_MAINTENANCE_PROOFS: readonly StoreMaintenanceProof[] = Object
     id: "package-manager-idle",
     title: "No package manager run is still active",
     check: "The metadata has a known `manager` (npm, pnpm, bun, or brew) and the `command` string that Make Docs ran. The process list of this host can be read in full, and no live process other than this check names that manager in any word (as a bare word, a path, or a `.js`, `.cjs`, `.sh`, or `.rb` file such as `npm-cli.js` or `brew.rb`) or names the make-docs package. A manager can change its process title, so any run of it counts, whatever its arguments. `binaryPath` is the Make Docs CLI path, not the manager, so the check never uses it. Children of the dead owner cannot be found after it exits, so they give no proof.",
-    source: "packages/cli/src/store/maintenance.ts packageManagerIdleProof and readProcessList (W32 R0 P4). The metadata comes from self/update-tool.ts and self/uninstall-tool.ts.",
+    source: "packages/cli/src/store/maintenance.ts packageManagerIdleProof and readProcessList (W32 R0 P4). The metadata comes from self/update/apply-copies.ts and self/uninstall-tool.ts.",
     proven: "The full process list holds no process that names the recorded manager or the make-docs package.",
     refuted: "A process names the manager or the make-docs package, so the row stays pending.",
     unknown: "Any doubt: the process list cannot be read or is empty, the metadata has no known `manager` or no `command`, or a process whose command line cannot be read could be the manager or its interpreter. The row stays pending, and the report says why.",
@@ -556,7 +556,7 @@ export const STORE_TABLE_CATALOG: readonly StoreTableCatalogEntry[] = Object.fre
     schemaStatus: "physical",
     columns: ["operation_id", "operation", "status", "pid", "hostname", "metadata_json", "started_at", "finished_at"],
     purpose: "Machine-wide tool operations (`tool.update`, `tool.uninstall`, `setup.system.harness`), machine harness receipts, the git hook record of each clone (`setup.git-hooks.receipt-current`), and the schema v5 bridge marker.",
-    writers: ["Tool operation journal (tool-operations.ts runRecordedToolOperation)", "Machine harness setup (harness-system-operations.ts, harness-integration-receipts.ts)", "Git hook setup and removal (git-hooks.ts applyGitHooks and applyGitHookRemoval)", "Schema v5 bridge"],
+    writers: ["Tool operation journal (tool-operations.ts runRecordedToolOperation, saveToolUpdateIntent, and finishToolUpdate)", "Machine harness setup (harness-system-operations.ts, harness-integration-receipts.ts)", "Git hook setup and removal (git-hooks.ts applyGitHooks and applyGitHookRemoval)", "Schema v5 bridge"],
     readers: ["Tool mutation", "Harness history", "Git hook setup, status, and removal", "Status", "Store maintenance", "Store removal guard", "Installation lock acquisition"],
     recordClass: "Store-canonical and non-rebuildable",
     rMinRows: [{ row: "`tool_operations`:", classCell: "Store-canonical while active; bounded history after terminal result" }],
@@ -939,6 +939,8 @@ export const STORE_NON_TABLE_RMIN_ROWS: readonly (StoreRMinRowClaim & { location
   { row: "Git hook run marks", classCell: "Short-lived mutation guard", location: "Store files `git-hook-runs/<digest>/started.json`, `pending.json`, and `working.json`, not a table." },
   { row: "Git hook run reports", classCell: "Historical evidence", location: "Store files `git-hook-runs/<digest>/last.json` and `foreground.json`, not a table." },
   { row: "Agent tool hook run marks", classCell: "Store-cached and rebuildable", location: "Store files `agent-hook-runs/<digest>.json`, not a table." },
+  // W38 R0 P4 (PRD 38 R-MIN-6): the cache of the daily version check of bare `make-docs`.
+  { row: "Version check cache", classCell: "Store-cached and rebuildable", location: "Store file `update-check.json`, not a table." },
 ]);
 
 /* ------------------------------------------------------------------------ */

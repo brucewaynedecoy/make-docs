@@ -53,6 +53,7 @@ The smoke script is therefore more than a tarball smoke test. Local mode gives b
 | `npm run smoke:pack` | Complete packaged end-to-end validation | Runs the local and online paths against one tarball. This is the required release proof. | `package.json`, `scripts/smoke-pack.mjs` |
 | Installed global-link matrix | Persistent package-manager installation | Installs the exact tarball into an isolated home, invokes the normal `make-docs` link with the repository unavailable, and proves that setup verifies the resolved declared package bin while unsafe links remain blocked. | `scripts/smoke-pack.mjs`, `packages/cli/src/harness-access/contract.ts`, `packages/cli/src/setup-system.ts` |
 | Package-runner spot checks | Manual packaged run | Use only when diagnosing runner-specific behavior beyond smoke-pack. The maintained automated proof is the tarball smoke run, not a persistent local CLI install. | `scripts/smoke-pack.mjs` |
+| `npm run test:fleet` | Starting states of the whole-computer update | Builds each state with the real published packages and proves it (R-FLEET-1). It runs by hand and for a release, not in a pull request check. | `scripts/fleet/`, `scripts/tests/fleet-states.test.mjs` |
 | Release guard fixtures | Maintainer release guards | Prove the release decision script and workflows on fixture git repositories with stubbed npm and GitHub lookups (R-RELEASE-GUARD-6). Planned; not yet a script. | `.github/workflows/`, `RELEASING.md` |
 
 For Performance Evidence Governance changes, the validation matrix also requires focused proof that the four stable resource URIs resolve to the intended upstream bytes, the packaged projection is generated rather than hand-edited, selected root dogfood matches upstream where parity is required, router pairs remain thin and byte-consistent where required, and installed-project resolution preserves the selected local-projection and machine-installed fallback precedence. This is resource-delivery proof, not benchmark execution or a new validator operation.
@@ -175,6 +176,17 @@ R-SKILL-PACK-4 (MUST): retain the tested package identity and observed results, 
 
 - R-PLATFORM-PROOF-6 (MUST): checkout-move candidate proof extends the existing fixed matrix rather than replacing it. Exercise the exact final 2.0.6 digest on real Windows, macOS, and Linux hosts with source unavailable and Node.js 24. Record exact runtime and package-manager versions. Retain persistent package-manager link, no-scripts, full smoke, installed CLI/MCP, native path, recovery, and Store-free continuation cases. Simulated path tests and development artifacts do not replace these results. Report every unrun required case as blocked unless R-PLATFORM-PROOF-3 has a valid explicit exception.
 
+## Whole-Computer Update Proof
+
+These requirements prove `make-docs update` ([PRD 39](39-cli-command-model-and-operation-registry.md) R-UPDATE). R-FLEET-1 and R-FLEET-2 have tools and tests in the [fleet](../../scripts/fleet/README.md). The others are target requirements.
+
+- R-FLEET-1 (MUST): the fleet makes test computers with a local npm server that serves the real published 2.0.9, 2.1.1, 2.1.2, 2.2.0, and 2.2.1 packages with pinned integrity, and later the candidate. A computer has two install folders with their own npm, agent files, a Store, and Git projects with a remote in a folder. The real old packages make each state. A state that needs a direct change of the test Store says so. A test proves that each state is what its name says.
+- R-FLEET-2 (MUST): the fleet works only in its own folder in the system temporary folder. It stops when the home, Store, npm, Git, or agent folder of a command is empty or outside that folder. A command that searches fixed system folders runs in a fleet only with a search list that is limited to the fleet.
+- R-FLEET-3 (MUST): before a release that changes `update`, every starting point passes with the reviewed package file on macOS and Linux, and the main rows pass on Windows. The test sends keys in a real terminal and counts commands and questions. A second question fails the test. A 2.1.x MCP server stays open during one update, refuses the new Store, and changes nothing.
+- R-FLEET-4 (MUST): before the npm approval of each release, a person walks the whole upgrade on real computers with the final package and counts the commands and the questions. [RELEASING.md](../../RELEASING.md) gets this step before the first release that needs it.
+- R-FLEET-5 (MUST): public `@latest` is tested right after the publication. Version 2.2.1 is deprecated only after that, and the deprecation text gives `npx -y @brucewaynedecoy/make-docs@latest update`.
+- R-FLEET-6 (MUST): the long fleet proof is not part of a normal pull request check. The fast checks of its tools run with the smoke harness.
+
 ## CI and release jobs
 
 After package detection, `build-candidate` packs one reviewed artifact independently of source tests. Linux `full-suite` uses four shards with three workers each and includes the safety files. `platform-contract` runs those files on four Windows shards with two workers each and one macOS shard with three workers. See [shard maintenance](09-dogfood-and-maintainer-operations.md#maintaining-ci-shards).
@@ -284,8 +296,20 @@ On a published release, `publish-npm.yml` runs `verify-tag` before four `test-cl
 - Rationale: Reduce duplicate work while preserving three-host coverage and separate timing evidence.
 - Source: [W37 plan](../plans/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/00-overview.md) and [measurements](../work/2026-12-14-w37-r0-under-5-minute-ci-and-workflows/evidence.md#timing-log).
 
+### 2026-12-15 — W38 R0
+
+- Date: 2026-12-15
+- Coordinate: W38 R0
+- Affected requirement or section: `Validation Matrix`; new `Whole-Computer Update Proof` (R-FLEET-1 to R-FLEET-6).
+- Previous contract: Upgrade proof used one project on one computer. No release step walked the whole upgrade of a person with many projects.
+- Replacement contract: A fleet of test computers proves each starting state with the real published packages, and each release has a walk by a person.
+- Rationale: No test ever had more than one project, so the cost of the 2.2.1 upgrade was found only after the release. These are target requirements.
+- Source: [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md) and the [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md).
+
 ## Source Anchors
 
+- [One Command Updates the Whole Computer design](../designs/2026-12-15-one-command-update.md)
+- [W38 R0 plan](../plans/2026-12-15-w38-r0-one-command-update/00-overview.md)
 - [Release Digest and Version Guards design](../designs/2026-12-08-release-digest-and-version-guards.md)
 - [W36 R0 plan](../plans/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/00-overview.md)
 - [W22 R1 checkout move and block ownership plan](../plans/2026-10-31-w22-r1-checkout-move-and-block-ownership/00-overview.md)

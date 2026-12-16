@@ -13,6 +13,7 @@ import {
   symbol,
 } from "@clack/prompts";
 import { MultiSelectPrompt, wrapTextWithPrefix } from "@clack/core";
+import { stopOnCancel } from "./setup-stop";
 import { styleText } from "node:util";
 import {
   CAPABILITY_DEPENDENCIES,
@@ -688,6 +689,7 @@ export async function promptForManagedFileConflictResolutions(
     ],
   });
 
+  stopOnCancel(batchResolution);
   if (isCancel(batchResolution)) {
     return null;
   }
@@ -750,6 +752,7 @@ export async function promptForManagedFileConflictResolutions(
         ],
       });
 
+      stopOnCancel(resolution);
       if (isCancel(resolution)) {
         return null;
       }
@@ -934,6 +937,7 @@ function createClackWizardRenderer(): WizardRenderer {
         ],
       });
 
+      stopOnCancel(result);
       if (isCancel(result)) {
         return "cancel";
       }
@@ -987,6 +991,7 @@ async function promptForCapabilities(
   syncPromptState();
 
   const result = await prompt.prompt();
+  stopOnCancel(result);
   if (isCancel(result)) {
     return null;
   }
@@ -1010,6 +1015,7 @@ async function promptForHarnesses(
     })),
   });
 
+  stopOnCancel(result);
   if (isCancel(result)) {
     return null;
   }
@@ -1042,6 +1048,7 @@ async function promptForOptions(
         inactive: "No",
       });
 
+  stopOnCancel(skillsResult);
   if (isCancel(skillsResult)) return null;
 
   let skillScope: InstallSelections["skillScope"] = options.skillScope;
@@ -1055,6 +1062,7 @@ async function promptForOptions(
       options: skillScopeOptions,
     });
 
+    stopOnCancel(scopeResult);
     if (isCancel(scopeResult)) {
       return null;
     }
@@ -1072,6 +1080,7 @@ async function promptForOptions(
       });
 
       const skillResult = await prompt.prompt();
+      stopOnCancel(skillResult);
       if (isCancel(skillResult)) {
         return null;
       }
@@ -1100,6 +1109,7 @@ async function promptForOptions(
         "Optional local copy for portability. It does not grant harness or Store access.",
     })),
   });
+  stopOnCancel(resourceProjection);
   if (isCancel(resourceProjection)) {
     return null;
   }

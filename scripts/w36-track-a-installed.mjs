@@ -86,9 +86,16 @@ async function trackACore() {
         try {
             setup(f, baseline);
             const before = native(f);
+            const initial = rows(f.env.MAKE_DOCS_HOME);
+            const blocked = ok(f, candidate, ['setup', 'system', '--yes', '--target', f.project, ...flags]);
+            assert.equal(blocked.status, 'recovery');
+            assert.deepEqual(rows(f.env.MAKE_DOCS_HOME), initial);
+            assert.deepEqual(native(f), before);
+            setup(f, candidate);
             const plan = ok(f, candidate, ['setup', 'system', '--dry-run', '--target', f.project, ...flags]);
-            ok(f, candidate, ['setup', 'system', '--yes', '--target', f.project, ...flags]);
+            assert.equal(ok(f, candidate, ['setup', 'system', '--yes', '--target', f.project, ...flags]).status, 'unchanged');
             const after = native(f);
+            assert.equal(realpathSync(after.command), realpathSync(candidate));
             assert.deepEqual(after.env, before.env);
             const client = new Client({ name: 'w36-r32-exact', version: '1' }, { capabilities: {} });
             await client.connect(new StdioClientTransport({ command: after.command, args: after.args, cwd: f.project, env: { ...f.env, ...after.env }, stderr: 'pipe' }));
@@ -304,28 +311,46 @@ try {
             finally {
                 rmSync(b.dir, { recursive: true, force: true });
             }
-            const status = ok(f, candidate, ['project', 'state', 'status', '--target-root', f.project, '--json']);
-            assert.equal(status.pathClaim.release.blocker, 'release-unavailable-in-this-version');
-            const claim = status.pathClaim;
+            const getClaim = () => ok(f, candidate, ['project', 'state', 'status', '--target-root', f.project, '--json']).pathClaim;
+            const files = () => ({ project: fileSnapshot(f.project), moved: fileSnapshot(saved) });
+            const original = files(), initial = rows(f.env.MAKE_DOCS_HOME);
+            const legacy = getClaim();
+            assert.deepEqual(legacy.release, { supported: false, blocker: 'store-conversion-needed' });
+            for (const command of [['setup'], ['setup', 'reconfigure']]) {
+                const plan = ok(f, candidate, [...command, '--dry-run', '--yes', '--target', f.project, '--json']);
+                assert.equal(plan.status, 'planned');
+            }
+            const remove = cli(f, candidate, ['setup', 'remove', '--yes', '--target', f.project]);
+            assert.notEqual(remove.status, 0);
+            assert.equal(remove.value.code, 'store-unavailable');
+            assert.match(remove.value.message, /make-docs update/);
+            assert.deepEqual(rows(f.env.MAKE_DOCS_HOME), initial);
+            assert.deepEqual(files(), original);
+            // Approval can convert the Store. It must never transfer this checkout.
+            const converted = cli(f, candidate, ['setup', '--yes', '--target', f.project, '--json']);
+            assert.notEqual(converted.status, 0);
+            assert.equal(converted.value.code, 'ownership-unverified');
+            const claim = getClaim();
+            assert.deepEqual(claim.holder, legacy.holder);
+            assert.deepEqual(claim.release, { supported: true, blocker: null });
+            assert.match(claim.nextAction, /project release preview/);
+            assert.deepEqual(converted.value.pathClaim, claim);
+            assert.deepEqual(files(), original);
             const alias = path.join(f.dir, 'alias');
             symlinkSync(f.project, alias, process.platform === 'win32' ? 'junction' : 'dir');
             for (const target of [f.project, alias]) {
                 const result = ok(f, candidate, ['project', 'checkout', 'preview', '--target-root', target, '--json']);
                 assert.deepEqual(result.pathClaim, claim);
             }
-            const unchanged = { project: fileSnapshot(f.project), moved: fileSnapshot(saved), rows: rows(f.env.MAKE_DOCS_HOME) };
+            const unchanged = rows(f.env.MAKE_DOCS_HOME);
             for (const command of [['setup'], ['setup', 'reconfigure'], ['setup', 'remove']]) {
                 const refused = cli(f, candidate, [...command, '--yes', '--target', f.project, ...(command.includes('remove') ? [] : ['--json'])]);
                 assert.notEqual(refused.status, 0);
-                if (command.includes('remove')) {
-                    assert.match(refused.text ?? JSON.stringify(refused.value), /release-unavailable-in-this-version/);
-                }
-                else {
-                    assert(refused.value.pathClaim, JSON.stringify({ command, refused }));
-                    assert.equal(refused.value.pathClaim.release.blocker, 'release-unavailable-in-this-version');
-                    assert(!/Run.*(?:state status|setup remove|store clean|--adopt)/.test(refused.value.pathClaim.nextAction));
-                }
-                assert.deepEqual({ project: fileSnapshot(f.project), moved: fileSnapshot(saved), rows: rows(f.env.MAKE_DOCS_HOME) }, unchanged);
+                assert.equal(refused.value.code, 'ownership-unverified');
+                assert.deepEqual(refused.value.pathClaim, claim);
+                assert(!/Run.*(?:state status|setup remove|store clean|--adopt)/.test(claim.nextAction));
+                assert.deepEqual(files(), original);
+                assert.deepEqual(rows(f.env.MAKE_DOCS_HOME), unchanged);
                 reports.push({ case: 'MD10-D3/W36-I15', command, refusal: refused.value ?? refused.text });
             }
             await transport(f, candidate, async (call) => { for (const name of ['project_state_status', 'checkout_register_preview', 'checkout_move_preview']) {

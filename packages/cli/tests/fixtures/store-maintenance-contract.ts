@@ -249,7 +249,7 @@ export const STORE_MAINTENANCE_FIXTURES: readonly StoreMaintenanceFixture[] = Ob
     title: "Tool operations: abandoned, live, remote, finished, and machine setup",
     proves: ["STORE-RULE-002", "STORE-LEFTOVER-002", "STORE-LEFTOVER-006"],
     seed(db, env) {
-      // binaryPath is the Make Docs CLI realpath, as self/update-tool.ts records it. It is not the package manager.
+      // binaryPath is the Make Docs CLI realpath, as self/uninstall-tool.ts records it. It is not the package manager.
       const metadata = { manager: "npm", command: "npm install -g @brucewaynedecoy/make-docs@latest", binaryPath: "/opt/homebrew/lib/node_modules/@brucewaynedecoy/make-docs/dist/index.js" };
       tool(db, "tool-abandoned", "tool.update", "pending", env.deadPid, env.hostname, metadata);
       tool(db, "tool-live", "tool.uninstall", "pending", env.livePid, env.hostname, metadata);

@@ -12,7 +12,9 @@ import { createExecutionContext } from "../src/operations/context";
 import { hasOperation, invokeOperation, listOperations } from "../src/operations/registry";
 import { OperationError } from "../src/operations/types";
 import { isOperationGroup, listRunCliAdapters, runRunCommand } from "../src/run/cli";
-import { runToolUninstallCommand, runToolUpdateCommand } from "../src/self";
+import { runToolUninstallCommand } from "../src/self";
+import { runUpdateCommand } from "../src/self/update/command";
+import { createSearchScope } from "../src/self/update/search-scope";
 import { bootstrapGlobalStore, getStoreDatabasePath } from "../src/store";
 import { createCompatibilityFixture } from "./compatibility-fixtures";
 import { cleanupTempDir, createTempDir, setTTY, writeMinimalManifest } from "./helpers";
@@ -427,7 +429,7 @@ describe("R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned 
     }
   });
 
-  test("`update` triggers the pre-v2 warning-and-choice flow against a v1 fixture", async () => {
+  test("`update` lists a pre-v2 folder for the person and asks no question about it (W38 R0)", async () => {
     const storeRoot = createTempDir("make-docs-reorg-store-");
     tempRoots.push(storeRoot);
     const fixture = await createCompatibilityFixture({
@@ -436,29 +438,21 @@ describe("R-TEST-4: pre-v2 migration safety, uninstall confirmation, and pruned 
       disposition: "migrate",
     });
     tempRoots.push(fixture.targetDir);
-    setTTY(false);
-    const exec = vi.fn(async () => ({ exitCode: 0 }));
-    const { lines, output } = createOutputCollector();
+    let text = "";
 
-    const result = await runToolUpdateCommand({
-      yes: false,
-      targetDir: fixture.targetDir,
-      storeRoot,
-      argv1: NPM_GLOBAL_ARGV1,
-      execPath: FAKE_EXEC_PATH,
-      realpath: identityRealpath,
-      exec,
-      output,
+    const exitCode = await runUpdateCommand({
+      terminal: false,
+      storeRoot: path.join(storeRoot, "store"),
+      currentFolder: fixture.targetDir,
+      scope: createSearchScope({ env: { MAKE_DOCS_UPDATE_SEARCH_LIMIT: storeRoot }, home: storeRoot }),
+      write: (part) => { text += part; },
     });
 
-    expect(result.status).toBe("cancelled-pre-v2");
-    expect(result.preV2.preV2).toBe(true);
-    expect(result.preV2Choice).toBe("cancel");
-    expect(exec).not.toHaveBeenCalled();
-    const rendered = lines.join("\n");
-    expect(rendered).toContain("A pre-v2 make-docs install was detected");
-    expect(rendered).toContain("will not silently upgrade");
-    // The pre-v2 install is left exactly as found.
+    expect(exitCode).toBe(0);
+    expect(text).toContain("This project has an install from before version 2.");
+    expect(text).toContain("make-docs setup` to back it up and move it.");
+    // The pre-v2 install is left exactly as found, and no Store is made.
+    expect(existsSync(path.join(storeRoot, "store"))).toBe(false);
     expect(JSON.parse(readFileSync(fixture.manifestPath, "utf8")).schemaVersion).toBe(1);
   });
 

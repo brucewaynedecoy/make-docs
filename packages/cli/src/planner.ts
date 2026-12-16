@@ -1,3 +1,5 @@
+import { publishedTextVersion } from "./self/update/published-texts";
+import { isCleanOwnedSkillCopy } from "./skill-exposure-proof";
 import { classifyInstalledAssets, installedAssetTrust, installedAssetMissingProof, installedAssetRecovery } from "./operations/installed-assets";
 import { planRetiredPathHelper, RETIRED_PATH_HELPER } from "./retired-path-helper";
 import { isDeepStrictEqual } from "node:util";
@@ -81,6 +83,7 @@ export async function createInstallPlan(options: {
   systemAssetMaterializationMode?: SystemAssetMaterializationMode;
   skillRegistry?: SkillRegistry;
   preserveExistingSkills?: boolean;
+  skipPreviousSkillContent?: boolean;
   operation?: "setup" | "setup.reconfigure" | "setup.sync";
   adopt?: boolean;
 }): Promise<InstallPlan> {
@@ -182,7 +185,9 @@ export async function createInstallPlan(options: {
     ? [...(existingManifest?.skillFiles ?? [])]
     : desiredSkillAssets.map((asset) => asset.relativePath);
   const desiredSkillFileSet = new Set(desiredSkillFiles);
-  const previousSkillContent = await getPreviousSkillContentByPath(existingManifest);
+  const previousSkillContent = options.skipPreviousSkillContent
+    ? new Map<string, FileContent>()
+    : await getPreviousSkillContentByPath(existingManifest);
   const allDesiredAssets: ResolvedInstallAsset[] = [
     ...desiredAssets,
     ...desiredSkillAssets,
@@ -339,7 +344,7 @@ export async function createInstallPlan(options: {
         const resolution = managedFileConflictResolutions?.[asset.relativePath];
         if (resolution === "skip") desiredFiles[asset.relativePath] = manifestEntry;
         if (resolution === "overwrite") forceManifestWrite = true;
-        actions.push({type: resolution ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : resolution === "skip" ? "Keep the edited file and its earlier recorded baseline; guarded commands remain blocked." : "You edited the managed block, even though it equals the running template. Review keep or overwrite."});
+        actions.push({type: resolution ? "noop" : "skip-conflict", relativePath: asset.relativePath, sourceId: asset.sourceId, content: asset.content, reviewedConflictResolution: resolution, reason: resolution === "overwrite" ? "Adopt a new managed baseline; history before adoption is unavailable." : resolution === "skip" ? "Keep the edited file and its earlier recorded baseline; guarded commands remain blocked." : "This file has the new text, but this computer's record is older. To overwrite it (reassert the block) updates only the record. The file does not change."});
         continue;
       }
     }
@@ -624,11 +629,11 @@ export async function createInstallPlan(options: {
       sourceId: asset.sourceId,
       content: getPlannedUpdateContent(asset, currentContent),
       contentHash: desiredHash,
-      reason: getManagedFileConflictSkipReason(
+      reason: `${olderTextNote(asset.relativePath, currentHash)}${getManagedFileConflictSkipReason(
         conflictClassification,
         conflictResolution,
         Boolean(manifestEntry),
-      ),
+      )}`,
     });
   }
 
@@ -1094,9 +1099,13 @@ export async function createSkillsOnlyInstallPlan(options: {
     ),
   );
 
+  // Only the Skills change here. The kept router and resource records name the version that wrote them.
+  const recordPackage = existingManifest && !proofPlan
+    ? { name: existingManifest.packageName, version: existingManifest.packageVersion }
+    : packageMeta;
   return {
-    packageName: packageMeta.name,
-    packageVersion: packageMeta.version,
+    packageName: recordPackage.name,
+    packageVersion: recordPackage.version,
     profile: existingManifest && !proofPlan ? resolveInstallProfile({...profile.selections, skillHarnesses:profile.selections.skillHarnesses ?? profile.selections.harnesses, harnesses:existingManifest.selections.harnesses}) : profile,
     systemAssetMaterialization:
       proofPlan?.systemAssetMaterialization ?? createSkillsOnlySystemAssetMaterializationPlan(),
@@ -1314,29 +1323,6 @@ function planDesiredSkillExposure(options: {
     reason:
       "Existing harness skill path is not a managed native exposure and will not be replaced automatically.",
   };
-}
-
-function isCleanOwnedSkillCopy(targetDir: string, asset: Pick<ResolvedSkillExposureAsset,"relativePath"|"skillExposure">, manifest: InstallManifest | null): boolean {
-  const absolute = relativePathToTarget(targetDir, asset.relativePath);
-  if (!manifest || !lstatSync(absolute).isDirectory()) return false;
-  const canonicalRoot = asset.skillExposure.canonicalPayloadPath;
-  const expected = Object.keys(manifest.files).filter(p => p.startsWith(canonicalRoot + "/"));
-  const files: string[] = [];
-  const visit = (directory: string): boolean => readdirSync(directory,{withFileTypes:true}).every(entry => {
-    const target=path.join(directory,entry.name);
-    const ownedPath=canonicalRoot+"/"+path.relative(absolute,target).split(path.sep).join("/");
-    if (entry.isDirectory()) return expected.some(p=>p.startsWith(ownedPath+"/")) && visit(target);
-    if (!entry.isFile()) return false;
-    files.push(target); return true;
-  });
-  if (!visit(absolute)) return false;
-  if (files.length !== expected.length) return false;
-  return files.every(p => {
-    if (!lstatSync(p).isFile()) return false;
-    const canonicalPath = canonicalRoot + "/" + path.relative(absolute, p).split(path.sep).join("/");
-    const entry = manifest.files[canonicalPath];
-    return entry !== undefined && hashText(readFileSync(p)) === entry.hash;
-  });
 }
 
 function planStaleSkillFile(options: {
@@ -1849,6 +1835,12 @@ function getManagedFileConflictOverwriteReason(
     case "templates":
       return "Overwrite existing conflicting template file.";
   }
+}
+
+/** Text that an earlier published version shipped is no edit of the person (PRD 18 R-UPGRADE-CLASS-15). */
+function olderTextNote(relativePath: string, currentHash: string | null): string {
+  const version = currentHash === null ? null : publishedTextVersion(relativePath, currentHash);
+  return version ? `This file has older Make Docs text (first in ${version}). The cause is unknown. ` : "";
 }
 
 function getManagedFileConflictSkipReason(
