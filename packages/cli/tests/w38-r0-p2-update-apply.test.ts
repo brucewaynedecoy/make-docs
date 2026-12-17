@@ -12,14 +12,14 @@ import { applyCopies } from "../src/self/update/apply-copies";
 import { applyStore } from "../src/self/update/apply-store";
 import type { ApprovedPlan } from "../src/self/update/apply-types";
 import { runUpdateCommand, runUpdatePlanCommand } from "../src/self/update/command";
-import { renderPlan } from "../src/self/update/render";
+import { renderBlocked, renderPlan } from "../src/self/update/render";
 import { renderEnd } from "../src/self/update/render-end";
 import { handOverToNewerVersion, HANDOVER_ENV } from "../src/self/update/handover";
 import { buildUpdatePlan, readBlockersAgain } from "../src/self/update/plan";
 import { packageManagerWorks } from "../src/self/update/manager-command";
 import { runProgram, stopProgram, type ProgramResult, type RunProgram } from "../src/self/update/programs";
 import { createSearchScope, type SearchScope } from "../src/self/update/search-scope";
-import { registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
+import { migrateStoreDatabaseAtCheckpoint9, registerStoreWriteGuard, STORE_MIGRATIONS } from "../src/store/database";
 import { isSameStoreFile, storeFileIdentity } from "../src/store/store-read-copy";
 import * as utils from "../src/utils";
 import { readPackageMeta } from "../src/utils";
@@ -330,6 +330,69 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
     expect(existsSync(store)).toBe(false);
   });
 
+  test.each([
+    ["npm", 'npm install --global --prefix . "@brucewaynedecoy/make-docs@2.1.2"'],
+    ["homebrew", "If Homebrew offers 2.1.2, run `brew upgrade make-docs`"],
+    ["pnpm", 'pnpm add --global "@brucewaynedecoy/make-docs@2.1.2"'],
+    ["bun", 'bun add --global "@brucewaynedecoy/make-docs@2.1.2"'],
+    ["volta", 'volta install "@brucewaynedecoy/make-docs@2.1.2"'],
+    ["project", 'install "@brucewaynedecoy/make-docs@2.1.2" with the project\'s package manager'],
+    ["link", "Leave the source link in place."],
+    ["unknown", "put its bin folder first on PATH"],
+  ] as const)("schema 9: stopped setup with 2.0.5 uses the exact reader for %s", async (owner, instruction) => {
+    makeStore(9);
+    addCopy("v24.1.0", "2.0.5");
+    addMachineSetup(deadProcess());
+    const review = await plan();
+    const first = review.copies.find((copy) => copy.onPath !== null)!;
+    expect(first.version).toBe("2.0.5");
+    // Recheck uses the approved inventory. Vary only ownership to isolate the recovery decision.
+    const copies = review.copies.map((copy) => copy === first ? { ...copy, owner } : copy);
+    const blockers = await readBlockersAgain({ ...review, copies }, store);
+    const step = blockers.find((entry) => entry.kind === "setup-running")!.nextAction;
+    expect(step).toContain(instruction);
+    if (owner === "npm") {
+      expect(step).toContain(prefixOf("v24.1.0"));
+      expect(review.store.blockers).toMatchObject([{ nextAction: step }]);
+    }
+    if (["homebrew", "project", "link", "unknown"].includes(owner)) {
+      expect(step).toContain('npm install --global "@brucewaynedecoy/make-docs@2.1.2"');
+      expect(step).toContain("separate Node.js 24 or newer installation");
+    }
+    expect(step).toContain("Verify that `make-docs --version` prints 2.1.2. Then run `make-docs setup system`");
+    expect(step).not.toMatch(/@latest|@2\.2\.|make-docs setup`/);
+    expect(schema()).toBe(9);
+    expect(toolRows()).toMatchObject([{ status: "pending" }]);
+  });
+
+  test.each(["v20.19.0", "v23.1.0"])("stopped setup leaves incompatible npm prefix %s alone", async (node) => {
+    makeStore(9);
+    addCopy(node, "2.0.5");
+    scope = createSearchScope({ env: { MAKE_DOCS_UPDATE_SEARCH_LIMIT: root, PATH: path.join(prefixOf(node), "bin") }, home: path.join(root, "home"), platform: "linux" });
+    addMachineSetup(deadProcess());
+    const review = await plan();
+    const step = review.store.blockers.find((entry) => entry.kind === "setup-running")!.nextAction;
+    expect(step).toContain("Leave the Node.js");
+    expect(step).toContain('npm install --global "@brucewaynedecoy/make-docs@2.1.2"');
+    expect(step).toContain("separate Node.js 24 or newer installation");
+    expect(step).toContain("put its bin folder first on PATH");
+    expect(step).toContain("Verify that `make-docs --version` prints 2.1.2");
+    expect(step).not.toMatch(/--prefix|admin rights|@latest/);
+    expect(await readBlockersAgain(review, store)).toContainEqual(expect.objectContaining({ kind: "setup-running", nextAction: step }));
+  });
+
+  test("a locked compatible prefix requires admin rights for the pinned reader", async () => {
+    makeStore(10);
+    addCopy("v24.1.0", "2.1.2");
+    scope.canWrite = () => false;
+    addMachineSetup(deadProcess());
+    const review = await plan();
+    const step = review.store.blockers.find((entry) => entry.kind === "setup-running")!.nextAction;
+    expect(step).toContain('In a terminal with admin rights, go to the npm folder and run `npm install --global --prefix . "@brucewaynedecoy/make-docs@2.2.2"`');
+    expect(step).toContain(prefixOf("v24.1.0"));
+    expect(step).toContain("Verify that `make-docs --version` prints 2.2.2");
+  });
+
   test("the 2.2.3 planner repairs a stopped schema 10 setup with a schema 10 reader", async () => {
     makeStore(10);
     addCopy("v24.1.0", "2.1.2");
@@ -339,9 +402,9 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
     try {
       const result = await plan();
       expect(result.version).toBe("2.2.3");
-      const step = "The first copy on PATH is too old for this Store. In a terminal with admin rights, go to the npm folder and run " +
-        "`npm install --global --prefix . @brucewaynedecoy/make-docs@2.2.2` there to update this copy. Npm folder: " +
-        prefixOf("v24.1.0") + " Then run `make-docs setup system` to finish or repair it. Then run this command again.";
+      const step = "The first copy on PATH is too old for this Store. In the npm folder, run " +
+        '`npm install --global --prefix . "@brucewaynedecoy/make-docs@2.2.2"`. Npm folder: ' +
+        prefixOf("v24.1.0") + "\nVerify that `make-docs --version` prints 2.2.2. Then run `make-docs setup system` to finish or repair it. Then run this command again.";
       expect(result.store.blockers).toMatchObject([{ nextAction: step }]);
       expect(await readBlockersAgain(result, store)).toMatchObject([{ nextAction: step }]);
     } finally {
@@ -503,6 +566,79 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: what changed or disagr
 });
 
 describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
+  test.each([[9, "2.1.2"], [10, "2.2.2"]] as const)("schema %i: a running assignment without a claim blocks setup and update", async (version, reader) => {
+    makeStore(version);
+    const approved = await approve();
+    const now = new Date().toISOString();
+    withDb((db) => {
+      db.exec("INSERT INTO factory_workflow_bindings VALUES ('p','flow','{}','git',NULL,'person',NULL,'[]',NULL,'draft',1)");
+      db.prepare(`INSERT INTO factory_assignments
+        (assignment_id,project_id,workflow_name,checkout_id,unit_store_id,role,part_label,tool_id,task_handle,run_id,status,
+         checked_at,round_count,plan_revision,plan_digest,history_json,entry_version)
+        VALUES ('fa-test00001','p','flow','checkout','wu-test00001','builder','part','tool','task','run','running',?,1,1,?,'[{}]',7)`)
+        .run(now, "a".repeat(64));
+    });
+    const state = () => withDb((db) => ({
+      assignments: db.prepare("SELECT * FROM factory_assignments").all(),
+      claims: db.prepare("SELECT * FROM work_claims").all(),
+      journal: db.prepare("SELECT * FROM store_schema_journal").all(),
+    }));
+    const before = state();
+    const review = await plan();
+    const step = review.store.blockers.find((entry) => entry.kind === "agent-work")!.nextAction;
+    const commands = [...step.matchAll(/`(npx [^`]+)`/g)].map((match) => match[1]!);
+    expect(commands).toHaveLength(9);
+    for (const command of commands) {
+      expect(command).not.toMatch(/['<>]/);
+      expect(command.startsWith(`npx -y "@brucewaynedecoy/make-docs@${reader}" `)).toBe(true);
+      expect(command.endsWith(" --json")).toBe(true);
+    }
+    expect(commands[0]).toContain("work status --json");
+    expect(commands[1]).toContain("factory assignment list --json");
+    expect(commands[2]).toContain("work next --level LEVEL");
+    expect(commands[3]).toContain("work sync --json");
+    expect(step).toContain("coordinate in doneByFallback");
+    expect(step).toContain("all-tasks-checked, claim refuses unit-closed");
+    expect(step).toContain("wave, revision, phase, stage");
+    expect(step).toContain("stage in waiting with ancestor-closed");
+    expect(step).toContain("--level phase");
+    expect(step).toContain("sync.imported to list the phase sourcePath");
+    expect(step).toContain("same stage and parent by storeId, coordinate and sourcePath");
+    expect(step).toContain("Keep the original assignment");
+    expect(step).toContain("Claim the stage, never its parent");
+    expect(step).toContain("explicit permission to reopen");
+    expect(step).toContain("no repo copy, stop");
+    expect(step).toContain("missing or ambiguous, stop");
+    expect(step).toContain('top-level status: "active" in YAML front matter');
+    expect(step).toContain("same storeId and coordinate in ready or waiting");
+    expect(step).toContain("work next shows no claim");
+    expect(step).toContain("owner confirms fallback is still correct and nothing else changed");
+    expect(step).toContain("remove only your temporary status");
+    expect(step).toContain("verify the same phase in doneByFallback");
+    expect(step).toContain("recheck the assignment history");
+    expect(commands[4]).toContain('--takeover-from "OLD_CLAIMANT" --handle SEEN');
+    expect(commands[5]).toContain('work release "UNIT" --expected-version UNIT_REVISION --handle no-handle');
+    expect(commands[6]).toContain('work claim "UNIT" --claimant "YOUR_NAME" --expected-version UNIT_REVISION --json');
+    expect(commands[7]).toContain('factory assignment save "ASSIGNMENT_ID" --target-root . --expected-version ASSIGNMENT_VERSION --claim-id "CLAIM_ID"');
+    expect(commands[7]).toContain("--status STATUS --reason REASON");
+    expect(commands[7]!.includes("--request-id")).toBe(version === 10);
+    expect(commands[8]).toContain('work release "UNIT" --expected-version UNIT_REVISION --claim-id "CLAIM_ID"');
+    expect(step).toContain("assignmentId (ASSIGNMENT_ID), version (ASSIGNMENT_VERSION)");
+    expect(step).toContain("Only the live claim holder");
+    expect(step).toContain("Stop if it is active or you cannot tell");
+    expect(step).toContain("verified outcome");
+    expect(step).toContain("claimId private");
+    expect(renderBlocked(review)).toContain(step);
+    expect(await readBlockersAgain(approved.plan, store)).toMatchObject([{ kind: "agent-work", nextAction: step }]);
+    expect(await applyStore(approved, [])).toMatchObject({ result: "blocked", schemaVersion: version });
+    expect(() => migrateStoreDatabaseAtCheckpoint9(store, {
+      receiptId: `sha256:${"a".repeat(64)}`, checkpoint: 9, projectRootDigest: "0".repeat(64),
+      snapshotId: `sha256:${"b".repeat(64)}`, committedAt: now, receiptJson: "{}",
+    })).toThrow(step);
+    expect(schema()).toBe(version);
+    expect(state()).toEqual(before);
+  });
+
   test.each([[9, "2.1.2"], [10, "2.2.2"], [11, VERSION === "2.2.2" ? "2.2.3" : VERSION]] as const)("schema %i: stopped setup outside the project uses reader %s", async (version, reader) => {
     makeStore(version);
     addCopy("v24.1.0", "2.1.2");

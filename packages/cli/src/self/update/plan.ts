@@ -1,16 +1,15 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { projectFolderNextAction } from "../../project-folder-next-action";
-import { unverifiedWriterAction } from "../../store/writer-guidance";
-import { SCHEMA_ELEVEN_MINIMUM_VERSION } from "../../store/database";
+import { joinNextActions, npmFolderNextAction, projectFolderNextAction } from "../../project-folder-next-action";
+import { assignmentRecovery, unverifiedWriterAction } from "../../store/writer-guidance";
+import { SCHEMA_ELEVEN_MINIMUM_VERSION, SCHEMA_TEN_MINIMUM_VERSION } from "../../store/database";
 import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
 import { SELF_PACKAGE_NAME } from "../install-manager";
 import type { UnreadableAgentFile } from "./agent-entries";
-import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
+import { findToolCopies, MINIMUM_NODE_MAJOR, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { storeFilesWithSecondName } from "./hard-links";
-import { personCommand } from "./manager-command";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
 import { markDifference, STORE_CHANGED_STEP } from "./store-identity";
@@ -66,8 +65,14 @@ export interface StoreBlocker {
   nextAction: string;
 }
 
-/** The first version that can open Store schema 10. */
-const STORE_TEN_VERSION = "2.2.0";
+// Released Store readers. Schemas 7 and 8 were intermediate migration steps.
+const STORE_READERS = [
+  { schema: 11, minimum: SCHEMA_ELEVEN_MINIMUM_VERSION },
+  { schema: 10, minimum: SCHEMA_TEN_MINIMUM_VERSION, recovery: "2.2.2" },
+  { schema: 9, minimum: "2.1.0", recovery: "2.1.2" },
+  { schema: 6, minimum: "2.0.2", recovery: "2.0.9" },
+] as const;
+
 export const WORK_GROUPS: readonly ProjectGroup[] = ["update", "already-new", "older-text"];
 
 export interface BuildUpdatePlanOptions {
@@ -134,17 +139,44 @@ function machineSetupBlockers(plan: UpdatePlan, facts: StoreReadFacts): StoreBlo
 /** The command that ends a stopped setup of the agent tools. It must be able to open the Store as it is now. */
 function machineSetupStep(plan: UpdatePlan): string {
   const first = plan.copies.find((copy) => copy.onPath !== null);
-  // Recovery must use a copy that understands the schema on disk before conversion.
-  const version = first?.version;
   const onDisk = plan.store.from ?? plan.store.to;
-  const reader = !version || canOpenNewStore(version) ? plan.store.to
-    : (compareVersions(version, STORE_TEN_VERSION) ?? -1) >= 0 ? 10 : Math.min(onDisk, 9);
-  const oldCopy = reader < onDisk;
-  const next = reader > onDisk
-    ? resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup", text: "in the folder of one of your projects. It changes the Store and finishes that setup." })
-    : resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup system", text: "to finish or repair it." });
-  const install = oldCopy && first ? `The first copy on PATH is too old for this Store. ${personCommand(first, onDisk === 10 ? "2.2.2" : currentReader(plan.version))}` : next.first;
-  return `${install ? `${install} Then run` : "Run"} \`${next.command}\` ${next.text}`;
+  const reader = STORE_READERS.find(({ minimum }) => (compareVersions(first?.version ?? "", minimum) ?? -1) >= 0);
+  if (reader && reader.schema > onDisk) {
+    return "Run `make-docs setup` in the folder of one of your projects. It changes the Store and finishes that setup.";
+  }
+  const repair = "`make-docs setup system` to finish or repair it.";
+  if (reader?.schema === onDisk) return `Run ${repair}`;
+
+  const required = STORE_READERS.find(({ schema }) => schema === onDisk);
+  if (!required) return "Run `make-docs setup` with the current installed version in a project folder to convert the Store and finish setup.";
+  const version = "recovery" in required ? required.recovery : currentReader(plan.version);
+  const problem = reader ? "The first copy on PATH is too old for this Store." : "Make Docs cannot verify a compatible copy on PATH.";
+  return joinNextActions([problem, installSetupReader(first, version),
+    `Verify that \`make-docs --version\` prints ${version}. Then run ${repair}`]);
+}
+
+// Setup saves the executable path. A temporary npx copy is not a safe fallback.
+function installSetupReader(copy: PlannedCopy | undefined, version: string): string {
+  const name = `"${SELF_PACKAGE_NAME}@${version}"`;
+  const fallback = `Run \`npm install --global ${name}\` in a separate Node.js 24 or newer installation and put its bin folder first on PATH.`;
+  switch (copy?.owner) {
+    case "homebrew": return `If Homebrew offers ${version}, run \`brew upgrade make-docs\`. Otherwise use this fallback. ${fallback}`;
+    case "volta": return `Run \`volta install ${name}\`.`;
+    case "project": return `In the project folder, install ${name} with the project's package manager. If it cannot pin that version, use this fallback. ${fallback}`;
+    case "link": return `Leave the source link in place. ${fallback}`;
+    case "npm": {
+      if (copy.nodeVersion !== null && Number.parseInt(copy.nodeVersion, 10) < MINIMUM_NODE_MAJOR) {
+        return `Leave the Node.js ${copy.nodeVersion} installation unchanged. ${fallback}`;
+      }
+      const command = `npm install --global${copy.prefix === null ? "" : " --prefix ."} ${name}`;
+      if (copy.prefix === null) return copy.writable ? `Run \`${command}\`.` : `In a terminal with admin rights, run \`${command}\`.`;
+      if (!copy.writable) return npmFolderNextAction(command, "to update this copy.", copy.prefix);
+      return `In the npm folder, run \`${command}\`. Npm folder: ${copy.prefix}`;
+    }
+    case "pnpm":
+    case "bun": return `Run \`${copy.owner} add --global ${name}\`.`;
+    default: return fallback;
+  }
 }
 
 // Development builds can already write schema 11 before the release version is bumped.
@@ -195,11 +227,12 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
     for (const lock of facts.locks.filter((entry) => !entry.provenDead)) {
       const project = nameOf((checkout) => checkout.rootPath === lock.rootPath, lock.rootPath);
       if (lock.liveness === "dead") {
-        const reader = store.from === 10 ? "2.2.2" : store.from === 11 ? currentReader(version) : "2.1.2";
+        const reader = STORE_READERS.find(({ schema }) => schema === store.from);
+        const recovery = reader && "recovery" in reader ? reader.recovery : currentReader(version);
         store.blockers.push({
           kind: "setup-running", text: `A setup stopped in ${project}, and its record also names files outside that project.`,
           // Only the version that made the lock, or one of the same age, can repair it before the Store changes.
-          nextAction: `Go to the folder of that project, run \`npx -y "${SELF_PACKAGE_NAME}@${reader}" project state status\`, and do the step that it shows. Then run this command again.`,
+          nextAction: `Go to the folder of that project, run \`npx -y "${SELF_PACKAGE_NAME}@${recovery}" project state status\`, and do the step that it shows. Then run this command again.`,
         });
         continue;
       }
@@ -210,12 +243,12 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
     }
   }
   if (!change) return store;
-  const wait = "Let the agent finish, or close that session. Then run this command again.";
+  const wait = "After settling any running assignments, have the holder release the claim, or wait for it to expire. Then run this command again.";
   for (const claim of facts.liveClaims) {
     store.blockers.push({ kind: "agent-work", text: `An agent holds work in ${nameOf((checkout) => checkout.projectId === claim.projectId, claim.projectId)} until ${localTime(claim.expiresAt)}.`, nextAction: wait });
   }
   for (const assignment of facts.runningAssignments) {
-    store.blockers.push({ kind: "agent-work", text: `A factory agent works in ${nameOf((checkout) => checkout.checkoutId === assignment.checkoutId, assignment.projectId)} now.`, nextAction: wait });
+    store.blockers.push({ kind: "agent-work", text: `A factory assignment is recorded as running in ${nameOf((checkout) => checkout.checkoutId === assignment.checkoutId, assignment.projectId)}.`, nextAction: assignmentRecovery(store.from) });
   }
   const firstOnPath = copies.find((copy) => copy.onPath !== null);
   for (const copy of copies) {

@@ -25,6 +25,7 @@ import { createRequire } from "node:module";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { platform, PlatformOperationError } from "../platform";
 import { getStoreDatabasePath } from "./paths";
+import { assignmentRecovery } from "./writer-guidance";
 import { setupLocksWithoutProof } from "./dead-setup-lock";
 import { WORK_STORE_SINCE_SCHEMA, WORK_STORE_TABLE_NAMES, WORK_STORE_V8_STATEMENTS, WORK_STORE_V11_STATEMENTS } from "./work-store-schema";
 import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9_STATEMENTS } from "./factory-store-schema";
@@ -49,6 +50,7 @@ import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9
 
 /** Current schema version of the operational database (recorded in `PRAGMA user_version`). */
 export const CURRENT_STORE_SCHEMA_VERSION = 11;
+export { SCHEMA_TEN_MINIMUM_VERSION };
 export const SCHEMA_ELEVEN_MINIMUM_VERSION = "2.2.3";
 
 /**
@@ -2250,14 +2252,15 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number, pa
     const open = setupLocksWithoutProof(db);
     if (open.length > 0) throw new Error(`Store migration requires quiescence: a setup can still run in ${open.map((lock) => `${lock.root_path} (process ${lock.pid} on ${lock.hostname})`).join(", ")}.`);
   }
-  // Only the W22 P5 bridge (schema 3 or 4 to 5) converts ledgers and needs a
-  // quiet Store. Schema 5 and later migrations keep every row as it is, so a
-  // stale lock or pending row stays recoverable after the upgrade.
-  if(sourceVersion===9 || sourceVersion===10) {
-    const claims=db.prepare("SELECT count(*) AS n FROM work_claims WHERE expires_at>?").get(new Date().toISOString()) as {n:number};
-    const running=db.prepare("SELECT count(*) AS n FROM factory_assignments WHERE status='running'").get() as {n:number};
-    const locks=db.prepare("SELECT count(*) AS n FROM installation_locks").get() as {n:number};
-    if(Number(claims.n)||Number(running.n)||(!passProvenDeadSetupLocks&&Number(locks.n))) throw new Error('Store migration requires quiescence: finish live claims, running factory assignments and installation writers.');
+  // A stopped assignment can outlive its claim. Check both before changing readers.
+  if (sourceVersion === 9 || sourceVersion === 10) {
+    const claims = db.prepare("SELECT 1 FROM work_claims WHERE expires_at > ? LIMIT 1").get(new Date().toISOString());
+    const running = db.prepare("SELECT 1 FROM factory_assignments WHERE status='running' LIMIT 1").get();
+    const locks = !passProvenDeadSetupLocks && db.prepare("SELECT 1 FROM installation_locks LIMIT 1").get();
+    if (claims || running || locks) {
+      const next = running ? assignmentRecovery(sourceVersion) : "Finish installation writes and release live claims or wait for expiry. Then retry.";
+      throw new Error(`Store migration requires quiescence: finish live claims, running factory assignments and installation writers. ${next}`);
+    }
   }
   if (sourceVersion < 3 || sourceVersion >= 5) return;
   const activeLocks = Number((db.prepare("SELECT COUNT(*) AS count FROM installation_locks").get() as { count: number | bigint }).count);

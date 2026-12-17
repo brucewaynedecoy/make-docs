@@ -21,7 +21,7 @@ This session documented the change for [issue #99](https://github.com/brucewayne
 | --- | --- |
 | Limit | Make Docs 2.2.2 and older skip a work file above 65,536 characters. The parser limit is gone, and Store schema 11 removes the length checks on work text, gate and dependency lists, blockers, and unit ID lists in the sync ledger and conflicts. |
 | Upgrade | Schema 9 and 10 convert to 11 in one transaction, after a verified backup. Schema 11 needs Make Docs 2.2.3 or later. |
-| Skipped files | The conversion imports no work file. `make-docs work sync` in each project imports the files that an older version skipped. |
+| Skipped files | The conversion imports no work file. `make-docs work sync` in each project can import the files that an older version skipped. Sync stops a file that has a conflict, and that file stays out until a person settles the conflict. |
 | Rollback | A failure before the commit keeps the old Store. After the commit there is no downgrade. A restore of the backup loses later Store writes. |
 
 ## Documentation
