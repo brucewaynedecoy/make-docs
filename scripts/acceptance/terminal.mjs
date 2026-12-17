@@ -16,7 +16,7 @@ export function terminal(computer, name, { answer, answers, before, marker, args
   const spec = {
     command, cwd: assertFolder(fleet.root, cwd), timeout, maxQuestions: answers?.length ?? (answer ? 1 : 0),
     closeInput: answer === 'eof',
-    answers: answers ?? (answer ? [{ match: answer === 'review' ? '^(?!Ok to proceed)' : '(?i)update|upgrade|apply these changes', keys: KEYS[answer] }] : []),
+    answers: answers ?? (answer ? [{ match: answer === 'review' ? '^(?!Ok to proceed)' : '(?i)update|upgrade|apply these changes|^change the Store now[?]$', keys: KEYS[answer] }] : []),
     ...before && {
       observe: [computer.copy().node, path.join(import.meta.dirname, 'bytes.mjs'), fleet.root, computer.root, ...marker ? [marker] : []],
       expectedDigest: digest(before.files),

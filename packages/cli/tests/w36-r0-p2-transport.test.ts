@@ -309,7 +309,7 @@ function convertPublishedStore(f: ReturnType<typeof fixture>) {
   // A full setup would migrate the receipt before these tests exercise setup system.
   const published = receipt(f);
   expect(typeof published.entries[0]!.value).toBe("string");
-  expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(10);
+  expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(11);
   expect(receipt(f).operationId).toBe(published.operationId);
   expect(typeof receipt(f).entries[0]!.value).toBe("string");
 }

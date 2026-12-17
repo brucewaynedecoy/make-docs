@@ -230,7 +230,7 @@ make-docs project state status
 make-docs setup store check
 ```
 
-The first command says "Make Docs installation state is ready." when all is well, and ends with a `Next:` line. The second command names the Store file and its schema, such as `schema 10`.
+The first command says "Make Docs installation state is ready." when all is well, and ends with a `Next:` line. The second command names the Store file and its schema, such as `schema 11`.
 
 ### Check the docs for bad paths and links
 

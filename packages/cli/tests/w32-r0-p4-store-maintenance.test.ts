@@ -18,7 +18,7 @@ import { verifyMakeDocsExecutable } from "../src/harness-access";
 import { MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection";
 import { HARNESS_CALLER_IDENTITY_ENV } from "../src/harness-access/contract";
 import { renderStoreCheck, renderStoreClean } from "../src/run/setup-store";
-import { findNewestStoreBackup, loadSqliteDriver, openStoreForReview, openStoreSqliteConnection, registerStoreWriteGuard, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
+import { CURRENT_STORE_SCHEMA_VERSION, findNewestStoreBackup, loadSqliteDriver, openStoreForReview, openStoreSqliteConnection, registerStoreWriteGuard, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
 import {
   readDetachedInstallationOperation,
   readInstallationStatus,
@@ -826,7 +826,7 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 review fixes", () => {
     const failures: Array<[string, () => unknown]> = [
       ["verify", () => { return cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 1000) }), { testHooks: { afterVacuumInto: (partial) => writeFileSync(partial, "") } }); }],
       ["apply", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 2000) }), { testHooks: { afterLock: () => { throw new Error("injected apply failure"); } } })],
-      ["schema", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 3000) }), { testHooks: { afterLock: (db) => db.exec("PRAGMA user_version = 11") } })],
+      ["schema", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 3000) }), { testHooks: { afterLock: (db) => db.exec(`PRAGMA user_version = ${CURRENT_STORE_SCHEMA_VERSION + 1}`) } })],
     ];
     if (process.platform !== "win32") {
       failures.push(["vacuum into", () => {
@@ -916,7 +916,7 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 review fixes", () => {
     seedCache();
     const before = dump();
     expect(() => cleanStore(store, fixtureEnv(), { testHooks: { afterLock: (db) => db.exec("PRAGMA user_version = 6") } }))
-      .toThrow(/The Store schema is 6 inside the clean transaction, not 10\. Clean changed nothing\./);
+      .toThrow(`The Store schema is 6 inside the clean transaction, not ${CURRENT_STORE_SCHEMA_VERSION}. Clean changed nothing.`);
     expect(dump()).toEqual(before);
     expect(cleanFiles()).toEqual([]);
   });

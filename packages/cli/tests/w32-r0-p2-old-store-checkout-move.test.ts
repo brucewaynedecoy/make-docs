@@ -213,7 +213,7 @@ describe('W32 R0 P2 follow-up: checkout move with an older Store schema', () => 
   it.each([
     { marker: 'guard triggers', strip: [] as string[], message: /reports schema 6 but has write guard triggers/ },
     { marker: 'the project register table', strip: ['triggers'], message: /reports schema 6 but has the project_register table/ },
-    { marker: 'a newer schema journal row', strip: ['triggers', 'project_register'], message: /reports schema 6 but its schema journal records schema 10/ },
+    { marker: 'a newer schema journal row', strip: ['triggers', 'project_register'], message: new RegExp(`reports schema 6 but its schema journal records schema ${CURRENT_STORE_SCHEMA_VERSION}`) },
   ])('refuses a v7 Store set back to schema 6 when it still has $marker (R-WRITE-GUARD-4)', ({ strip, message }) => {
     const f = fixture();
     const moved = path.join(f.parent, 'moved');

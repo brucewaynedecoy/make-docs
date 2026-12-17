@@ -266,8 +266,8 @@ describe("W32 R0 P3 row events (A11)", () => {
     const parent = base();
     const store = path.join(parent, "store");
     const { rows } = event(store, () => withStoreDatabase(store, () => undefined));
-    // Schema journal rows for versions 3 to 9 (W30 R0 P2 added 9).
-    expect(rows).toEqual({ store_schema_journal: { created: 8 } });
+    // One schema journal row per version from 3 through 11.
+    expect(rows).toEqual({ store_schema_journal: { created: 9 } });
     expect(register(store)).toEqual([]);
   });
 

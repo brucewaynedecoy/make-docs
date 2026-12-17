@@ -1929,6 +1929,20 @@ Steps 2 and 3 exit 0 although setup is blocked. A second worktree of the same pr
 
 **Resolution**: Closed on 2026-12-15. No agent, access rule, MCP tool, or `--yes` can approve the update. The limit is open in the guides: a terminal alone cannot prove that a person typed the answer. [PRD 39](39-cli-command-model-and-operation-registry.md#whole-computer-update-r-update) R-UPDATE-12 has the rule.
 
+### D-102 A Large Work File Stays Out of the Work Store
+
+| Status | Decision | Follow-Up |
+| --- | --- | --- |
+| Confirming | Remove the limit with Store schema version 11. Do not change project history to fit the Store. | [Issue #99](https://github.com/brucewaynedecoy/make-docs/issues/99). |
+
+**Issue**: Make Docs 2.2.2 and older skip a valid work file above 65,536 characters. Sync names the file, but its units are not in the Store, or an older version of them stays there. References to a skipped phase look unresolved.
+
+**Why it matters**: The work queue can miss open work or show old progress.
+
+**Recommendation**: Build [PRD 38](38-global-store-and-project-state.md) R-DB-9 and R-LIFE-17.
+
+**To close**: The fresh, upgraded, rollback, export, and repeat sync cases pass, and the version is public.
+
 ## Open Questions
 
 **P14 acceptance update (2026-12-09)**: Installed local check/clean transport, home denial and explicit grant behavior pass; the source alias containment regression passes. Windows/Linux S13 remains T8. See [P14 evidence](../work/2026-12-08-w36-r0-setup-upgrade-and-durable-work-records/evidence.md#p14-track-a-acceptance-and-candidate-readiness).

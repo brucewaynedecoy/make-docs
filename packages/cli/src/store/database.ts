@@ -25,8 +25,9 @@ import { createRequire } from "node:module";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { platform, PlatformOperationError } from "../platform";
 import { getStoreDatabasePath } from "./paths";
+import { assignmentRecovery } from "./writer-guidance";
 import { setupLocksWithoutProof } from "./dead-setup-lock";
-import { WORK_STORE_SINCE_SCHEMA, WORK_STORE_TABLE_NAMES, WORK_STORE_V8_STATEMENTS } from "./work-store-schema";
+import { WORK_STORE_SINCE_SCHEMA, WORK_STORE_TABLE_NAMES, WORK_STORE_V8_STATEMENTS, WORK_STORE_V11_STATEMENTS } from "./work-store-schema";
 import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9_STATEMENTS } from "./factory-store-schema";
 
 /**
@@ -48,7 +49,9 @@ import { FACTORY_STORE_SINCE_SCHEMA, FACTORY_STORE_TABLE_NAMES, FACTORY_STORE_V9
  */
 
 /** Current schema version of the operational database (recorded in `PRAGMA user_version`). */
-export const CURRENT_STORE_SCHEMA_VERSION = 10;
+export const CURRENT_STORE_SCHEMA_VERSION = 11;
+export { SCHEMA_TEN_MINIMUM_VERSION };
+export const SCHEMA_ELEVEN_MINIMUM_VERSION = "2.2.3";
 
 /**
  * Store write guard (PRD 38 R-WRITE-GUARD). Every Store table has
@@ -833,6 +836,16 @@ export const STORE_MIGRATIONS: StoreMigration[] = [
     ...storeWriteGuardStatements([...SCHEMA_TEN_TABLE_NAMES,'installation_checkouts']),
     `INSERT INTO store_schema_journal VALUES (10,'W36 R0 P6 schema 10; minimum package ${SCHEMA_TEN_MINIMUM_VERSION}',strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
   ]},
+  {
+    version: 11,
+    rebuildsTables: true,
+    description: "Allow complete work file bodies and sync ID lists beyond 65,536 characters.",
+    statements: [
+      ...WORK_STORE_V11_STATEMENTS,
+      ...storeWriteGuardStatements(["work_units", "work_sync_ledger", "work_sync_conflicts"]),
+      `INSERT INTO store_schema_journal VALUES (11, 'Complete work file bodies; minimum package ${SCHEMA_ELEVEN_MINIMUM_VERSION}', strftime('%Y-%m-%dT%H:%M:%fZ','now'))`,
+    ],
+  },
 ];
 
 /** The v7 statement after which the terminal operation receipt columns are backfilled. */
@@ -1043,8 +1056,8 @@ export class StoreMigrationRequiredError extends Error {
 
 export type StoreCheckpoint9Classification =
   | { state: "absent"; databasePath: string; schemaVersion: null }
-  | { state: "supported-current"; databasePath: string; schemaVersion: 10 }
-  | { state: "supported-legacy"; databasePath: string; schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }
+  | { state: "supported-current"; databasePath: string; schemaVersion: typeof CURRENT_STORE_SCHEMA_VERSION }
+  | { state: "supported-legacy"; databasePath: string; schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 }
   | { state: "newer-unknown"; databasePath: string; schemaVersion: number; reason: string; issue?: StoreIssue }
   | { state: "corrupt"; databasePath: string; schemaVersion: null; reason: string; issue?: StoreIssue }
   | { state: "unknown"; databasePath: string; schemaVersion: number; reason: string; issue?: StoreIssue }
@@ -1834,7 +1847,8 @@ function expectedTablesForVersion(version: number): readonly string[] | null {
     case 7: return VERSION_SEVEN_TABLES;
     case 8: return VERSION_EIGHT_TABLES;
     case 9: return VERSION_NINE_TABLES;
-    case 10: return [...VERSION_NINE_TABLES,...SCHEMA_TEN_TABLE_NAMES];
+    case 10:
+    case 11: return [...VERSION_NINE_TABLES,...SCHEMA_TEN_TABLE_NAMES];
     default: return null;
   }
 }
@@ -1955,8 +1969,8 @@ export function classifyStoreCheckpoint9State(
       }
     }
     return schemaVersion < CURRENT_STORE_SCHEMA_VERSION
-      ? { state: "supported-legacy", databasePath, schemaVersion: schemaVersion as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 }
-      : { state: "supported-current", databasePath, schemaVersion: 10 };
+      ? { state: "supported-legacy", databasePath, schemaVersion: schemaVersion as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 }
+      : { state: "supported-current", databasePath, schemaVersion: CURRENT_STORE_SCHEMA_VERSION };
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     const corrupt = isCorruptDatabaseMessage(reason);
@@ -2040,9 +2054,9 @@ export function migrateStoreDatabaseAtCheckpoint9(
     runStoreMigrationTransaction(db, pending, {
       before: () => {
         assertCheckpoint9StateInsideTransaction(db, databasePath, sourceVersion); assertStoreBridgeInputSafe(db,sourceVersion,options.passProvenDeadSetupLocks);
-        if(sourceVersion===9) for(const statement of [...WORK_STORE_V8_STATEMENTS,...FACTORY_STORE_V9_STATEMENTS]) {
+        if(sourceVersion===9 || sourceVersion===10) for(const statement of [...WORK_STORE_V8_STATEMENTS,...FACTORY_STORE_V9_STATEMENTS]) {
           const object=statement.match(/^CREATE (?:UNIQUE )?(INDEX|TRIGGER) ([a-z0-9_]+)/i);
-          if(object && !db.prepare('SELECT 1 FROM sqlite_schema WHERE type=? AND name=?').get(object[1]!.toLowerCase(),object[2]!)) throw new Error(`Schema 9 required object ${object[2]} is missing.`);
+          if(object && !db.prepare('SELECT 1 FROM sqlite_schema WHERE type=? AND name=?').get(object[1]!.toLowerCase(),object[2]!)) throw new Error(`Schema ${sourceVersion} required object ${object[2]} is missing.`);
         }
       },
       finish: () => {
@@ -2238,14 +2252,15 @@ function assertStoreBridgeInputSafe(db: StoreDatabase, sourceVersion: number, pa
     const open = setupLocksWithoutProof(db);
     if (open.length > 0) throw new Error(`Store migration requires quiescence: a setup can still run in ${open.map((lock) => `${lock.root_path} (process ${lock.pid} on ${lock.hostname})`).join(", ")}.`);
   }
-  // Only the W22 P5 bridge (schema 3 or 4 to 5) converts ledgers and needs a
-  // quiet Store. Schema 5 and later migrations keep every row as it is, so a
-  // stale lock or pending row stays recoverable after the upgrade.
-  if(sourceVersion===9) {
-    const claims=db.prepare("SELECT count(*) AS n FROM work_claims WHERE expires_at>?").get(new Date().toISOString()) as {n:number};
-    const running=db.prepare("SELECT count(*) AS n FROM factory_assignments WHERE status='running'").get() as {n:number};
-    const locks=db.prepare("SELECT count(*) AS n FROM installation_locks").get() as {n:number};
-    if(Number(claims.n)||Number(running.n)||(!passProvenDeadSetupLocks&&Number(locks.n))) throw new Error('Store migration requires quiescence: finish live claims, running factory assignments and installation writers.');
+  // A stopped assignment can outlive its claim. Check both before changing readers.
+  if (sourceVersion === 9 || sourceVersion === 10) {
+    const claims = db.prepare("SELECT 1 FROM work_claims WHERE expires_at > ? LIMIT 1").get(new Date().toISOString());
+    const running = db.prepare("SELECT 1 FROM factory_assignments WHERE status='running' LIMIT 1").get();
+    const locks = !passProvenDeadSetupLocks && db.prepare("SELECT 1 FROM installation_locks LIMIT 1").get();
+    if (claims || running || locks) {
+      const next = running ? assignmentRecovery(sourceVersion) : "Finish installation writes and release live claims or wait for expiry. Then retry.";
+      throw new Error(`Store migration requires quiescence: finish live claims, running factory assignments and installation writers. ${next}`);
+    }
   }
   if (sourceVersion < 3 || sourceVersion >= 5) return;
   const activeLocks = Number((db.prepare("SELECT COUNT(*) AS count FROM installation_locks").get() as { count: number | bigint }).count);

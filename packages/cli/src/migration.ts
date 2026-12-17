@@ -1454,8 +1454,8 @@ export function migrateStoreOnly(
 ): import("./store/database").StoreCheckpoint9MigrationResult {
   return withStoreSchemaMigrationCoordination(storeRoot,()=>{
     const committedAt=new Date().toISOString();
-    const subject=`sha256:${digest(stableJson({operation:'store.schema.migrate',storeRoot,from,to:10,committedAt}))}`;
-    const journal:StoreCheckpoint9JournalEntry={receiptId:subject,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:subject,committedAt,receiptJson:JSON.stringify({operation:'store.schema.migrate',scope:'Store',from,to:10,committedAt})};
+    const subject=`sha256:${digest(stableJson({operation:'store.schema.migrate',storeRoot,from,to:CURRENT_STORE_SCHEMA_VERSION,committedAt}))}`;
+    const journal:StoreCheckpoint9JournalEntry={receiptId:subject,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:subject,committedAt,receiptJson:JSON.stringify({operation:'store.schema.migrate',scope:'Store',from,to:CURRENT_STORE_SCHEMA_VERSION,committedAt})};
     return migrateStoreDatabaseAtCheckpoint9(storeRoot,journal,options);
   });
 }
@@ -1466,8 +1466,8 @@ export function executeStoreCheckpoint9Migration(input: {
   storeRoot: string;
 }): StoreCheckpoint9ExecutionResult {
   const storeClassification = assertStoreCheckpoint9SetupSafe(input.storeRoot);
-  if(storeClassification.state==='supported-legacy' && storeClassification.schemaVersion===9) {
-    return {status:'store-completed',checkpoint:9,storeCommitted:true,setupMayContinue:true,storeOnly:true,migration:migrateStoreOnly(input.storeRoot,9)};
+  if(storeClassification.state==='supported-legacy' && storeClassification.schemaVersion >= 9) {
+    return {status:'store-completed',checkpoint:9,storeCommitted:true,setupMayContinue:true,storeOnly:true,migration:migrateStoreOnly(input.storeRoot,storeClassification.schemaVersion)};
   }
   const projectRoot = realpathSync(path.resolve(input.projectRoot));
   return withReviewedStoreCompatibilityBridge(() => {

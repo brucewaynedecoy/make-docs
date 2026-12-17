@@ -196,7 +196,7 @@ Use these commands to see every project that the Store knows and to remove old r
 
    ```text
    Store check: Clean would remove nothing. 3 rows wait for the 30-day window; the first can go on 2027-01-13. Nothing needs your decision. No crash leftover blocks this computer. Nothing was changed.
-   Store: <Store folder>/store.db (schema 10, 1.7 MB).
+   Store: <Store folder>/store.db (schema 11, 1.7 MB).
    ```
 
    The first line says what a clean would remove, what needs your choice, and if something blocks this computer. Below it, the report lists each rule and what that rule would remove.

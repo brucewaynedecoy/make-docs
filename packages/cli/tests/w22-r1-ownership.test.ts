@@ -195,7 +195,7 @@ describe('W22 R1 checkout ownership proof', () => {
     expect(verification(f).rootPath).toBe(canonicalInstallationPath(f.root));
   });
 
-  it.skipIf(!process.env.MAKE_DOCS_RELEASED_205_BINARY)('released 2.0.5 refuses a further relocation before reading schema 10 evidence', () => {
+  it.skipIf(!process.env.MAKE_DOCS_RELEASED_205_BINARY)('released 2.0.5 refuses a further relocation before reading schema 11 evidence', () => {
     const f = fixture();
     const moved = move(f);
     reviewedMove(f, moved);
@@ -208,7 +208,7 @@ describe('W22 R1 checkout ownership proof', () => {
     // The packed w22-r1 proof also exercises the evidence refusal on a genuine schema 6 Store.
     expect(old.error).toBeUndefined();
     expect(old.status).toBe(1);
-    expect(`${old.stdout}\n${old.stderr}`).toMatch(/schema version 10 is newer than supported version 6/i);
+    expect(`${old.stdout}\n${old.stderr}`).toMatch(/schema version 11 is newer than supported version 6/i);
     expect(savedRows(f)).toEqual(before);
     expect(readFileSync(path.join(again, 'AGENTS.md'), 'utf8')).toBe(block('root rules\n', 'user root\n', '\nroot tail'));
   });

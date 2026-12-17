@@ -1,3 +1,4 @@
+import { SCHEMA_ELEVEN_MINIMUM_VERSION } from "../../store/database";
 import path from "node:path";
 import type { PlannedCopy } from "./copies";
 import { hasWork, resolveStep, WORK_GROUPS, type UpdatePlan } from "./plan";
@@ -149,7 +150,7 @@ function storeLines(plan: UpdatePlan): string[] {
   else {
     lines.push(
       `  Make Docs makes a backup first. Then it changes the Store to the new format (schema ${store.from} -> ${store.to}).`,
-      "  This is one-way. An older Make Docs (before 2.2.0) cannot open the Store after it.",
+      `  This is one-way. An older Make Docs (before ${SCHEMA_ELEVEN_MINIMUM_VERSION}) cannot open the Store after it.`,
       "  If another computer uses this same Store folder, update Make Docs there first.",
     );
   }
