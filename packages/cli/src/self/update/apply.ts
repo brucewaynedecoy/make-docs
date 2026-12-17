@@ -1,8 +1,9 @@
+import { applyAgentRepair } from "./apply-agent-repair";
 import type { ApplyCopies, ApplyProjects, ApplyStore, ApprovedPlan, CopyResult, ProjectResult, StoreResult, UpdateOutcome } from "./apply-types";
 import { applyCopies, type ApplyCopiesOptions } from "./apply-copies";
 import { applyProjects } from "./apply-projects";
 import { applyStore } from "./apply-store";
-import { WORK_GROUPS } from "./plan";
+import { readBlockersAgain, WORK_GROUPS } from "./plan";
 import type { PlannedProject } from "./projects";
 import { renderCopyProgress, renderCopyStart, renderProjectProgress, renderStopping, renderStoreProgress } from "./render-run";
 
@@ -76,6 +77,18 @@ export async function applyUpdate(approved: ApprovedPlan, write: (text: string) 
     const shown = store.result === "converted" || store.result === "current"
       ? { ...plan, store: { ...plan.store, action: "current" as const, from: store.schemaVersion, waitsForChange: false } }
       : plan;
+    if (plan.agentRepair) {
+      const agentRepairBlockers = controller.signal.aborted || storeStops ? []
+        : await readBlockersAgain(shown, approved.storeRoot).catch(() => [{
+          text: "Make Docs could not check the Store again.",
+          nextAction: "Check that the Store is available, then run the update again.",
+        }]);
+      const ready = !controller.signal.aborted && !storeStops && agentRepairBlockers.length === 0;
+      const agentRepair = ready ? await applyAgentRepair(plan, approved.storeRoot, controller.signal) : "not-run";
+      const agentEntryProblems = plan.agentEntryProblems.filter(entry => entry.file !== plan.agentRepair!.file);
+      return { plan: { ...shown, agentEntryProblems }, agentRepair, agentRepairBlockers,
+        copies, store, projects, stopped: controller.signal.aborted };
+    }
     return { plan: shown, copies, store, projects, stopped: controller.signal.aborted };
   } finally {
     for (const signal of signals) process.off(signal, stop);
@@ -84,7 +97,7 @@ export async function applyUpdate(approved: ApprovedPlan, write: (text: string) 
 
 /** The exit code of R-SETUP-CLI-45: 1 when a step failed or did not run. */
 export function outcomeExitCode(outcome: UpdateOutcome): 0 | 1 {
-  const failed = outcome.stopped
+  const failed = outcome.stopped || (outcome.agentRepair !== undefined && outcome.agentRepair !== "verified")
     || outcome.copies.some((entry) => ["failed", "unknown", "not-run"].includes(entry.result))
     || ["blocked", "failed", "not-run"].includes(outcome.store.result)
     || outcome.projects.some((entry) => ["failed", "not-run"].includes(entry.result));

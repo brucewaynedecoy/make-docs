@@ -4677,8 +4677,11 @@ The first time, from a version before 2.2.2, use this command:
   ${remoteUpdateCommand}
 
 It lists each project that needs you, with one reason and one next step. It
-never commits, and it never changes your own text, your agent settings, or your
-Skill files. You can run it again at any time. It does only what is left.
+never commits, and it never changes your own text or your Skill files. It can
+repair Codex command rules only if the plan shows the repair and you approve
+it. It changes no other agent settings.
+
+You can run it again at any time. It does only what is left.
 
 Without a terminal, or when an agent starts it, it shows the plan only.
 

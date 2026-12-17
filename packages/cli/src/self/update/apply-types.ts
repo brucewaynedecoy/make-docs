@@ -1,7 +1,7 @@
 import type { ManagedFileConflictResolutions } from "../../types";
 import type { SchemaTenSummary } from "../../store/schema-ten-conversion";
 import type { PlannedCopy } from "./copies";
-import type { UpdatePlan } from "./plan";
+import type { StoreBlocker, UpdatePlan } from "./plan";
 import type { NextStep, PlannedProject } from "./projects";
 
 /**
@@ -66,6 +66,8 @@ export interface ProjectCommit {
 }
 
 export interface UpdateOutcome {
+  agentRepairBlockers?: Pick<StoreBlocker, "text" | "nextAction">[];
+  agentRepair?: "verified" | "failed" | "not-run" | "unconfirmed";
   plan: UpdatePlan;
   copies: CopyResult[];
   store: StoreResult;

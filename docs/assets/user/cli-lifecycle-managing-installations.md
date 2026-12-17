@@ -154,7 +154,7 @@ make-docs update
 
 The first time, from a version before 2.2.2, run `npx -y "@brucewaynedecoy/make-docs@latest" update`.
 
-The command shows one plan and asks one question. Then it updates each copy of the tool, the Store, and each project that is safe to update. It lists the projects that need you. It doesn't change your agent settings, your project choices, or your Skill files, and it never commits. To see the plan only, add `--dry-run`.
+The command shows one plan and asks one question. Then it updates each copy of the tool, the Store, and each project that is safe to update. It lists the projects that need you. It doesn't change your project choices or your Skill files, and it never commits. It doesn't change your agent settings, with one exception: it can [repair the Codex command rules](cli-upgrade-upgrading-make-docs.md#copies-of-the-tool-that-need-you) that Make Docs wrote when they start a file that isn't there. The plan shows that repair before you answer. To see the plan only, add `--dry-run`.
 
 A new version can change the format of the Store. After that, an older version can't open the Store. Read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md) before you update a computer that shares its Store. If you stay on version 2.1.2 on purpose, don't run `make-docs update`.
 

@@ -344,7 +344,17 @@ These reasons can come after your Yes:
 
 A copy that is newer than this version stays as it is.
 
-The screen can also name an agent tool that starts Make Docs from a temporary npx folder, or from a file that isn't there. Run `make-docs setup system` to repair that entry. When the entry has a form that Make Docs doesn't know, look at it in the settings file that the screen names.
+The screen can also name an agent tool that starts Make Docs from a temporary npx folder, or from a file that isn't there. Run `make-docs setup system` to repair that entry.
+
+There is one entry that the update can repair for you: the Codex command rules that Make Docs wrote, when they start a file that isn't there. This can occur after you remove an old Node.js version. The plan then says "Repair Codex command rules" and shows the settings file, the missing file, and the replacement. The question names the repair too. Nothing changes before your Yes. If you changed the rules, or if Make Docs can't prove that the repair is safe, the rules stay the same and the screen gives the reason and the setup command.
+
+The replacement must be a permanent npm copy that is up to date and that runs the update itself. A run with `npx` doesn't offer the repair, because its copy is temporary. The same is true when `make-docs update` continues with a newer version. A pnpm or Bun copy doesn't offer the repair either.
+
+A second update can offer the repair only when the up-to-date npm copy runs it. So after the npm upgrade succeeds, run `make-docs update` from that copy, not with `npx`. If you use pnpm or Bun, or if you don't know which copy `make-docs` starts, run `make-docs setup system`.
+
+If the end screen says that Codex rules may have changed, run the setup command that it gives.
+
+When an entry has a form that Make Docs doesn't know, look at it in the settings file that the screen names.
 
 ## Projects that need you
 
