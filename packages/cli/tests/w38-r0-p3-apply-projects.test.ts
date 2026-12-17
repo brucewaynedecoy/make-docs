@@ -153,6 +153,33 @@ describe("renderEnd", () => {
     copies: [], store: { result: "current", schemaVersion: 10, backupPath: null, reason: null, nextAction: null }, projects, stopped: false,
   });
 
+  test("warns about stale local counts in the plan", () => {
+    const text = renderPlan(outcome([], [project("alpha", {
+      files: [{ path: "AGENTS.md", change: "create", currentHash: null }],
+      git: { repository: "/work/alpha", branch: "main", upstream: "origin/main", behind: 1, linkedWorktree: false },
+    })]).plan);
+    expect(text).toContain("1 commit behind (last known). Local Git data may be stale.");
+    expect(text).toContain("checks in the update results before committing");
+    expect(text.slice(text.indexOf("/work/alpha"))).not.toContain("git pull");
+  });
+
+  test("checks once before any commit advice and keeps one count per repository", () => {
+    const text = renderEnd(outcome([
+      result("alpha", { commit: commit("/work/alpha", { behind: 1, add: ["AGENTS.md"] }) }),
+      result("nested", { commit: commit("/work/alpha", { behind: 1 }) }),
+      result("beta", { commit: commit("/work/beta", { behind: 2 }) }),
+    ]));
+    const [terminal, prompt] = text.split("Or paste this text to your agent:");
+    for (const surface of [terminal, prompt]) {
+      expect(surface.match(/git fetch/g)).toHaveLength(1);
+      expect(surface.match(/commits? behind \(last known\)/g)).toHaveLength(2);
+      expect(surface).toMatch(/alpha\n(?: +Files: .*\n)? +Branch main is 1 commit behind/);
+      expect(surface).toMatch(/beta\n(?: +Files: .*\n)? +Branch main is 2 commits behind/);
+      expect(surface.indexOf("rerun status")).toBeLessThan(surface.indexOf("git add"));
+    }
+    expect(prompt.indexOf("stop and report why")).toBeLessThan(prompt.indexOf("Commit the Make Docs update"));
+  });
+
   test("gives one commit command for each repository, with no folder in it", () => {
     const text = renderEnd(outcome([
       result("root", { commit: commit("/work/my $(x) repo", { behind: 3 }) }),
@@ -160,7 +187,13 @@ describe("renderEnd", () => {
     ]));
     const commands = text.split("\n").map((line) => line.trim()).filter((line) => line.startsWith("git "));
     expect(commands).toEqual(["git add -- new.md", 'git commit -m "Update Make Docs to 9.9.9" -- AGENTS.md CLAUDE.md new.md <file>']);
-    expect(text).toContain("Branch main is 3 commits behind (last known). Run `git pull` before you commit.");
+    const [terminal, prompt] = text.split("Or paste this text to your agent:");
+    for (const surface of [terminal, prompt?.split("On your other computers")[0]]) {
+      expect(surface).toContain("Branch main is 3 commits behind (last known)");
+      expect(surface).toContain("git fetch");
+      expect(surface).toContain("Preserve local work and the index");
+      expect(surface).not.toContain("git pull");
+    }
     expect(text).toContain("Careful: a b/AGENTS.md also has your own text that is not committed.");
     expect(text).toContain("Put each of these names in the place of <file>.");
     expect(text).toContain("On your other computers, run `git pull`");

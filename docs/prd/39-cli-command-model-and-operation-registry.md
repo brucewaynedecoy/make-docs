@@ -121,7 +121,7 @@ These requirements define `make-docs update` from version 2.2.2. They are target
 | An unfinished merge, or a managed file in conflict | Needs the person |
 | A Git folder that Git cannot read, or a split Git index | Needs the person, with the Git step that repairs it. A folder with no Git is no problem |
 | The known remote branch changed the same managed files | Needs the person: "Run `git pull`, then run update again" |
-| Behind its remote, and the managed files did not change there | Updated when it is safe, with the last known count and "Run `git pull` before you commit" |
+| Behind its remote, and the managed files did not change there | Updated when it is safe. The plan and the result show the last known count and say that local Git data may be stale. Before any commit step, the terminal steps and the agent prompt say to fetch, then check for divergence and for paths that overlap local work, and to stop when a check fails. Only the person can fast-forward, and only to the checked commit. After that, the planned files are checked again. The agent asks before it fetches and never merges or pulls. `update` itself runs none of these steps (R-UPDATE-11) |
 | Several branches | Updated on the branch that is open now. The screen names that branch |
 | Nested project with its own ID | Its own row |
 | Linked Git worktree | Its files are never written. Not in the Store: one line with the count. In the Store with the new files: the same record update as after a pull. Else: "merge the updated branch, then run update again" |
@@ -1171,6 +1171,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: The undo command has double quotes and still works from any folder, with a numbered placeholder for a path that double quotes do not keep safe. The package name has double quotes. An evidence value that is not a plain word is a numbered placeholder with the value as text, and evidence JSON goes into a file. No command, flag, error code, or JSON field changed.
 - Rationale: Single quotes are not quotes in Windows Command Prompt, and PowerShell can read a leading `@` as syntax. A printed command must give the same arguments in a POSIX shell, PowerShell, and Command Prompt.
 - Source: [issue #91](https://github.com/brucewaynedecoy/make-docs/issues/91), [shell-command-argv.test.ts](../../packages/cli/tests/shell-command-argv.test.ts), and [evidence-command.ts](../../packages/cli/src/store/evidence-command.ts).
+
+### 2026-12-16 — Checks Before a Commit on a Branch That Is Behind
+
+- Date: 2026-12-16
+- Coordinate: Not assigned
+- Affected requirement or section: Whole-Computer Update (R-UPDATE), the project row "Behind its remote, and the managed files did not change there".
+- Previous contract: The project was updated when it was safe, with the last known count and "Run `git pull` before you commit".
+- Replacement contract: The plan and the result show the last known count and say that local Git data may be stale. Before any commit step, the terminal steps and the agent prompt say to fetch, then check for divergence and for paths that overlap local work, and to stop when a check fails. Only the person can fast-forward, and only to the checked commit. After that, the planned files are checked again. The agent asks before it fetches and never merges or pulls. `update` itself still runs none of these steps.
+- Rationale: The last known count can be old. A pull after the update can meet diverged branches or incoming files that overlap the new Make Docs files and other local work.
+- Source: [behind-guidance.ts](../../packages/cli/src/self/update/behind-guidance.ts), [update-behind-guidance.test.ts](../../packages/cli/tests/update-behind-guidance.test.ts), and [w38-r0-p3-apply-projects.test.ts](../../packages/cli/tests/w38-r0-p3-apply-projects.test.ts).
 
 ## Source Anchors
 
