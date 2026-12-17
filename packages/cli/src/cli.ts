@@ -3,7 +3,7 @@ import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationRe
 import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation, validateInstallationStoreRoot } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
-import { makeDocsInvocation } from "./self/invocation";
+import { makeDocsInvocation, remoteUpdateCommand } from "./self/invocation";
 import { importLegacyInstallationState, previewLegacyInstallationState } from "./store/legacy-installation";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -4673,7 +4673,7 @@ each project that is safe to update. It shows one plan and asks one question.
 Nothing changes before your Yes. Only a person in a terminal can approve it.
 
 The first time, from a version before 2.2.2, use this command:
-  npx -y @brucewaynedecoy/make-docs@latest update
+  ${remoteUpdateCommand}
 
 It lists each project that needs you, with one reason and one next step. It
 never commits, and it never changes your own text, your agent settings, or your

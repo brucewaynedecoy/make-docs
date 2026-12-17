@@ -152,7 +152,7 @@ To get the project back, run `make-docs setup` in it again. If you want a file f
 make-docs update
 ```
 
-The first time, from a version before 2.2.2, run `npx -y @brucewaynedecoy/make-docs@latest update`.
+The first time, from a version before 2.2.2, run `npx -y "@brucewaynedecoy/make-docs@latest" update`.
 
 The command shows one plan and asks one question. Then it updates each copy of the tool, the Store, and each project that is safe to update. It lists the projects that need you. It doesn't change your agent settings, your project choices, or your Skill files, and it never commits. To see the plan only, add `--dry-run`.
 

@@ -118,7 +118,7 @@ const COMMAND_START = new RegExp(
   [
     String.raw`(?:^|&&|\|\||[;|($])[ \t]*`,
     String.raw`(?:[A-Z_][A-Z0-9_]*=\S*[ \t]+)*`,
-    String.raw`(?:make-docs|npx[ \t]+(?:(?:-y|--yes)[ \t]+)?(?:@brucewaynedecoy\/)?make-docs(?:@[^\s/]+)?|node[ \t]+(?:\S*\/)?dist\/index\.js)`,
+    String.raw`(?:make-docs|npx[ \t]+(?:(?:-y|--yes)[ \t]+)?"?(?:@brucewaynedecoy\/)?make-docs(?:@[^\s/"]+)?"?|node[ \t]+(?:\S*\/)?dist\/index\.js)`,
     String.raw`(?=[ \t])([^\n;&|]*)`,
   ].join(""),
   "gm",
@@ -307,6 +307,7 @@ describe("W33 R0 P4 shipped-text scan fails on stale names", () => {
     ]);
     expect(scan("`npx @brucewaynedecoy/make-docs@latest run prd authority validate`")).toEqual(["1:cli:make-docs run prd authority validate:check prd"]);
     expect(scan("`npx -y @brucewaynedecoy/make-docs@2.0.9 run uat result validate`")).toEqual(["1:cli:make-docs run uat result validate:check uat result"]);
+    expect(scan("`npx -y \"@brucewaynedecoy/make-docs@2.0.9\" run uat result validate`")).toEqual(["1:cli:make-docs run uat result validate:check uat result"]);
     expect(scan("`npx make-docs project checkout-register apply`")).toEqual(["1:cli:make-docs project checkout-register apply:project checkout apply"]);
     expect(scan("```bash\nnode packages/cli/dist/index.js run prd authority validate --target-root .\n```")).toEqual([
       "2:cli:make-docs run prd authority validate:check prd",

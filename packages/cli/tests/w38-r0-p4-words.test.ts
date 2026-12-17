@@ -81,7 +81,7 @@ describe("the next step of changed managed files", () => {
   });
 
   it("gives a person with no installed copy the npx form", () => {
-    expect(makeDocsUpdateCommand({ argv1: "/h/.npm/_npx/ab/node_modules/@brucewaynedecoy/make-docs/dist/index.js", realpath: (file) => file })).toBe("npx -y @brucewaynedecoy/make-docs@latest update");
+    expect(makeDocsUpdateCommand({ argv1: "/h/.npm/_npx/ab/node_modules/@brucewaynedecoy/make-docs/dist/index.js", realpath: (file) => file })).toBe('npx -y "@brucewaynedecoy/make-docs@latest" update');
   });
 });
 

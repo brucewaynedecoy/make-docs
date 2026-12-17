@@ -5,7 +5,8 @@ import { unverifiedWriterAction } from "../../store/writer-guidance";
 import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
-import { SELF_PACKAGE_NAME } from "../install-manager";
+import { displaySelfPackage, SELF_PACKAGE_NAME } from "../install-manager";
+import { remoteUpdateInvocation } from "../invocation";
 import type { UnreadableAgentFile } from "./agent-entries";
 import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { storeFilesWithSecondName } from "./hard-links";
@@ -97,7 +98,7 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     const plan: UpdatePlan = {
       schemaVersion: 1, version: packageMeta.version,
-      invocation: { command: installed ? "make-docs" : `npx -y ${SELF_PACKAGE_NAME}@latest`, installed },
+      invocation: { command: installed ? "make-docs" : remoteUpdateInvocation, installed },
       homes: [...new Set([scope.home, scope.realpath(scope.home) ?? scope.home])], copies, agentEntryProblems: search.entryProblems, unreadableAgentFiles: search.unreadableAgentFiles,
       store: planStore(facts, copies, records), toolRecords: records.records,
       ...survey,
@@ -246,7 +247,7 @@ export function resolveStep(plan: Pick<UpdatePlan, "invocation" | "store">, next
   const after = plan.store.action === "convert" && (NEEDS_NEW_STORE.test(`${next.command} `) || (plan.store.waitsForChange && next.command.startsWith("setup"))) ? AFTER_CHANGE : null;
   const savesLaunchPath = /^setup(?! store\b)/.test(next.command);
   if (!plan.invocation.installed && savesLaunchPath) {
-    return { first: `${after ? `${after} ` : ""}First install Make Docs: npm install --global ${SELF_PACKAGE_NAME}@latest`, command: `make-docs ${next.command}`, text: next.text };
+    return { first: `${after ? `${after} ` : ""}First install Make Docs: npm install --global ${displaySelfPackage("latest")}`, command: `make-docs ${next.command}`, text: next.text };
   }
   return { first: after, command: `${plan.invocation.command} ${next.command}`, text: next.text };
 }

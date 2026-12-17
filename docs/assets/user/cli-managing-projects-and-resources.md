@@ -342,7 +342,13 @@ It finds three problems:
    Changed: docs/work/2026-11-25-w2-r0-old-style/01-tidy.md (3) backup: .make-docs/backup/operations/<id>/1-before
    ```
 
-   The result also prints an undo command.
+   The result also says how to undo the fix. For files that Git tracks, it prints a command that works from any folder:
+
+   ```text
+   Undo command: git -C "<project folder>" restore -- "docs/work/2026-11-25-w2-r0-old-style/01-tidy.md"
+   ```
+
+   This command also drops any earlier uncommitted edit in those files. If the command shows `PATH_1`, the text above it gives the real path. Put that path in place of `PATH_1`, with quotes around it. [Put a value in a command](workflows-recording-evidence-and-checking-results.md#put-a-value-in-a-command) shows the quotes for each shell.
 
 5. Run `make-docs project doctor check` again. It says "No problems found".
 

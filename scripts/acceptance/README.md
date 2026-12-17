@@ -105,7 +105,7 @@ operator. None of these labels certifies a particular build.
   personal details out of shared evidence.
 - **A69** follows publication. Verify public latest resolves to the reviewed
   release. In a disposable older installation run
-  `npx -y @brucewaynedecoy/make-docs@latest update`, verify the resulting
+  `npx -y "@brucewaynedecoy/make-docs@latest" update`, verify the resulting
   versions, Store and projects, then repeat with `make-docs update`.
   Only after success and explicit release approval, deprecate 2.2.1 with
   the first command in the message. Verify the published message with

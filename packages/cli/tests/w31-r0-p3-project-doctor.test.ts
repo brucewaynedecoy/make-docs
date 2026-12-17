@@ -318,7 +318,7 @@ describe("W31 R0 P3 project doctor fix (A8)", () => {
     const check = checkProjectDoctor(root, [EXCLUDED]);
     const result = fixProjectDoctor({ projectRoot: root, review: check.reviewDigest, exclusions: [EXCLUDED], storeRoot: store });
     expect(result.undo.method).toBe("git");
-    expect(result.undo.command).toBe(`git -C '${result.targetRoot}' restore -- '${SAMPLE}/01-phase.md' '${SAMPLE}/it'\\''s spaced.md'`);
+    expect(result.undo.command).toBe(`git -C "${result.targetRoot}" restore -- "${SAMPLE}/01-phase.md" "${SAMPLE}/it's spaced.md"`);
     expect(result.undo.notTrackedByGit).toEqual([`${SAMPLE}/02-crlf.md`, `${SAMPLE}/05-unclosed-fence.md`]);
     expect(result.undo.instructions).toContain("also drops any earlier uncommitted edit");
     expect(result.undo.instructions).toContain("Git does not track 2 changed files");
@@ -693,7 +693,7 @@ describe("W31 R0 P3 re-check findings", () => {
     const check = checkProjectDoctor(root, [EXCLUDED]);
     const result = fixProjectDoctor({ projectRoot: root, review: check.reviewDigest, exclusions: [EXCLUDED], storeRoot: store });
     expect(result.undo.method).toBe("git");
-    expect(result.undo.command).toBe(`git -C '${result.targetRoot}' restore -- '${SAMPLE}/01-phase.md'`);
+    expect(result.undo.command).toBe(`git -C "${result.targetRoot}" restore -- "${SAMPLE}/01-phase.md"`);
     if (process.platform !== "win32") {
       expect(spawnSync("sh", ["-c", result.undo.command!], { cwd: os.tmpdir() }).status).toBe(0);
       expect(read(`${SAMPLE}/01-phase.md`)).toBe(readFileSync(path.join(FIXTURE, "project", SAMPLE, "01-phase.md"), "utf8"));

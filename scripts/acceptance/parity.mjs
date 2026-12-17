@@ -46,10 +46,11 @@ export function parity(fleet, drive) {
 
 export function guidance(fleet) {
   const c = fleet.computer('guidance', [{ name: 'nvm', version: fleet.newest }]);
-  const first = 'npx -y ' + PACKAGE_NAME + '@latest update';
+  const first = `npx -y "${PACKAGE_NAME}@latest" update`;
+  const releaseNotes = 'docs/assets/project/2026-12-15-v2.2.2-release-notes.md';
   const next = 'make-docs update';
   const docs = ['README.md', 'packages/cli/README.md', 'docs/assets/user/cli-upgrade-upgrading-make-docs.md',
-    'docs/assets/project/2026-12-15-v2.2.2-release-notes.md'];
+    releaseNotes];
   const texts = Object.fromEntries(docs.map(file => [file, readFileSync(path.resolve(import.meta.dirname, '../..', file), 'utf8')]));
   texts.packed = readFileSync(path.join(c.copy().modules, PACKAGE_NAME, 'README.md'), 'utf8');
   for (const [name, args] of Object.entries({ help: ['--help'], update: ['update', '--help'] })) {
@@ -65,9 +66,11 @@ export function guidance(fleet) {
   assert.match(texts.update, /2\s+Work is left, and a person must approve/);
   for (const [name, text] of Object.entries(texts)) {
     if (name === 'help') continue;
-    assert(text.includes(first), name + ': first command');
+    // The 2.2.2 release notes preserve the original spelling.
+    const start = name === releaseNotes ? `npx -y ${PACKAGE_NAME}@latest update` : first;
+    assert(text.includes(start), name + ': first command');
     const instructions = name === 'update' ? text.slice(text.indexOf('\n')) : text;
-    assert(instructions.indexOf(next) > instructions.indexOf(first), name + ': later command');
+    assert(instructions.indexOf(next) > instructions.indexOf(start), name + ': later command');
     assert.match(text, /--dry-run/, name);
     if (name !== 'update') assert.match(text, /git pull/, name);
     assert.match(text, /one question/i, name);

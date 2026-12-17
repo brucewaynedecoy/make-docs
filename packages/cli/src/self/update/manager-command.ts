@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { npmFolderNextAction } from "../../project-folder-next-action";
 import { readProcessList } from "../../store/maintenance";
-import { SELF_PACKAGE_NAME } from "../install-manager";
+import { displaySelfPackage, SELF_PACKAGE_NAME } from "../install-manager";
 import type { ToolCopy } from "./copies";
 import type { SearchScope } from "./search-scope";
 
@@ -65,7 +65,7 @@ export function managerCommand(scope: SearchScope, copy: ToolCopy, version: stri
 
 /** The command as a person types it. It takes the folder where it runs, so no folder text is in it. */
 export function personCommand(copy: ToolCopy, version: string): string {
-  const name = `${SELF_PACKAGE_NAME}@${version}`;
+  const name = displaySelfPackage(version);
   if (copy.owner !== "npm") return `Run: ${copy.owner} add --global ${name}`;
   return copy.prefix === null ? `Run: npm install --global ${name}` : npmFolderNextAction(`npm install --global --prefix . ${name}`, "to update this copy.", copy.prefix);
 }
