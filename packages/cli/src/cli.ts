@@ -3,7 +3,7 @@ import { takePreparedStoreMigration, storeMigrationReport, type StoreMigrationRe
 import { hasOnlyRetirableSetupLayouts, pendingLayoutApplyNextAction, readOlderStoreInstall, reviewSchema9CheckoutRegistered, reviewSchema9UnfinishedOperation, validateInstallationStoreRoot } from "./store/installation-state";
 import { resolveResourceSelection } from "./resource-selection";
 import { loadGlobalConfig } from "./store/global-config";
-import { makeDocsInvocation } from "./self/invocation";
+import { makeDocsInvocation, remoteUpdateCommand } from "./self/invocation";
 import { importLegacyInstallationState, previewLegacyInstallationState } from "./store/legacy-installation";
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
@@ -80,6 +80,7 @@ import {
   getStoreDatabasePath,
   resolveStoreRoot,
   classifyStoreCheckpoint9State,
+  CURRENT_STORE_SCHEMA_VERSION,
   loadSqliteDriver,
   openStoreSqliteConnection,
   ProjectNameInvalidError,
@@ -721,19 +722,19 @@ async function runCliCommand(
       `Store compatibility preview stopped setup: ${storeBridgePreview.blockers.join("; ")} ${storeBridgePreview.nextAction}`,
     );
   }
-  // Schema 10 is a Store-only prerequisite, before any target identity admission.
+  // Schemas 9 and 10 need a Store-only migration, before any target identity admission.
   if(parsed.command==='setup' && storeBridgePreview.storeState==='supported-legacy') {
     const schema=classifyStoreCheckpoint9State(storeRoot);
-    if(schema.state==='supported-legacy' && schema.schemaVersion===9) {
+    if(schema.state==='supported-legacy' && schema.schemaVersion >= 9) {
       // This refusal says that nothing changed, so it must come before the conversion (W38 R0).
       validateInstallationStoreRoot(targetDir,storeRoot);
       // An input error of the machine step must stop setup before the Store changes. `--yes` is the only path that
       // converts with no further question, and its machine inputs are known now. Other errors stay where they are,
       // so the foreign claim stop still comes after the conversion (W36 MD10-K16).
       if(parsed.yes && !parsed.dryRun) await assertSetupSystemInputsBeforeStoreMigration({parsed,targetDir,storeRoot,jsonOutput});
-      if(!jsonOutput) output.write('Store schema 9 requires migration to schema 10. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n');
+      if(!jsonOutput) output.write(`Store schema ${schema.schemaVersion} requires migration to schema ${CURRENT_STORE_SCHEMA_VERSION}. A verified Store backup is created before conversion. Records overwritten before this upgrade cannot be recovered. No project files change in this step.\n`);
       let approved=parsed.yes;
-      if(!parsed.dryRun && interactive) { const answer=await confirm({message:'Back up and migrate this Store to schema 10?',initialValue:true}); stopOnCancel(answer); approved=!isCancel(answer)&&Boolean(answer); }
+      if(!parsed.dryRun && interactive) { const answer=await confirm({message:`Back up and migrate this Store to schema ${CURRENT_STORE_SCHEMA_VERSION}?`,initialValue:true}); stopOnCancel(answer); approved=!isCancel(answer)&&Boolean(answer); }
       if(parsed.dryRun || !approved) {
         if(jsonOutput) writeCanonicalSetupResult({status:parsed.dryRun?'planned':'blocked',dryRun:parsed.dryRun,targetRoot:targetDir,storeBridge:storeBridgePreview,storeMutationState:'none',projectChanged:false,projectMutationState:'none',projectActions:[],failedCondition:parsed.dryRun?null:'Store migration was not approved.',nextAction:'Run make-docs setup --yes after reviewing the Store migration.'});
         if(!jsonOutput && !parsed.dryRun) output.write('Store migration was declined. No Store or project files changed.\n');
@@ -742,9 +743,9 @@ async function runCliCommand(
       const converted=executeStoreCheckpoint9Migration({projectRoot:targetDir,storeRoot});
       if('storeOnly' in converted) {
         setupStoreMigration=storeMigrationReport(converted.migration);
-        noteSetupChange('store',`It has the new schema 10 now. Backup: ${converted.migration.backupPath}`);
+        noteSetupChange('store',`It has the new schema ${converted.migration.schemaVersion} now. Backup: ${converted.migration.backupPath}`);
       }
-      if('storeOnly' in converted && !jsonOutput) output.write(`${converted.migration.conversion?.message}\nBackup: ${converted.migration.backupPath} (${converted.migration.backupDigest})\n`);
+      if('storeOnly' in converted && !jsonOutput) output.write(`${storeMigrationReport(converted.migration).summary}\nBackup: ${converted.migration.backupPath} (${converted.migration.backupDigest})\n`);
       storeBridgePreview=previewStoreCompatibilityBridge(storeRoot);
     }
   }
@@ -760,7 +761,7 @@ async function runCliCommand(
         status: "blocked", dryRun: parsed.dryRun, targetRoot: targetDir,
         storeBridge: storeBridgePreview, checkoutMove, storeMutationState: "none",
         projectChanged: false, projectMutationState: "none", projectActions: [],
-        // The same run can have converted a schema 9 Store before this stop, and `storeMigration` then names it. So the
+        // The same run can have converted a schema 9 or 10 Store before this stop, and `storeMigration` then names it. So the
         // text speaks only of project files.
         failedCondition: "This checkout has a project ID but no installed record in this Store. No project files changed. Choose adoption or normal setup.",
         nextAction,
@@ -2419,10 +2420,10 @@ function buildProjectSetupSystemOptions(input: {
 }
 
 /**
- * `setup --yes` on a schema 9 Store: check the inputs of the run before the Store conversion. The check only reads.
+ * `setup --yes` on a schema 9 or 10 Store: check the inputs of the run before the Store conversion. The check only reads.
  *
  * The rules, in their order (issue #87): never an error that differs from the first error of the real run on a
- * schema 10 Store; never a refusal of a valid run; then an input error before the conversion, when a read-only look
+ * current Store; never a refusal of a valid run; then an input error before the conversion, when a read-only look
  * proves the state. When the last rule needs a guess, the check decides nothing. A conversion before an error in a
  * rare state is allowed. A wrong error is not.
  *
@@ -2447,8 +2448,8 @@ function buildProjectSetupSystemOptions(input: {
  * 14. The machine inputs (`buildProjectSetupSystemOptions`, `assertSystemSetupInputs`): the error.
  *
  * The rule is about the state of the target folder. Work of another project in the Store (a pending tool operation, an
- * installation lock, a live claim) is not compared: a schema 9 Store with a pending tool operation converts and setup
- * completes, so an input error is the true first error of that run, although a schema 10 Store stops on the operation.
+ * installation lock, a live claim) is not compared: a schema 9 or 10 Store with a pending tool operation converts and setup
+ * completes, so an input error is the true first error of that run, although a current Store stops on the operation.
  *
  * Every read is inside a guard, except the project ID read that the real run makes first. A read that fails decides
  * nothing. So a failure that is not an input error cannot come before the conversion.
@@ -2487,7 +2488,7 @@ async function assertSetupSystemInputsBeforeStoreMigration(input: {
       const legacy = previewLegacyInstallationState(targetDir);
       if (legacy.blockers.length || (!manifest && (legacy.manifest || legacy.sources.length))) return;
       makeDocsConfig = loadMakeDocsConfigOrThrow(targetDir).config;
-      // The ledger comes from the schema 9 Store, so the class is the one that the real run finds after the conversion.
+      // The ledger comes from the older Store, so the class is the one that the real run finds after the conversion.
       const classification = await classifyCompatibilityState({ targetDir, reviewSchema9StoreRoot: storeRoot });
       reconfigureWithoutInstall = installIntent === "reconfigure" && !manifest;
       if (reconfigureWithoutInstall) break decide;
@@ -2563,7 +2564,7 @@ function incompleteLocalResourcesError(): Error {
  * `setup --adopt` in a folder that cannot be adopted. The real run and the check before a Store conversion share
  * this error. A folder with no project ID gets the text of adoption, not the text of the checkout move preview:
  * the person is not moving a checkout (issue #88). The text does not say "Nothing changed": the real run can have
- * converted a schema 9 Store before this stop.
+ * converted a schema 9 or 10 Store before this stop.
  */
 function adoptionUnavailableError(checkoutMove: { status: string; nextAction: string }): Error {
   if (checkoutMove.status === "none") {
@@ -2578,7 +2579,7 @@ function adoptionUnavailableError(checkoutMove: { status: string; nextAction: st
 
 /**
  * `setup --adopt` in a checkout that this Store already has at this path. Adoption has nothing to do: plain setup
- * is the next step. The text does not say "Nothing changed": the real run can have converted a schema 9 Store
+ * is the next step. The text does not say "Nothing changed": the real run can have converted a schema 9 or 10 Store
  * before this stop. The real run and the check before a Store conversion share this error.
  */
 function adoptionNotNeededError(): Error {
@@ -4673,11 +4674,14 @@ each project that is safe to update. It shows one plan and asks one question.
 Nothing changes before your Yes. Only a person in a terminal can approve it.
 
 The first time, from a version before 2.2.2, use this command:
-  npx -y @brucewaynedecoy/make-docs@latest update
+  ${remoteUpdateCommand}
 
 It lists each project that needs you, with one reason and one next step. It
-never commits, and it never changes your own text, your agent settings, or your
-Skill files. You can run it again at any time. It does only what is left.
+never commits, and it never changes your own text or your Skill files. It can
+repair Codex command rules only if the plan shows the repair and you approve
+it. It changes no other agent settings.
+
+You can run it again at any time. It does only what is left.
 
 Without a terminal, or when an agent starts it, it shows the plan only.
 

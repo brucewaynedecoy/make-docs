@@ -2,7 +2,7 @@
 // Neither the plan nor update output supplies an expectation.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { buildState } from '../fleet/states.mjs';
+import { buildState, currentBusyState } from '../fleet/states.mjs';
 import { assertCopies, assertOldUpdate, ROUTER_TEXT, ROUTERS } from '../tests/fleet-proof.mjs';
 import { save } from './candidate.mjs';
 import { finished, NEW, observe, unchanged } from './check.mjs';
@@ -39,7 +39,7 @@ export const matrix = [
   ['A14', 'branch-changed', 'latest', { done: ['alpha'], branch: ['beta'] }],
   ['A15', 'ursa', '2.2.1', { ...ursa, update: nested, trees: 61 }],
   ['A15 A29', 'ursa-remote-changed', '2.2.1', { ...ursa, needs: { ...ursa.needs, [nested[0]]: 'pull-first', [nested[1]]: 'pull-first' } }],
-  ['A16', 'ursa-after-pull', 'latest', { ...ursa, done: ['lanyard', ...nested], questions: 0 }],
+  ['A16', 'ursa-after-pull', 'latest', { ...ursa, done: ['lanyard', ...nested] }],
   ['A16', 'ursa-after-branch-change', 'latest', { ...ursa, branch: nested }],
   ['A17', 'stopped-after-tool', mixed, old],
   ['A17', 'stopped-after-store', 'latest', { update: four }],
@@ -47,11 +47,13 @@ export const matrix = [
   ['A17', 'stopped-after-project-3', 'latest', { done: four.slice(0, 3), update: ['delta'] }],
   ['A18', 'old-update-first', mixed, { ...old, previous: 'nvm' }],
   ['A18', 'old-update-wrong-copy', mixed, { schema: 9, update: ['alpha'], previous: 'homebrew' }],
-  ['A19', 'only-problems', 'latest', { done: ['alpha'], needs: { beta: 'edited' }, questions: 0 }],
-  ['A20', 'all-done', 'latest', { done: ['alpha', 'beta'], questions: 0 }],
+  ['A19', 'only-problems', 'latest', { done: ['alpha'], needs: { beta: 'edited' } }],
+  ['A20', 'all-done', 'latest', { done: ['alpha', 'beta'] }],
   ['A21', 'live-work-schema-9', '2.1.2', { schema: 9, busy: ['alpha'], update: ['beta'], blocked: true, questions: 0 }],
-  ['A22', 'live-work-schema-10', '2.2.1', { ...partial, busy: ['beta'], update: ['gamma'] }],
-  ['A23 A24 A25 A26 A27 A28 A29 A30 A31 A32 A33 A34 A35 A36 A37 A38', 'every-project-row', '2.2.1', {
+  ['A22', 'live-work-schema-10', '2.2.1', { ...partial, busy: ['beta'], update: ['gamma'], blocked: true, questions: 0 }],
+  ['A22', 'live-work-schema-11', 'latest', { ...partial, schema: 11, busy: ['beta'], update: ['gamma'] }],
+  ['A23 A24 A25 A26 A27 A28 A29 A30 A31 A32 A33 A34 A35 A36 A37 A38', 'every-project-row', 'latest', {
+    schema: 11,
     update: ['safe', 'other-work', 'behind', 'branches', 'family', 'family/packages/child', 'tree'],
     done: ['done'], record: ['pulled'], branch: ['older-text', 'restored-text'], busy: ['busy'],
     gone: ['gone', 'unplugged'], trees: 1, current: 'unlisted',
@@ -75,10 +77,10 @@ function checkPlan(c, p, plan, versions) {
   assert.equal(p.version, c.fleet.newest);
   assert.equal(p.status, plan.blocked ? 'blocked' : plan.questions ? 'approval-required' : 'complete');
   assert.equal(p.store.from, plan.schema);
-  assert.equal(p.store.to, 10);
-  assert.equal(p.store.result, plan.blocked ? 'blocked' : plan.schema < 10 ? 'convert' : 'current');
+  assert.equal(p.store.to, 11);
+  assert.equal(p.store.result, plan.blocked ? 'blocked' : plan.schema < p.store.to ? 'convert' : 'current');
   assert.deepEqual(p.store.blockers.map(b => b.kind), plan.blocked ? ['agent-work'] : []);
-  if (plan.blocked) assert.match(p.store.blockers[0].text, /alpha/);
+  if (plan.blocked) assert(p.store.blockers[0].text.includes(plan.busy[0]));
   assert.equal(p.tools.length, Object.values(versions).filter(Boolean).length);
   for (const [name, version] of Object.entries(versions)) {
     if (!version) continue;
@@ -137,14 +139,14 @@ function screen(text, plan) {
     assert.match(before, /make-docs setup system/);
   }
   if (plan.state === 'before-v2') assert.match(text, /before version 2[\s\S]*make-docs setup/);
-  if (plan.blocked) assert.match(text, /agent holds work in alpha/i);
-  if (plan.state === 'all-done') assert.match(text, /Everything is up to date/);
+  if (plan.blocked) assert(text.toLowerCase().includes('agent holds work in ' + plan.busy[0]));
 }
 
 export function runState(fleet, plan, drive, built) {
   const { state, previous } = plan;
   const legacy = state === 'before-v2';
-  const { computer: c } = built ?? buildState(fleet, legacy ? 'tool-newest' : state, state);
+  const { computer: c } = built ?? (plan.schema === 11 && plan.busy.length
+    ? currentBusyState(fleet, state) : buildState(fleet, legacy ? 'tool-newest' : state, state));
   if (legacy) {
     c.initGit('legacy');
     c.write('legacy', '.make-docs/manifest.json', JSON.stringify({ schemaVersion: 1, packageVersion: '1.0.0', files: {} }));
@@ -181,6 +183,10 @@ export function runState(fleet, plan, drive, built) {
   const first = drive(c, name + '/first', { ...options, answer: plan.questions ? 'yes' : undefined });
   unchanged(before, first.before);
   assert.equal(first.run.exitCode, plan.blocked ? 1 : 0, 'First exit');
+  if (plan.busy.length) {
+    assert.equal(before.store.rows.work_claims.length, plan.busy.length);
+    assert.deepEqual(first.after.store.rows.work_claims, before.store.rows.work_claims, 'Live claims changed');
+  }
   if (plan.questions) finished(c, before, first.after, plan);
   else unchanged(before, first.after);
   const repeat = drive(c, name + '/repeat', { cwd, installed: !plan.blocked && Boolean(versions.nvm) });
@@ -188,6 +194,7 @@ export function runState(fleet, plan, drive, built) {
   unchanged(first.after, repeat.after);
   assert.equal(repeat.run.exitCode, plan.blocked ? 1 : 0, 'Repeat exit');
   screen(first.run.text, plan);
+  if (state === 'all-done') assert.match(repeat.run.text, /Everything is up to date/);
   return first.run;
 }
 

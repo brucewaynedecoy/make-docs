@@ -208,7 +208,7 @@ for (const harness of ["codex", "claude-code"] as const) {
     // so a full setup cannot preempt the receipt and rotation checks below.
     expect(f.run([],CLI).status).toBe("recovery");
     expect(f.snapshot()).toEqual(snapshot);
-    expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(10);
+    expect(migrateStoreOnly(f.store, 9).schemaVersion).toBe(11);
     expect(f.run([],CLI).status).toBe("configured");
     const kept = f.connection();
     expect(before.id === kept.id && before.key === kept.key).toBe(true);
@@ -225,7 +225,7 @@ for (const harness of ["codex", "claude-code"] as const) {
     const original = rotation.snapshot();
     expect(rotation.run(["--rotate-mcp"],CLI).status).toBe("recovery");
     expect(rotation.snapshot()).toEqual(original);
-    expect(migrateStoreOnly(rotation.store, 9).schemaVersion).toBe(10);
+    expect(migrateStoreOnly(rotation.store, 9).schemaVersion).toBe(11);
     expect(rotation.run(["--rotate-mcp"],CLI).status).toBe("configured");
     const replaced = rotation.connection();
     expect(old.id === replaced.id || old.key === replaced.key).toBe(false);

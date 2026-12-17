@@ -40,7 +40,7 @@ export class InstallationStateError extends Error {
 export function legacyStoreStep(schemaVersion: number): string {
     return schemaVersion >= 6 ? `In a terminal, run \`${makeDocsUpdateCommand()}\`. It updates the Store and the projects on this computer.` : 'Run make-docs setup to review and apply the Store conversion.';
 }
-/** The work store came with schema 8. A schema 8 or 9 Store has one, and this version reads it only in the current format. */
+/** The work store came with schema 8. A schema 8, 9 or 10 Store has one, and this version reads it only in the current format. */
 export function legacyWorkStoreReason(schemaVersion: number): string {
     return schemaVersion >= 8 ? `and this version of Make Docs can use the work store in it only after the Store has schema ${CURRENT_STORE_SCHEMA_VERSION}` : 'which has no work store';
 }
@@ -471,20 +471,28 @@ export function validateInstallationStoreRoot(projectRoot: string, storeRoot = r
     return validateStoreStatePaths(store);
 }
 /** Validate machine paths without interpreting cwd as a project containment target. */
+export function validateMachineStorePaths(storeRoot: string, explicitTarget?: string): string {
+    return explicitTarget ? validateInstallationStoreRoot(explicitTarget, storeRoot) : validateStoreStatePaths(canonicalInstallationPath(storeRoot));
+}
+
+export function validateMachineStoreBindings(store: string, db: StoreDatabase): void {
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='installation_checkouts'").get()) {
+        for (const row of db.prepare('SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL').all() as {root_path: string}[]) {
+            if (inside(canonicalInstallationPath(row.root_path), store)) {
+                const issue = makeStoreIssue('unsafe-path', store, 'validate machine Store', new Error('The Store is inside a bound checkout.'));
+                fail('store-unavailable', formatStoreIssue(issue), issue);
+            }
+        }
+    }
+}
+
 export function validateMachineStoreRoot(storeRoot: string, explicitTarget?: string): string {
-    const store = explicitTarget ? validateInstallationStoreRoot(explicitTarget, storeRoot) : validateStoreStatePaths(canonicalInstallationPath(storeRoot));
+    const store = validateMachineStorePaths(storeRoot, explicitTarget);
     if (existsSync(getStoreDatabasePath(store))) {
         let db: StoreDatabase | undefined;
         try {
         db = openStoreForReview(getStoreDatabasePath(store), "validate machine Store").db;
-        if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='installation_checkouts'").get()) {
-            for (const row of db.prepare('SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL').all() as {root_path: string}[]) {
-                if (inside(canonicalInstallationPath(row.root_path), store)) {
-                    const issue = makeStoreIssue('unsafe-path', store, 'validate machine Store', new Error('The Store is inside a bound checkout.'));
-                    fail('store-unavailable', formatStoreIssue(issue), issue);
-                }
-            }
-        }
+        validateMachineStoreBindings(store, db);
         } catch (error) {
             if (error instanceof InstallationStateError || error instanceof StoreUnavailableError) throw error;
             const issue = makeStoreIssue('corrupt', getStoreDatabasePath(store), 'validate machine Store', error);
@@ -758,10 +766,10 @@ function prepareStore(projectRoot: string, storeRoot: string): void {
                     }
             }
             // Preparation is distinct from project migration checkpoint receipts.
-            if(c.state==='supported-legacy' && c.schemaVersion===9) {
+            if(c.state==='supported-legacy' && c.schemaVersion >= 9) {
                 // The bootstrap lock and drain above also cover the Store-only receipt.
-                const now=new Date().toISOString(), id=`sha256:${createHash('sha256').update(`${storeRoot}:9:10:${now}`).digest('hex')}`;
-                const migrated=migrateStoreDatabaseAtCheckpoint9(storeRoot,{receiptId:id,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:id,committedAt:now,receiptJson:JSON.stringify({scope:'Store',operation:'store.schema.migrate',from:9,to:10})});
+                const now=new Date().toISOString(), id=`sha256:${createHash('sha256').update(`${storeRoot}:${c.schemaVersion}:${CURRENT_STORE_SCHEMA_VERSION}:${now}`).digest('hex')}`;
+                const migrated=migrateStoreDatabaseAtCheckpoint9(storeRoot,{receiptId:id,checkpoint:9,projectRootDigest:'0'.repeat(64),snapshotId:id,committedAt:now,receiptJson:JSON.stringify({scope:'Store',operation:'store.schema.migrate',from:c.schemaVersion,to:CURRENT_STORE_SCHEMA_VERSION})});
                 preparedStoreMigrations.set(storeRoot,storeMigrationReport(migrated));
             } else applyStoreMigrations(db, c.schemaVersion ?? 0);
             db.exec('PRAGMA journal_mode=WAL');
@@ -1065,11 +1073,11 @@ export function pathClaim(db: StoreDatabase, root: string) {
     const holderName = name(row.project_id);
     const doc = parseDocument(readFileSync(path.join(root, '.make-docs/config.yaml'), 'utf8')).toJS() as {projectName?: string};
     const occupantName = doc.projectName ?? null;
-    const blocker = schema < 10 ? 'store-conversion-needed' : checkoutReleaseBlocker(db, row, root);
-    const nextAction = schema < 10 ? `Run ${makeDocsInvocation()} setup in this folder to review the Store conversion. Nothing was changed.`
+    const blocker = schema < CURRENT_STORE_SCHEMA_VERSION ? 'store-conversion-needed' : checkoutReleaseBlocker(db, row, root);
+    const nextAction = schema < CURRENT_STORE_SCHEMA_VERSION ? `Run ${makeDocsInvocation()} setup in this folder to review the Store conversion. Nothing was changed.`
         : typeof blocker === 'object' && blocker ? checkoutReleaseBlockerAction(blocker.code, row.project_id, blocker.count)
         : `Project ${id} is in this folder, but this Store binds it to project ${row.project_id} (checkout ${row.checkout_id}). ${projectFolderNextAction(`${makeDocsInvocation()} project release preview`, 'to review the release. Ask the person: do you want to release this claim for this folder? A general setup or repair request does not authorize release. Nothing was changed.', root)}`;
-    return {holder: {projectId: row.project_id, projectName: holderName, checkoutId: row.checkout_id, claimedRoot: row.root_path}, occupant: {projectId: id, projectName: occupantName}, release: {supported: schema >= 10, blocker: typeof blocker === 'string' ? blocker : blocker?.code ?? null}, nameNotice: holderName && holderName === occupantName ? {name: holderName, heldBy: row.project_id, file: '.make-docs/config.yaml', field: 'projectName'} : null, nextAction};
+    return {holder: {projectId: row.project_id, projectName: holderName, checkoutId: row.checkout_id, claimedRoot: row.root_path}, occupant: {projectId: id, projectName: occupantName}, release: {supported: schema >= CURRENT_STORE_SCHEMA_VERSION, blocker: typeof blocker === 'string' ? blocker : blocker?.code ?? null}, nameNotice: holderName && holderName === occupantName ? {name: holderName, heldBy: row.project_id, file: '.make-docs/config.yaml', field: 'projectName'} : null, nextAction};
 }
 export type PathClaim = NonNullable<ReturnType<typeof pathClaim>>;
 
@@ -1255,9 +1263,11 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
             otherCheckouts: rows.map(row => [row.checkout_id, row.root_path, row.root_path_key, row.claim_state??'bound',row.claim_generation??0]),
         }));
         assertCheckoutClaimState(db);
+        const schema = readStoreUserVersion(db);
         const candidates = rows.map(row => {
             const released = row.claim_state === 'released' ? db.prepare('SELECT release_id,generation,released_root_path FROM installation_checkout_releases WHERE checkout_id=? AND ended_at IS NULL').get(row.checkout_id) as {release_id:string;generation:number;released_root_path:string} : null;
             const blockers: string[] = [];
+            if (released && schema < CURRENT_STORE_SCHEMA_VERSION) blockers.push(legacyStoreStep(schema));
             if (sourceCheckoutId && row.checkout_id !== sourceCheckoutId) blockers.push('Another source checkout was selected.');
             if (!released && lstatSync(row.root_path, {throwIfNoEntry: false})) blockers.push('The source path still exists.');
             if (claimed) blockers.push('Another checkout claims the target path.');
@@ -1297,6 +1307,7 @@ function previewInstallationCheckoutMoveInDatabase(db: StoreDatabase, root: stri
             nextAction: !candidates.length && !claimed ? 'Run make-docs setup --adopt to register this checkout.'
                 : !candidates.length ? 'Another project claims this path. Resolve that claim before setup.'
                 : candidates.length > 1 && !sourceCheckoutId ? 'Select one source checkout ID before move. Register separately or cancel if the source is not the same checkout.'
+                : selected?.source?.kind === 'released' && schema < CURRENT_STORE_SCHEMA_VERSION ? legacyStoreStep(schema)
                 : selected?.available && selected.source?.kind === 'released' ? `Review the checkout, target and digest. Only with explicit approval: ${projectFolderNextAction(`${makeDocsInvocation()} project move apply --source-checkout ${JSON.stringify(selected.checkoutId)} --source-release ${JSON.stringify(selected.source.releaseId)} --review ${selected.reviewDigest}`, 'to apply the move.', root)}`
                 : selected?.available ? 'Review the exact source, target, and digest. Apply checkout move only with explicit approval.'
                 : selected?.source?.kind === 'released' ? `Checkout ${selected.checkoutId} cannot be bound again here. Its records stay. To use this folder for project ${id}, register a separate checkout. ${projectFolderNextAction(`${makeDocsInvocation()} project checkout preview`, 'to review the registration.', root)}` : 'Resolve the listed blockers. Register a separate checkout or cancel.',
@@ -1366,10 +1377,10 @@ function releasePreviewInDatabase(db:StoreDatabase,root:string,store:string,rout
     let id:string|null=null;
     try{id=readDeclarativeProjectId(root);}catch{ /* A4 reports the invalid occupant without writing. */ }
     const matches=boundCheckoutMatches(db,root);
-    if(matches.length>1) return {...base,blocker:schema<10?'store-conversion-needed':'claim-ambiguous',nextAction:schema<10?`Run ${makeDocsInvocation()} setup to review the Store conversion.`:'More than one checkout claims this path. No supported release can run. Nothing was changed. Keep this output.'};
+    if(matches.length>1) return {...base,blocker:schema < CURRENT_STORE_SCHEMA_VERSION ?'store-conversion-needed':'claim-ambiguous',nextAction:schema < CURRENT_STORE_SCHEMA_VERSION ?`Run ${makeDocsInvocation()} setup to review the Store conversion.`:'More than one checkout claims this path. No supported release can run. Nothing was changed. Keep this output.'};
     const row=matches[0];
     const claim=id&&row&&id!==row.project_id?pathClaim(db,root):null;
-    if(schema<10) return {...base,pathClaim:claim,blocker:'store-conversion-needed',nextAction:`Run ${makeDocsInvocation()} setup in this folder to review the Store conversion. Nothing was changed.`};
+    if(schema < CURRENT_STORE_SCHEMA_VERSION) return {...base,pathClaim:claim,blocker:'store-conversion-needed',nextAction:`Run ${makeDocsInvocation()} setup in this folder to review the Store conversion. Nothing was changed.`};
     if(!row || id===row.project_id) return {...base,status:'none',blocker:null,nextAction:'There is no foreign path claim here. Nothing was changed.'};
     if(!id) return {...base,blocker:'no-occupant-identity',nextAction:'Release needs this folder to declare its own project ID. Nothing was changed.'};
     const configDigest=sha(readFileSync(path.join(root,'.make-docs/config.yaml')));
@@ -1405,7 +1416,7 @@ export function applyInstallationCheckoutRelease(projectRoot:string,checkoutId:s
     options.testHooks?.beforeTransaction?.();
     const released=withInstallationDatabase(root,db=>{
         assertCheckoutClaimState(db);
-        if(readStoreUserVersion(db)!==10) claimRefusal('store-conversion-needed','Release needs the reviewed Store conversion first. Nothing was changed.',`Run ${makeDocsInvocation()} setup.`);
+        if(readStoreUserVersion(db) !== CURRENT_STORE_SCHEMA_VERSION) claimRefusal('store-conversion-needed','Release needs the reviewed Store conversion first. Nothing was changed.',`Run ${makeDocsInvocation()} setup.`);
         const prior=db.prepare('SELECT project_id,request_digest,result FROM store_request_receipts WHERE operation=? AND request_id=?').get(operation,requestId) as {project_id:string;request_digest:string;result:string}|undefined;
         const row=db.prepare('SELECT * FROM installation_checkouts WHERE checkout_id=?').get(checkoutId) as unknown as Checkout|undefined;
         if(!prior&&!row) claimRefusal('release-review-stale','Release review is stale or blocked. Preview again. Nothing was changed.');
@@ -1526,7 +1537,7 @@ function applyReleasedInstallationCheckoutMove(projectRoot:string,checkoutId:str
     const root=canonicalInstallationPath(projectRoot),store=validateInstallationStoreRoot(root,storeRoot??resolveStoreRoot());
     return withInstallationDatabase(root,db=>transaction(db,()=>{
         assertCheckoutClaimState(db);
-        if(readStoreUserVersion(db)!==10) claimRefusal('store-conversion-needed',`${legacyStoreStep(readStoreUserVersion(db))} Nothing was changed.`);
+        if(readStoreUserVersion(db) !== CURRENT_STORE_SCHEMA_VERSION) claimRefusal('store-conversion-needed',`${legacyStoreStep(readStoreUserVersion(db))} Nothing was changed.`);
         const receiptId=`checkout-move:${reviewDigest}`;
         const prior=db.prepare("SELECT record_json FROM installation_migration_records WHERE checkout_id=? AND kind='receipt' AND record_id=?").get(checkoutId,receiptId) as {record_json:string}|undefined;
         if(prior) {
@@ -1666,7 +1677,7 @@ export function readInstallationManifest(projectRoot: string, storeRoot?: string
     const root = canonicalInstallationPath(projectRoot);
     const store = validateInstallationStoreRoot(root, storeRoot ?? active.get(root)?.storeRoot ?? held.get(root)?.storeRoot ?? resolveStoreRoot());
     const c = classifyStoreCheckpoint9State(store);
-    if (mode === 'review-schema-9' && (c.state !== 'supported-legacy' || c.schemaVersion !== 9)) return null;
+    if (mode === 'review-schema-9' && (c.state !== 'supported-legacy' || c.schemaVersion < 9)) return null;
     if (c.state === 'supported-legacy') {
         if (mode !== 'review-schema-9') return null;
     } else if (c.state === 'absent') return null;
@@ -1698,14 +1709,14 @@ export function readInstallationManifest(projectRoot: string, storeRoot?: string
     }, { storeRoot: store, readOnly: true });
 }
 /**
- * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
- * `true`: this folder has a checkout row. `false`: it has none. `null`: the Store is not a schema 9 Store.
+ * Read-only review of a schema 9 or 10 Store, for the input check that setup makes before it converts the Store.
+ * `true`: this folder has a checkout row. `false`: it has none. `null`: the Store is not a schema 9 or 10 Store.
  */
 export function reviewSchema9CheckoutRegistered(projectRoot: string, storeRoot?: string): boolean | null {
     const root = canonicalInstallationPath(projectRoot);
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const c = classifyStoreCheckpoint9State(store);
-    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    if (c.state !== 'supported-legacy' || c.schemaVersion < 9) return null;
     return withInstallationDatabase(root, db => checkout(db, root) !== null, { storeRoot: store, readOnly: true });
 }
 /** The pending or failed operation of one checkout. The status read and the schema 9 review share this rule. */
@@ -1713,15 +1724,15 @@ function unfinishedInstallationOperation(db: StoreDatabase, checkoutId: string):
     return db.prepare("SELECT * FROM installation_operations WHERE checkout_id=? AND status IN ('pending','failed')").get(checkoutId) as unknown as Operation | undefined;
 }
 /**
- * Read-only review of a schema 9 Store, for the input check that setup makes before it converts the Store.
+ * Read-only review of a schema 9 or 10 Store, for the input check that setup makes before it converts the Store.
  * `true`: the checkout row of this folder has a pending or failed operation. `false`: the folder has no checkout
- * row, or its row has no such operation. `null`: the Store is not a schema 9 Store.
+ * row, or its row has no such operation. `null`: the Store is not a schema 9 or 10 Store.
  */
 export function reviewSchema9UnfinishedOperation(projectRoot: string, storeRoot?: string): boolean | null {
     const root = canonicalInstallationPath(projectRoot);
     const store = validateInstallationStoreRoot(root, storeRoot ?? resolveStoreRoot());
     const c = classifyStoreCheckpoint9State(store);
-    if (c.state !== 'supported-legacy' || c.schemaVersion !== 9) return null;
+    if (c.state !== 'supported-legacy' || c.schemaVersion < 9) return null;
     return withInstallationDatabase(root, db => { const row = checkout(db, root); return row ? unfinishedInstallationOperation(db, row.checkout_id) !== undefined : false; }, { storeRoot: store, readOnly: true });
 }
 export function getInstallationProjectId(projectRoot: string): string { const root = canonicalInstallationPath(projectRoot); const op = active.get(root); if (op)

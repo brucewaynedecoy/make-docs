@@ -11,8 +11,14 @@ import { checkTerminal, terminal } from './terminal.mjs';
 // Simulate a rename in child processes only. Keep the crashed writer's original
 // hostname, token, checkout, and operation intact throughout the recovery.
 export function hostnameRecovery(fleet) {
-  const { computer: c } = buildState(fleet, 'stopped-setup');
+  // Stop the candidate on its own schema. Keep one older copy so update
+  // must check the writer's lock before replacing that copy.
+  const { computer: c } = buildState(fleet, 'mixed-copies-new-first', 'hostname');
   const cwd = c.project('beta');
+  c.json(['setup', '--yes', '--target', cwd, '--project-resources', 'none', '--no-skills',
+    '--codex-method', 'mcp', '--claude-code-method', 'mcp', '--github-copilot-method', 'none'],
+    { cwd, stop: { project: cwd, after: 1, mode: 'kill' } });
+  assert.equal(c.storeFacts().schema, 11);
   const hook = path.join(fleet.root, 'tmp', 'renamed.mjs');
   writeFile(fleet.root, hook, "import os from 'node:os'; import { syncBuiltinESMExports } from 'node:module'; os.hostname = () => 'renamed-test-host'; syncBuiltinESMExports();");
   const renamed = { ...c.env, NODE_OPTIONS: '--import=' + pathToFileURL(hook).href };
@@ -23,6 +29,7 @@ export function hostnameRecovery(fleet) {
   };
   const state = ['project', 'state', 'status', '--json'];
   const original = JSON.parse(invoke('original', state, c.env).stdout);
+  assert.equal(original.status, 'recovery-required');
   const id = original.pendingOperation.operation_id;
   const recover = ['project', 'state', 'recover', id, '--resume'];
   const evidence = () => {

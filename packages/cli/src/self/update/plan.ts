@@ -1,15 +1,17 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { projectFolderNextAction } from "../../project-folder-next-action";
-import { unverifiedWriterAction } from "../../store/writer-guidance";
+import { joinNextActions, npmFolderNextAction, projectFolderNextAction } from "../../project-folder-next-action";
+import { assignmentRecovery, unverifiedWriterAction } from "../../store/writer-guidance";
+import { SCHEMA_ELEVEN_MINIMUM_VERSION, SCHEMA_TEN_MINIMUM_VERSION } from "../../store/database";
 import { resolveStoreRoot } from "../../store/paths";
 import { withStoreReadCopy, type StoreReadFacts } from "../../store/store-read-copy";
 import { readPackageMeta } from "../../utils";
-import { SELF_PACKAGE_NAME } from "../install-manager";
+import { displaySelfPackage, SELF_PACKAGE_NAME } from "../install-manager";
+import { remoteUpdateInvocation } from "../invocation";
+import { planAgentRepair, type AgentRepair } from "./agent-repair";
 import type { UnreadableAgentFile } from "./agent-entries";
-import { findToolCopies, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
+import { findToolCopies, MINIMUM_NODE_MAJOR, planToolCopies, type AgentEntryProblem, type PlannedCopy } from "./copies";
 import { storeFilesWithSecondName } from "./hard-links";
-import { personCommand } from "./manager-command";
 import { localTime, surveyProjects, type NextStep, type PlannedProject, type ProjectGroup, type ProjectSurvey } from "./projects";
 import { createSearchScope, type SearchScope } from "./search-scope";
 import { markDifference, STORE_CHANGED_STEP } from "./store-identity";
@@ -30,6 +32,7 @@ export interface UpdatePlan {
   /** The home folder as the environment spells it, and its real path. */
   homes: string[];
   copies: PlannedCopy[];
+  agentRepair?: AgentRepair;
   agentEntryProblems: AgentEntryProblem[];
   unreadableAgentFiles: UnreadableAgentFile[];
   store: PlannedStore;
@@ -65,8 +68,14 @@ export interface StoreBlocker {
   nextAction: string;
 }
 
-/** The first version that can open Store schema 10. */
-const STORE_TEN_VERSION = "2.2.0";
+// Released Store readers. Schemas 7 and 8 were intermediate migration steps.
+const STORE_READERS = [
+  { schema: 11, minimum: SCHEMA_ELEVEN_MINIMUM_VERSION },
+  { schema: 10, minimum: SCHEMA_TEN_MINIMUM_VERSION, recovery: "2.2.2" },
+  { schema: 9, minimum: "2.1.0", recovery: "2.1.2" },
+  { schema: 6, minimum: "2.0.2", recovery: "2.0.9" },
+] as const;
+
 export const WORK_GROUPS: readonly ProjectGroup[] = ["update", "already-new", "older-text"];
 
 export interface BuildUpdatePlanOptions {
@@ -97,11 +106,12 @@ export async function buildUpdatePlan(options: BuildUpdatePlanOptions = {}): Pro
     const installed = copies.some((copy) => copy.onPath !== null && copy.owner !== "unknown");
     const plan: UpdatePlan = {
       schemaVersion: 1, version: packageMeta.version,
-      invocation: { command: installed ? "make-docs" : `npx -y ${SELF_PACKAGE_NAME}@latest`, installed },
+      invocation: { command: installed ? "make-docs" : remoteUpdateInvocation, installed },
       homes: [...new Set([scope.home, scope.realpath(scope.home) ?? scope.home])], copies, agentEntryProblems: search.entryProblems, unreadableAgentFiles: search.unreadableAgentFiles,
-      store: planStore(facts, copies, records), toolRecords: records.records,
+      store: planStore(facts, copies, records, packageMeta.version), toolRecords: records.records,
       ...survey,
     };
+    planAgentRepair(plan, scope, folder.store);
     // The step of a stopped machine setup fits the copies of now, so it comes before a step that updates a copy.
     if (hasWork(plan)) plan.store.blockers = [...machineSetupBlockers(plan, facts), ...plan.store.blockers, ...storeLinkBlockers(facts.storeRoot)];
     return plan;
@@ -133,18 +143,54 @@ function machineSetupBlockers(plan: UpdatePlan, facts: StoreReadFacts): StoreBlo
 /** The command that ends a stopped setup of the agent tools. It must be able to open the Store as it is now. */
 function machineSetupStep(plan: UpdatePlan): string {
   const first = plan.copies.find((copy) => copy.onPath !== null);
-  const oldCopy = first !== undefined && first.version !== null && !canOpenNewStore(first.version);
-  // Before the change of the Store, only a version before 2.2.0 can run `setup system`. A newer one needs the whole setup.
-  const next = plan.store.action === "convert" && !oldCopy
-    ? resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup", text: "in the folder of one of your projects. It changes the Store and finishes that setup." })
-    : resolveStep({ ...plan, store: { ...plan.store, action: "current" } }, { command: "setup system", text: "to finish or repair it." });
-  const install = plan.store.action !== "convert" && oldCopy ? `The first copy on PATH is too old for this Store. ${personCommand(first, plan.version)}` : next.first;
-  return `${install ? `${install} Then run` : "Run"} \`${next.command}\` ${next.text}`;
+  const onDisk = plan.store.from ?? plan.store.to;
+  const reader = STORE_READERS.find(({ minimum }) => (compareVersions(first?.version ?? "", minimum) ?? -1) >= 0);
+  if (reader && reader.schema > onDisk) {
+    return "Run `make-docs setup` in the folder of one of your projects. It changes the Store and finishes that setup.";
+  }
+  const repair = "`make-docs setup system` to finish or repair it.";
+  if (reader?.schema === onDisk) return `Run ${repair}`;
+
+  const required = STORE_READERS.find(({ schema }) => schema === onDisk);
+  if (!required) return "Run `make-docs setup` with the current installed version in a project folder to convert the Store and finish setup.";
+  const version = "recovery" in required ? required.recovery : currentReader(plan.version);
+  const problem = reader ? "The first copy on PATH is too old for this Store." : "Make Docs cannot verify a compatible copy on PATH.";
+  return joinNextActions([problem, installSetupReader(first, version),
+    `Verify that \`make-docs --version\` prints ${version}. Then run ${repair}`]);
+}
+
+// Setup saves the executable path. A temporary npx copy is not a safe fallback.
+function installSetupReader(copy: PlannedCopy | undefined, version: string): string {
+  const name = `"${SELF_PACKAGE_NAME}@${version}"`;
+  const fallback = `Run \`npm install --global ${name}\` in a separate Node.js 24 or newer installation and put its bin folder first on PATH.`;
+  switch (copy?.owner) {
+    case "homebrew": return `If Homebrew offers ${version}, run \`brew upgrade make-docs\`. Otherwise use this fallback. ${fallback}`;
+    case "volta": return `Run \`volta install ${name}\`.`;
+    case "project": return `In the project folder, install ${name} with the project's package manager. If it cannot pin that version, use this fallback. ${fallback}`;
+    case "link": return `Leave the source link in place. ${fallback}`;
+    case "npm": {
+      if (copy.nodeVersion !== null && Number.parseInt(copy.nodeVersion, 10) < MINIMUM_NODE_MAJOR) {
+        return `Leave the Node.js ${copy.nodeVersion} installation unchanged. ${fallback}`;
+      }
+      const command = `npm install --global${copy.prefix === null ? "" : " --prefix ."} ${name}`;
+      if (copy.prefix === null) return copy.writable ? `Run \`${command}\`.` : `In a terminal with admin rights, run \`${command}\`.`;
+      if (!copy.writable) return npmFolderNextAction(command, "to update this copy.", copy.prefix);
+      return `In the npm folder, run \`${command}\`. Npm folder: ${copy.prefix}`;
+    }
+    case "pnpm":
+    case "bun": return `Run \`${copy.owner} add --global ${name}\`.`;
+    default: return fallback;
+  }
+}
+
+// Development builds can already write schema 11 before the release version is bumped.
+function currentReader(version: string): string {
+  return canOpenNewStore(version) ? version : SCHEMA_ELEVEN_MINIMUM_VERSION;
 }
 
 /** True when this version of the tool can open the Store after the change. Null is a copy that does not answer. */
 export function canOpenNewStore(version: string | null): boolean {
-  return version !== null && (compareVersions(version, STORE_TEN_VERSION) ?? -1) >= 0;
+  return version !== null && (compareVersions(version, SCHEMA_ELEVEN_MINIMUM_VERSION) ?? -1) >= 0;
 }
 
 /** R-UPDATE-7: the first copy on PATH, a copy that an agent entry uses, and a copy that the plan updates. */
@@ -157,7 +203,7 @@ export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Pr
   return withStoreReadCopy(storeRoot, (facts) => {
     const changed = markDifference(facts, { identity: plan.store.identity, schemaVersion: plan.store.from });
     if (changed !== null) return [{ kind: "store-changed", text: changed, nextAction: STORE_CHANGED_STEP }];
-    const now = planStore(facts, plan.copies, { records: [], problems: [] }).blockers;
+    const now = planStore(facts, plan.copies, { records: [], problems: [] }, plan.version).blockers;
     now.push(...storeLinkBlockers(facts.storeRoot), ...machineSetupBlockers(plan, facts));
     const known = new Set(plan.toolRecords.map((record) => record.operationId));
     if (facts.pendingToolOperations.some((operation) => operation.operation.startsWith("tool.") && !known.has(operation.operationId))) {
@@ -167,7 +213,7 @@ export async function readBlockersAgain(plan: UpdatePlan, storeRoot: string): Pr
   });
 }
 
-function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview): PlannedStore {
+function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], records: ToolRecordReview, version: string): PlannedStore {
   const store: PlannedStore = {
     root: facts.storeRoot, identity: facts.identity, from: facts.schemaVersion, to: facts.targetSchemaVersion,
     action: facts.state === "absent" ? "absent" : facts.needsChange ? "convert" : "current", blockers: [],
@@ -185,10 +231,12 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
     for (const lock of facts.locks.filter((entry) => !entry.provenDead)) {
       const project = nameOf((checkout) => checkout.rootPath === lock.rootPath, lock.rootPath);
       if (lock.liveness === "dead") {
+        const reader = STORE_READERS.find(({ schema }) => schema === store.from);
+        const recovery = reader && "recovery" in reader ? reader.recovery : currentReader(version);
         store.blockers.push({
           kind: "setup-running", text: `A setup stopped in ${project}, and its record also names files outside that project.`,
           // Only the version that made the lock, or one of the same age, can repair it before the Store changes.
-          nextAction: `Go to the folder of that project, run \`${change ? `npx -y ${SELF_PACKAGE_NAME}@2.1.2` : "make-docs"} project state status\`, and do the step that it shows. Then run this command again.`,
+          nextAction: `Go to the folder of that project, run \`npx -y "${SELF_PACKAGE_NAME}@${recovery}" project state status\`, and do the step that it shows. Then run this command again.`,
         });
         continue;
       }
@@ -199,12 +247,12 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
     }
   }
   if (!change) return store;
-  const wait = "Let the agent finish, or close that session. Then run this command again.";
+  const wait = "After settling any running assignments, have the holder release the claim, or wait for it to expire. Then run this command again.";
   for (const claim of facts.liveClaims) {
     store.blockers.push({ kind: "agent-work", text: `An agent holds work in ${nameOf((checkout) => checkout.projectId === claim.projectId, claim.projectId)} until ${localTime(claim.expiresAt)}.`, nextAction: wait });
   }
   for (const assignment of facts.runningAssignments) {
-    store.blockers.push({ kind: "agent-work", text: `A factory agent works in ${nameOf((checkout) => checkout.checkoutId === assignment.checkoutId, assignment.projectId)} now.`, nextAction: wait });
+    store.blockers.push({ kind: "agent-work", text: `A factory assignment is recorded as running in ${nameOf((checkout) => checkout.checkoutId === assignment.checkoutId, assignment.projectId)}.`, nextAction: assignmentRecovery(store.from) });
   }
   const firstOnPath = copies.find((copy) => copy.onPath !== null);
   for (const copy of copies) {
@@ -222,7 +270,7 @@ function planStore(facts: StoreReadFacts, copies: readonly PlannedCopy[], record
 
 /** Work that one Yes can approve. A project that needs the person or that is busy is not such work. */
 export function hasWork(plan: UpdatePlan): boolean {
-  return plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.toolRecords.length > 0 || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
+  return !!plan.agentRepair || plan.copies.some((copy) => copy.action === "update") || plan.store.action === "convert" || plan.toolRecords.length > 0 || plan.projects.some((project) => WORK_GROUPS.includes(project.group));
 }
 
 export interface ResolvedStep {
@@ -246,7 +294,7 @@ export function resolveStep(plan: Pick<UpdatePlan, "invocation" | "store">, next
   const after = plan.store.action === "convert" && (NEEDS_NEW_STORE.test(`${next.command} `) || (plan.store.waitsForChange && next.command.startsWith("setup"))) ? AFTER_CHANGE : null;
   const savesLaunchPath = /^setup(?! store\b)/.test(next.command);
   if (!plan.invocation.installed && savesLaunchPath) {
-    return { first: `${after ? `${after} ` : ""}First install Make Docs: npm install --global ${SELF_PACKAGE_NAME}@latest`, command: `make-docs ${next.command}`, text: next.text };
+    return { first: `${after ? `${after} ` : ""}First install Make Docs: npm install --global ${displaySelfPackage("latest")}`, command: `make-docs ${next.command}`, text: next.text };
   }
   return { first: after, command: `${plan.invocation.command} ${next.command}`, text: next.text };
 }
@@ -274,7 +322,10 @@ export function planToJson(plan: UpdatePlan, dryRun: boolean): Record<string, un
       nodeVersion: copy.nodeVersion, firstOnPath: copy === plan.copies.find((entry) => entry.onPath !== null), onPath: copy.onPath !== null, usedBy: copy.usedBy,
       result: copy.action, reason: copy.reason, nextAction: copy.nextAction,
     })),
-    agentEntries: plan.agentEntryProblems.map((entry) => ({ agent: entry.agent, file: entry.file, launch: entry.launch, problem: entry.problem })),
+    agentEntries: plan.agentEntryProblems.map((entry) => ({
+      agent: entry.agent, file: entry.file, launch: entry.launch, problem: entry.problem,
+      reviewReason: entry.reviewReason, replacement: plan.agentRepair?.file === entry.file ? plan.agentRepair.replacement : undefined,
+    })),
     unreadableAgentFiles: plan.unreadableAgentFiles,
     store: {
       path: plan.store.root, from: plan.store.from, to: plan.store.action === "absent" ? null : plan.store.to,

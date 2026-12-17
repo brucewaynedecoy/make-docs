@@ -658,6 +658,8 @@ function recordDates(
       "log",
       "-1",
       "--format=%H%x00%cI%x00",
+      // Git runs in targetRoot. Keep history paths in the same scope as the inventory.
+      "--relative",
       "--name-only",
       "-z",
       "--",

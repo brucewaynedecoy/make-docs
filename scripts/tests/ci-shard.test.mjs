@@ -31,9 +31,10 @@ test('full discovery includes every CLI test in POSIX order', () => {
   assert.deepEqual(discoverFullSuiteFiles(), full);
 });
 
-test('all 38 distinct safety files are discovered in the Linux full suite', () => {
+test('all 39 distinct safety files are discovered in the Linux full suite', () => {
   const discovered = new Set(discoverFullSuiteFiles());
-  assert.equal(safety.length, 38);
+  assert.equal(safety.length, 39);
+  assert.ok(safety.includes("tests/shell-command-argv.test.ts"));
   assert.equal(new Set(safety).size, safety.length);
   for (const file of safety) assert.ok(discovered.has(file), file);
 });

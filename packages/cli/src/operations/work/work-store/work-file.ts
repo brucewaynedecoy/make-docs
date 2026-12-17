@@ -35,8 +35,6 @@ import type { WorkCloseOutcome, WorkLink, WorkUnitStatus } from "./schemas.js";
 export const WORK_FILE_ROOTS = ["docs/work", ".make-docs/archive/work"] as const;
 export type WorkFileRoot = (typeof WORK_FILE_ROOTS)[number];
 
-/** The largest work file the store can hold as one unit body (PRD 38 work store records). */
-export const WORK_FILE_MAX_CHARACTERS = 65_536;
 /** The longest title the store keeps. A longer title is cut, and the full text stays in the file. */
 export const WORK_UNIT_TITLE_MAX = 1_024;
 
@@ -156,7 +154,6 @@ export interface WorkFileDocument {
 export type WorkFileParseFailureCode =
   | "not-a-work-file"
   | "invalid-utf8"
-  | "too-large"
   | "front-matter-unclosed"
   | "front-matter-invalid"
   | "front-matter-field"
@@ -251,9 +248,6 @@ export function parseWorkFile(relativePath: string, content: Uint8Array | string
     const decoded = decodeStrict(content);
     if ("line" in decoded) return fail(info, "invalid-utf8", decoded.line, "The line is not valid UTF-8 text.");
     text = decoded.text;
-  }
-  if (text.length > WORK_FILE_MAX_CHARACTERS) {
-    return fail(info, "too-large", 1, `The file has ${text.length} characters, and the work store holds at most ${WORK_FILE_MAX_CHARACTERS} for one file.`);
   }
   const lines = splitWorkFileLines(text);
   const content0 = (index: number) => (index === 0 ? lines[0]!.text.replace(BOM, "") : lines[index]!.text);

@@ -59,6 +59,7 @@ Two commands take no group:
 | `make-docs setup backup` | Copies the managed files of this project to `.make-docs/backup/<date>`. The source files stay. | Yes |
 | `make-docs setup remove` | Removes the managed files of this project. Add `--backup` to make a backup first. | Yes |
 | `make-docs setup store check` | Shows the Store file, its schema, and what a clean would remove. | No |
+| `make-docs setup store check --installations` | Reports each unfinished installation as JSON, with the reason to keep its record. `--confirmations <file>` adds your evidence for deleted test projects. It removes no record and clears no block. See [Review unfinished installations](cli-lifecycle-managing-installations.md#review-unfinished-installations). | No |
 | `make-docs setup store clean` | Backs up the Store, then removes only the records that are safe to remove. | Yes |
 
 Options that you use often with `make-docs setup`:
@@ -79,7 +80,7 @@ Options that you use often with `make-docs setup`:
 | `make-docs update --json` | Prints the same plan as one JSON object, for a script. It asks nothing. | No |
 | `make-docs uninstall` | Removes the `make-docs` tool from this computer. It asks first. It never changes project files. | Yes |
 
-This is the behavior from version 2.2.2 on. From an older version, run `npx -y @brucewaynedecoy/make-docs@latest update`. Each form also checks the current folder, or the folder that you give with `--target <dir>`. It doesn't search your disk for other projects. `--yes` doesn't approve the update. Without a terminal, or when an agent starts it, the command shows only the plan.
+This is the behavior from version 2.2.2 on. From an older version, run `npx -y "@brucewaynedecoy/make-docs@latest" update`. Each form also checks the current folder, or the folder that you give with `--target <dir>`. It doesn't search your disk for other projects. `--yes` doesn't approve the update. Without a terminal, or when an agent starts it, the command shows only the plan.
 
 A script can read the exit code:
 
@@ -230,7 +231,7 @@ make-docs project state status
 make-docs setup store check
 ```
 
-The first command says "Make Docs installation state is ready." when all is well, and ends with a `Next:` line. The second command names the Store file and its schema, such as `schema 10`.
+The first command says "Make Docs installation state is ready." when all is well, and ends with a `Next:` line. The second command names the Store file and its schema, such as `schema 11`.
 
 ### Check the docs for bad paths and links
 

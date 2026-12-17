@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { stdin as input, stdout as output } from "node:process";
 import { confirm, isCancel } from "@clack/prompts";
 import { createExecutionContext, type CliOperationLaunch } from "../operations/context";
@@ -6,7 +7,7 @@ import { OperationError } from "../operations/types";
 import { formatBytes, type StoreCheckReport, type StoreCleanReport, type StoreMaintenanceRuleReport } from "../store/maintenance";
 
 export const SETUP_STORE_HELP = [
-  "Usage: make-docs setup store check [--json]",
+  "Usage: make-docs setup store check [--installations [--confirmations FILE]] [--json]",
   "       make-docs setup store clean [--yes] [--dry-run] [--json]",
   "",
   "Check reads the Make Docs Store and changes nothing. It shows what each fixed",
@@ -130,10 +131,20 @@ export async function runSetupStoreCommand(argv: string[], launch: CliOperationL
   if (verb !== "check" && verb !== "clean") throw new OperationError(`Unknown setup store command: ${verb}. Use check or clean.`);
   let json = false, yes = false, dryRun = false;
   const seen = new Set<string>();
-  for (const arg of args) {
+  let installations = false;
+  let confirmations: unknown;
+  while (args.length) {
+    const arg = args.shift()!;
     if (seen.has(arg)) throw new OperationError(`Option ${arg} can be given only once.`);
     seen.add(arg);
     if (arg === "--json") json = true;
+    else if (arg === "--installations" && verb === "check") installations = true;
+    else if (arg === "--confirmations" && verb === "check") {
+      const file = args.shift();
+      if (!file) throw new OperationError("Supply a JSON file after --confirmations.");
+      try { confirmations = JSON.parse(readFileSync(file, "utf8")); }
+      catch { throw new OperationError("Cannot read the confirmations file as JSON."); }
+    }
     else if (arg === "--yes" && verb === "clean") yes = true;
     else if (arg === "--dry-run" && verb === "clean") dryRun = true;
     else throw new OperationError(`Unexpected argument for setup store ${verb}: ${arg}.`);
@@ -147,6 +158,12 @@ export async function runSetupStoreCommand(argv: string[], launch: CliOperationL
     dryRun: planOnly,
   });
   if (verb === "check") {
+    if (confirmations !== undefined && !installations) throw new OperationError("--confirmations requires --installations.");
+    if (installations) {
+      const report = await invokeOperation("setup.store.check", { installations, confirmations }, context(false, false));
+      output.write(JSON.stringify(report.value, null, 2) + "\n");
+      return;
+    }
     const report = (await invokeOperation("setup.store.check", {}, context(false, false))).value as unknown as StoreCheckReport;
     output.write(json ? `${JSON.stringify(report, null, 2)}\n` : renderStoreCheck(report));
     return;

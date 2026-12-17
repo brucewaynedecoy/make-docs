@@ -26,7 +26,7 @@ it.each([
  ['/maintainer/checkout/src/index.ts', 'make-docs'],
 ])('A14 invocation %s', (binary, runner) => {
  const result = makeDocsInvocation({argv1: binary, realpath: x => x}, '2.1.1');
- expect(result).toBe(runner === 'make-docs' ? runner : `${runner} @brucewaynedecoy/make-docs@2.1.1`);
+ expect(result).toBe(runner === 'make-docs' ? runner : `${runner} "@brucewaynedecoy/make-docs@2.1.1"`);
 });
 it('MD10-D1 D2 D5: status and preview report one terminal foreign claim', () => {
  const f = fixture(), before = readFileSync(path.join(f.store, 'store.db'));
@@ -236,9 +236,9 @@ it('review 3: adopt and work next keep foreign claim, code and priorCode',async(
  await expect(callMakeDocsMcpTool('work_next',{targetRoot:f.root},{profile:'all'})).rejects.toMatchObject({code:'store-unsafe',details:{priorCode:'ownership-unverified',pathClaim:{holder:{projectId:f.holder}}}});
 });
 it('review 4: machine denial uses the shared package-runner invocation',()=>{
- vi.spyOn(invocation,'makeDocsInvocation').mockReturnValue('npx @brucewaynedecoy/make-docs@2.1.1');
+ vi.spyOn(invocation,'makeDocsInvocation').mockReturnValue('npx "@brucewaynedecoy/make-docs@2.1.1"');
  const error=new HarnessOperationAccessDeniedError('setup.store.check','no grant','/fixture');
- expect(error.nextAction).toBe('Run `npx @brucewaynedecoy/make-docs@2.1.1 setup store check` in a terminal.');
+ expect(error.nextAction).toBe('Run `npx "@brucewaynedecoy/make-docs@2.1.1" setup store check` in a terminal.');
 });
 it('review 5: project list remains diagnostic under a foreign claim',async()=>{
  const f=fixture();grant(f);
@@ -324,9 +324,6 @@ it('#88: no message in packages/cli/src puts a folder path inside a command',asy
  ] as const)expect(find('sample',old).map(entry=>entry.split(': ')[1]),old).toContain(rule);
  const found=files.flatMap(file=>find(file,readFileSync(file,'utf8'))).sort();
  expect(found).toEqual([
-  // The one command under the exception: a test runs it, and the shipped doctor reference names it.
-  'src/operations/project/doctor/index.ts: quote function: singleQuote(root',
-  "src/operations/project/doctor/index.ts: shell quotes: .replace(/'/g",
   // Machine argument lists. No text holds them: `recovery.argv`, the arguments of the Copilot hook run, and the
   // start of a newer version by `make-docs update`.
   'src/self/update/command.ts: argument array: "--target", currentFolder',
@@ -338,8 +335,6 @@ it('#88: no message in packages/cli/src puts a folder path inside a command',asy
   "src/git-hooks.ts: shell quotes: .replace(/'/g","src/harness-access/native.ts: shell quotes: .replace(/'/g",
   // SQL text.
   'src/store/database.ts: shell quotes: .replaceAll("\'"','src/store/maintenance.ts: shell quotes: .replaceAll("\'"',
-  // Evidence commands: a work unit, a note, and JSON values. None is a folder path.
-  'src/store/evidence-events.ts: shell quotes: .replaceAll("\'"','src/store/evidence-transfer.ts: shell quotes: .replaceAll("\'"',
  ].sort());
 });
 it('#88: each next action that names a command for a folder gives the path as text after the command',async()=>{

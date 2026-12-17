@@ -4,6 +4,7 @@ import { acquireStoreAccess } from "../store/database";
 import {
   validateInstallationStoreRoot,
   validateMachineStoreRoot,
+  validateMachineStorePaths,
   pathClaim,
   InstallationStateError,
   withInstallationDatabase,
@@ -65,6 +66,7 @@ export type OperationStoreSession = <T>(
   targetRoot: string,
   run: () => T | Promise<T>,
   targetSource?: "explicit" | "cwd",
+  privateCopy?: boolean,
 ) => Promise<T>;
 
 /**
@@ -319,10 +321,11 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
     targetRoot: string,
     run: () => T | Promise<T>,
     targetSource: "explicit" | "cwd" = "explicit",
+    privateCopy = false,
   ): Promise<T> => {
     const machine = _declaredAccess.project === "none" && (operation === "setup.store.check" || operation === "setup.store.clean");
     const storeRoot = machine
-      ? validateMachineStoreRoot(explicitStoreRoot ?? resolveStoreRoot(), targetSource === "explicit" ? targetRoot : undefined)
+      ? (privateCopy ? validateMachineStorePaths : validateMachineStoreRoot)(explicitStoreRoot ?? resolveStoreRoot(), targetSource === "explicit" ? targetRoot : undefined)
       : validateInstallationStoreRoot(targetRoot, explicitStoreRoot ?? resolveStoreRoot());
 
     if (operation === "setup.store.check") {
@@ -339,6 +342,7 @@ function createProductionStoreSession(explicitStoreRoot?: string): OperationStor
           details: { maintenanceCode: "store-absent" },
         });
       }
+      if (privateCopy) return await run();
       const release = acquireStoreAccess(storeRoot);
       try {
         return await run();

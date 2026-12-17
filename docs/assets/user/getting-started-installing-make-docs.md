@@ -59,14 +59,14 @@ You need:
 | npm | npm installs the tool. It comes with Node.js. |
 | A project folder | Setup writes the project files there. |
 
-If you already use Make Docs, don't install again. Run `npx -y @brucewaynedecoy/make-docs@latest update` in a terminal. It upgrades the tool, the Store, and your projects. If another computer uses the same Store, first read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). The newest version changes the Store, and versions before 2.2.0 can't open it after that.
+If you already use Make Docs, don't install again. Run `npx -y "@brucewaynedecoy/make-docs@latest" update` in a terminal. It upgrades the tool, the Store, and your projects. If another computer uses the same Store, first read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md). The newest version changes the Store, and versions before 2.2.3 can't open it after that.
 
 ## Install the tool
 
 Run:
 
 ```bash
-npm install -g @brucewaynedecoy/make-docs
+npm install -g "@brucewaynedecoy/make-docs"
 ```
 
 Check that it works. This command prints the version:
@@ -75,10 +75,10 @@ Check that it works. This command prints the version:
 make-docs --version
 ```
 
-You can also run Make Docs with no install. Put `npx @brucewaynedecoy/make-docs@latest` in place of `make-docs` in each command on this page:
+You can also run Make Docs with no install. Put `npx "@brucewaynedecoy/make-docs@latest"` in place of `make-docs` in each command on this page:
 
 ```bash
-npx @brucewaynedecoy/make-docs@latest setup --dry-run
+npx "@brucewaynedecoy/make-docs@latest" setup --dry-run
 ```
 
 ## Set up your first project

@@ -380,7 +380,7 @@ it("MD7-U32(d-f): status and setup review qualify saved candidates independently
   const bad=structuredClone(manifest);bad.routerOwnership!.routers["AGENTS.md"].installedHash="f".repeat(64);writeRawStoreLedger(targetDir,bad);
   const priorExecutable = process.argv[1];
   process.argv[1] = "/cache/_npx/fixture/node_modules/@brucewaynedecoy/make-docs/dist/index.js";
-  try { expect(state.readInstallationStatus(targetDir).nextAction).toContain("npx @brucewaynedecoy/make-docs@"); }
+  try { expect(state.readInstallationStatus(targetDir).nextAction).toContain('npx "@brucewaynedecoy/make-docs@'); }
   finally { process.argv[1] = priorExecutable; }
   expect(state.readInstallationStatus(targetDir)).toMatchObject({status:"recovery-required",pendingOperation:{operation_id:id,operation:"fixture.pending",planComplete:true}});
   const {prepareSetupProjectRecoveryReview}=await import("../src/setup-project-recovery");

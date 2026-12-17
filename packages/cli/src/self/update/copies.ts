@@ -1,6 +1,6 @@
 import path from "node:path";
 import { npmFolderNextAction } from "../../project-folder-next-action";
-import { REMOTE_EXECUTION_MARKERS, SELF_PACKAGE_NAME } from "../install-manager";
+import { displayPackageWord, REMOTE_EXECUTION_MARKERS, SELF_PACKAGE_NAME } from "../install-manager";
 import { readAgentEntries, type AgentEntry, type UnreadableAgentFile } from "./agent-entries";
 import type { CopyManager, SearchScope } from "./search-scope";
 import { compareVersions, newestVersion } from "./version";
@@ -57,6 +57,7 @@ export interface PlannedCopy extends ToolCopy {
 
 /** An agent entry that starts no installed copy. */
 export interface AgentEntryProblem {
+  reviewReason?: string;
   agent: string;
   file: string;
   /** Null: the entry has a form that Make Docs does not know, so its text is not shown. */
@@ -224,11 +225,11 @@ export function planToolCopies(copies: readonly ToolCopy[], target: string, save
     if (order === 0 && (copy.commandFile === "ok" || copy.commandFile === "unknown")) return result("current");
     if (order !== null && order > 0) return result("newer", "This copy is newer than this version, so it stays.");
     if (copy.owner === "project") return result("named-only", "This copy belongs to one project.", `In that project folder, install ${name} with the package manager of the project.`);
-    if (copy.owner === "volta") return result("named-only", "Volta owns this copy.", `Run: volta install ${name}`);
+    if (copy.owner === "volta") return result("named-only", "Volta owns this copy.", `Run: volta install ${displayPackageWord(name)}`);
     if (copy.owner === "homebrew") return result("named-only", "A Homebrew formula owns this copy.", "Run: brew upgrade make-docs");
     const major = copy.nodeVersion === null ? null : Number.parseInt(copy.nodeVersion, 10);
-    if (major !== null && major < MINIMUM_NODE_MAJOR) return result("named-only", `This copy belongs to Node.js ${copy.nodeVersion}. Make Docs needs Node.js ${MINIMUM_NODE_MAJOR} or newer.`, `Use Node.js ${MINIMUM_NODE_MAJOR} or newer, and install Make Docs there: npm install --global ${name}`);
-    if (!copy.writable) return result("named-only", "You cannot write in the folder of this copy. It needs admin rights.", adminStep(copy, name));
+    if (major !== null && major < MINIMUM_NODE_MAJOR) return result("named-only", `This copy belongs to Node.js ${copy.nodeVersion}. Make Docs needs Node.js ${MINIMUM_NODE_MAJOR} or newer.`, `Use Node.js ${MINIMUM_NODE_MAJOR} or newer, and install Make Docs there: npm install --global ${displayPackageWord(name)}`);
+    if (!copy.writable) return result("named-only", "You cannot write in the folder of this copy. It needs admin rights.", adminStep(copy, displayPackageWord(name)));
     if (copy.commandFile === "other") return result("named-only", "The command file of this copy starts another program, so npm would refuse it.", `Move the file ${commandFileName(copy.prefix)} to another place. Then run this command again.`);
     return result("update", copy.commandFile === "missing" ? "This copy has no working command file. The update makes it again." : null);
   });

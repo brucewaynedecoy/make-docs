@@ -1,3 +1,4 @@
+import { evidenceCommand, type EvidenceFlag } from "./evidence-command";
 import { resolveCorrectionFinding } from "./correction-subjects";
 import { legacyPhaseKey, legacyEvidenceEventId } from './schema-ten-conversion';
 import { assertNoOpenFindings } from './evidence-checkpoint';
@@ -31,25 +32,24 @@ export const typedEvidenceSchemas={
 };
 export function checkTypedEvidence(kind:string,payload:JsonValue,unit='<unit>'):void {
  const schema=typedEvidenceSchemas[kind as keyof typeof typedEvidenceSchemas];
- if(schema&&!schema.safeParse(payload).success)throw new EvidenceEventError('reserved-evidence-kind',`Invalid ${kind} payload. Use ${typedEvidenceCommand(kind,payload,unit)}.`);
+ if(schema&&!schema.safeParse(payload).success)throw new EvidenceEventError('reserved-evidence-kind',`Invalid ${kind} payload. Use the following command with corrected values:\n${typedEvidenceCommand(kind,payload,unit)}\n`);
 }
 /** Build a runnable hint with the request values that have a typed equivalent. */
 export function typedEvidenceCommand(kind:string,payload:JsonValue,unit:string):string {
  const p=payload&&typeof payload==='object'&&!Array.isArray(payload)?payload as Record<string,JsonValue>:{};
- const quote=(v:unknown)=>"'"+String(v).replaceAll("'", "'\\''")+"'";
- const flags:string[]=[];
- const add=(flag:string,value:unknown)=>{if(value!==undefined)flags.push(`--${flag} ${quote(value)}`);};
+ const flags:EvidenceFlag[]=[];
+ const add=(flag:string,value:unknown)=>{if(value!==undefined)flags.push([flag,String(value)]);};
  if(kind==='commit-policy')add('commit-policy',p.policy??'<policy>');
  else if(kind==='notes')add('note',p.text??'<text>');
  else if(kind==='finding-resolution'){
    add(p.outcome==='superseded'?'supersede':'resolve',p.outcome==='superseded'?`${p.findingId??'<finding-id>'}=${p.supersededBy??'<new-finding-id>'}`:p.findingId??'<finding-id>');add('reason',p.reason??'<reason>');
  } else {
    add(`${kind}-status`,p.status??'<status>');
-   if(kind==='review'){if(typeof p.required==='boolean')flags.push(p.required?'--review-required':'--no-review-required');if(p.findings!==undefined)add('findings-json',JSON.stringify(p.findings));}
+   if(kind==='review'){if(typeof p.required==='boolean')flags.push([p.required?'review-required':'no-review-required']);if(p.findings!==undefined)add('findings-json',JSON.stringify(p.findings));}
    if(kind==='validation'&&Array.isArray(p.commands))for(const c of p.commands)add('validation-command',c);
    if(kind==='commit')add('commit-sha',p.sha);
  }
- return `make-docs work evidence checkpoint ${quote(unit)} ${flags.join(' ')}`;
+ return evidenceCommand("checkpoint",unit,flags);
 }
 /** Caller owns the transaction; also used by conversion and composite writers. */
 export function insertEvidenceEvent(db:StoreDatabase,input:EvidenceEventInput, project=true): string {

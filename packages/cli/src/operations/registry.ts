@@ -765,6 +765,7 @@ export async function invokeOperation(
   }
   const targetRoot = resolved && "targetRoot" in resolved ? resolved.targetRoot : operationTargetRoot(parsed.data, context.cwd);
   const targetSource = resolved || ["targetRoot", "targetDir", "repoRoot"].some(key => typeof (parsed.data as Record<string, unknown>)[key] === "string") ? "explicit" as const : "cwd" as const;
+  const privateCopy = id === "setup.store.check" && (parsed.data as { installations?: boolean }).installations === true;
   const explainDenial = resolved && "targetRoot" in resolved ? resolved.explainDenial : undefined;
   if (
     (context.surface === "cli" || context.surface === "mcp") &&
@@ -784,6 +785,7 @@ export async function invokeOperation(
         assertHarnessOperationAllowed({
           operation: id,
           required: definition.access,
+          privateCopy,
           targetSource,
           targetRoot,
           storeRoot: context.storeRoot,
@@ -851,6 +853,7 @@ export async function invokeOperation(
           targetRoot,
           run,
           targetSource,
+          privateCopy,
         );
   } catch (error) {
     throw scopeStoreAccessFailure(error, id, targetRoot);

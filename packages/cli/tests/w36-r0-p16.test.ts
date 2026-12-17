@@ -153,7 +153,15 @@ function legacyStore(version:number,tables=['installation_checkouts','installati
  for(const table of tables){const columns=old.prepare(`PRAGMA table_info(${table})`).all() as {name:string;notnull:number}[];const insert=old.prepare(`INSERT INTO ${table} (${columns.map(c=>c.name).join(',')}) VALUES (${columns.map(()=>'?').join(',')})`);for(const row of current.prepare(`SELECT * FROM ${table}`).all() as Record<string,any>[])insert.run(...columns.map(c=>row[c.name]??(c.notnull?'fixture':null)));}}
  finally{old.close();current.close();}rmSync(store,{recursive:true});renameSync(replacement,store);
 }
-it.each([5,6,7,8,9])('MD10-K15: schema %s stays read-only and names conversion before release',version=>{
+it('schema 10 requires conversion before reviewing a released checkout move',()=>{
+ seedProof();foreign();applyReview();
+ const target=reclaimTarget();
+ legacyStore(10,['installation_checkouts','installation_operations','installation_ledgers','installation_checkout_releases']);
+ const preview=previewInstallationCheckoutMove(target,checkoutId,store);
+ expect(preview).toMatchObject({status:'blocked',candidates:[{available:false,reviewDigest:null,source:{kind:'released'}}]});
+ expect(preview.nextAction).toContain('update');
+});
+it.each([5,6,7,8,9,10])('MD10-K15: schema %s stays read-only and names conversion before release',version=>{
  foreign();legacyStore(version);const before=readFileSync(path.join(store,'store.db')),p=previewInstallationCheckoutRelease(root,store);expect(p).toMatchObject({status:'blocked',blocker:'store-conversion-needed',reviewDigest:null});expect(p.pathClaim!==null).toBe(version>=6);expect(()=>applyInstallationCheckoutRelease(root,checkoutId,'a'.repeat(64),store,{route:'direct-cli'})).toThrow(/conversion/);expect(readFileSync(path.join(store,'store.db'))).toEqual(before);
 });
 it.each(['factory_assignments','installation_checkout_releases'])('MD10-K15: missing %s is unsafe, never empty facts',table=>{
@@ -166,7 +174,7 @@ it.skipIf(!process.env.W36_PUBLISHED_STORE)('MD10-K16: actual setup commits the 
  try{await runCli(['setup','--target',root,'--yes','--dry-run','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json']).catch(()=>{});expect(readFileSync(path.join(store,'store.db'))).toEqual(before);expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(cfg);
  await runCli(['setup','--target',root,'--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json']);expect(readFileSync(path.join(store,'store.db'))).toEqual(before);expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(cfg);
  await runCli(['setup','--target',root,'--yes','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json']).catch(()=>{});
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(cfg);expect(previewInstallationCheckoutRelease(root,store)).toMatchObject({status:'ready',pathClaim:{holder:{projectId:row.project_id}}});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(cfg);expect(previewInstallationCheckoutRelease(root,store)).toMatchObject({status:'ready',pathClaim:{holder:{projectId:row.project_id}}});
  const check=new DatabaseSync(path.join(store,'store.db'),{readOnly:true});try{expect(check.prepare('SELECT checkout_id,project_id FROM installation_checkouts').all()).toEqual([{checkout_id:row.checkout_id,project_id:row.project_id}]);}finally{check.close();}}
  finally{output.mockRestore();errors.mockRestore();process.exitCode=0;}
 });
@@ -200,9 +208,9 @@ function expectStoreUnchanged(before:ReturnType<typeof storeFacts>){
  const actual=storeFacts();expect(actual.names.filter(name=>name.includes('backup'))).toEqual([]);expect(actual.names).toEqual(before.names);
  expect(actual.bytes.equals(before.bytes)).toBe(true);
 }
-/** One conversion: schema 10, and one backup that holds the schema 9 Store. */
+/** One conversion: schema 11, and one backup that holds the schema 9 Store. */
 function expectConvertedOnce(){
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});
  const backups=readdirSync(store).filter(name=>name.endsWith('.backup'));expect(backups).toHaveLength(1);
  const backup=new DatabaseSync(path.join(store,backups[0]!),{readOnly:true});try{expect((backup.prepare('PRAGMA user_version').get() as {user_version:number}).user_version).toBe(9);}finally{backup.close();}
 }
@@ -289,11 +297,11 @@ it('batch 9: the selection flag error comes before the "methods disagree" error,
 it.each([
  ['fresh',QUIET,/No make-docs manifest was found in the target directory/],
  ['installed',RECONFIGURE_YES,/requires at least one selection flag/],
-] as const)('batch 9: the error before the conversion is the error of the real run on a schema 10 Store (%s)',async(kind,flags,message)=>{
+] as const)('batch 9: the error before the conversion is the error of the real run on a schema 11 Store (%s)',async(kind,flags,message)=>{
  // The same fixture with no schema 9 step: the real run gives the same first error.
  let target=root;if(kind==='fresh'){target=path.join(temp,'fresh');mkdirSync(target);}else seedLedger({codex:true,'claude-code':true});
  const run=await quietSetup(['setup','reconfigure','--target',target,...flags]);expect(run.error?.message).toMatch(message);
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});
 });
 // Batch 9 review finding 1: an installed project can also hold legacy state that needs review. The real run gives
 // that stop before the input errors. So the check before the conversion decides nothing, and the first error is the
@@ -301,12 +309,12 @@ it.each([
 it.each([
  ['setup reconfigure --yes with no selection flag',['setup','reconfigure'],RECONFIGURE_YES],
  ['setup --yes with no method',['setup'],QUIET],
-] as const)('batch 9 review: an installed project with a legacy manifest that cannot be read gives the same first error on schema 10 and schema 9 (%s)',async(_name,command,flags)=>{
+] as const)('batch 9 review: an installed project with a legacy manifest that cannot be read gives the same first error on schema 11 and schema 9 (%s)',async(_name,command,flags)=>{
  seedLedger({codex:true,'claude-code':true});writeFileSync(path.join(root,'.make-docs/manifest.json'),'{ not a manifest');
  const folder=()=>readdirSync(path.join(root,'.make-docs')).sort().map(name=>[name,readFileSync(path.join(root,'.make-docs',name),'utf8')]),before=folder();
  const onSchema10=await quietSetup([...command,'--target',root,...flags]);
  expect(onSchema10.error?.message).toMatch(/^Legacy installation state requires review before setup: Legacy manifest: /);
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});
  // The same folder state on a schema 9 Store.
  legacyStore(9,LEDGER_TABLES);
  const onSchema9=await quietSetup([...command,'--target',root,...flags]);
@@ -330,7 +338,7 @@ it('batch 9: the foreign claim stop of setup reconfigure still comes after the s
 });
 // Issue #87: three more input errors of `setup --yes` stop before the schema 9 conversion.
 const NO_METHODS=['--codex-method','none','--claude-code-method','none'];
-/** A folder state for issue #87. With `schema9`, the Store is a schema 9 Store; without it, the same state on schema 10. */
+/** A folder state for issue #87. With `schema9`, the Store is a schema 9 Store; without it, the same state on schema 11. */
 function issue87Target(kind:string,schema9:boolean){
  if(kind==='fresh'){if(schema9)legacyStore(9);const fresh=path.join(temp,'fresh');mkdirSync(fresh);return fresh;}
  // A folder with a config file that has no project ID.
@@ -365,10 +373,10 @@ it.each(ISSUE_87_CASES)('#87: setup --yes on schema 9 (%s: %s, %j) stops on the 
  expectStoreUnchanged(before);
  expect(files()).toEqual(folder);expect(readdirSync(target).filter(name=>name!=='.make-docs')).toEqual([]);
 });
-it.each(ISSUE_87_CASES)('#87: the error before the conversion is the first error of the real run on a schema 10 Store (%s: %s, %j)',async(_name,kind,flags,message)=>{
+it.each(ISSUE_87_CASES)('#87: the error before the conversion is the first error of the real run on a schema 11 Store (%s: %s, %j)',async(_name,kind,flags,message)=>{
  const onSchema10=await quietSetup(['setup','--target',issue87Target(kind,false),...QUIET,...flags]);
  expect(onSchema10.error?.message).toMatch(message);
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});
 });
 it.each([
  ['a document-type flag on an installed project','installed',['--no-designs',...NO_METHODS],/Fresh setup always installs/],
@@ -404,8 +412,8 @@ it('#87: the foreign claim stop still comes after the schema 9 conversion for th
  expect(`${run.error?.message??''}\n${run.text}`).not.toMatch(/Fresh setup always installs|No unfinished project operation|cannot be adopted yet|does not need adoption/);
  expect(run.error).toMatchObject({pathClaim:{holder:{projectId:holder}}});
 });
-// Issue #87 review: each state runs on a schema 10 Store first, then the same state runs on a schema 9 Store. The
-// rule: the error on schema 9 is the first error of the real run on schema 10.
+// Issue #87 review: each state runs on a schema 11 Store first, then the same state runs on a schema 9 Store. The
+// rule: the error on schema 9 is the first error of the real run on schema 11.
 const QUIET_NO_RESOURCES=[...QUIET_BASE,...NO_METHODS];
 /** A folder state for the review findings of issue #87. Call it after the Store has its final schema. */
 function issue87ReviewTarget(kind:string){
@@ -435,15 +443,15 @@ function issue87ReviewTarget(kind:string){
  if(kind==='malformed-config'){const folder=path.join(temp,'bad-yaml');mkdirSync(path.join(folder,'.make-docs'),{recursive:true});writeFileSync(path.join(folder,'.make-docs/config.yaml'),'projectId: [\n');return folder;}
  throw new Error(kind);
 }
-/** Runs one setup on a schema 10 Store and on a schema 9 Store, each in a new folder state of the same kind. */
+/** Runs one setup on a schema 11 Store and on a schema 9 Store, each in a new folder state of the same kind. */
 async function onBothSchemas(kind:string,flags:readonly string[],base:readonly string[]=QUIET,command:readonly string[]=['setup']){
  const report=(run:Awaited<ReturnType<typeof quietSetup>>,target:string)=>({message:run.error?.message??null,code:run.error?.code??null,text:run.text.split(target).join('<target>')});
  const first=issue87ReviewTarget(kind),onSchema10=report(await quietSetup([...command,'--target',first,...base,...flags]),first);
- expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:10});
- // A new Store and a new folder for the schema 9 run: the schema 10 run must leave nothing behind.
+ expect(classifyStoreCheckpoint9State(store)).toMatchObject({state:'supported-current',schemaVersion:11});
+ // A new Store and a new folder for the schema 9 run: the schema 11 run must leave nothing behind.
  if(first!==root)rmSync(first,{recursive:true,force:true});
  rmSync(store,{recursive:true,force:true});withInstallationOperation(root,'test.seed',()=>{},{storeRoot:store});checkoutId=withInstallationDatabase(root,db=>(db.prepare('SELECT checkout_id FROM installation_checkouts').get() as {checkout_id:string}).checkout_id,{storeRoot:store,readOnly:true});
- // A fixture that changes Store rows does it on the schema 10 Store, before the copy to schema 9.
+ // A fixture that changes Store rows does it on the schema 11 Store, before the copy to schema 9.
  const storeFixture=kind==='registered-removed'||kind.startsWith('installed-')?issue87ReviewTarget(kind):null;legacyStore(9,LEDGER_TABLES);
  const target=storeFixture??issue87ReviewTarget(kind),before=storeFacts(),onSchema9=report(await quietSetup([...command,'--target',target,...base,...flags]),target);
  return {onSchema10,onSchema9,before};
@@ -464,7 +472,7 @@ it.each([
  ['finding 4: a project ID that is not valid, with --recover and a document-type flag','invalid-project-id',['--recover','resume','--no-designs'],QUIET,/^Project config has an invalid projectId\.$/],
  ['finding 4: a config file that is not valid YAML','malformed-config',['--adopt'],QUIET,/^Project config is malformed; preserve it and correct it before setup\.$/],
  ['finding 4: a config file behind a link','linked-config',[],QUIET,/^Symbolic-link parent: /],
-] as const)('#87 review: %s gives the first error of the schema 10 run on schema 9, before any Store change',async(_name,kind,flags,base,message)=>{
+] as const)('#87 review: %s gives the first error of the schema 11 run on schema 9, before any Store change',async(_name,kind,flags,base,message)=>{
  const {onSchema10,onSchema9,before}=await onBothSchemas(kind,flags,base);
  expect(onSchema10.message).toMatch(message);
  expect(onSchema9).toEqual(onSchema10);
@@ -494,8 +502,8 @@ it('#87 second review: the JSON result of the adoption choice stop after a conve
  expect(stop.migration).toMatchObject({summary:expect.any(String),backupPath:expect.stringContaining('.backup'),backupDigest:expect.stringMatching(/^sha256:/)});expect(facts(stopped.onSchema10.text).migration).toBeNull();
  const completed=await onBothSchemas('fresh',[],[...QUIET_BASE,'--project-resources','none','--no-codex','--no-claude-code','--no-github-copilot']),done=facts(completed.onSchema9.text);
  expect(done.result.status).toBe('complete');expect(done.migration).toMatchObject({backupPath:expect.stringContaining('.backup')});
- // `store` is the state after the conversion: schema 10, and no further Store change. Every setup result says the same.
- expect(stop.store).toEqual(done.store);expect(stop.store).toMatchObject({state:'supported-current',sourceSchemaVersion:10,mutationState:'none',changes:[]});
+ // `store` is the state after the conversion: schema 11, and no further Store change. Every setup result says the same.
+ expect(stop.store).toEqual(done.store);expect(stop.store).toMatchObject({state:'supported-current',sourceSchemaVersion:11,mutationState:'none',changes:[]});
 });
 it.each([[['--no-designs'],false],[[],true]] as const)('#87: a pending tool operation of the Store does not change the result on schema 9 (%j)',async(flags,completes)=>{
  withInstallationDatabase(root,db=>{db.prepare("INSERT INTO tool_operations (operation_id,operation,status,pid,hostname,metadata_json,started_at) VALUES ('other-work','tool.update','pending',1,'host','{}','2026-12-01T00:00:00.000Z')").run();},{storeRoot:store,skipPreparation:true});
@@ -600,7 +608,7 @@ it('MD10-K14/K25: authenticated stdio transport previews and refuses apply in th
  foreign();grant();const before=snapshot();const client=new Client({name:'p16-release-proof',version:'1.0.0'},{capabilities:{}});await client.connect(new StdioClientTransport({command:process.execPath,args:[binary,'mcp','--profile','setup'],cwd:root,env:Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>typeof entry[1]==='string')),stderr:'pipe'}));
  try{const tools=await client.listTools();expect(tools.tools.filter(t=>t.name.startsWith('project_release_')).map(t=>t.name).sort()).toEqual(['project_release_apply','project_release_preview']);const response=await client.callTool({name:'project_release_preview',arguments:{targetRoot:root}});expect(response.isError).not.toBe(true);const text=(response.content as any[]).find(c=>c.type==='text').text,p=JSON.parse(text).result;expect(p).toMatchObject({status:'ready',callerAdmitted:false});const denied=await client.callTool({name:'project_release_apply',arguments:{targetRoot:root,checkoutId,reviewDigest:p.reviewDigest,allowWrite:true}});expect(denied.isError).toBe(true);expect(JSON.stringify(denied)).toContain('terminal');expect(snapshot()).toEqual(before);}finally{await client.close();}
 });
-it.skipIf(!process.env.W36_PUBLISHED_CLI)('MD10-K17: published 2.1.1 refuses released schema 10 entry points without mutation',()=>{
+it.skipIf(!process.env.W36_PUBLISHED_CLI)('MD10-K17: published 2.1.1 refuses released schema 11 entry points without mutation',()=>{
  foreign();applyReview();const before=snapshot(),config=readFileSync(path.join(root,'.make-docs/config.yaml'));
  for(const args of [['project','state','status','--target-root',root,'--json'],['project','list','--json'],['setup','store','check','--json'],['setup','store','clean','--yes','--json'],['project','checkpoint','--target-root',root,'--json'],['setup','--target',root,'--yes','--no-codex','--no-claude-code','--no-github-copilot','--no-skills','--project-resources','none','--no-git-hooks','--json']]){const result=spawnSync(process.execPath,[process.env.W36_PUBLISHED_CLI!,...args],{cwd:root,env:process.env,encoding:'utf8',timeout:60000});expect(result.stdout+result.stderr).toMatch(/schema|newer|unsafe|null|not supported/i);expect(snapshot()).toEqual(before);expect(readFileSync(path.join(root,'.make-docs/config.yaml'))).toEqual(config);}
 });

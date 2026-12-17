@@ -543,7 +543,19 @@ async function selectMethods(
   return chosen;
 }
 
-function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Harness, HarnessMethodSelection>, root: string, targetRoot: string, storeRoot: string, executableAttempt: ExecutableVerificationAttempt): SystemHarnessPlan[] {
+/** Review one rule file without selecting or persisting any other setup choices. */
+export function planCodexRuleUpdate(root: string, targetRoot: string, storeRoot: string, executable: VerifiedExecutableIdentity,
+  review: (plan: import("./harness-access/contract").HarnessAccessPlan) => void): SystemHarnessPlan | null {
+  const intent = loadGlobalConfig(storeRoot).config.settings.harnesses.codex;
+  if (!intent?.selected || intent.maximumMethod !== "command-rules") return null;
+  return buildAdapterPlans(
+    { dryRun: true, yes: false, harnesses: { codex: true, "claude-code": false, "github-copilot": false } },
+    { codex: "command-rules", "claude-code": "none", "github-copilot": "none" },
+    root, targetRoot, storeRoot, { executable }, review,
+  )[0]!;
+}
+
+function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Harness, HarnessMethodSelection>, root: string, targetRoot: string, storeRoot: string, executableAttempt: ExecutableVerificationAttempt, review?: (plan: import("./harness-access/contract").HarnessAccessPlan) => void): SystemHarnessPlan[] {
   const rules = listBoundedHarnessCommandRules(SYSTEM_COMMAND_RULE_AUTHORITY);
   const plans: SystemHarnessPlan[] = [];
   for (const adapter of FIRST_PARTY_HARNESS_ADAPTERS) {
@@ -606,6 +618,7 @@ function buildAdapterPlans(options: RunSystemSetupOptions, selections: Record<Ha
       : missing ? "mint" : currentReceipt || (rotateRequested && options.replaceMcpEntry?.includes(adapter.harnessId)) ? "rotate" : "none";
     const plannedConnection = method === "mcp" && (keyDecision === "mint" || keyDecision === "rotate") ? createMcpConnection(adapter.harnessId) : undefined;
     const adapterPlan = adapter.plan({ ...planInput, receiptUnreadable: codexReceipt?.unreadable, legacyReceiptUnreadable: codexReceipt?.legacyUnreadable, mcpKeyValid: !!valid, mcpKeyReason: keyReason, ...(harnesses[adapter.harnessId]?.mcpConnection ? { mcpRecord: harnesses[adapter.harnessId]!.mcpConnection! } : {}), replaceMcpEntry: options.replaceMcpEntry?.includes(adapter.harnessId) && (!!valid || rotateRequested), ...(plannedConnection ? { mcpConnection: plannedConnection } : {}) });
+    review?.(adapterPlan);
     let receipt: HarnessAccessReceipt | undefined;
     let pending: PendingHarnessSystemOperation | undefined;
     let closedWithoutChange = false;

@@ -2,7 +2,7 @@ import { SYSTEM_RESOURCE_TYPE_DIRECTORIES } from "./resource/types";
 import { platform } from "../platform";
 import { isPlainCommandWord, projectFolderNextAction } from "../project-folder-next-action";
 import { resolveResourceSelection } from "../resource-selection";
-import { makeDocsInvocation } from "../self/invocation";
+import { makeDocsInvocation, makeDocsInvocationArgs } from "../self/invocation";
 import { publishedTextVersion } from "../self/update/published-texts";
 import { updateAdvice } from "./update-advice";
 import { loadMakeDocsConfigOrThrow } from "../config";
@@ -235,7 +235,7 @@ export function renderRecoveryCommand(words: readonly string[]): string {
 export function installedAssetRecovery(targetRoot: string, manifest: InstallManifest, review = false) {
   const { config } = loadMakeDocsConfigOrThrow(targetRoot);
   const machine = loadGlobalConfig(resolveStoreRoot()).config.settings.harnesses;
-  const invocation = makeDocsInvocation().split(" ");
+  const invocation = makeDocsInvocationArgs();
   const flags: string[] = [];
   let interactive = review;
   const keeps: Record<string, string> = {};

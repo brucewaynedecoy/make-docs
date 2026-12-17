@@ -18,7 +18,7 @@ import { verifyMakeDocsExecutable } from "../src/harness-access";
 import { MCP_CONNECTION_ID_ENV, MCP_CONNECTION_KEY_ENV } from "../src/mcp-connection";
 import { HARNESS_CALLER_IDENTITY_ENV } from "../src/harness-access/contract";
 import { renderStoreCheck, renderStoreClean } from "../src/run/setup-store";
-import { findNewestStoreBackup, loadSqliteDriver, openStoreForReview, openStoreSqliteConnection, registerStoreWriteGuard, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
+import { CURRENT_STORE_SCHEMA_VERSION, findNewestStoreBackup, loadSqliteDriver, openStoreForReview, openStoreSqliteConnection, registerStoreWriteGuard, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
 import {
   readDetachedInstallationOperation,
   readInstallationStatus,
@@ -358,7 +358,7 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 setup store check (A15)", () => {
     expect(getOperation("setup.store.check")).toMatchObject({ mutates: "read", access: { store: "read", project: "none", hostConfig: "none" } });
     expect(getOperation("setup.store.clean")).toMatchObject({ mutates: "write", access: { store: "write", project: "none", hostConfig: "none" } });
     expect(MAKE_DOCS_MCP_TOOLS.find((candidate) => candidate.name === "setup_store_clean")!.mcp!.profiles).toEqual(["setup"]);
-    expect(operationCliCommand("setup.store.check")).toBe("make-docs setup store check [--json]");
+    expect(operationCliCommand("setup.store.check")).toBe("make-docs setup store check [--installations [--confirmations FILE]] [--json]");
     expect(NAME_CATALOG.filter((entry) => entry.id.startsWith("setup.store."))).toEqual([
       expect.objectContaining({ id: "setup.store.check", status: "current", currentCli: "setup store check", currentMcp: "setup_store_check" }),
       expect.objectContaining({ id: "setup.store.clean", status: "current", currentCli: "setup store clean", currentMcp: "setup_store_clean" }),
@@ -631,11 +631,13 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 crash leftovers (A18)", () => {
     expect(withStoreRemovalLock(project, store, () => "removed")).toBe("removed");
   });
 
-  it("keeps a lock that guards an unfinished change and names the recovery command", () => {
+  it("keeps a lock and offers recovery only for a reachable checkout", () => {
     seed(STORE_MAINTENANCE_FIXTURES.find((fixture) => fixture.id === "SMF-001")!);
     const report = checkStore(store, fixtureEnv());
     expect(report.leftovers.find((leftover) => leftover.key === "/fixture/guarded")).toMatchObject({ id: "STORE-LEFTOVER-005", clearedByClean: false });
-    expect(report.leftovers.find((leftover) => leftover.key === "/fixture/guarded")!.nextAction).toContain("make-docs project state recover");
+    expect(report.leftovers.find((leftover) => leftover.key === "/fixture/guarded")!.nextAction).toContain("Do not roll back");
+    const present = checkStore(store, fixtureEnv({ folderMissing: () => "refuted" }));
+    expect(present.leftovers.find((leftover) => leftover.key === "/fixture/guarded")!.nextAction).toContain("make-docs project state recover");
     cleanStore(store, fixtureEnv());
     expect(readRow("STORE-RULE-001", "/fixture/guarded")).toBeDefined();
   });
@@ -826,7 +828,7 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 review fixes", () => {
     const failures: Array<[string, () => unknown]> = [
       ["verify", () => { return cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 1000) }), { testHooks: { afterVacuumInto: (partial) => writeFileSync(partial, "") } }); }],
       ["apply", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 2000) }), { testHooks: { afterLock: () => { throw new Error("injected apply failure"); } } })],
-      ["schema", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 3000) }), { testHooks: { afterLock: (db) => db.exec("PRAGMA user_version = 11") } })],
+      ["schema", () => cleanStore(store, fixtureEnv({ now: new Date(FIXTURE_NOW.getTime() + 3000) }), { testHooks: { afterLock: (db) => db.exec(`PRAGMA user_version = ${CURRENT_STORE_SCHEMA_VERSION + 1}`) } })],
     ];
     if (process.platform !== "win32") {
       failures.push(["vacuum into", () => {
@@ -916,7 +918,7 @@ describe.skipIf(!sqliteAvailable)("W32 R0 P4 review fixes", () => {
     seedCache();
     const before = dump();
     expect(() => cleanStore(store, fixtureEnv(), { testHooks: { afterLock: (db) => db.exec("PRAGMA user_version = 6") } }))
-      .toThrow(/The Store schema is 6 inside the clean transaction, not 10\. Clean changed nothing\./);
+      .toThrow(`The Store schema is 6 inside the clean transaction, not ${CURRENT_STORE_SCHEMA_VERSION}. Clean changed nothing.`);
     expect(dump()).toEqual(before);
     expect(cleanFiles()).toEqual([]);
   });

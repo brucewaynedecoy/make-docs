@@ -1,4 +1,6 @@
+import { execFileSync } from "node:child_process";
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -10,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -18,6 +21,7 @@ import { createExecutionContext } from "../src/operations/context";
 import { getOperation, invokeOperation, listOperations } from "../src/operations/registry";
 import {
   BacklogSnapshotError,
+  BacklogSnapshotV1Schema,
   buildBacklogSnapshot,
   type BacklogSnapshotV1,
 } from "../src/operations/work/backlog";
@@ -380,6 +384,110 @@ describe("work.backlog.snapshot core", () => {
     expect(readFileSync(path.join(targetRoot, ".make-docs/config.yaml"), "utf8")).toBe(
       "projectId: fixture-project\n",
     );
+  });
+});
+
+describe("backlog snapshot Git evidence scope", () => {
+  const record = "docs/work/2025-01-01-w1-r0-build-it";
+  const archived = ".make-docs/archive/work/2024-01-01-w2-r0-old";
+  const first = "2025-01-02T09:00:00.000Z";
+  const second = "2025-01-03T11:00:00.000Z";
+
+  function repository(nested: boolean) {
+    const repo = root();
+    const home = root();
+    const env = {
+      PATH: process.env.PATH,
+      HOME: home,
+      USERPROFILE: home,
+      GIT_CONFIG_NOSYSTEM: "1",
+      GIT_CEILING_DIRECTORIES: process.env.GIT_CEILING_DIRECTORIES,
+      XDG_CONFIG_HOME: home,
+      XDG_DATA_HOME: home,
+      APPDATA: home,
+      LOCALAPPDATA: home,
+    };
+    const target = nested ? path.join(repo, "crates/example") : repo;
+    function git(args: string[], date = first) {
+      return execFileSync("git", args, {
+        cwd: repo,
+        env: { ...env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
+      });
+    }
+    function commit(date: string) {
+      git(["add", "--all"]);
+      git(["-c", "user.name=Example", "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture"], date);
+      return git(["rev-parse", "HEAD"]).toString().trim();
+    }
+    function snapshot(cwd: string, targetRoot: string) {
+      const cli = fileURLToPath(new URL("../dist/index.js", import.meta.url));
+      const output = execFileSync(process.execPath, [cli, "backlog", "snapshot", "--target-root", targetRoot, "--json"],
+        { cwd, env, encoding: "utf8" });
+      return BacklogSnapshotV1Schema.parse(JSON.parse(output));
+    }
+    git(["init", "-q"]);
+    write(target, record + "/00-index.md", currentIndex({}));
+    write(target, record + "/01-build-it.md", currentPhase({}));
+    const initial = commit(first);
+    return { repo, target, git, commit, snapshot, initial };
+  }
+
+  test.each([true, false])("keeps single-phase commit evidence local (nested=%s)", (nested) => {
+    const { repo, target, snapshot, initial } = repository(nested);
+    const result = snapshot(repo, path.relative(repo, target) || ".");
+    expect(result.records).toHaveLength(1);
+    expect(result.records[0]).toMatchObject({
+      phaseCount: { value: 1 },
+      lastUpdatedAt: { source: "git-commit", value: first, evidence: [{ path: record + "/00-index.md", commit: initial }] },
+    });
+    for (const invalid of [record + "/../other/00-index.md", record + "-sibling/00-index.md"]) {
+      const bad = structuredClone(result);
+      bad.records[0]!.lastUpdatedAt.evidence[0]!.path = invalid;
+      expect(BacklogSnapshotV1Schema.safeParse(bad).success).toBe(false);
+    }
+  });
+
+  test("uses filesystem evidence for an exported tree without Git metadata", () => {
+    const { target, snapshot } = repository(true);
+    const exported = root();
+    cpSync(target, path.join(exported, "crates/example"), { recursive: true });
+    const result = snapshot(exported, "crates/example");
+    expect(result.records[0]!.lastUpdatedAt).toMatchObject({
+      source: "filesystem-mtime",
+      diagnosticCodes: ["BACKLOG-VAL-010"],
+      evidence: [{ path: expect.stringMatching(/^docs\/work\//) }],
+    });
+  });
+
+  test("scopes cloned live and archived history to the requested home from either cwd", () => {
+    const { repo, target, commit, git, snapshot } = repository(true);
+    write(target, record + "/00-index.md", currentIndex({}) + "| P2 | [Finish](02-finish.md) |\n");
+    write(target, record + "/02-finish.md", currentPhase({ coordinate: "W1 R0 P2" }));
+    write(target, archived + "/00-index.md", currentIndex({ coordinate: "W2 R0" }));
+    write(target, archived + "/01-build-it.md", currentPhase({ coordinate: "W2 R0 P1" }));
+    const archiveCommit = commit(first);
+    write(target, record + "/02-finish.md", currentPhase({ coordinate: "W1 R0 P2", tasks: "- [x] t1: Finished" }));
+    const latest = commit(second);
+    write(repo, "crates/empty/.keep", "");
+    write(repo, "crates/example-other/" + record + "/00-index.md", currentIndex({}));
+    commit("2025-01-04T00:00:00Z");
+    const clone = root();
+    git(["clone", "-q", "--no-local", ".", clone]);
+    const nested = path.join(clone, "crates/example");
+    for (const [cwd, arg] of [[clone, "crates/example"], [clone, nested], [nested, "."], [nested, nested]] as const) {
+      const result = snapshot(cwd, arg);
+      expect(result.records).toHaveLength(2);
+      const file = record + "/02-finish.md";
+      expect(result.records.find((item) => item.recordPath === record)).toMatchObject({
+        phaseCount: { value: 2 },
+        lastUpdatedAt: { source: "git-commit", value: second, evidence: [{ path: file, commit: latest }] },
+        gitEvidence: [{ path: file, commit: latest, committedAt: second, evidence: [{ path: file, commit: latest }] }],
+      });
+      expect(result.records.find((item) => item.recordPath === archived)?.lastUpdatedAt).toMatchObject({
+        source: "git-commit", value: first, evidence: [{ path: archived + "/00-index.md", commit: archiveCommit }],
+      });
+    }
+    expect(snapshot(clone, "crates/empty").records).toEqual([]);
   });
 });
 

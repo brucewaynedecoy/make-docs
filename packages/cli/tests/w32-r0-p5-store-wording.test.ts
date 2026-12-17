@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreAccessStateError, withoutRepeatedNextAction } from "../src/operations/store-access";
 import { CLI_STORE_MAINTENANCE_VERSIONS } from "../src/operations/setup/store-ops";
 import { renderStoreClean } from "../src/run/setup-store";
-import { STORE_MIGRATIONS, STORE_WRITE_GUARD_LIMIT, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
+import { CURRENT_STORE_SCHEMA_VERSION, STORE_MIGRATIONS, STORE_WRITE_GUARD_LIMIT, storeWriteGuardTriggerName, withStoreDatabase } from "../src/store/database";
 import { legacyStoreNextAction } from "../src/store/installation-state";
 import { removeGlobalStore } from "../src/store/lifecycle";
 import { checkStore, cleanStore, defaultStoreMaintenanceEnvironment } from "../src/store/maintenance";
@@ -157,7 +157,7 @@ describe("W32 R0 P5 Store wording", () => {
     expect(text).not.toContain("Store check:");
     expect(count(text, "Next: ")).toBe(1);
     expect(count(text, "Store: ")).toBe(1);
-    expect(text).toContain("(schema 10,");
+    expect(text).toContain(`(schema ${CURRENT_STORE_SCHEMA_VERSION},`);
     expect(text).toContain("Fixed rules:");
   });
 

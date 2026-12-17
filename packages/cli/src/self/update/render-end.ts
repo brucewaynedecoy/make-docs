@@ -1,6 +1,7 @@
 import { commandPathWord } from "../../project-folder-next-action";
-import { SELF_PACKAGE_NAME } from "../install-manager";
+import { remoteUpdateCommand } from "../invocation";
 import type { CopyResult, ProjectCommit, ProjectResult, RenderEnd, UpdateOutcome } from "./apply-types";
+import { behindGuidance, behindNote } from "./behind-guidance";
 import type { UpdatePlan } from "./plan";
 import type { PlannedProject } from "./projects";
 import { agentEntryLines, count, finish, homePath, list, names, olderSkillLines, personRow, stepLines } from "./render";
@@ -18,14 +19,19 @@ export const renderEnd: RenderEnd = (outcome) => {
   const results = outcome.projects;
   const commits = commitsByRepository(results);
   const open = isOpen(outcome);
-  const changed = outcome.copies.some((copy) => copy.result === "updated") || outcome.store.result === "converted" || results.some((result) => result.result === "updated" || result.result === "recorded");
+  const changed = outcome.agentRepair === "verified" || outcome.copies.some((copy) => copy.result === "updated") || outcome.store.result === "converted" || results.some((result) => result.result === "updated" || result.result === "recorded");
   const steps: string[][] = [];
   if (changed) steps.push(restartStep(outcome));
   if (commits.length > 0) steps.push(commitStep(plan, commits), otherComputersStep());
   return finish([
     ...(open ? openLines(plan, outcome) : [doneLine(plan, results)]),
+    ...(!open && outcome.agentRepair === "verified" ? ["Repaired and verified the Codex command rules."] : []),
     ...(steps.length > 0 ? ["", "Do this now", ...steps.flatMap((lines, index) => lines.map((line, row) => row === 0 ? `  ${index + 1}. ${line}` : line === "" ? "" : `     ${line}`))] : []),
     "",
+    ...(outcome.agentRepair === "failed" || outcome.agentRepair === "unconfirmed" ? [
+      `Check the Codex command rules in ${homePath(plan, plan.agentRepair!.file)}.`,
+      ...stepLines(plan, "setup system", "to review the rules and finish any interrupted repair."),
+    ] : []),
     ...needsYouLines(plan, outcome),
     "",
     // The command needs a project with no open change, so a project that did not finish is not named.
@@ -40,7 +46,7 @@ export const renderEnd: RenderEnd = (outcome) => {
 
 /** Work of the approved plan that this run did not do. */
 function isOpen(outcome: UpdateOutcome): boolean {
-  return outcome.stopped
+  return outcome.stopped || (outcome.agentRepair !== undefined && outcome.agentRepair !== "verified")
     || outcome.copies.some((copy) => ["failed", "unknown", "not-run"].includes(copy.result))
     || ["blocked", "failed", "not-run"].includes(outcome.store.result)
     || outcome.projects.some((result) => ["failed", "not-run"].includes(result.result));
@@ -72,6 +78,7 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
   return [
     `${outcome.stopped ? "You stopped the run." : "Not finished."} What is done stays done.`,
     ...group("Done", [
+      ...(outcome.agentRepair === "verified" ? ["    Repaired and verified the Codex command rules."] : []),
       ...row(`Make Docs ${plan.version}`, copies("updated", "current")),
       ...(store.result === "converted" ? ["    The Store has the new format."] : []),
       ...projectRow("Projects updated", projects("updated")),
@@ -79,12 +86,23 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
       ...projectRow("Projects that were done already", projects("unchanged")),
     ]),
     ...group("Failed", [
+      ...(outcome.agentRepair === "unconfirmed" ? ["    Codex rules may have changed. Make Docs could not confirm the change and its receipt."] : []),
+      ...(outcome.agentRepair === "failed" ? ["    Codex command rule repair"] : []),
       ...row("Make Docs copies", copies("failed", "unknown")),
       ...(store.result === "failed" || store.result === "blocked" ? ["    The change of the Store"] : []),
       ...projectRow("Projects", projects("failed")),
     ]),
     ...group("Not changed, because something is different now", projectRow("Projects", projects("skipped"))),
     ...group("Not run", [
+      ...(outcome.agentRepair === "not-run" ? [
+        "    Codex command rule repair",
+        `      Settings file: ${homePath(plan, plan.agentRepair!.file)}`,
+        `      Missing: ${homePath(plan, plan.agentRepair!.launch)}`,
+        ...(outcome.stopped ? ["      You stopped the run before the repair. Run the update again when you are ready."]
+          : outcome.agentRepairBlockers?.length
+            ? outcome.agentRepairBlockers.flatMap(({ text, nextAction }) => [`      ${homePath(plan, text)}`, `      ${homePath(plan, nextAction)}`])
+            : ["      The Store is not ready. Follow the Store steps below, then run the update again."]),
+      ] : []),
       ...row("Make Docs copies", copies("not-run")),
       ...(store.result === "not-run" ? ["    The change of the Store"] : []),
       ...projectRow("Projects", projects("not-run")),
@@ -94,7 +112,9 @@ function openLines(plan: UpdatePlan, outcome: UpdateOutcome): string[] {
 }
 
 function restartStep(outcome: UpdateOutcome): string[] {
-  const agents = [...new Set(outcome.plan.copies.flatMap((copy) => copy.usedBy))].sort();
+  const usedBy = new Set(outcome.plan.copies.flatMap((copy) => copy.usedBy));
+  if (outcome.agentRepair === "verified") usedBy.add("Codex");
+  const agents = [...usedBy].sort();
   return [`Restart your agent apps${agents.length > 0 ? ` (${list(agents)})` : ""}. Open sessions still use the old version.`];
 }
 
@@ -119,6 +139,7 @@ const commitMessage = (plan: UpdatePlan): string => `Update Make Docs to ${plan.
 
 function commitStep(plan: UpdatePlan, commits: readonly RepositoryCommit[]): string[] {
   const lines = [
+    ...behindGuidance(commits.filter((commit) => commit.files.length > 0), "person"),
     "Save the change in Git. Make Docs does not commit. Each command names only the files that this run changed.",
     "The old files are also in `.make-docs/backup` of each project. You do not have to commit that folder.",
   ];
@@ -148,7 +169,7 @@ function commitNotes(commit: RepositoryCommit): string[] {
   const own = commit.ownText.filter((file) => !commit.add.includes(file));
   return [
     ...(commit.branch === null ? ["No branch is open here. Open a branch before you commit."] : []),
-    ...(commit.behind ? [`Branch ${commit.branch} is ${count(commit.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
+    ...behindNote(commit),
     ...(own.length > 0 ? [`Careful: ${list(own)} also ${own.length === 1 ? "has" : "have"} your own text that is not committed. This command commits it too.`] : []),
     ...(whole.length > 0 ? [`Careful: ${list(whole)} ${whole.length === 1 ? "was" : "were"} here before, but Git does not have ${whole.length === 1 ? "it" : "them"} yet. This command commits the whole file, also your own text.`] : []),
   ];
@@ -169,6 +190,7 @@ function commitCommand(plan: UpdatePlan, commit: RepositoryCommit): string[] {
 function agentText(plan: UpdatePlan, commits: readonly RepositoryCommit[]): string[] {
   return [
     "Or paste this text to your agent:",
+    ...behindGuidance(commits, "agent").map((line) => `  ${line}`),
     `  Commit the Make Docs update. Make one commit in each folder below, with the message "${commitMessage(plan)}". Commit only the files that I name, and keep all other changes as they are. Use \`git add\` first for a file that is new. Do not push.`,
     ...commits.flatMap((commit) => [
       `  Folder: ${homePath(plan, commit.repository)}`,
@@ -176,14 +198,14 @@ function agentText(plan: UpdatePlan, commits: readonly RepositoryCommit[]): stri
         ? [`    Files: ${commit.files.map((file) => `${file}${commit.add.includes(file) ? " (new)" : ""}`).join(", ")}`]
         : ["    Files, one on each line:", ...commit.files.map((file) => `      ${file}${commit.add.includes(file) ? "   (new)" : ""}`)]),
       ...(commit.branch === null ? ["    No branch is open here. Ask me which branch to use."] : []),
-      ...(commit.behind ? ["    Run `git pull` first. Stop and tell me if it does not work."] : []),
+      ...behindNote(commit).map((line) => `    ${line}`),
       ...(commit.ownText.length > 0 ? [`    ${list(commit.ownText)} also ${commit.ownText.length === 1 ? "has" : "have"} my own text. Ask me before you commit ${commit.ownText.length === 1 ? "it" : "them"}.`] : []),
     ]),
   ];
 }
 
 function otherComputersStep(): string[] {
-  return [`Push the commits. On your other computers, run \`git pull\` in these projects first. Then run \`npx -y ${SELF_PACKAGE_NAME}@latest update\` there.`];
+  return [`Push the commits. On your other computers, run \`git pull\` in these projects first. Then run \`${remoteUpdateCommand}\` there.`];
 }
 
 /** Each copy, the Store, and each project that the person must look at: one reason and one next step. */

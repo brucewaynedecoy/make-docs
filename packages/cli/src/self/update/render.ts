@@ -1,3 +1,4 @@
+import { SCHEMA_ELEVEN_MINIMUM_VERSION } from "../../store/database";
 import path from "node:path";
 import type { PlannedCopy } from "./copies";
 import { hasWork, resolveStep, WORK_GROUPS, type UpdatePlan } from "./plan";
@@ -37,7 +38,7 @@ export function renderPlan(plan: UpdatePlan, options: RenderOptions = { all: fal
 
 /** Nothing is left that one Yes can approve. */
 export function renderNothingToDo(plan: UpdatePlan): string {
-  const lines = nothingLines(plan);
+  const lines = [...nothingLines(plan), ...agentEntryLines(plan)];
   lines.push(...olderSkillLines(plan, plan.projects));
   if (plan.projects.some((project) => project.group === "needs-you" || project.group === "busy")) lines.push(`To see the steps, run: ${plan.invocation.command} update --dry-run`);
   return finish(lines);
@@ -59,6 +60,7 @@ export function renderQuestion(plan: UpdatePlan): string {
   if (updated > 0) parts.push({ verb: "update", what: count(updated, "project") });
   if (recorded > 0) parts.push({ verb: "update", what: `the records of ${count(recorded, "project")}` });
   if (plan.toolRecords.length > 0) parts.push({ verb: "save", what: `the result of ${count(plan.toolRecords.length, "earlier tool update")}` });
+  if (plan.agentRepair) parts.push({ verb: "repair", what: "the Codex command rules" });
   const words = parts.map((part, index) => parts[index - 1]?.verb === part.verb ? part.what : `${part.verb} ${part.what}`);
   const text = words.length > 1 ? `${words.slice(0, -1).join(", ")}${words.length > 2 ? "," : ""} and ${words.at(-1)}` : words[0] ?? "";
   return `${text.charAt(0).toUpperCase()}${text.slice(1)} now?`;
@@ -87,7 +89,7 @@ function nothingLines(plan: UpdatePlan): string[] {
   const busy = plan.projects.filter((project) => project.group === "busy");
   const left = plan.copies.filter((copy) => copy.action === "named-only").length;
   return [
-    `${needs.length + busy.length + left > 0 ? "Nothing is left that this command can update now." : "Everything is up to date."} Make Docs ${plan.version}, ${plan.copies.length === 0 ? "no installed copy" : count(plan.copies.length, "copy", "copies")}. ${count(done, "project is", "projects are")} done.`,
+    `${needs.length + busy.length + left + plan.agentEntryProblems.length > 0 ? "Nothing is left that this command can update now." : "Everything is up to date."} Make Docs ${plan.version}, ${plan.copies.length === 0 ? "no installed copy" : count(plan.copies.length, "copy", "copies")}. ${count(done, "project is", "projects are")} done.`,
     ...(left > 0 ? [`${count(left, "copy needs", "copies need")} you.`] : []),
     ...(busy.length > 0 ? [`${count(busy.length, "project is", "projects are")} in use now: ${names(busy)}`] : []),
     ...(needs.length > 0 ? [`${count(needs.length, "project needs", "projects need")} you: ${names(needs)}`] : []),
@@ -129,11 +131,18 @@ export function agentEntryLines(plan: UpdatePlan): string[] {
       lines.push(`  ${entry.agent} starts Make Docs in a way that Make Docs does not know. This update cannot check that copy.`, "    Look at the Make Docs entry in the settings file.", `    Settings file: ${homePath(plan, entry.file)}`);
       continue;
     }
+    if (plan.agentRepair?.file === entry.file) {
+      lines.push(`  Repair ${entry.agent} command rules`, `    Settings file: ${homePath(plan, entry.file)}`,
+        `    Missing: ${homePath(plan, plan.agentRepair.launch)}`, `    Replace with: ${homePath(plan, plan.agentRepair.replacement)}`);
+      continue;
+    }
     lines.push(
       entry.problem === "runner-cache"
         ? `  ${entry.agent} starts Make Docs from a temporary npx folder. This update cannot change that copy.`
         : `  ${entry.agent} starts a Make Docs file that is not there.`,
       `    Settings file: ${homePath(plan, entry.file)}`,
+      ...(entry.problem === "missing" && entry.launch ? [`    Missing: ${homePath(plan, entry.launch)}`] : []),
+      ...(entry.reviewReason ? [`    ${entry.reviewReason}`] : []),
       ...stepLines(plan, "setup system", "to repair it.").map((line) => `    ${line}`),
     );
   }
@@ -149,7 +158,7 @@ function storeLines(plan: UpdatePlan): string[] {
   else {
     lines.push(
       `  Make Docs makes a backup first. Then it changes the Store to the new format (schema ${store.from} -> ${store.to}).`,
-      "  This is one-way. An older Make Docs (before 2.2.0) cannot open the Store after it.",
+      `  This is one-way. An older Make Docs (before ${SCHEMA_ELEVEN_MINIMUM_VERSION}) cannot open the Store after it.`,
       "  If another computer uses this same Store folder, update Make Docs there first.",
     );
   }
@@ -235,7 +244,7 @@ function projectRow(plan: UpdatePlan, project: PlannedProject, files: string | n
     `  ${project.name.padEnd(width)}   ${homePath(plan, project.root)}   ${branch}${files ? `   ${files}` : ""}`,
     ...(project.otherWork ? ["      You have other uncommitted work here. It stays as it is."] : []),
     ...(own.length > 0 ? [`      ${list(own)} also ${own.length === 1 ? "has" : "have"} a change that is not committed. It stays.`] : []),
-    ...(project.git?.behind ? [`      ${count(project.git.behind, "commit")} behind (last known). Run \`git pull\` before you commit.`] : []),
+    ...(project.git?.behind ? [`      ${count(project.git.behind, "commit")} behind (last known). Local Git data may be stale. Follow the checks in the update results before committing.`] : []),
   ];
 }
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { StoreDatabase } from './database';
 import type { JsonValue } from '../operations/types';
-import { checkTypedEvidence, insertEvidenceEvent, EvidenceEventError } from './evidence-events';
+import { typedEvidenceCommand, checkTypedEvidence, insertEvidenceEvent, EvidenceEventError } from './evidence-events';
 import { checkpointDigest, evidenceChildId, canonicalEvidenceJson } from './evidence-identity';
 import { runCompositeWrite, StoreRequestConflictError, resolveEvidenceSubject } from './composite-write';
 export interface EvidenceComponent {kind:string;payload:JsonValue}
@@ -25,7 +25,11 @@ export function assertNoOpenFindings(db:StoreDatabase,projectId:string,key:strin
  const descendants=db.prepare('WITH RECURSIVE children(store_id) AS (SELECT store_id FROM work_units WHERE project_id=? AND store_id=? UNION ALL SELECT u.store_id FROM work_units u JOIN children c ON u.parent_store_id=c.store_id WHERE u.project_id=?) SELECT store_id FROM children').all(projectId,key,projectId) as {store_id:string}[];
  const keys=new Set([key,...descendants.map(r=>r.store_id)]);
  const open=rows.filter(r=>{const resolved=resolveEvidenceSubject(db,projectId,r.canonical_key);return keys.has(resolved)||resolved.startsWith(`${key} `);});
- if(open.length)throw new EvidenceEventError('open-findings',open.map(r=>`${r.finding_id}: ${r.summary}. Run make-docs work evidence checkpoint "${r.canonical_key.includes('#')?r.canonical_key.split('#')[1]:r.canonical_key}" --resolve ${r.finding_id} --reason "<reason>"`).join(' '));
+ if(open.length)throw new EvidenceEventError('open-findings',open.map(r=>{
+   const target=r.canonical_key.split('#')[1]??r.canonical_key;
+   const command=typedEvidenceCommand('finding-resolution',{findingId:r.finding_id},target);
+   return `${r.finding_id}: ${r.summary}. Run the following command with a reason:\n${command}\n`;
+ }).join('\n'));
 }
 
 /** Caller owns the work-store transaction. Events and receipts retain original subjects. */

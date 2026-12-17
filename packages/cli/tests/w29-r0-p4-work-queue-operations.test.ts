@@ -423,6 +423,38 @@ describe("W29 R0 P4 work next, claim, report, close, and release", () => {
     expect(after.ready.map((item) => item.coordinate)).toEqual(["W1 R0 P1"]);
   });
 
+  it("a stage under a fallback-complete phase can be claimed only after reopening its parent", () => {
+    const root = project("aurora");
+    const body = "# Phase 1: First\n\n## Stage 1 - Build\n\n### Tasks\n\n- [x] T1: Build the parser.\n";
+    write(root, INDEX, INDEX_TEXT);
+    write(root, P1, body);
+    getInstallationCheckoutId(root, store);
+    workSync(root, env(), null);
+    const next = (level: "phase" | "stage") => workNext(root, env(), { level, includeQuickItems: false, claimant: null, limit: null });
+    const phase = "W1 R0 P1";
+    const stage = "W1 R0 P1 S1";
+    const parent = { coordinate: phase, storeId: unitAt(root, phase).storeId, sourcePath: P1 };
+    const child = { coordinate: stage, storeId: unitAt(root, stage).storeId, sourcePath: P1 };
+    const claim = () => workClaim(root, env(), { unit: stage, claimant: "builder", taskHandle: null, ttlSeconds: null, expectedVersion: unitAt(root, stage).revision, takeover: null });
+    const closed = () => {
+      expect(next("phase").doneByFallback).toEqual([{ ...parent, doneBy: "all-tasks-checked" }]);
+      expect(next("stage").waiting).toMatchObject([{ ...child, reasons: [{ reason: "ancestor-closed", coordinate: phase }] }]);
+    };
+    closed();
+    expect(claim()).toMatchObject({ result: "refused", refusal: "not-ready" });
+    expect(read(root, P1)).toBe(body);
+    write(root, P1, `---\nstatus: "active"\n---\n\n${body}`);
+    expect(workSync(root, env(), null).sync.imported).toEqual([P1]);
+    expect(next("phase").ready).toMatchObject([{ ...parent, recordedStatus: "active" }]);
+    expect(next("stage").ready).toMatchObject([child]);
+    const held = claim();
+    expect(held.result).toBe("claimed");
+    expect(workRelease(root, env(), { unit: stage, claimId: held.claimId, expectedVersion: held.revision! }).accepted).toBe(true);
+    write(root, P1, body);
+    expect(workSync(root, env(), null).sync.imported).toEqual([P1]);
+    closed();
+  });
+
   it("a claim on a unit that is not ready is refused with each reason", () => {
     const root = imported();
     const t3 = unitAt(root, "W1 R0 P1 T3");

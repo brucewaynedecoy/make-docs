@@ -368,7 +368,15 @@ describe("W33 R0 P5 help table matches each command's real options", () => {
     const base = required.flatMap((option) => optionArgvs(option.name, root, checkJson)[0]!);
     const runs: string[][] = [[...leaf, ...args, ...base]];
     for (const option of entry.options.filter((candidate) => !required.includes(candidate))) {
-      for (const extra of optionArgvs(option.name, root, checkJson)) runs.push([...leaf, ...args, ...base, ...extra]);
+      for (const extra of optionArgvs(option.name, root, checkJson)) {
+        if (id === "setup.store.check" && extra[0] === "--confirmations") {
+          const file = path.join(root, "confirmations.json");
+          writeFileSync(file, "[]");
+          runs.push([...leaf, ...args, ...base, "--installations", extra[0], file]);
+        } else {
+          runs.push([...leaf, ...args, ...base, ...extra]);
+        }
+      }
     }
     for (const option of required) {
       // The other alternatives of a required `--a|--b` option.
@@ -386,6 +394,9 @@ describe("W33 R0 P5 help table matches each command's real options", () => {
     for (const argv of runs) {
       await runEntryCaptured(argv);
       expect(recorder.calls, argv.join(" ")).toEqual([id]);
+      if (id === "setup.store.check" && argv.includes("--confirmations")) {
+        expect(recorder.inputs.at(-1)).toEqual({ installations: true, confirmations: [] });
+      }
     }
   });
 });

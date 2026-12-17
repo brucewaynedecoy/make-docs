@@ -1,3 +1,4 @@
+import { evidenceCommand } from "./evidence-command";
 import { z } from 'zod';
 import { openSync, readSync, closeSync } from 'node:fs';
 import type { StoreDatabase } from './database';
@@ -145,6 +146,8 @@ export function importEvidence(db:StoreDatabase,projectId:string,data:unknown,fa
 function reRecordCommand(e:Event,payload:JsonValue,key:string):string {
  const target=e.target_coordinate??e.unit_key.split('#')[1]??key;
  if(RESERVED_EVIDENCE_KINDS.includes(e.evidence_kind))return typedEvidenceCommand(e.evidence_kind,payload,target);
- const quote=(v:string)=>"'"+v.replaceAll("'", "'\\''")+"'";
- return `make-docs work evidence record ${quote(target)} --kind ${quote(e.evidence_kind)} --payload-json ${quote(canonicalEvidenceJson(payload))}`;
+ return evidenceCommand("record",target,[
+   ["kind",e.evidence_kind],
+   ["payload-json",canonicalEvidenceJson(payload)],
+ ]);
 }

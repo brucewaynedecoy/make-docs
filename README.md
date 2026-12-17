@@ -13,17 +13,17 @@ If this is your first install on one computer, go to [Install](#install).
 **To upgrade from any older version,** close your agent apps, open a terminal, and run:
 
 ```bash
-npx -y @brucewaynedecoy/make-docs@latest update
+npx -y "@brucewaynedecoy/make-docs@latest" update
 ```
 
 From version 2.2.2 on, the command is `make-docs update`. It shows one plan and asks one question. Then it updates each copy of the tool on this computer, the Store, and each project that is safe to update. It lists the projects that need you, with one next step for each. It never commits, and it never changes text that you wrote. Run it again at any time: it does only what is left.
 
 - **More than one computer:** run the command on each one. After the first one, commit and push, and run `git pull` in your projects on the next computer before you update it.
-- **The Store:** this is the `.make-docs` folder in your home folder, unless you set `MAKE_DOCS_HOME`. Version 2.2.0 changes it from schema 9 to schema 10. Make Docs makes a backup first. The change is one-way: version 2.1.2 and older can't open the Store after it. If computers share one Store folder, update the tool on all of them before you approve.
+- **The Store:** this is the `.make-docs` folder in your home folder, unless you set `MAKE_DOCS_HOME`. Version 2.2.3 changes it to schema 11. Make Docs makes a backup first. The change is one-way: version 2.2.2 and older can't open the Store after it. If computers share one Store folder, update every copy of the tool on each of them before you approve.
 
 **To stay on 2.1.2:**
 
-- Install that exact version: `npm install -g @brucewaynedecoy/make-docs@2.1.2`. With `npx`, use `npx @brucewaynedecoy/make-docs@2.1.2`.
+- Install that exact version: `npm install -g "@brucewaynedecoy/make-docs@2.1.2"`. With `npx`, use `npx "@brucewaynedecoy/make-docs@2.1.2"`.
 - Don't use `@latest`, a command with no version, or `make-docs update`. Those select the newest version.
 
 **What you wait for if you stay on 2.1.2:**
@@ -48,7 +48,7 @@ Make Docs needs Node.js 24 or newer and npm.
 Install the tool:
 
 ```bash
-npm install -g @brucewaynedecoy/make-docs
+npm install -g "@brucewaynedecoy/make-docs"
 ```
 
 Then go to your project folder and run:
@@ -63,8 +63,8 @@ Both commands ask a few questions in a terminal. The first command then shows th
 To run Make Docs without an install, use `npx`:
 
 ```bash
-npx @brucewaynedecoy/make-docs@latest setup --dry-run
-npx @brucewaynedecoy/make-docs@latest setup
+npx "@brucewaynedecoy/make-docs@latest" setup --dry-run
+npx "@brucewaynedecoy/make-docs@latest" setup
 ```
 
 [Installing Make Docs](docs/assets/user/getting-started-installing-make-docs.md) explains each choice.

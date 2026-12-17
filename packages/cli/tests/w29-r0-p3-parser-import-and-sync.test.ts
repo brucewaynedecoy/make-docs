@@ -28,7 +28,7 @@ import {
   workFileUnitStates,
 } from "../src/operations/work/work-store/work-file";
 import { platform } from "../src/platform";
-import { inspectStoreVersionRollback } from "../src/store/database";
+import { CURRENT_STORE_SCHEMA_VERSION, inspectStoreVersionRollback } from "../src/store/database";
 import { STORE_TABLE_CATALOG } from "../src/store/table-catalog";
 import { getInstallationCheckoutId, previewInstallationCheckoutMove, registerSeparateInstallationCheckout } from "../src/store/installation-state";
 import {
@@ -1325,7 +1325,7 @@ describe("W29 R0 P3 re-check fix 2: the first sync of a checkout is recorded", (
     const raw = new DatabaseSync(path.join(store, "store.db"));
     try {
       // W30 R0 P2 made schema v9 current; the v8 table is part of it.
-      expect(raw.prepare("PRAGMA user_version").get()).toEqual({ user_version: 10 });
+      expect(raw.prepare("PRAGMA user_version").get()).toEqual({ user_version: CURRENT_STORE_SCHEMA_VERSION });
       expect((raw.prepare("PRAGMA table_info(work_sync_checkouts)").all() as Array<{ name: string }>).map((column) => column.name)).toEqual(["checkout_id", "first_synced_at"]);
       const triggers = raw.prepare("SELECT count(*) AS n FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'work_sync_checkouts'").get() as { n: number };
       expect(Number(triggers.n)).toBe(3);

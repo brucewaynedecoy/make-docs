@@ -81,7 +81,7 @@ describe("the next step of changed managed files", () => {
   });
 
   it("gives a person with no installed copy the npx form", () => {
-    expect(makeDocsUpdateCommand({ argv1: "/h/.npm/_npx/ab/node_modules/@brucewaynedecoy/make-docs/dist/index.js", realpath: (file) => file })).toBe("npx -y @brucewaynedecoy/make-docs@latest update");
+    expect(makeDocsUpdateCommand({ argv1: "/h/.npm/_npx/ab/node_modules/@brucewaynedecoy/make-docs/dist/index.js", realpath: (file) => file })).toBe('npx -y "@brucewaynedecoy/make-docs@latest" update');
   });
 });
 
@@ -182,10 +182,24 @@ describe("an older Store", () => {
 
   it("schema 9 has a work store, and the text names update; schema 7 has none", () => {
     const now = workAuthority(root, olderStore(9), null);
-    expect(now.reason).toContain("schema 9, and this version of Make Docs can use the work store in it only after the Store has schema 10.");
+    expect(now.reason).toContain("schema 9, and this version of Make Docs can use the work store in it only after the Store has schema 11.");
     expect(now.nextAction).toContain("`make-docs update`");
     rmSync(process.env.MAKE_DOCS_HOME!, { recursive: true });
     expect(workAuthority(root, olderStore(7), null).reason).toContain("schema 7, which has no work store.");
+  });
+
+  it("setup --yes migrates schema 10 before project setup", async () => {
+    const file = path.join(olderStore(10), "store.db");
+    const target = path.join(root, "project");
+    mkdirSync(target);
+    await runCli(["setup", "--target", target, "--yes", "--no-codex", "--no-claude-code", "--no-github-copilot", "--no-skills", "--project-resources", "none", "--no-git-hooks"]);
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+      expect(db.prepare("PRAGMA user_version").get()).toMatchObject({ user_version: 11 });
+      expect(db.prepare("SELECT source_schema_version FROM store_migration_receipts WHERE target_schema_version=11").get()).toMatchObject({ source_schema_version: 10 });
+    } finally {
+      db.close();
+    }
   });
 
   it("setup in a folder that holds the Store refuses before it changes the Store", async () => {

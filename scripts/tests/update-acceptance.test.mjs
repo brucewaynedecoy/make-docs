@@ -34,7 +34,8 @@ test('packed jobs cover each start once, including in two disjoint parts', () =>
   const names = jobs => jobs.map(job => job.name).sort();
   assert.deepEqual(names([...list('all', '1/2'), ...list('all', '2/2')]), names(all));
   assert.equal(new Set(names(all)).size, all.length);
-  assert.deepEqual(names(list('matrix')), [...Object.keys(STATES), 'before-v2'].sort());
+  assert.deepEqual(names(list('matrix')), [...Object.keys(STATES), 'before-v2', 'live-work-schema-11'].sort());
+  assert.deepEqual(names(list('A22')), ['live-work-schema-10', 'live-work-schema-11']);
   assert.deepEqual(names(list('A28,A38')), ['every-project-row']);
   assert.deepEqual(list('A28')[0].ids, ['A28']);
   assert.deepEqual(names(list('A3')), ['new-tool-2.2.0-schema-9', 'new-tool-2.2.1-schema-9']);
@@ -83,6 +84,9 @@ test('approval driver fails closed and really closes input', { skip: process.pla
     checkTerminal(result, 1);
     assert.equal(result.exitCode, code, answer);
   }
+  const conversion = run('conversion', choice.replace('Update the computer now?', 'Change the Store now?'));
+  checkTerminal(conversion, 1);
+  assert.equal(conversion.exitCode, 13);
   const repeat = run('twice', prompt + 'process.stdin.on("data", () => console.log("◆ Update the computer now?"));');
   assert.equal(repeat.questions.length, 2);
   assert.throws(() => checkTerminal(repeat, 1), /Unexpected/);
@@ -97,13 +101,13 @@ test('approval driver fails closed and really closes input', { skip: process.pla
 
 test('A63 tolerates only SQLite bookkeeping on refusal', () => {
   const file = bytes => '600:' + hash(bytes);
-  const before = { files: { db: file('db'), project: file('mine') }, store: { schema: 10, rows: { t: ['old'] } } };
+  const before = { files: { db: file('db'), project: file('mine') }, store: { schema: 11, rows: { t: ['old'] } } };
   const after = { ...before, files: { ...before.files, db: file('repacked'), 'db-shm': file('index'), 'db-wal': file('') } };
   refusedWithoutWrites(before, after, 'db');
   for (const change of [{ 'db-wal': file('write') }, { 'db-shm': 'link:777:elsewhere' }, { project: file('new') }, { extra: file('') }]) {
     assert.throws(() => refusedWithoutWrites(before, { ...after, files: { ...after.files, ...change } }, 'db'));
   }
-  for (const change of [{ schema: 11 }, { rows: { t: ['new'] } }]) {
+  for (const change of [{ schema: 12 }, { rows: { t: ['new'] } }]) {
     assert.throws(() => refusedWithoutWrites(before, { ...after, store: { ...after.store, ...change } }, 'db'));
   }
 });
