@@ -1,3 +1,4 @@
+import { missingOperationAction } from "./installation-review";
 import { unverifiedWriterAction } from "./writer-guidance";
 import { projectFolderNextAction } from "../project-folder-next-action";
 import { createHash, randomBytes } from "node:crypto";
@@ -599,7 +600,11 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
     const owner = ownerProof(env, lock.pid, lock.hostname);
     if (owner.result === "refuted") { liveLockPaths.add(rootPath); liveLockPaths.add(key); continue; }
     if (lockGuardsOperation(db, rootPath, key)) {
-      add("STORE-LEFTOVER-005", rootPath, false, `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, owner.result === "unknown" ? unverifiedWriterAction(text(lock.hostname)) : "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).");
+      const nextAction = env.folderMissing(rootPath) !== "refuted" ? missingOperationAction
+        : owner.result === "unknown" ? unverifiedWriterAction(text(lock.hostname))
+        : "Run make-docs project state status in that checkout and use its recovery action (make-docs project state recover).";
+      add("STORE-LEFTOVER-005", rootPath, false,
+        `${owner.reason} It guards an unfinished change, so no fixed rule removes it.`, nextAction);
       continue;
     }
     const evaluated = rule001.get(rootPath);
@@ -622,7 +627,7 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
     }
   }
   const operations = db.prepare(
-    `SELECT o.operation_id, o.operation, o.status, c.root_path, c.root_path_key
+    `SELECT o.operation_id, o.operation, o.status, c.project_id, c.checkout_id, c.root_path, c.root_path_key
        FROM installation_operations o JOIN installation_checkouts c ON c.checkout_id = o.checkout_id
       WHERE c.root_path IS NOT NULL AND o.status IN ('pending','failed') ORDER BY o.created_at, o.operation_id`,
   ).all() as Row[];
@@ -633,11 +638,17 @@ export function findStoreBlockingLeftovers(db: StoreDatabase, env: StoreMaintena
       add("STORE-LEFTOVER-003", id, false, `The import of an old install in ${rootPath} never finished its recovery.`, STORE_DECISION_ITEMS.find((item) => item.id === "STORE-DECISION-003")!.nextAction);
       continue;
     }
-    if (env.folderMissing(rootPath) === "proven") {
-      add("STORE-LEFTOVER-004", id, false, `The ${text(operation.status)} operation ${text(operation.operation)} belongs to ${rootPath}, and that folder is gone, so it cannot resume.`, STORE_DECISION_ITEMS.find((item) => item.id === "STORE-DECISION-001")!.nextAction);
+    const keyed = [rootPath, text(operation.root_path_key)];
+    try { keyed.push(env.comparisonKey(rootPath)); } catch { /* Keep the saved keys. */ }
+    if (keyed.some((value) => liveLockPaths.has(value))) continue;
+    const missing = env.folderMissing(rootPath);
+    if (missing !== "refuted") {
+      const state = missing === "proven" ? "was not found" : "could not be checked";
+      add("STORE-LEFTOVER-004", id, false,
+        `The folder ${rootPath} for project ${text(operation.project_id)}, checkout ${text(operation.checkout_id)}, ${state}. The ${text(operation.status)} ${text(operation.operation)} change is preserved.`,
+        missingOperationAction);
       continue;
     }
-    const keyed = [rootPath, text(operation.root_path_key)];
     if (keyed.some((value) => lockPaths.has(value))) continue;
     const detached = Boolean(db.prepare("SELECT 1 FROM installation_migration_records WHERE kind = 'snapshot' AND record_id = ?").get(`detached:${id}`));
     add("STORE-LEFTOVER-007", id, false,

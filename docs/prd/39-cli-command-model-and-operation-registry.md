@@ -320,12 +320,14 @@ Persona, asset, config, and runtime semantics remain owned by PRDs [47](47-perso
 - R-STORE-CMD-3 (MUST): `setup store check` reads only. It reports in plain words first the rows each fixed rule would remove with counts and space, the decision items, and each crash leftover that blocks the machine and why. It also lists each hook run file of the Store folder, and `setup store clean` removes the run files of a project whose folder is gone ([PRD 38](38-global-store-and-project-state.md) R-HOOK-STATE-10).
 - R-STORE-CMD-4 (MUST): `setup store clean` follows PRD 38 R-MAINT-5. It needs the Store write permission. An interactive run asks once. A non-interactive run needs `--yes`. It needs no per-row review.
 - R-STORE-CMD-5 (MUST): the three commands return the existing typed Store outcomes when the Store is absent, unavailable, unsafe, or denied.
-- R-STORE-CMD-6 (MUST): `setup store check` and `setup store clean` follow PRD 38 R-STORE-8. They keep their flags and gain no target flag. An admitted caller gets the same Store result from any folder.
+- R-STORE-CMD-6 (MUST): `setup store check` and `setup store clean` follow PRD 38 R-STORE-8. They gain no target flag. An admitted caller gets the same Store result from any folder.
+- R-STORE-CMD-7 (MUST): `setup store check --installations` reviews each `pending` or `failed` installation operation on a private copy of the Store. It changes no Store row or file, and it runs no migration, recovery, or cleanup. It prints JSON. The CLI takes evidence with `--confirmations FILE`, and `setup_store_check` takes the same entries in `confirmations` together with `installations: true`. Confirmations without the review are refused. The decision is `keep` by default. A missing folder or a temporary-looking path alone never changes it. The decision is `abandoned-fixture` only when an entry with `disposedFixture: true` and evidence text matches the project, checkout, operation, and creation time, and the Store and the disk show no lock, no existing folder, no other bound checkout of the project, no unfinished legacy recovery, and no unavailable storage. When teardown also removed parent folders, `disposedRoot` names the deleted tree, and the folder that held that tree must be reachable. Make Docs reports the evidence text and does not verify it. `unusedConfirmations` returns each entry that did not give `abandoned-fixture`.
+- R-STORE-CMD-8 (MUST): `abandoned-fixture` is report-only. The operation, its steps, and its checkout stay in the Store as history, and the operation still blocks tool uninstall and Store removal. For an unfinished operation whose folder is missing or cannot be checked, no Store check surface tells a person to roll back into that folder.
 
 | Registry identifier | Canonical CLI |
 | --- | --- |
 | `project.register.list` | `make-docs project list [--json]` |
-| `setup.store.check` | `make-docs setup store check [--json]` |
+| `setup.store.check` | `make-docs setup store check [--installations [--confirmations FILE]] [--json]` |
 | `setup.store.clean` | `make-docs setup store clean [--yes] [--json]` |
 
 ### Skill Check Commands (R-SKILL-CHECK)
@@ -1191,6 +1193,16 @@ A rebuild must preserve the requirement identifiers, stable semantic anchors, ow
 - Replacement contract: One approved repair is allowed: the missing launch path in the Codex command rules that Make Docs owns. It runs last, and a repair that is not verified gives exit code 1.
 - Rationale: One Yes can finish this repair when the owner and the replacement are proven. All other agent settings still need setup.
 - Source: [issue 97](https://github.com/brucewaynedecoy/make-docs/issues/97), [agent-repair.ts](../../packages/cli/src/self/update/agent-repair.ts), [apply-agent-repair.ts](../../packages/cli/src/self/update/apply-agent-repair.ts), and [update-agent-repair.test.ts](../../packages/cli/tests/update-agent-repair.test.ts).
+
+### 2026-12-16 — Review of Unfinished Installations
+
+- Date: 2026-12-16
+- Coordinate: Not assigned
+- Affected requirement or section: R-STORE-CMD-6; the `setup.store.check` row; new R-STORE-CMD-7 and R-STORE-CMD-8.
+- Previous contract: R-STORE-CMD-6 said that check and clean "keep their flags and gain no target flag". Not specified: how a person tells a deleted test project from a moved project, a disconnected drive, or an unfinished real project.
+- Replacement contract: Check gains `--installations` and `--confirmations FILE`. The review is report-only, keeps every record, and needs matching outside evidence before it calls a record `abandoned-fixture`.
+- Rationale: A user Store held unfinished operations for deleted test folders, and a rollback would have created the deleted files again ([open questions for issue 98](03-open-questions-and-risk-register.md#unfinished-installations-issue-98)).
+- Source: [Issue 98](https://github.com/brucewaynedecoy/make-docs/issues/98) and [installation-review.test.ts](../../packages/cli/tests/installation-review.test.ts).
 
 ## Source Anchors
 

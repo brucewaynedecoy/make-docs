@@ -471,20 +471,28 @@ export function validateInstallationStoreRoot(projectRoot: string, storeRoot = r
     return validateStoreStatePaths(store);
 }
 /** Validate machine paths without interpreting cwd as a project containment target. */
+export function validateMachineStorePaths(storeRoot: string, explicitTarget?: string): string {
+    return explicitTarget ? validateInstallationStoreRoot(explicitTarget, storeRoot) : validateStoreStatePaths(canonicalInstallationPath(storeRoot));
+}
+
+export function validateMachineStoreBindings(store: string, db: StoreDatabase): void {
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='installation_checkouts'").get()) {
+        for (const row of db.prepare('SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL').all() as {root_path: string}[]) {
+            if (inside(canonicalInstallationPath(row.root_path), store)) {
+                const issue = makeStoreIssue('unsafe-path', store, 'validate machine Store', new Error('The Store is inside a bound checkout.'));
+                fail('store-unavailable', formatStoreIssue(issue), issue);
+            }
+        }
+    }
+}
+
 export function validateMachineStoreRoot(storeRoot: string, explicitTarget?: string): string {
-    const store = explicitTarget ? validateInstallationStoreRoot(explicitTarget, storeRoot) : validateStoreStatePaths(canonicalInstallationPath(storeRoot));
+    const store = validateMachineStorePaths(storeRoot, explicitTarget);
     if (existsSync(getStoreDatabasePath(store))) {
         let db: StoreDatabase | undefined;
         try {
         db = openStoreForReview(getStoreDatabasePath(store), "validate machine Store").db;
-        if (db.prepare("SELECT 1 FROM sqlite_master WHERE name='installation_checkouts'").get()) {
-            for (const row of db.prepare('SELECT root_path FROM installation_checkouts WHERE root_path IS NOT NULL').all() as {root_path: string}[]) {
-                if (inside(canonicalInstallationPath(row.root_path), store)) {
-                    const issue = makeStoreIssue('unsafe-path', store, 'validate machine Store', new Error('The Store is inside a bound checkout.'));
-                    fail('store-unavailable', formatStoreIssue(issue), issue);
-                }
-            }
-        }
+        validateMachineStoreBindings(store, db);
         } catch (error) {
             if (error instanceof InstallationStateError || error instanceof StoreUnavailableError) throw error;
             const issue = makeStoreIssue('corrupt', getStoreDatabasePath(store), 'validate machine Store', error);

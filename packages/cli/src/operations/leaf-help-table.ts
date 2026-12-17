@@ -377,8 +377,12 @@ export const OPERATION_LEAF_HELP: Readonly<Record<AdmittedOperationId, LeafHelpE
   },
   "setup.store.check": {
     summary: "Check the Make Docs Store: what clean would remove, what needs your choice, and what blocks this computer. Changes nothing.",
-    usage: "[--json]",
-    options: [JSON_OPTION],
+    usage: "[--installations [--confirmations FILE]] [--json]",
+    options: [
+      { name: "--installations", text: "Review unfinished installations as JSON. Preserves history and changes nothing." },
+      { name: "--confirmations FILE", text: "With --installations, read a JSON array with project_id, checkout_id, operation_id, created_at, disposedFixture set to true and evidence. Include disposedRoot for a deleted parent tree." },
+      JSON_OPTION,
+    ],
     notes: [
       "Check also reads a Store that was changed outside Make Docs.",
       "Run make-docs setup store clean to remove what the fixed rules prove.",
