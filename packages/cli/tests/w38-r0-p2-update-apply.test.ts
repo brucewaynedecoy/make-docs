@@ -587,7 +587,7 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
     const review = await plan();
     const step = review.store.blockers.find((entry) => entry.kind === "agent-work")!.nextAction;
     const commands = [...step.matchAll(/`(npx [^`]+)`/g)].map((match) => match[1]!);
-    expect(commands).toHaveLength(9);
+    expect(commands).toHaveLength(12);
     for (const command of commands) {
       expect(command).not.toMatch(/['<>]/);
       expect(command.startsWith(`npx -y "@brucewaynedecoy/make-docs@${reader}" `)).toBe(true);
@@ -615,14 +615,31 @@ describe.skipIf(process.platform === "win32")("W38 R0 P2: the Store", () => {
     expect(step).toContain("owner confirms fallback is still correct and nothing else changed");
     expect(step).toContain("remove only your temporary status");
     expect(step).toContain("verify the same phase in doneByFallback");
-    expect(step).toContain("recheck the assignment history");
+    expect(step).toContain("select an entry with status running for this checkoutId");
+    expect(step).toContain("Keep the original running assignment’s history");
+    for (const outcome of ["failed with tool-failed", "cancelled with stopped-by-person"]) {
+      expect(step).toContain(outcome);
+    }
+    const verify = `npx -y "@brucewaynedecoy/make-docs@${reader}" factory assignment list --all --json`;
+    expect([commands[8], commands[10], commands[11]]).toEqual([verify, verify, verify]);
+    const [beforeCheck, saved, released, restored] = step.split(verify);
+    expect(beforeCheck).toContain("When the save result is updated");
+    expect(saved).toContain("default list omits failed and cancelled");
+    expect(saved).toContain("match the original assignmentId and require status to equal STATUS");
+    expect(saved).toContain("original entries in order followed by the new entry with status STATUS and reason REASON");
+    expect(saved).toContain("only the newest 20 entries");
+    expect(saved).toContain("After release or verified expiry");
+    expect(released).toContain("verify the same phase in doneByFallback");
+    for (const check of [released, restored]) {
+      expect(check).toContain("original assignmentId, saved status and unchanged saved history");
+    }
     expect(commands[4]).toContain('--takeover-from "OLD_CLAIMANT" --handle SEEN');
     expect(commands[5]).toContain('work release "UNIT" --expected-version UNIT_REVISION --handle no-handle');
     expect(commands[6]).toContain('work claim "UNIT" --claimant "YOUR_NAME" --expected-version UNIT_REVISION --json');
     expect(commands[7]).toContain('factory assignment save "ASSIGNMENT_ID" --target-root . --expected-version ASSIGNMENT_VERSION --claim-id "CLAIM_ID"');
     expect(commands[7]).toContain("--status STATUS --reason REASON");
     expect(commands[7]!.includes("--request-id")).toBe(version === 10);
-    expect(commands[8]).toContain('work release "UNIT" --expected-version UNIT_REVISION --claim-id "CLAIM_ID"');
+    expect(commands[9]).toContain('work release "UNIT" --expected-version UNIT_REVISION --claim-id "CLAIM_ID"');
     expect(step).toContain("assignmentId (ASSIGNMENT_ID), version (ASSIGNMENT_VERSION)");
     expect(step).toContain("Only the live claim holder");
     expect(step).toContain("Stop if it is active or you cannot tell");

@@ -127,7 +127,7 @@ Before you start:
 - Run every command in the project folder that the screen names.
 - Replace each word in capital letters with your own value. Keep the double quotes. Inside them, use only letters, digits, spaces, dots, underscores, and hyphens. For another character, stop and get help with the quotes of your shell.
 - `work claim`, `work release`, and `work sync` can change your work files. Look at the changes that wait in the project, and get permission from its owner first.
-- If a command refuses, that step isn't done. Stop, and read the assignment and the unit again with steps 1 and 3. Never change the Store file by hand.
+- If a command refuses, that step isn't done. Stop, and read the assignment and the unit again with steps 1 and 3. After a save, read the assignment with the `--all` command in step 5 instead. Never change the Store file by hand.
 
 1. Find the assignment. The first command shows the ID of this project folder in `detail.checkoutId`:
 
@@ -139,7 +139,7 @@ Before you start:
    npx -y "@brucewaynedecoy/make-docs@2.2.2" factory assignment list --json
    ```
 
-   In `assignments`, find the one with the status `running` and the same `checkoutId`. If you can't tell which one it is, stop. Write down its `assignmentId`, `version`, `unit`, and `taskHandle`.
+   In `assignments`, find the one with the status `running` and the same `checkoutId`. If you can't tell which one it is, stop. Write down its `assignmentId`, `version`, `unit`, and `taskHandle`. Keep a copy of its `history` too, to compare later.
 
 2. Look for that task in your agent tool. If it still works, or if you can't tell, stop here and let it finish. Don't guess.
 
@@ -203,7 +203,18 @@ Before you start:
    | A person stopped the task | `cancelled` | `stopped-by-person` |
    | The agent tool can't find the task | `unknown` | `handle-not-found` |
 
-   `failed` and `cancelled` are final. Don't use them only to get past this stop. Check that `result` is `updated`.
+   `failed` and `cancelled` are final. Don't use them only to get past this stop. Check that `result` is `updated`. Then read the saved assignment:
+
+   ```bash
+   npx -y "@brucewaynedecoy/make-docs@2.2.2" factory assignment list --all --json
+   ```
+
+   Keep `--all` in the command. Without it, the list leaves out `failed` and `cancelled` assignments. In `assignments`, find the same `assignmentId` as in step 1, and check these things:
+
+   - Its `status` is the `STATUS` that you saved.
+   - Its `history` has the entries from step 1 in the same order, and then one new entry with your `STATUS` and `REASON`. Make Docs keeps only the newest 20 entries, so the oldest one can be gone.
+
+   If you don't find exactly one match, or if something differs, stop and ask the project maintainer. Keep a copy of this saved `history` for the next checks.
 
 6. Release your claim. Use the `revision` from step 4:
 
@@ -213,7 +224,15 @@ Before you start:
 
    Check that `accepted` is `true`. If you can't release it, wait until the claim ends, and make sure with step 3 that no live claim is left.
 
-7. Do step 1 again, and check that the assignment has the status that you saved. Do all the steps for each running assignment. If you opened a phase again, [close it again](#close-the-phase-again). Then run the update again.
+7. After the release, or after you made sure that the claim ended, read the assignment again:
+
+   ```bash
+   npx -y "@brucewaynedecoy/make-docs@2.2.2" factory assignment list --all --json
+   ```
+
+   The same `assignmentId` must still have the status that you saved, and its `history` must be the same as the copy from step 5. If something differs, stop and ask the project maintainer.
+
+8. Do all the steps for each running assignment. If you opened a phase again, [close it again](#close-the-phase-again). Then run the update again.
 
 #### A phase that counts as done
 
@@ -265,7 +284,13 @@ A saved assignment doesn't prove that the phase is done. So the owner decides, a
 3. Ask the owner to confirm that the phase still counts as done, and that nothing else changed. Without a clear yes, leave the status there, and let the owner decide.
 4. Remove only the `status` line that you added. If you also added the two `---` lines, remove them too.
 5. Run `work sync` again, and check that `sync.imported` names the same file. Then run `work next` again for `phase`, and for `stage` if the assignment was for a stage. The same phase must be back in `doneByFallback`, and the stage must still have the same `storeId`, `coordinate`, and `sourcePath`.
-6. Run `factory assignment list` again. The saved status and the earlier history must still be there.
+6. Read each assignment that you saved again:
+
+   ```bash
+   npx -y "@brucewaynedecoy/make-docs@2.2.2" factory assignment list --all --json
+   ```
+
+   The same `assignmentId` must still have the status that you saved, and its `history` must be the same as the copy from step 5 of the main list.
 
 If a check fails, stop and tell the owner. New work can start again only after the last check.
 
