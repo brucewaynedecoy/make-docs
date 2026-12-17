@@ -292,7 +292,7 @@ An agent can run the same review with the MCP tool `setup_store_check`. It gives
 
 The tool needs read access only. An agent must not invent evidence. It asks you when it has none.
 
-The review reads Stores with schema 9 and schema 10. For a different schema, it stops and changes nothing.
+The read-only review accepts Store schemas 9, 10, and 11. For any other schema, it stops without making changes. You can run this review without converting the Store. It does not change which commands can write to the Store. Before you convert a shared Store, read [Upgrading Make Docs](cli-upgrade-upgrading-make-docs.md).
 
 ## If a change went wrong
 
